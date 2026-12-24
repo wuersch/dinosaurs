@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Rng, damp } from '../core/rng';
+import { Rng, clamp, damp } from '../core/rng';
 import type { Bus } from '../core/events';
 import { Pen } from './plants';
 import { heightAt, openHome as openness, pondDist } from './terrain';
-import { mat } from '../render/glsl';
+import { U, mat } from '../render/glsl';
 /** Small birds that peck about, and butterflies. Birds judge him by speed: sneaking really works on them. */
 interface C { x: number; y: number; z: number; yaw: number; t: number; mode: 0 | 1; hx: number; hz: number; ph: number; vy: number; hop: number }
 const VERT = /* glsl */ `in vec4 aLeaf,aInfo,iPos,iRot; out vec4 vL,vI; out vec3 vW,vN; void main(){ vL=aLeaf;vI=aInfo; vec3 p=position; float side=sign(p.x); if(aInfo.y>.5){ float a=iRot.y*side; float x=abs(p.x); p.x=side*x*cos(iRot.y); p.y+=x*sin(iRot.y); } if(aInfo.y<-.5){ float a=iRot.z; vec3 q=p-vec3(0.,.16,.05); p=vec3(q.x,q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a))+vec3(0.,.16,.05); }
@@ -24,7 +24,7 @@ export class Critters {
   }
   private spot(a: number, b: number): [number, number] { for (let i = 0; i < 200; i++) { const t = this.r.range(0, 6.283), d = this.r.range(a, b), x = Math.cos(t) * d, z = Math.sin(t) * d; if (openness(x, z) > 0.75 && pondDist(x, z) > 0.4) return [x, z]; } return [5, 0]; }
   update(dt: number, time: number, hx: number, hz: number, sp: number, sneaking: boolean) {
-    const P = this.bg.attributes.iPos as THREE.InstancedBufferAttribute, R = this.bg.attributes.iRot as THREE.InstancedBufferAttribute;
+    const eye = U.uCam.value as THREE.Vector3, P = this.bg.attributes.iPos as THREE.InstancedBufferAttribute, R = this.bg.attributes.iRot as THREE.InstancedBufferAttribute;
     this.birds.forEach((c, i) => {
       const d = Math.hypot(c.x - hx, c.z - hz), fear = sneaking ? 1.7 : 2.3 + sp * 0.75; let flap = -1.25, head = 0; c.t -= dt;
       if (c.mode === 0) {
@@ -34,7 +34,7 @@ export class Critters {
         flap = Math.sin(time * 34 + c.ph * 6) * 0.9 + 0.15; if (c.t > 0) { c.x += Math.sin(c.yaw) * dt * 4.6; c.z += Math.cos(c.yaw) * dt * 4.6; c.vy = damp(c.vy, 1.2, 1.5, dt); c.y += c.vy * dt; }
         else { const dx = c.hx - c.x, dz = c.hz - c.z, l = Math.hypot(dx, dz); c.yaw = Math.atan2(dx, dz); const st = Math.min(l, dt * 4); c.x += (dx / (l + 1e-4)) * st; c.z += (dz / (l + 1e-4)) * st; const gy = heightAt(c.x, c.z); c.y = damp(c.y, gy + Math.min(3, l * 0.7), 3, dt); if (l < 0.15 && c.y - gy < 0.25) { if (Math.hypot(c.x - hx, c.z - hz) < 3) [c.hx, c.hz] = this.spot(5, 15); else { c.mode = 0; c.t = 1; } } }
       }
-      if (c.mode === 1 && Math.hypot(c.x - hx, c.z - hz) < 3.4) c.y = Math.max(c.y, damp(c.y, 5.2, 5, dt)); P.setXYZW(i, c.x, c.y, c.z, 1.25); R.setXYZW(i, c.yaw, flap, head, 0);
+      if (c.mode === 1 && Math.hypot(c.x - hx, c.z - hz) < 3.4) c.y = Math.max(c.y, damp(c.y, 5.2, 5, dt)); P.setXYZW(i, c.x, c.y, c.z, 1.25 * clamp((Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - 3.5) / 2) /* never a giant in front of the lens */); R.setXYZW(i, c.yaw, flap, head, 0);
     }); P.needsUpdate = R.needsUpdate = true;
     const p = this.fg.attributes.iPos as THREE.InstancedBufferAttribute, q = this.fg.attributes.iRot as THREE.InstancedBufferAttribute;
     this.flies.forEach((c, i) => { const t = time * 0.35 + c.ph, tx = c.hx + Math.sin(t) * 2 + Math.sin(t * 2.7) * 0.8, tz = c.hz + Math.cos(t * 1.2) * 1.8, dx = c.x - hx, dz = c.z - hz, d = Math.hypot(dx, dz), push = Math.max(0, 1.9 - d) * (1 + sp); const nx = damp(c.x, tx, 1.2, dt) + (dx / (d + 0.01)) * push * dt * 2, nz = damp(c.z, tz, 1.2, dt) + (dz / (d + 0.01)) * push * dt * 2; if (dt > 0) c.yaw = Math.atan2(nx - c.x, nz - c.z); c.x = nx; c.z = nz; c.y = damp(c.y, heightAt(nx, nz) + 0.9 + 0.35 * Math.sin(t * 5) + push * 0.8, 3, dt); p.setXYZW(i, c.x, c.y, c.z, 1.5); q.setXYZW(i, c.yaw, Math.sin(time * 17 + c.ph) * 1.1, 0, 0); }); p.needsUpdate = q.needsUpdate = true;

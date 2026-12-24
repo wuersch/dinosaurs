@@ -14,7 +14,7 @@ export interface Ctx {
   /** 1 = plainly a dinosaur, 0 = plainly one of us */ odd: number; busy: boolean; men: Caveman[]; decoy: { x: number; z: number } | null; missing: (m: Caveman) => boolean; caught: (m: Caveman) => void; safe: boolean;
 }
 export class Caveman {
-  readonly w: Walker; mode: Mode = 'routine'; t = 0; sus = 0; wary = 0; seen: Sight = { body: 0, head: 0 }; act: string; stop = 0; private stopT = 0; private unseen = 9; private chaseT = 0; readonly last = { x: 0, z: 0 }; prey: 'hero' | 'friend' = 'hero'; headYaw = 0; private plan: Stop[]; private pokes: { x: number; z: number }[] = []; private cool = 0; private friendly = 0; range = 0; private n = 0; beat = 0; frozen = false;
+  readonly w: Walker; mode: Mode = 'routine'; t = 0; sus = 0; wary = 0; seen: Sight = { body: 0, head: 0 }; act: string; stop = 0; private stopT = 0; private unseen = 9; private chaseT = 0; readonly last = { x: 0, z: 0 }; prey: 'hero' | 'friend' = 'hero'; headYaw = 0; private plan: Stop[]; private pokes: { x: number; z: number }[] = []; private cool = 0; private friendly = 0; range = 0; private n = 0; beat = 0; frozen = false; /** nothing left to stay out for: he goes home */ robbed = false;
   constructor(readonly p: Person, solid: Obstacle[], private bus: Bus, private rng: Rng) { this.plan = p.day; const s = p.day[0]!; this.w = new Walker(s.x, s.z, 0.32 * p.size, solid); this.w.yaw = s.yaw ?? 0; this.act = s.act; this.n = Math.floor(rng.next() * 3); }
   get calm() { return this.mode === 'routine' || this.mode === 'greet' || this.mode === 'puzzled' || this.mode === 'adore'; }
   get asleep() { return this.mode === 'routine' && (this.act === 'sleep' || this.act === 'nap') && this.w.speed < 0.1; }
@@ -28,7 +28,7 @@ export class Caveman {
     this.sus = Math.min(0.92, this.sus + 0.20 * (1 - d / R) + 0.05); if (this.sus > RULES.curious && this.calm) { this.last.x = x; this.last.z = z; this.set('curious'); }
   }
   update(dt: number, c: Ctx) {
-    const w = this.w, h = c.hero, R = RULES, plan = c.night ? this.p.night : this.p.day; this.t += dt; this.wary = Math.max(0, this.wary - dt); this.cool -= dt; this.friendly -= dt; if (plan !== this.plan) { this.plan = plan; this.stop = 0; this.stopT = 0; }
+    const w = this.w, h = c.hero, R = RULES, plan = c.night || this.robbed ? this.p.night : this.p.day; this.t += dt; this.wary = Math.max(0, this.wary - dt); this.cool -= dt; this.friendly -= dt; if (plan !== this.plan) { this.plan = plan; this.stop = 0; this.stopT = 0; }
     if (this.p.kind === 'granny') { w.stop(dt); this.act = 'sit'; const d = w.dist(h.pos.x, h.pos.z); w.turn(d < 7 ? Math.atan2(h.pos.x - w.x, h.pos.z - w.z) : this.p.day[0]!.yaw!, dt, 2.5); this.act = d < 7 && Math.sin(c.time * 0.5) > 0.6 ? 'sitwave' : 'sit'; return; }
     // ---- eyes, a few times a second
     const lit = c.light(h.pos.x, h.pos.z); this.range = this.asleep ? 0 : (R.nightRange + (R.range - R.nightRange) * lit) * (this.wary > 0 ? 1.12 : 1) * (this.p.kind === 'forager' && !c.night ? 0.36 : 1); // he is at lunch and has eyes for little else

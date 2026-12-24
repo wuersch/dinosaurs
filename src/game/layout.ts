@@ -19,7 +19,7 @@ export const COVERS: Cover[] = [
 export const FORAGER = { x: -9.4, z: -11.0 }, FORAGER_YAW = Math.atan2(-0.505, -0.863);
 COVERS.push({ x: -5.0, z: -10.4, r: 2.0, h: 2.3 }, { x: -17.2, z: -21.4, r: 2.0, h: 2.3 });
 /** Ridges of boulders: from, to. The body stays out, the neck does not. */
-export const RIDGES: [Spot, Spot][] = [[C(-6.0, 13.0), C(1.5, 14.4)], [C(1.5, 14.4), C(6.0, 13.6)], [C(-13.2, 9.8), C(-8.2, 12.2)], [C(14.4, 1.6), C(15.0, -4.6)], [C(14.0, 7.4), C(14.4, 4.0)]];
+export const RIDGES: [Spot, Spot][] = [[C(-6.0, 13.0), C(1.5, 14.4)], [C(1.5, 14.4), C(6.0, 13.6)], [C(-10.0, 11.2), C(-7.4, 12.5)], [C(14.4, 1.6), C(15.0, -4.6)], [C(14.0, 7.4), C(14.4, 4.0)]];
 export type FoodKind = 'fruit' | 'melon' | 'corn' | 'bread' | 'berries' | 'gourd';
 export type LootKind = FoodKind | 'stone' | 'hat' | 'drum';
 export interface LootSpot extends Spot { id: string; kind: LootKind; /** height above the ground */ y: number; /** only through the hole of that cave */ cave?: number; /** where a caveman would look for it */ camp: boolean }
