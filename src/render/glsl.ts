@@ -39,7 +39,10 @@ float washFade(vec3 w,float n){return 1.-smoothstep(9.2,22.,farAt(w)+(n-.5)*10.)
 /* the cone from the camera to him: not even a faint outline crosses it */
 bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
 /* and what stands right behind him is kept pale, so his outline always has rest around it */
-float behind(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.9,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t<1.02)return 0.; return (1.-smoothstep(1.3,3.4,length(w-a-d*t)/t+(n-.5)*1.4))*smoothstep(1.02,1.12,t);}
+float behind1(vec3 w,float n,vec3 b,float r){vec3 a=uCam,d=b-a; float t=dot(w-a,d)/dot(d,d); if(t<1.02)return 0.; return (1.-smoothstep(r*.38,r,length(w-a-d*t)/t+(n-.5)*1.4))*smoothstep(1.02,1.12,t);}
+float behind(vec3 w,float n){return max(behind1(w,n,uSph[1].xyz+vec3(0.,.9,0.),3.4),behind1(w,n,uSph[5].xyz,2.6));}
+/* the middle distance is one quiet mass: contrast there closes up */
+float calm(vec3 w){return smoothstep(5.,12.,farAt(w));}
 float inkFade(vec3 w,float n){return 1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.);}
 float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
   vec3 c=(M*p).xyz*.5+.5; if(any(lessThan(c,vec3(0.)))||any(greaterThan(c,vec3(1.))))return 0.;

@@ -66,7 +66,7 @@ void main(){ vGhost=iBend.w; vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; 
 const PAL = /* glsl */ `vec3 pal(float i){ /* the jungle's whole palette */
  if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); return vec3(.42,.60,.48);} `;
 const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo,vGhost; uniform float uHull,uStiff,uVeins,uTall;
-void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(vRev,n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
+void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(mix(vRev,revealAt(vW.xz),.7),n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
  
  /* a tree in his way lifts off the page: the wash goes in blots, then only a faint outline of it stands on the paper */
  bool gone=vGhost>.01&&(vInfo.w<.5?fract(vLeaf.z*3.7)*.9+.05:1.-clamp(vO.y/max(uTall,1.),0.,1.)*.7-m.r*.35)<vGhost*1.25-.1; float ghostLine=0.; if(gone){ if(peek(vW,m.a)) discard; if(uHull>0.) discard;
@@ -83,6 +83,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
   if(uVeins<.5){ float acc=smoothstep(.80,.82,vLeaf.z)*smoothstep(3.,6.,hw+2.*near); float mass=smoothstep(.44,.56,nz(vW*.045+.7).b); /* line lives in the light masses, the dark ones stay wash */ ink*=mix(mix(.13*smoothstep(4.,9.,hw),.85,smoothstep(11.,20.,hw)),1.,acc)*mix(mix(.25,1.,smoothstep(8.,18.,hw)),1.,mass); }
   if(gone){ if(ink<.6||fract(vLeaf.z*7.3)>.35||hw<2.5) discard; put(vec3(.62,.66,.60),.5,.45,m,0.); return; }
   if(uTall>4.&&uTall<20.){ /* before the colour comes a crown must already stand there as a drawing: ribs first, then the leaflets */ float bare0=1.-sat(rv), rib=step(.1,vInfo.w); ink=max(ink,rib*mix(.0,.7,bare0)*smoothstep(.5,1.4,hw*2.)); ink=max(ink,(1.-rib)*bare0*mix(.34,.62,near)*(1.-smoothstep(w,w+1.2,e))*smoothstep(1.2,2.6,hw)); }
+  if(uTall>.95&&uTall<1.05&&uVeins<.5){ /* ferns: the rib is one unbroken tapering line, leaflets carry ink only on a few fronds and along the outer tips */ float rib=step(.1,vInfo.w); ink=rib>.5?.8*smoothstep(.4,1.2,hw*2.)*(1.-.5*l):ink*mix(mix(.18,.75,1.-sat(rv)),1.,max(smoothstep(.84,.86,vLeaf.z),.55*smoothstep(.75,.95,l))); }
   float half_=smoothstep(-.06,.06,a*(vLeaf.z>.5?1.:-1.)); half_=mix(.4,half_,uVeins<.5?.25:.45); dens=.30+.24*half_+.22*smoothstep(.5,.56,m.b)+.22*(1.-l); dens*=1.-.8*smoothstep(.62,.78,m.r+.35*(l-.5)+.25*lit)*(1.-half_*.6);
   if(uVeins<.5){ /* clumps are painted as two or three masses, not leaf by leaf */ float t=vAo+(n.b-.5)*.35+(m.b-.5)*.22+(vLeaf.z-.5)*.22+(nz(vW*.045+.7).b-.5)*.7; float hi=smoothstep(.62,.68,t), lo=1.-smoothstep(.34,.40,t); dens=.44+.10*half_-.24*hi+.30*lo; c=mix(c,c*vec3(1.14,1.10,.80),hi*.6); c=mix(c,c*vec3(.72,.90,.92),lo*.7);} /* sparkles of unpainted paper */
  } else { /* solids: bark, rock, stems, caps */
@@ -92,7 +93,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
  }
  float depthDark=(1.-smoothstep(0.,.55,vAo))*(1.-uStiff); dens+=.42*depthDark; dens+=.30*sh; c=mix(c,c*c*vec3(.80,.95,1.),sat(.62*depthDark+.30*sh)); c=mix(c,c*vec3(1.12,1.10,.86),.5*smoothstep(.6,1.,vAo)*(1.-uStiff)); 
  dens*=.55+.9*n.r; c=mix(c,vec3(.55,.68,.70),smoothstep(9.,20.,farAt(vW))*.6);
- float bh=behind(vW,m.r); dens*=1.-.42*bh; ink*=1.-.65*bh;
+ { float q=calm(vW); if(uStiff<.79||vInfo.w<.5) dens=mix(dens,.46,q*.5); ink*=1.-.25*q; } float bh=behind(vW,m.r); dens*=1.-.42*bh; ink*=1.-.65*bh;
  dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
  put(c,dens,ink,m,0.); }`;
 export interface PlantLook { stiff: number; tall: number; veins: number; hull: number; lean?: number }
@@ -106,7 +107,7 @@ export const groundMaterial = () => mat({ vert: /* glsl */ `in vec2 aGround; out
   float open=smoothstep(.35,.65,vG.x+(m.r-.5)*.5); vec3 ochre=vec3(.90,.77,.54), moss=vec3(.60,.68,.40), deep=vec3(.32,.47,.40);
   float pools=smoothstep(.50,.53,n.b+(m.a-.5)*.22), pools2=smoothstep(.57,.60,m.b+(f.a-.5)*.2);
   float dO=.10+.26*pools+.16*pools2; dO*=1.-.85*smoothstep(.56,.64,n.r); float dM=.36+.34*pools+.26*pools2;
-  vec3 c=mix(moss,ochre,open); float dens=mix(dM,dO,open); float sh=shadowAt(vW+vec3(0.,.02,0.),m.a); 
+  vec3 c=mix(moss,ochre,open); float dens=mix(dM,dO,open); float sh=shadowAt(vW+vec3(0.,.02,0.),m.a)*(1.-.38*calm(vW)); 
   float hc=0.; for(int i=0;i<3;i++){vec2 d=vW.xz-uSph[i].xz-vec2(.25,-.1); hc=max(hc,smoothstep(1.15,.25,length(d)));} 
   c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
   float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }

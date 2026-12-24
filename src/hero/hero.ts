@@ -169,14 +169,14 @@ export class Hero {
     // ---- face: slow, reluctant blinks. Nothing else moves; that is the joke.
     if (this.time > this.blink + 0.42) { if (this.time > this.blinkT) { this.blink = this.time; this.blinkT = this.time + this.rng.range(2.2, 5.5); this.bus.emit('hero.blink', {}); } }
     if (this.time > this.sighT) { this.sigh = this.time; this.sighT = this.time + this.rng.range(6, 11); if (idle > 0.5) this.bus.emit('hero.sigh', {}); }
-    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut), -0.2, 0.82);
+    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(0.03 * (1 - shut) + shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut), -0.2, 0.82);
     // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
     const hd = this.b.head!, tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
     // cheated towards the page like a drawn face: eyes turn a little to the viewer, and in profile the inner corner of the lid is lifted, or the raised camera would make it a frown
     const view = V().copy(this.eyeTo).sub(this.headPos).applyQuaternion(Y(-this.yaw)).applyQuaternion(hd.q.clone().invert());
     for (const sd of [1, -1]) for (const kind of ['lid', 'bag', 'eye'] as const) {
       const b = this.b[`${kind}_${Math.sign(this.b.lid_L!.p0.x) === sd ? 'L' : 'R'}`]!, hinge = V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), gaze = V(sd * Math.sin(55 * deg), 0, Math.cos(55 * deg)); b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
-      const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -0.9, 1.1), lift = 0.02 + 0.42 * Math.max(0, v);
+      const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -0.9, 1.1), lift = 0.02 + 0.46 * Math.max(0, v + 0.2);
       b.q.copy(hd.q).multiply(Y(sd * v * (kind === 'eye' ? 0.42 : 0.3))).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
       if (kind === 'lid') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, lid)); else if (kind === 'bag') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift * 0.6)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, -shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2)));
     }
