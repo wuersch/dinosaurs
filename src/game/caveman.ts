@@ -1,12 +1,12 @@
 import type { Bus } from '../core/events';
 import type { Hero, Obstacle } from '../hero/hero';
-import { clamp, damp, wrapAngle, type Rng } from '../core/rng';
+import { clamp, damp, wrapAngle, type Rng, smooth } from '../core/rng';
 import { CAMP } from '../world/terrain';
 import type { Person, Stop } from './layout';
 import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
-export const RULES = { range: 14, nightRange: 7.5, notice: 0.72, forget: 0.20, curious: 0.34, run: 4.1, walk: 1.35, hurry: 2.4, leash: 25, breath: 9.5, lose: 2.6, search: 9, lungeAt: 2.1, lungeSpeed: 5.9, grab: 1.15 };
+export const RULES = { range: 14, nightRange: 7.5, notice: 0.72, forget: 0.20, curious: 0.34, run: 4.1, walk: 1.35, hurry: 2.4, leash: 25, breath: 9.5, lose: 1.9, search: 9, lungeAt: 2.1, lungeSpeed: 5.9, grab: 1.15 };
 export type Mode = 'routine' | 'curious' | 'investigate' | 'alarm' | 'chase' | 'lunge' | 'down' | 'search' | 'puff' | 'shrug' | 'puzzled' | 'adore' | 'greet';
 /** What the camp knows this frame. */
 export interface Ctx {
@@ -58,7 +58,7 @@ export class Caveman {
     const w = this.w; this.act = 'run'; this.chaseT += dt; if (this.prey === 'friend') { if (!c.decoy || this.chaseT > 8) return this.set('puff'); w.go(c.decoy.x, c.decoy.z, RULES.run, dt, 1.2); return; }
     const p = c.hero.pos; if (this.unseen < 0.3 || (this.chaseT < 1.2 && c.ex.body > 0)) { this.last.x = p.x; this.last.z = p.z; } const d = w.dist(p.x, p.z);
     if (c.safe) return this.set('shrug'); if (d < RULES.lungeAt && this.unseen < 0.4 && Math.abs(wrapAngle(Math.atan2(p.x - w.x, p.z - w.z) - w.yaw)) < 0.7) return this.set('lunge');
-    const arrived = w.go(this.last.x, this.last.z, RULES.run * (0.96 + 0.05 * Math.sin(this.p.size * 40)), dt, 0.8), leash = this.p.kind === 'forager' && !c.night ? 15 : RULES.leash, hx = this.p.kind === 'forager' && !c.night ? this.p.day[0]! : CAMP;
+    const arrived = w.go(this.last.x, this.last.z, RULES.run * (0.96 + 0.05 * Math.sin(this.p.size * 40)) * (1 - 0.26 * smooth(1.5, 7, this.chaseT)), dt, 0.8) /* they start hot and run out of puff */, leash = this.p.kind === 'forager' && !c.night ? 15 : RULES.leash, hx = this.p.kind === 'forager' && !c.night ? this.p.day[0]! : CAMP;
     if (Math.hypot(w.x - hx.x, w.z - hx.z) > leash || this.chaseT > RULES.breath) return this.set('puff'); if (this.unseen > RULES.lose || (arrived && this.unseen > 0.4)) { this.pokes = c.senses.covers.filter((q) => Math.hypot(q.x - this.last.x, q.z - this.last.z) < 7).sort((a, b) => Math.hypot(a.x - this.last.x, a.z - this.last.z) - Math.hypot(b.x - this.last.x, b.z - this.last.z)).slice(0, 2); this.set('search'); }
   }
   private lunge(dt: number, c: Ctx) { const w = this.w, p = c.hero.pos; this.act = 'dive'; if (this.t < 0.5) { w.speed = RULES.lungeSpeed * (1 - this.t * 0.9); w.x += Math.sin(w.yaw) * w.speed * dt; w.z += Math.cos(w.yaw) * w.speed * dt; if (this.t > 0.12 && w.dist(p.x, p.z) < RULES.grab && !c.safe) { c.caught(this); return; } } else { w.speed = 0; this.set('down'); } w.stop(dt); }
