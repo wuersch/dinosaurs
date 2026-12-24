@@ -16,18 +16,18 @@ export function makeNoise() {
 }
 /** One set of uniform objects shared by every material. */
 export const U = {
-  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 84 }, uRevealAll: { value: 0 },
+  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 134.4 }, uRevealMid: { value: new THREE.Vector2(-25.2, -25.2) }, uRevealAll: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() }, uShadow: { value: null as THREE.Texture | null }, uShadowM: { value: new THREE.Matrix4() }, uShadowH: { value: null as THREE.Texture | null }, uShadowHM: { value: new THREE.Matrix4() },
   uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uPx: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) },
   uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uWind: { value: 1 }, uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10];
+uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10];
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
-float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,xz/uRevealSize+.5).r);}
+float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,(xz-uRevealMid)/uRevealSize+.5).r);}
 /* px per world unit at a point: uPx is px per unit at distance 1 */
 float pxAt(vec3 w){return uPx/max(1.,distance(w,uCam));}
 `;

@@ -3,25 +3,30 @@ import { Rng, clamp, smooth } from '../core/rng';
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
-import { heightAt, openness, pondDist, POND, WORLD, buildTerrain, noise2, TRAILS, Reveal } from './terrain';
+import { STALL, heightAt, openness as openAll, openHome as openness, pondDist, POND, WORLD, buildTerrain, noise2, TRAILS, Reveal } from './terrain';
 import { plantMaterials, groundMaterial, waterMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
+import { furnish, wilds, FURNISHED } from './dressing';
+import { addSmoke } from './smoke';
+import { FIRE, PITS } from '../game/layout';
 interface Lod { g: THREE.InstancedBufferGeometry; pos: THREE.InstancedBufferAttribute; rot: THREE.InstancedBufferAttribute; bend: THREE.InstancedBufferAttribute }
 interface Batch { bend: Float32Array; pos: Float32Array; rot: Float32Array; tall: number; duck: Float32Array; ghost: Float32Array; top: number; view: Lod; shade: Lod | null; vel: Float32Array; x: Float32Array; z: Float32Array; r: Float32Array; soft: boolean; awake: boolean }
-interface Item { s: string; x: number; z: number; k: number; yaw: number; tint: number }
+interface Item { dead?: boolean; s: string; x: number; z: number; k: number; yaw: number; tint: number }
 export class Clearing {
   readonly reveal = new Reveal(); readonly obstacles: Obstacle[] = []; private batches: Batch[] = [];
   private pPos: THREE.InstancedBufferAttribute; private pRot: THREE.InstancedBufferAttribute; private pI = 0; private rip = 0; private rustleAt = 0; private revT = 0;
-  constructor(private pipe: Pipeline, private bus: Bus, seed: number) {
+  constructor(private pipe: Pipeline, private bus: Bus, seed: number, /** bare shapes on bare ground: the room where the sneaking is tuned */ gray = false) {
     const r = new Rng(seed), add = (m: THREE.Object3D) => { m.frustumCulled = false; pipe.scene.add(m); return m; };
     const terr = buildTerrain(); add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5; U.uReveal.value = this.reveal.tex;
     const wm = waterMaterial(); wm.uniforms.uPond!.value.set(POND.x, POND.z, POND.r); const wg = new THREE.PlaneGeometry(16, 14); wg.rotateX(-Math.PI / 2); const w = add(new THREE.Mesh(wg, wm)); w.position.set(POND.x, POND.level, POND.z);
+    addSmoke(pipe.scene, [{ ...FIRE, size: 1.0, rise: 8.5, n: 11 }, ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })), { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 }]);
     // footprints
     const pg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2.4, 2.4); pl.rotateX(-Math.PI / 2); pg.setIndex(pl.index); pg.setAttribute('position', pl.attributes.position!); this.pPos = new THREE.InstancedBufferAttribute(new Float32Array(1600).fill(-99), 4); this.pRot = new THREE.InstancedBufferAttribute(new Float32Array(1600), 4); pg.setAttribute('iPos', this.pPos); pg.setAttribute('iRot', this.pRot); pg.instanceCount = 400; add(new THREE.Mesh(pg, printMaterial()));
+    if (gray) { this.reveal.fill(1); const items: Item[] = []; furnish(items, this.obstacles, true); this.plant(items, seed); return; }
     // ---- planting. Composition first: a stage, a dark frame behind it, low things in front, three ways out.
     const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'], hue = (s: string, x: number, z: number) => { const t = SPECIES[s]!.tints, one = r.pick(t); return LEAFY.includes(s) ? t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.13 + 3, z * 0.13 + 7) - 0.5) * 1.5 + 0.5) * t.length))]! : one; }; // neighbours share a colour, so the thicket reads as a few masses
-    const items: Item[] = [], put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => { items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? hue(s, x, z) }); const sp = SPECIES[s]!; if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) this.obstacles.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1), big: s === 'bigtree' || (s === 'rock' && k > 0.9), push: !!sp.push, tall: s === 'bigtree' }); };
+    const items: Item[] = [], put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => { items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? hue(s, x, z) }); const sp = SPECIES[s]!; if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) this.obstacles.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1), big: s === 'bigtree' || (s === 'rock' && k > 0.9), push: !!sp.push, tall: s === 'bigtree', ...(s === 'bigtree' ? { h: 9 } : s === 'rock' ? { h: 0.85 * k } : {}) }); };
     const free = (x: number, z: number, d: number, list: string[]) => items.every((i) => !list.includes(i.s) || Math.hypot(i.x - x, i.z - z) > d);
     const big = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
     put('bigtree', -9.8, -8.2, 1.05, 0); put('bigtree', 4.6, -14.2, 1.15, 8); put('treefern', -5.2, -12.4, 1.0, 0); put('treefern', 9.8, -11.6, 0.95, 1); put('treefern', -13.6, -2.6, 0.9, 8); put('treefern', 17.6, -6.5, 1.05, 0); put('cycad', -7.4, -5.0, 1.0, 0); put('cycad', 7.2, 6.4, 0.72, 1); put('rock', -5.2, 4.6, 0.95); put('rock', 6.7, -6.8, 1.35); put('rock', 13.4, 3.9, 0.8); put('rock', -8.3, 7.4, 1.4);
@@ -45,11 +50,17 @@ export class Clearing {
     for (const t of TRAILS) put('rock', Math.cos(t.a) * 25.2 - Math.sin(t.a) * 0.6, Math.sin(t.a) * 25.2 + Math.cos(t.a) * 0.6, 1.5);
     // hiding ferns inside the stage, thick enough to duck a head into
     for (const [cx, cz, n] of [[-4.6, 0.6, 6], [3.8, 3.9, 5], [2.6, -5.4, 4]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + cx; put('fern', cx + Math.cos(a) * 0.8, cz + Math.sin(a) * 0.65, r.range(0.8, 1.2)); }
+    // the world has grown past the first clearing: what stood in the new ways out is taken up. It keeps its place in the lists, so nothing else changes its shape.
+    const opened = (x: number, z: number) => openAll(x, z) > openness(x, z) + 0.25 || FURNISHED.some((f) => Math.hypot(f.x - x, f.z - z) < f.r); for (const i of items) if (opened(i.x, i.z)) i.dead = true;
+    { const keep = this.obstacles.filter((o) => !opened(o.x, o.z)); this.obstacles.length = 0; this.obstacles.push(...keep); } furnish(items, this.obstacles, false); wilds(items, this.obstacles, new Rng(seed + 500));
+    this.plant(items, seed);
+  }
+  private plant(items: Item[], seed: number) {
     for (const [name, sp] of Object.entries(SPECIES)) { const all = items.filter((i) => i.s === name); for (let v = 0; v < sp.variants; v++) this.batch(sp, all.filter((_, i) => i % sp.variants === v), new Rng(seed + v * 31 + name.length * 7), name === 'log' ? 0 : 1); }
   }
   private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number; push?: boolean }, it: Item[], r: Rng, sway: number) {
     if (!it.length) return; const P = new Pen(); sp.build(P, r); const g = P.build(), n = it.length, pos = new Float32Array(n * 4), rot = new Float32Array(n * 4);
-    it.forEach((i, k) => { pos.set([i.x, heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
+    it.forEach((i, k) => { pos.set([i.x, i.dead ? -200 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
     const lod = (): Lod => { const q = new THREE.InstancedBufferGeometry(); q.setIndex(g.index); for (const a of ['position', 'normal', 'aLeaf', 'aInfo']) q.setAttribute(a, g.attributes[a]!); const mk = (s: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(s, a); return a; }; return { g: q, pos: mk('iPos'), rot: mk('iRot'), bend: mk('iBend') }; };
     const view = lod(), shade = sp.look.tall > 0.5 ? lod() : null, m = plantMaterials(sp.look), add = (s: THREE.Scene, x: THREE.Material, l: Lod) => { const q = new THREE.Mesh(l.g, x); q.frustumCulled = false; s.add(q); };
     add(this.pipe.scene, m.main, view); if (m.hull) add(this.pipe.scene, m.hull, view); if (shade) add(this.pipe.shadowScene, m.depth, shade);
@@ -61,11 +72,11 @@ export class Clearing {
     cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const s = this.sph, sun = U.uSun.value;
     const h = U.uSph.value[1]!, hd = U.uSph.value[5]!, C = cam.position, hx = h.x - C.x, hy = h.y + 0.5 - C.y, hz = h.z - C.z, L2 = hx * hx + hz * hz;
     // soft plants between the camera and him duck; whole trees, palms and rocks lift off the page until only a faint outline is left
-    const L = Math.sqrt(L2); for (const b of this.batches) { const solid = b.tall > 2 || b.tall === 1 && !b.soft, crown = b.tall > 8.5 ? 3.6 : b.tall > 4 ? 2.6 : b.tall > 2 ? 1.5 : 0.7, trunk = b.tall > 8.5 ? 0.8 : b.tall > 2 ? 0.4 : 0.9; if (b.tall > 0.95) for (let i = 0; i < b.x.length; i++) { const dx = b.x[i]! - C.x, dz = b.z[i]! - C.z, t = (dx * hx + dz * hz) / L2; if (t < -0.15 || t > 1.3) { b.ghost[i]! *= 0.92; b.duck[i]! += (1 - b.duck[i]!) * 0.08; continue; }
+    const L = Math.sqrt(L2); for (const b of this.batches) { const solid = b.tall > 2 || b.tall === 1 && !b.soft, crown = b.tall > 8.5 ? 3.6 : b.tall > 4 ? 2.6 : b.tall > 2 ? 1.5 : 0.7, trunk = b.tall > 8.5 ? 0.8 : b.tall > 2 ? 0.4 : 0.9; if (b.tall > 0.95) for (let i = 0; i < b.x.length; i++) { if (Math.abs(b.x[i]! - C.x) > 34 || Math.abs(b.z[i]! - C.z) > 34) continue; const dx = b.x[i]! - C.x, dz = b.z[i]! - C.z, t = (dx * hx + dz * hz) / L2; if (t < -0.15 || t > 1.3) { b.ghost[i]! *= 0.92; b.duck[i]! += (1 - b.duck[i]!) * 0.08; continue; }
       const off = Math.abs(dx * hz - dz * hx) / L, line = C.y + hy * t, k = b.pos[i * 4 + 3]!, top = b.pos[i * 4 + 1]! + b.top * k;
       if (solid) { const g = b.ghost[i]!, m = 2.9 * Math.max(0, t) + (g > 0.3 ? 0.5 : 0), stem = t < 0.95 && off < trunk * k + m && top > line - 1.6, leaves = b.tall > 2 && t < (b.tall > 5 ? 0.98 : 1.03) && off < crown * k + m && top > line - 1.4 && top - (b.tall > 8.5 ? 4.5 : 2.2) * k < line + 1.6; const over = b.tall > 2 && top - hd.y < 2.2 && Math.hypot(b.x[i]! - hd.x, b.z[i]! - hd.z) < 2.3 * k && dx * hx + dz * hz < (hd.x - C.x) * hx + (hd.z - C.z) * hz + 2.0 * L; b.ghost[i] = g + ((stem || leaves || over ? 1 : 0) - g) * 0.09; }
       else { const blocks = t > 0.2 && t < 0.93 && off < 1.9 && b.pos[i * 4 + 1]! + b.tall * k > line - 1.4; b.duck[i]! += ((blocks ? 0.4 : 1) - b.duck[i]!) * 0.08; } } }
-    const pack = (l: Lod, b: Batch, ok: () => boolean) => { let c = 0; const P = l.pos.array as Float32Array, R = l.rot.array as Float32Array, B = l.bend.array as Float32Array; for (let i = 0; i < b.x.length; i++) { const j = i * 4, k = b.pos[j + 3]!; s.center.set(b.pos[j]!, b.pos[j + 1]! + b.tall * k * 0.5, b.pos[j + 2]!); s.radius = b.tall * k * 0.6 + 1.3 * k + (b.tall > 5 ? 1.8 : 0); if (!ok()) continue; const o = c++ * 4; for (let q = 0; q < 4; q++) { P[o + q] = b.pos[j + q]!; R[o + q] = b.rot[j + q]!; B[o + q] = b.bend[j + q]!; } P[o + 3]! *= b.duck[i]!; B[o + 3] = b.ghost[i]!; } l.g.instanceCount = c; if (c) for (const a of [l.pos, l.rot, l.bend]) { a.clearUpdateRanges(); a.addUpdateRange(0, c * 4); a.needsUpdate = true; } };
+    const pack = (l: Lod, b: Batch, ok: () => boolean) => { let c = 0; const far = focus; const P = l.pos.array as Float32Array, R = l.rot.array as Float32Array, B = l.bend.array as Float32Array; for (let i = 0; i < b.x.length; i++) { const j = i * 4, k = b.pos[j + 3]!; if (Math.abs(b.pos[j]! - far.x) > 40 || Math.abs(b.pos[j + 2]! - far.z) > 40 || b.pos[j + 1]! < -100) continue; s.center.set(b.pos[j]!, b.pos[j + 1]! + b.tall * k * 0.5, b.pos[j + 2]!); s.radius = b.tall * k * 0.6 + 1.3 * k + (b.tall > 5 ? 1.8 : 0); if (!ok()) continue; const o = c++ * 4; for (let q = 0; q < 4; q++) { P[o + q] = b.pos[j + q]!; R[o + q] = b.rot[j + q]!; B[o + q] = b.bend[j + q]!; } P[o + 3]! *= b.duck[i]!; B[o + 3] = b.ghost[i]!; } l.g.instanceCount = c; if (c) for (const a of [l.pos, l.rot, l.bend]) { a.clearUpdateRanges(); a.addUpdateRange(0, c * 4); a.needsUpdate = true; } };
     for (const b of this.batches) { pack(b.view, b, () => this.fr.intersectsSphere(s) && Math.hypot(s.center.x - focus.x, s.center.z - focus.z) < 36); if (b.shade) pack(b.shade, b, () => { const r = s.radius; s.center.x -= sun.x * r * 0.8; s.center.z -= sun.z * r * 0.8; s.radius = r * 1.7; return Math.hypot(s.center.x - focus.x, s.center.z - focus.z) < 22; }); }
   }
   /** Ripples start as a foot lands; prints are revealed as it lifts. */
@@ -73,7 +84,7 @@ export class Clearing {
     if (pondDist(x, z) < 0.15) { if (!landing || U.uRip.value.some((q) => U.uTime.value - q.z < 1.1 && U.uTime.value >= q.z && Math.hypot(q.x - x, q.y - z) < 1.0)) return; /* one ring at a time in one place, or they tangle */ const u = U.uRip.value[this.rip++ % 10]!; u.set(x, z, U.uTime.value, clamp(0.5 + w)); return; }
     if (landing) return;
     for (let q = Math.max(0, this.pI - 24); q < this.pI; q++) { const j = (q % 400) * 4, a = this.pPos.array; if (Math.hypot(a[j]! - x, a[j + 2]! - z) < 0.42) return; } // no cobblestones
-    const i = this.pI++ % 400, e = 0.25; this.pPos.setXYZW(i, x, heightAt(x, z), z, yaw); this.pRot.setXYZW(i, 0.55 + 0.45 * w, openness(x, z), (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)); this.pPos.needsUpdate = this.pRot.needsUpdate = true;
+    const i = this.pI++ % 400, e = 0.25; this.pPos.setXYZW(i, x, heightAt(x, z), z, yaw); this.pRot.setXYZW(i, 0.55 + 0.45 * w, openAll(x, z), (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)); this.pPos.needsUpdate = this.pRot.needsUpdate = true;
   }
   update(dt: number, sph: THREE.Vector4[], vx: number, vz: number, time: number) {
     const sp = Math.hypot(vx, vz); let shook = 0, sx = 0, sz = 0;
@@ -87,7 +98,7 @@ export class Clearing {
       } }
     if (shook > 1.6 && time > this.rustleAt) { this.rustleAt = time + 0.25; this.bus.emit('foliage.rustle', { strength: clamp(shook / 5), x: sx, z: sz }); }
     // colour follows him; the raised head paints further than the body
-    const b = sph[1]!, hd = sph[5]!, up = clamp((hd.y - b.y - 2.4) / 2); this.reveal.splash(b.x, b.z, 6.0, 1.15 + sp * 0.15, dt); this.reveal.splash(hd.x, hd.z, 4.0 + 7 * up, 0.9, dt); this.revT += dt; if (this.revT > 0.5) { this.revT = 0; this.bus.emit('region.color', { fraction: this.reveal.measure() }); }
+    const b = sph[1]!, hd = sph[5]!, up = clamp((hd.y - b.y - 2.4) / 2); this.reveal.splash(b.x, b.z, 6.0, 1.15 + sp * 0.15, dt); this.reveal.splash(hd.x, hd.z, 4.0 + 7 * up, 0.9, dt); this.revT += dt; if (this.revT > 1) { this.revT = 0; this.bus.emit('region.color', { fraction: this.reveal.measure() }); }
   }
   get size() { return WORLD; }
 }

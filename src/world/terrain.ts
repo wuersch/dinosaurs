@@ -4,6 +4,11 @@ export const WORLD = 27;                                   // playable radius
 export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
 /** Trails leaving the clearing: angle, half width. North is -z, away from the camera. */
 export const TRAILS = [{ a: -0.32, w: 1.9 }, { a: 2.75, w: 2.0 }, { a: -2.1, w: 1.7 }, { a: 0.13, w: 1.5 }];
+type P2 = { x: number; z: number };
+/** The caveman camp north-west, the friend's glade west, the old woman's rug on the way, and the overgrown path from the glade to the back of the camp. */
+export const CAMP = { x: -23.2, z: -39.7, r: 17 }, GLADE = { x: -37, z: 15.3, r: 8.5 }, STALL = { x: -8.8, z: -21.5 }, BACK: P2[] = [{ x: -39, z: 11 }, { x: -46, z: -6 }, { x: -46.5, z: -24 }, { x: -37, z: -38 }];
+const O: P2 = { x: 0, z: 0 };
+const seg = (x: number, z: number, a: P2, b: P2) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
 const h2 = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export function noise2(x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j);
@@ -16,11 +21,12 @@ export function pondDist(x: number, z: number) {
 export function heightAt(x: number, z: number) {
   const r = Math.hypot(x, z);
   let h = (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.7 * smooth(3, 12, r) + smooth(13, 34, r) * 1.7 * (0.6 + 0.8 * noise2(x * 0.07, z * 0.07 + 4));
+  { const d = Math.hypot(x - CAMP.x, z - CAMP.z); /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor = 0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25; h = h + (floor - h) * (1 - smooth(17, 26, d)); }
   const p = pondDist(x, z); h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
   return h;
 }
-/** 0 off the trail .. 1 on it. The clearing itself counts as open ground. */
-export function openness(x: number, z: number) {
+/** The first clearing alone, as it was planted. Its layout must not change when the world around it grows. */
+export function openHome(x: number, z: number) {
   const r = Math.hypot(x, z), wob = 1 + 0.16 * Math.sin(Math.atan2(z, x) * 5) + 0.1 * Math.sin(Math.atan2(z, x) * 3 + 2);
   let o = 1 - smooth(7.6 * wob, 9.6 * wob, r);
   for (const t of TRAILS) {
@@ -29,21 +35,37 @@ export function openness(x: number, z: number) {
   }
   return Math.max(o, 1 - smooth(-0.2, 0.9, pondDist(x, z)));
 }
+/** 0 off the trail .. 1 on it, everywhere. */
+export function openness(x: number, z: number) {
+  let o = openHome(x, z); const w = 0.8 * Math.sin(Math.atan2(z - CAMP.z, x - CAMP.x) * 5), g = 0.6 * Math.sin(Math.atan2(z - GLADE.z, x - GLADE.x) * 4);
+  o = Math.max(o, 1 - smooth(13.4 + w, 16.2 + w, Math.hypot(x - CAMP.x, z - CAMP.z)), 1 - smooth(5.6 + g, 7.6 + g, Math.hypot(x - GLADE.x, z - GLADE.z)), 1 - smooth(2.0, 3.4, Math.hypot(x - STALL.x, z - STALL.z)));
+  for (const t of [TRAILS[2]!, TRAILS[1]!]) { const c = Math.cos(t.a), s = Math.sin(t.a), l = x * c + z * s; if (l > 18 && l < 40) o = Math.max(o, 1 - smooth(t.w * 0.75, t.w * 1.3, Math.abs(-x * s + z * c + Math.sin(l * 0.4) * 1.1))); }
+  const wob = Math.sin((x + z) * 0.35) * 0.8; for (let i = 0; i < BACK.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, BACK[i]!, BACK[i + 1]!)));
+  return o;
+}
+/** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
+export function edgeAt(x: number, z: number) {
+  let d = Math.hypot(x, z) - (WORLD - 3.5); d = Math.min(d, Math.hypot(x - CAMP.x, z - CAMP.z) - CAMP.r, Math.hypot(x - GLADE.x, z - GLADE.z) - GLADE.r, Math.hypot(x - STALL.x, z - STALL.z) - 4.2, seg(x, z, O, CAMP) - 3.6, seg(x, z, O, GLADE) - 3.4);
+  for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0); return d;
+}
+/** Heading that leads straight out over the edge. */
+export function edgeOut(x: number, z: number) { const e = 0.15; return Math.atan2(edgeAt(x + e, z) - edgeAt(x - e, z), edgeAt(x, z + e) - edgeAt(x, z - e)); }
 export function buildTerrain() {
-  const N = 150, S = 92, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
+  // same lattice as the first clearing (92 m, 150 cells), grown to the west and north
+  const cell = 92 / 150, W = 74, E = 0, NN = 74, x0 = -46 - W * cell, z0 = -46 - NN * cell, nx = 150 + W + E, nz = 150 + NN, g = new THREE.PlaneGeometry(nx * cell, nz * cell, nx, nz); g.rotateX(-Math.PI / 2); g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
   const p = g.attributes.position as THREE.BufferAttribute, o = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, heightAt(x, z)); o[i * 2] = openness(x, z); o[i * 2 + 1] = pondDist(x, z); }
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 2)); g.computeVertexNormals(); return g;
 }
 /** Where colour has washed in. One byte per cell: paper (0) .. wet front .. dry paint (1). */
 export class Reveal {
-  static N = 160; static SIZE = 84;
+  static N = 256; static SIZE = 134.4; /** middle of the sheet; cells keep the size they had */ static X = -25.2; static Z = -25.2;
   readonly v = new Float32Array(Reveal.N ** 2); private b = new Uint8Array(Reveal.N ** 2);
   readonly tex = new THREE.DataTexture(this.b, Reveal.N, Reveal.N, THREE.RedFormat);
   fraction = 0;
   constructor() { this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.unpackAlignment = 1; this.tex.needsUpdate = true; }
   splash(x: number, z: number, r: number, rate: number, dt: number) {
-    const N = Reveal.N, k = N / Reveal.SIZE, cx = (x + Reveal.SIZE / 2) * k - 0.5, cz = (z + Reveal.SIZE / 2) * k - 0.5, R = r * k;
+    const N = Reveal.N, k = N / Reveal.SIZE, cx = (x - Reveal.X + Reveal.SIZE / 2) * k - 0.5, cz = (z - Reveal.Z + Reveal.SIZE / 2) * k - 0.5, R = r * k;
     for (let j = Math.max(0, Math.floor(cz - R)); j <= Math.min(N - 1, cz + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(N - 1, cx + R); i++) {
       const d = Math.hypot(i - cx, j - cz) / R; if (d >= 1) continue;
       const q = j * N + i, t = 1 - d * d; if (this.v[q]! < 1) this.v[q] = Math.min(1, Math.max(this.v[q]!, Math.min(1, this.v[q]! + rate * dt * t)));
@@ -51,6 +73,9 @@ export class Reveal {
     }
     this.tex.needsUpdate = true;
   }
+  /** The painted map as text for the save: 4 bits per other cell, run lengths, base64. */
+  pack() { const N = Reveal.N, o: number[] = []; let last = -1, n = 0; const push = () => { while (n > 0) { const k = Math.min(16, n); o.push((last << 4) | (k - 1)); n -= k; } }; for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) { const v = Math.round(this.v[j * N + i]! * 15); if (v !== last) { push(); last = v; } n++; } push(); let s = ''; for (const b of o) s += String.fromCharCode(b); return btoa(s); }
+  unpack(t: string) { const s = atob(t), N = Reveal.N, H = N / 2; let c = 0; for (let q = 0; q < s.length; q++) { const b = s.charCodeAt(q), v = (b >> 4) / 15; for (let k = (b & 15) + 1; k > 0 && c < H * H; k--, c++) { const j = Math.floor(c / H) * 2, i = (c % H) * 2; for (const [a, d] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { const m = (j + d) * N + i + a; this.v[m] = v; this.b[m] = v * 255; } } } this.tex.needsUpdate = true; }
   fill(v: number) { this.v.fill(v); this.b.fill(v * 255); this.tex.needsUpdate = true; }
-  measure() { let n = 0, t = 0; const N = Reveal.N, k = Reveal.SIZE / N; for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) if (Math.hypot((i + 0.5) * k - 42, (j + 0.5) * k - 42) < WORLD) { t++; if (this.v[j * N + i]! > 0.5) n++; } return (this.fraction = clamp(n / t)); }
+  measure() { let n = 0, t = 0; const N = Reveal.N, k = Reveal.SIZE / N; for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) if (edgeAt((i + 0.5) * k - Reveal.SIZE / 2 + Reveal.X, (j + 0.5) * k - Reveal.SIZE / 2 + Reveal.Z) < 1) { t++; if (this.v[j * N + i]! > 0.5) n++; } return (this.fraction = clamp(n / t)); }
 }

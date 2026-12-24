@@ -13,6 +13,8 @@ export class Pipeline {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene();
   private down: THREE.ShaderMaterial; private blur: THREE.ShaderMaterial; private comp: THREE.ShaderMaterial;
   private paperOff = new THREE.Vector2(); private paperScale = 1; private lastFocus: THREE.Vector3 | null = null; private lastDist = 0;
+  /** fires in the dark: x, y in pixels, radius in pixels, strength */
+  readonly lamps = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 1, 0));
   scale = 1; stats = { calls: 0, tris: 0 };
   constructor(readonly r: THREE.WebGLRenderer) {
     r.autoClear = false; r.info.autoReset = false; this.scene.matrixWorldAutoUpdate = true; this.q.frustumCulled = false; this.qs.add(this.q);
@@ -22,14 +24,16 @@ export class Pipeline {
     // washes live in optical density: overlaps multiply like pigment and never like light
     this.down = m(/* glsl */ `uniform sampler2D tWash,tInk; void main(){vec2 p=.5/uRes; vec3 a=vec3(0.); float h=0.; for(int i=0;i<4;i++){vec2 u=vUv+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*p; vec4 w=texture(tWash,u); a+=-log(max(w.rgb,.02))*w.a*2.; h+=texture(tInk,u).a;} o=vec4(a,h)*.25;}`, { tWash: t(), tInk: t() });
     this.blur = m(/* glsl */ `uniform sampler2D tA; uniform vec2 uD; void main(){vec4 s=texture(tA,vUv)*.2; s+=(texture(tA,vUv+uD*1.4)+texture(tA,vUv-uD*1.4))*.17; s+=(texture(tA,vUv+uD*3.3)+texture(tA,vUv-uD*3.3))*.13; s+=(texture(tA,vUv+uD*5.2)+texture(tA,vUv-uD*5.2))*.07; s+=(texture(tA,vUv+uD*7.2)+texture(tA,vUv-uD*7.2))*.03; o=s;}`, { tA: t(), uD: { value: new THREE.Vector2() } });
-    const cu = { tWash: t(), tInk: t(), tBlur: t(), uPaperT: { value: new THREE.Vector4(0, 0, 1, 0) }, uPaper: { value: new THREE.Color() }, uInkC: { value: new THREE.Color() }, uGlaze: { value: new THREE.Color() }, uGlazeAmt: { value: 0 }, uDeep: { value: new THREE.Color() }, uDeepAmt: { value: 0 }, uView: { value: 0 }, uGrain: { value: 1 } };
-    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain;
+    const cu = { tWash: t(), tInk: t(), tBlur: t(), uPaperT: { value: new THREE.Vector4(0, 0, 1, 0) }, uPaper: { value: new THREE.Color() }, uInkC: { value: new THREE.Color() }, uGlaze: { value: new THREE.Color() }, uGlazeAmt: { value: 0 }, uDeep: { value: new THREE.Color() }, uDeepAmt: { value: 0 }, uLamp: { value: this.lamps }, uView: { value: 0 }, uGrain: { value: 1 } };
+    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[5];
       /* the sheet travels with the ground under the focus point; zoom crossfades octaves of the same grain */
       float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
         float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
-        float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero))*(.8+.4*g);
-        vec3 c=uPaper*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,uInkC,ink*mix(.80,1.,dry)*.97);}`;
+        /* firelight is where the night wash was lifted off again, in two hard-edged steps, and stained with ochre */
+        float lamp=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<5;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); }
+        float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*.75*(1.-.6*hero);
+        vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,uInkC,ink*mix(.80,1.,dry)*.97);}`;
     this.comp = m(paper + /* glsl */ `
       vec3 odAt(vec2 u){vec4 w=texture(tWash,u); return -log(max(w.rgb,.02))*w.a*2.;}
       void main(){ vec2 px=vUv*uRes, one=1./uRes; float k=uRes.y/1080.; vec4 I=texture(tInk,vUv); I.r=1.-I.r;

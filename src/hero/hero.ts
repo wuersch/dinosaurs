@@ -4,7 +4,7 @@ import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
-import { heightAt, pondDist, WORLD } from '../world/terrain';
+import { heightAt, pondDist, edgeAt, edgeOut } from '../world/terrain';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
@@ -17,9 +17,9 @@ interface Bone { bone: THREE.Bone; rest: THREE.Matrix4; p0: THREE.Vector3; p: TH
 interface Foot { home: THREE.Vector3; pos: THREE.Vector3; from: THREE.Vector3; yaw: number; fromYaw: number; swing: boolean; t: number; lift: number; press: Spring; hop: number }
 
 /** big: he stops at it when he walks into its middle. push: he leans on it and it gives way. */
-export interface Obstacle { x: number; z: number; r: number; big: boolean; push: boolean; tall?: boolean }
+export interface Obstacle { x: number; z: number; r: number; big: boolean; push: boolean; tall?: boolean; /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number; /** cave number, so its owner may walk in */ cave?: number }
 const REPLANT = 0.66, REACH = 1.1; // how far a planted foot may trail its hip, and how far a leg may stretch
-const BODY = 0.88, EDGE = WORLD - 3.5;
+const BODY = 0.88;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
 export class Hero {
   readonly root = new THREE.Group(); readonly pos = V(0, 0, 0); readonly vel = V(); yaw = 0; yawRate = 0;
@@ -36,6 +36,8 @@ export class Hero {
   obstacles: Obstacle[] = []; blocked = 0; footSlide = 0;
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
   private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private headE = -13; away = 0; private glance = 0; private awayS = 1; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
+  /** set by the game: load and mood change his speed; lie 1 = down on the ground, eyes shut; reach = a point his mouth goes to, as far as reachK says */
+  speedK = 1; lie = 0; /** how far down he is; set both to skip the lying down */ lieS = 0; shut = 0; readonly reach = V(); reachK = 0; /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4(); readonly crown = new THREE.Matrix4(); chew = 0;
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
   constructor(gltf: THREE.Group, private bus: Bus, private rng: Rng) {
@@ -52,13 +54,13 @@ export class Hero {
   private homeWorld(f: Foot, yaw = this.yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), w = V(this.pos.x + f.home.x * c + f.home.z * s, 0, this.pos.z - f.home.x * s + f.home.z * c); w.y = heightAt(w.x, w.z); return w; }
 
   update(dt: number, it: Intent, camYaw: number) {
-    this.time += dt; const fwd0 = this.fwd;
+    this.time += dt; const fwd0 = this.fwd; this.lieS = damp(this.lieS, this.lie, 2.6, dt); if (this.lie) it = { ...it, neckX: this.lie * 0.75, neckY: -0.92 * this.lie, moveX: 0, moveY: 0 };
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
     const m = Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
     const wish = m > 0.05 ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : this.yaw, way = this.steer(wish, m > 0.05, dt); // screen-relative
     const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'], target = way.a, dy = wrapAngle(target - this.yaw), turn = GAITS[this.gait].turn;
     this.yawRate = damp(this.yawRate, m > 0.05 ? clamp(dy * 5, -turn, turn) : 0, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    let sp = m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
+    let sp = m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * this.speedK * (1 - this.lieS) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
     if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
     let ns = damp(this.fwd, sp, sp > this.fwd ? 4.2 : 6.0, dt); const ox = this.pos.x, oz = this.pos.z, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     this.pos.x += sy * ns * dt; this.pos.z += cy * ns * dt; this.collide();
@@ -106,7 +108,7 @@ export class Hero {
     const fy = (this.feet[0]!.pos.y - this.feet[0]!.lift + this.feet[1]!.pos.y - this.feet[1]!.lift) / 2, hy = (this.feet[2]!.pos.y - this.feet[2]!.lift + this.feet[3]!.pos.y - this.feet[3]!.lift) / 2;
     const mv = smooth(0.1, 1, this.pace), w2 = this.phase * Math.PI * 2, breathe = Math.sin((this.breath += dt * (1.5 + 4.5 * this.puff))), idle = 1 - mv;
     const wk = mv * (1 - rK), R = runPose(this.phase, this.rp), rk = rK * this.heave;
-    const by = g.bob * 0.8 * wk * Math.sin(w2 * 2 + 1.1) + rk * R.y + this.bodyY.step(-g.crouch + idle * (0.008 + 0.022 * this.puff) * breathe, dt);
+    const by = -0.52 * this.lieS + g.bob * 0.8 * wk * Math.sin(w2 * 2 + 1.1) + rk * R.y + this.bodyY.step(-g.crouch + idle * (0.008 + 0.022 * this.puff) * breathe, dt);
     const pit = rk * R.pitch + this.pitch.step(g.pitch * mv - clamp(accel * 0.012, -0.12, 0.12) * (1 - rK) - Math.atan2(fy - hy, 1.09) * 0.8 + 0.10 * Math.max(0, -this.neckY) * (1 - rK) - 0.09 * Math.max(0, this.neckY), dt);
     const shift = idle * Math.sin(this.time * 0.7 + 0.6 * Math.sin(this.time * 0.31)) * 0.075, rol = this.roll.step(g.sway * mv * Math.sin(w2 + 0.4) + shift * 0.6, dt), lea = this.lean.step(-this.yawRate * 0.05 * (0.4 + ns * 0.3), dt);
     const side = g.sway * mv * 0.8 * Math.sin(w2 + 0.4) + shift;
@@ -139,7 +141,7 @@ export class Hero {
       qN.setFromEuler(new THREE.Euler(-(E * deg - rest), y, (rol + lea) * (1 - i / 6) * 0.7, 'YXZ'));
       const b = this.b[n]!; if (i > 0) { const pr = this.b[NECK[i - 1]!]!; b.p.copy(b.p0).sub(pr.p0).multiplyScalar(stretch).applyQuaternion(pr.q).add(pr.p); }
       b.q.copy(qN); b.s = i < 6 ? 1 / Math.sqrt(lerp(1, stretch, 0.55)) : 1; cur = b;
-    });
+    }); if (this.reachK > 0.001) this.snatch();
     { // never plough the ground with his chin
       const h = this.b.head!.p, c0 = Math.cos(this.yaw), s0 = Math.sin(this.yaw), hx = this.pos.x + h.x * c0 + (h.z + 0.4) * s0, hz = this.pos.z - h.x * s0 + (h.z + 0.4) * c0, room = this.pos.y + h.y - Math.max(heightAt(hx, hz), pondDist(hx, hz) < 0 ? -0.16 : -9);
       this.clear = clamp(this.clear + (0.66 - room) * 55 * dt, 0, 34);
@@ -169,18 +171,26 @@ export class Hero {
     // ---- face: slow, reluctant blinks. Nothing else moves; that is the joke.
     if (this.time > this.blink + 0.42) { if (this.time > this.blinkT) { this.blink = this.time; this.blinkT = this.time + this.rng.range(2.2, 5.5); this.bus.emit('hero.blink', {}); } }
     if (this.time > this.sighT) { this.sigh = this.time; this.sighT = this.time + this.rng.range(6, 11); if (idle > 0.5) this.bus.emit('hero.sigh', {}); }
-    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(0.03 * (1 - shut) + shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut), -0.2, 0.82);
+    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(0.03 * (1 - shut) + shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut) + this.shut + 0.9 * smooth(0.55, 0.95, this.lieS) * (this.lie ? 1 : 0), -0.2, 0.82);
     // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
     const hd = this.b.head!, tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
     // cheated towards the page like a drawn face: eyes turn a little to the viewer, and in profile the inner corner of the lid is lifted, or the raised camera would make it a frown
     const view = V().copy(this.eyeTo).sub(this.headPos).applyQuaternion(Y(-this.yaw)).applyQuaternion(hd.q.clone().invert());
     for (const sd of [1, -1]) for (const kind of ['lid', 'bag', 'eye'] as const) {
       const b = this.b[`${kind}_${Math.sign(this.b.lid_L!.p0.x) === sd ? 'L' : 'R'}`]!, hinge = V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), gaze = V(sd * Math.sin(55 * deg), 0, Math.cos(55 * deg)); b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
-      const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -0.9, 1.1), lift = 0.02 + 0.46 * Math.max(0, v + 0.2);
-      b.q.copy(hd.q).multiply(Y(sd * v * (kind === 'eye' ? 0.42 : 0.3))).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
-      if (kind === 'lid') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, lid)); else if (kind === 'bag') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift * 0.6)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, -shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2)));
+      // v: how far round the viewer is from where this eye looks; high: how far above it. The iris follows both, and a lid seen from above slides back so it cannot cover the iris.
+      const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -1.2, 1.35), high = clamp(Math.atan2(view.y, Math.hypot(view.x, view.z)) - 0.12, 0, 1.1), droop = 0.17 + 0.36 * Math.max(0, v + 0.15);
+      const tilt = (a: number) => new THREE.Quaternion().setFromAxisAngle(gaze, -sd * a), nod = (a: number) => new THREE.Quaternion().setFromAxisAngle(hinge, a);
+      b.q.copy(hd.q).multiply(Y(sd * v * (kind === 'eye' ? 0.66 : 0.3))).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
+      if (kind === 'lid') b.q.multiply(tilt(droop)).multiply(nod(lid - 0.34 * high * (1 - shut))); else if (kind === 'bag') b.q.multiply(tilt(droop * 0.6)).multiply(nod(-shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2))).multiply(nod(-0.50 * high));
     }
     this.flush();
+  }
+  /** The neck bends towards a point, joint by joint from the head back, and stretches if it has to. */
+  private snatch() {
+    const J = NECK.map((n) => this.b[n]!), T = this.reach.clone().applyMatrix4(this.root.matrixWorld.clone().invert()), tip = () => V(0, -0.10, 0.70).applyQuaternion(J[6]!.q).add(J[6]!.p), base = J[0]!.p, need = T.distanceTo(base), have = J.reduce((a, j, i) => (i ? a + j.p.distanceTo(J[i - 1]!.p) : 0), 0) + 0.70, k = this.reachK;
+    const st = lerp(1, clamp(need / (have * 0.96), 0.8, 1.7), k), old = J.map((j) => j.p.clone()); for (let i = 1; i < 7; i++) J[i]!.p.copy(old[i]!).sub(old[i - 1]!).multiplyScalar(st).add(J[i - 1]!.p);
+    for (let n = 0; n < 5; n++) for (let i = 5; i >= 0; i--) { const p = J[i]!.p, a = tip().sub(p).normalize(), b = T.clone().sub(p).normalize(), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, b), 0.42 * k); for (let j = i; j < 7; j++) { J[j]!.q.premultiply(q); if (j > i) J[j]!.p.sub(p).applyQuaternion(q).add(p); } }
   }
   private flush() {
     this.root.matrixWorld.compose(this.pos, new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), this.yaw), V(1, 1, 1)); this.root.matrix.copy(this.root.matrixWorld);
@@ -188,6 +198,7 @@ export class Hero {
     for (const n in this.b) { const b = this.b[n]!; t.compose(b.p, b.q, sc.setScalar(b.s)); this.fk.makeTranslation(-b.p0.x, -b.p0.y, -b.p0.z); b.bone.matrixWorld.multiplyMatrices(this.root.matrixWorld, t).multiply(this.fk).multiply(b.rest); }
     const put = (i: number, n: string, r: number, up = 0) => { const v = this.b[n]!.p.clone(); v.y += up; v.applyMatrix4(this.root.matrixWorld); this.spheres[i]!.set(v.x, v.y, v.z, r); return v; };
     put(0, 'pelvis', 0.85, -0.15); put(1, 'spine', 0.95, -0.1); put(2, 'chest', 0.85, 0); put(3, 'neck3', 0.42); put(4, 'neck5', 0.40); this.headPos.copy(put(5, 'head', 0.55, -0.05)); put(6, 'tail2', 0.42);
+    { const h = this.b.head!, at = (m: THREE.Matrix4, x: number, y: number, z: number) => m.compose(V(x, y, z).applyQuaternion(h.q).add(h.p), h.q, V(1, 1, 1)).premultiply(this.root.matrixWorld); at(this.mouth, 0, -0.16 - 0.03 * Math.abs(Math.sin(this.chew)), 0.74); at(this.crown, 0, 0.30, 0.20); }
     LEGS.forEach((l, i) => put(7 + i, 'foot_' + l, 0.42)); put(11, 'tail4', 0.25);
   }
   /** Room along a heading before he touches something solid, and what it is. */
@@ -201,14 +212,15 @@ export class Hero {
     if (!on || (this.halted && Math.abs(wrapAngle(wish - this.haltAt)) > 0.45)) { this.halted = false; this.markT = 0; this.mark.copy(this.pos); }
     if (!on) return { a: wish, stop: false, room: 9 }; if (this.halted) return { a: this.haltAt, stop: true, room: 0 };
     this.markT += dt; if (this.markT > 2.4) { const gain = (this.pos.x - this.mark.x) * Math.sin(wish) + (this.pos.z - this.mark.z) * Math.cos(wish), far = Math.hypot(this.pos.x - this.mark.x, this.pos.z - this.mark.z); this.markT = 0; this.mark.copy(this.pos); if (gain < 0.3 && far < 2) { this.halted = true; this.haltAt = wish; this.sigh = this.time; return { a: wish, stop: true, room: 0 }; } }
-    let base = wish; const R = Math.hypot(this.pos.x, this.pos.z), look = 1.0 + Math.max(0, this.fwd) * 0.30;
-    if (R > EDGE - 1.4) { const out = Math.atan2(this.pos.x, this.pos.z), o = wrapAngle(wish - out); if (Math.abs(o) < 0.75) return { a: wish, stop: true, room: Math.max(0, EDGE - R - 0.03) }; if (Math.abs(o) < 1.75) base = wrapAngle(out + Math.sign(o) * (1.35 + 0.4 * smooth(EDGE - 1.4, EDGE - 0.2, R))); }
+    let base = wish; const R = edgeAt(this.pos.x, this.pos.z), look = 1.0 + Math.max(0, this.fwd) * 0.30;
+    if (R > -1.4) { const out = edgeOut(this.pos.x, this.pos.z), o = wrapAngle(wish - out); if (Math.abs(o) < 0.75) return { a: wish, stop: true, room: Math.max(0, -R - 0.03) }; if (Math.abs(o) < 1.75) base = wrapAngle(out + Math.sign(o) * (1.35 + 0.4 * smooth(-1.4, -0.2, R))); }
     const r0 = this.ray(base, look); this.sideT -= dt; if (r0.room >= look) return { a: base, stop: false, room: look };
     if (!(r0.big && r0.off < 0.5)) { if (this.sideT < 0) { const l = this.ray(base - 0.5, look).room, r = this.ray(base + 0.5, look).room; if (l !== r) this.side = r > l ? 1 : -1; }
       for (let k = 1; k <= 11; k++) for (const s of [this.side, -this.side]) { const a = base + s * k * 0.16; if (this.ray(a, look).room >= look) { this.side = s; this.sideT = 0.7; return { a: wrapAngle(a), stop: false, room: look }; } } }
     return { a: base, stop: true, room: r0.room };
   }
   /** He walked into it. The body stops, the neck does not; then a long blink. */
+  sighNow() { this.sigh = this.time; this.sighT = this.time + 7; this.bus.emit('hero.sigh', {}); }
   private bump(v: number) {
     const k = clamp(v / 3, 0.35, 1.2); this.pitch.v += 1.5 * k; this.bodyY.v -= 0.9 * k; NECK.forEach((_, i) => { this.nE[i]!.v -= (150 + 45 * i) * k; }); TAIL.forEach((_, i) => { this.tE[i]!.v -= 1.6 * k; });
     this.sigh = this.time + 0.9; this.sighT = this.time + 7; this.blink = this.time + 0.12; this.blinkT = this.time + 2.6; this.bus.emit('hero.bump', { speed: v, x: this.pos.x, z: this.pos.z });
@@ -217,6 +229,6 @@ export class Hero {
     let w = 0; for (const c of this.obstacles) if (c.push) w = Math.max(w, 1 - Math.hypot(this.pos.x - c.x, this.pos.z - c.z) / (c.r + BODY)); this.wade = clamp(w * 2);
     // one round body: two circles used to push each other back and forth in narrow gaps
     for (let n = 0; n < 4; n++) for (const c of this.obstacles) { if (c.push) continue; const dx = this.pos.x - c.x, dz = this.pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + BODY; if (d < m && d > 1e-4) { this.pos.x += (dx / d) * (m - d); this.pos.z += (dz / d) * (m - d); } }
-    const r = Math.hypot(this.pos.x, this.pos.z); if (r > EDGE) { this.pos.x *= EDGE / r; this.pos.z *= EDGE / r; }
+    for (let n = 0; n < 2; n++) { const r = edgeAt(this.pos.x, this.pos.z); if (r > 0) { const a = edgeOut(this.pos.x, this.pos.z); this.pos.x -= Math.sin(a) * r; this.pos.z -= Math.cos(a) * r; } }
   }
 }

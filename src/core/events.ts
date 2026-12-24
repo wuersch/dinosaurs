@@ -8,6 +8,15 @@ export interface GameEvents {
   'hero.sigh': Record<string, never>;
   'critter.flee': { kind: string; x: number; z: number };
   'region.color': { fraction: number };
+  'caveman.suspicious': { id: string; x: number; z: number };
+  'caveman.alarm': { id: string; x: number; z: number };
+  'caveman.giveup': { id: string };
+  'camp.drum': { x: number; z: number };
+  'friend.mood': { mode: string };
+  'friend.bonk': { x: number; z: number };
+  'item.grab': { kind: string }; 'item.give': { kind: string; to: string }; 'item.eat': { kind: string }; 'item.place': { kind: string };
+  'hero.caught': { by: string }; 'hero.escaped': Record<string, never>; 'hero.sleep': Record<string, never>; 'hero.disguise': { on: boolean };
+  'quest.step': { step: string };
 }
 type Fn<K extends keyof GameEvents> = (e: GameEvents[K]) => void;
 export class Bus {

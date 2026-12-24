@@ -5,8 +5,15 @@ const SK = /* glsl */ `#include <skinning_pars_vertex>
 #ifdef USE_INKSIDE
 in vec3 _side,_nrm;
 #endif
+#ifdef USE_TINT
+in vec3 _tint; out vec3 vTint;
+#endif
 uniform float uHull; out vec3 vRest,vW,vN; out float vInkW;
-void main(){ vRest=position; vec3 transformed=position; vec3 objectNormal=normal; vInkW=1.;
+void main(){ vRest=position;
+#ifdef USE_TINT
+ vTint=_tint;
+#endif
+ vec3 transformed=position; vec3 objectNormal=normal; vInkW=1.;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
@@ -50,6 +57,23 @@ export function heroMaterials(name: string): { main: THREE.ShaderMaterial; hull:
   const hullW = { Lids: 0.55, Nails: 0.62, Eyes: 0.5, Pupils: 0, Ink: 0 }[name] ?? 1;
   return { main: mk(0, part === 0 || part === 5 ? THREE.FrontSide : THREE.DoubleSide), hull: hullW ? mk(hullW, THREE.BackSide) : null, depth: depthMat(SK, def, { uHull: { value: 0 } }) };
 }
+/* ------------------------------------------------ everybody else, and what they carry: the hero's line, their own colours */
+const CAST_F = /* glsl */ `uniform float uHull,uAlpha; uniform vec3 uHair,uHide; in vec3 vRest,vW,vN,vTint; in float vInkW;
+void main(){ vec4 n=nz(vRest*.9+uHair*3.), n2=nz(vRest*2.3+.4), n3=nz(vRest*6.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW); vec3 c=vTint.x<-1.5?uHide:vTint.x<-.5?uHair:vTint; float hairy=step(vTint.x,-.5)*step(-1.5,vTint.x), hide=step(vTint.x,-1.5);
+ float rv=washIn(revealAt(vW.xz),n.a), wf=mix(washFade(vW,n.r),1.,.5), inf=max(inkFade(vW,n.a),.55); if(uAlpha<1.&&n2.r*.6+n3.g*.4>uAlpha) discard;
+ if(uHull>0.){ put(c,.4*wf*rv,inf,n,.25); return; } float lum=dot(c,vec3(.333)); if(lum<.16){ put(c,1.,1.,vec4(.5),.6); return; }
+ float white=smoothstep(.90,.95,min(c.r,min(c.g,c.b))); float ndl=dot(N,normalize(uSun+vec3(0.,.1,0.))), sh=shadowTap(uShadow,uShadowM,vec4(vW+N*.08,1.),1./2048.,.0018); float shade=smoothstep(.16,-.04,ndl+(n2.r-.5)*.55), core=max(shade,sh*.8*smoothstep(-.1,.3,ndl));
+ float broad=smoothstep(.50,.55,n2.b+(n3.a-.5)*.08), top=smoothstep(.72,.90,ndl+(n2.b-.5)*.4); vec3 deep=c*c*mix(vec3(.80,.78,.86),vec3(.9),hairy); float dens=.52+.16*broad+.34*core-.26*top*(1.-hairy*.5)+.16*hide; dens=mix(dens,.10+.3*core,white); c=mix(c,deep,sat(.75*core+.18*broad)*(1.-white));
+ float ink=hatch(vRest,normalize(vec3(.35,.75,.62)),px,core,n2.a)*smoothstep(.45,.9,core)*.75*(1.-white); if(hairy>.5) ink=max(ink,hatch(vRest*vec3(1.,.35,1.),normalize(vec3(.9,.1,.45)),px,.35+.4*core,n2.a)*.8); if(hide>.5) ink=max(ink,step(.70,n3.a)*step(.52,n2.a)*.55*smoothstep(30.,60.,px));
+ dens=soak(dens,rv)*wf; put(c,dens,ink*inf,vec4(n2.b,n.g,n2.b,n2.a),.25); }`;
+export function castMaterials(hull: number, u: { hair?: [number, number, number]; hide?: [number, number, number] } = {}) {
+  const shared = { uHair: { value: new THREE.Vector3(...(u.hair ?? [0.4, 0.3, 0.25])) }, uHide: { value: new THREE.Vector3(...(u.hide ?? [0.8, 0.6, 0.4])) }, uAlpha: { value: 1 } }, mk = (h: number, side: THREE.Side) => mat({ vert: SK, frag: CAST_F, defines: { USE_TINT: 1 }, side, uniforms: { ...shared, uHull: { value: h } } });
+  return { main: mk(0, THREE.DoubleSide), hull: hull ? mk(hull, THREE.BackSide) : null, depth: depthMat(SK, { USE_TINT: 1 }, { uHull: { value: 0 } }) };
+}
+/** Where somebody is looking: pencil lines on the ground, fading outwards, warmer the more he suspects. */
+export const gazeMaterial = () => mat({ offset: -3, stroke: true, vert: /* glsl */ `in vec3 aFan; out vec3 vW,vF; void main(){ vW=position; vF=aFan; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, frag: /* glsl */ `in vec3 vW,vF; void main(){ vec4 m=nz(vW*.5); float K=uRes.y/1080., a=vF.z*(1.-smoothstep(.55,1.,vF.y+(m.r-.5)*.25)); if(a<.02) discard; float side=1.-abs(vF.x), px=1./max(fwidth(vF.x),1e-4); float edge=(1.-smoothstep(1.*K,2.6*K,side*px))*step(.36,m.a); float c=vF.x*14.+(m.r-.5)*.5, fw=fwidth(c); float ray=(1.-smoothstep(.05,.05+fw*1.4,abs(fract(c)-.5)))*smoothstep(.34,.44,nz(vec3(floor(c)*.37,vF.y*1.6,.3)).a)*.8; vec3 col=mix(vec3(.97,.82,.40),vec3(.93,.45,.20),smoothstep(.55,1.,vF.z)); /* only ever adds: a stain and pencil on whatever is painted there */ oWash=vec4(mix(vec3(1.),col,a*step(.30,m.b)),1.); oInk=vec4(1.-sat(max(edge*.9,ray)*a),1.,1.,1.); }`, side: THREE.DoubleSide });
+/** Smoke: puffs that rise, swell and are eaten away, each a pale wash with a curl of ink on its shadow side. */
+export const smokeMaterial = () => mat({ vert: /* glsl */ `in vec4 iPos; in vec4 iRot; out vec2 vU; out vec3 vW; out float vT,vR; void main(){ float t=fract(uTime*iRot.y+iRot.x); vT=t; vR=iRot.x; float s=mix(.22,1.25,pow(t,.7))*iPos.w; vec3 c=iPos.xyz+vec3(sin(t*5.+iRot.x*9.+uTime*.25)*.35*t+1.5*t*t,.35+iRot.z*pow(t,.85),.25*t); vec3 f=normalize(uCam-c), r=normalize(cross(vec3(0.,1.,0.),f)), u=cross(f,r); vU=position.xy; vW=c+(r*position.x+u*position.y)*s; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vT,vR; void main(){ float K=uRes.y/1080.; vec4 n=nz(vec3(vU*.42,vR*7.+vT*.35)), m=nz(vec3(vU*1.3,vR*3.+vT*.2)); float d=length(vU)+(n.r-.5)*.62+(m.r-.5)*.16; float gone=smoothstep(.45,1.,vT); if(d>.80||m.a*.6+n.b*.4<gone*.95) discard; float px=1./max(fwidth(d),1e-4), side=smoothstep(-.3,.7,dot(normalize(vU+1e-3),vec2(.55,-.8))); float e=(.80-d)*px; float ink=(1.-smoothstep(1.*K,2.4*K,e))*smoothstep(.2,.7,side+m.g*.4)*(1.-gone)*.75; float c2=abs(d-.42-.12*n.a)*px; ink=max(ink,(1.-smoothstep(.6*K,1.7*K,c2))*step(.55,side*m.a*2.)*.5*(1.-gone)); float rv=washIn(revealAt(vW.xz),m.a); put(mix(vec3(.80,.80,.76),vec3(.60,.66,.68),side),(.10+.26*side+.20*smoothstep(.55,.8,d))*(1.-.6*gone)*max(rv,.3),ink*inkFade(vW,n.a),vec4(.5),0.); }`, side: THREE.DoubleSide });
 /* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
 const PV = /* glsl */ `in vec4 aLeaf; in vec4 aInfo; in vec4 iPos; in vec4 iRot; in vec4 iBend; uniform float uHull,uStiff,uTall,uLean;
 out vec4 vLeaf,vInfo,vInst; out vec3 vW,vN,vO; out float vRev,vAo,vGhost;
@@ -64,7 +88,7 @@ void main(){ vGhost=iBend.w; vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; 
  float px=pxAt(w); if(uHull>0.){ float v=nz(position*.35+iRot.y).r; w+=n*(1.1+2.*smoothstep(.3,.7,v))*uHull*clamp(px/62.,.45,1.5)*uRes.y/1080./px; }
  vN=n; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); if(uHull>0.&&aInfo.w<.5) gl_Position=vec4(2.,2.,2.,1.);}`;
 const PAL = /* glsl */ `vec3 pal(float i){ /* the jungle's whole palette */
- if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); return vec3(.42,.60,.48);} `;
+ if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); if(i<8.5)return vec3(.42,.60,.48); if(i<9.5)return vec3(.93,.89,.78); if(i<10.5)return vec3(.86,.68,.47); if(i<11.5)return vec3(.76,.38,.27); if(i<12.5)return vec3(.92,.80,.50); return vec3(.30,.29,.28);} `;
 const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo,vGhost; uniform float uHull,uStiff,uVeins,uTall;
 void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(mix(vRev,revealAt(vW.xz),.7),n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
  
@@ -73,6 +97,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
   if(vInfo.w>.5){ float nv=abs(dot(N,normalize(uCam-vW))); ghostLine=1.-smoothstep(1.1*K,2.1*K,nv/max(fwidth(nv),1e-4)); if(ghostLine<.5||nv>.5||m.r<.36) discard; put(vec3(.62,.66,.60),.35,.46,m,0.); return; } if(uTall>8.5&&vLeaf.w<.03) discard; }
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
  if(uHull>0.){ put(c,.5*wf*rv,inf,m,0.); return; }
+ if(vInfo.w>2.5){ /* the dark inside of a cave: one deep wash, scratched over */ float h=hatch(vO,normalize(vec3(.5,.8,.2)),px,.85,m.a); put(mix(c,vec3(.36,.40,.40),.5*m.b),soak(1.15+.3*m.b,rv)*max(wf,.35),max(h*.8,.18+.3*step(.55,m.r))*inf,m,0.); return; }
  float sh=shadowAt(vW+vec3(0.,.05,0.),n.a); float lit=dot(N,uSun); float ink=0., dens;
  float near=smoothstep(26.,64.,px/K);
  if(vInfo.w<.5){ /* leaf blade: a across, l along, z rand, w half width */
