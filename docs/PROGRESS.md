@@ -3,9 +3,9 @@
 **Now:** look-and-feel test, one jungle clearing. No cavemen, quests or UI yet.
 Nothing is committed: commits are SSH-signed and need the owner's approval on their machine.
 
-Run: `deno task dev` (Node/npm are not installed; Deno runs Vite).
+Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
-## Checks (all in `tools/`, dev server must be running)
+## Checks (all in `tools/`, run as `npm run <task> -- <args>`, dev server must be running)
 | Task | What it shows |
 |---|---|
 | `shots <tag>` | contact sheet of ten fixed bookmarks |

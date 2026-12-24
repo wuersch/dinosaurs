@@ -7,13 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "shots": "deno run -A tools/shots.mjs",
-    "strips": "deno run -A tools/strips.mjs",
-    "play": "deno run -A tools/play.mjs",
-    "perf": "deno run -A tools/perf.mjs",
-    "throughput": "deno run -A tools/throughput.mjs",
-    "shimmer": "deno run -A tools/shimmer.mjs",
-    "compare": "deno run -A tools/compare.mjs"
+    "shots": "node tools/shots.mjs",
+    "strips": "node tools/strips.mjs",
+    "play": "node tools/play.mjs",
+    "perf": "node tools/perf.mjs",
+    "throughput": "node tools/throughput.mjs",
+    "shimmer": "node tools/shimmer.mjs",
+    "compare": "node tools/compare.mjs"
   },
   "dependencies": {
     "three": "0.188.0"
