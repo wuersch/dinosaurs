@@ -13,10 +13,11 @@ const deg = Math.PI / 180;
 /** Elevation of every neck segment, degrees above the horizon. Rest comes from the drawing. */
 const POSE_REST = [64, 74, 78, 72, 58, 41, -13], POSE_UP = [82, 90, 93, 91, 86, 66, -6], POSE_DOWN = [6, -26, -47, -50, -36, -14, -22];
 interface Bone { bone: THREE.Bone; rest: THREE.Matrix4; p0: THREE.Vector3; p: THREE.Vector3; q: THREE.Quaternion; s: number }
-interface Foot { home: THREE.Vector3; pos: THREE.Vector3; from: THREE.Vector3; yaw: number; fromYaw: number; swing: boolean; t: number; lift: number; press: Spring }
+interface Foot { home: THREE.Vector3; pos: THREE.Vector3; from: THREE.Vector3; yaw: number; fromYaw: number; swing: boolean; t: number; lift: number; press: Spring; hop: number }
 
 /** big: he stops at it when he walks into its middle. push: he leans on it and it gives way. */
 export interface Obstacle { x: number; z: number; r: number; big: boolean; push: boolean; tall?: boolean }
+const REPLANT = 0.66, REACH = 1.1; // how far a planted foot may trail its hip, and how far a leg may stretch
 const BODY = 0.88, EDGE = WORLD - 3.5;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
 export class Hero {
@@ -40,12 +41,12 @@ export class Hero {
     gltf.updateMatrixWorld(true);
     gltf.traverse((o) => { const b = o as THREE.Bone; if (b.isBone) this.b[b.name] = { bone: b, rest: b.matrixWorld.clone(), p0: V().setFromMatrixPosition(b.matrixWorld), p: V(), q: new THREE.Quaternion(), s: 1 }; });
     this.root.add(gltf); this.root.matrixAutoUpdate = false; this.root.matrixWorldAutoUpdate = false;
-    for (const l of LEGS) { const h = this.b['foot_' + l]!.p0.clone(); h.y = 0; this.feet.push({ home: h, pos: h.clone(), from: h.clone(), yaw: 0, fromYaw: 0, swing: false, t: 1, lift: 0, press: new Spring(0, 3, 0.5) }); }
+    for (const l of LEGS) { const h = this.b['foot_' + l]!.p0.clone(); h.y = 0; this.feet.push({ home: h, pos: h.clone(), from: h.clone(), yaw: 0, fromYaw: 0, swing: false, t: 1, lift: 0, press: new Spring(0, 3, 0.5), hop: 0 }); }
     this.teleport(0, 0, 0);
   }
   teleport(x: number, z: number, yaw = this.yaw) {
     this.pos.set(x, heightAt(x, z), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.yawRate = 0; this.fwd = this.pace = 0; this.halted = false; this.markT = 0; this.mark.set(x, 0, z);
-    for (const f of this.feet) { f.pos.copy(this.homeWorld(f)); f.yaw = yaw; f.swing = false; f.lift = 0; } this.bodyY.v = 0;
+    for (const f of this.feet) { f.pos.copy(this.homeWorld(f)); f.yaw = yaw; f.swing = false; f.lift = 0; f.hop = 0; } this.bodyY.v = 0;
   }
   private homeWorld(f: Foot, yaw = this.yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), w = V(this.pos.x + f.home.x * c + f.home.z * s, 0, this.pos.z - f.home.x * s + f.home.z * c); w.y = heightAt(w.x, w.z); return w; }
 
@@ -78,11 +79,14 @@ export class Hero {
     this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 0.9 : 0) /* a lifted foot always finishes its step */;
     const cyc = moving ? Math.max(this.pace / g.stride, 0.9) : 0.9;
     this.feet.forEach((f, i) => {
+      // a planted foot left too far from its hip is picked up and put back under him at once, whatever the gait says
+      if (!f.swing && !f.hop) { const h = this.homeWorld(f); if (Math.hypot(h.x - f.pos.x, h.z - f.pos.z) > REPLANT) { f.hop = 1e-4; f.from.copy(f.pos); f.fromYaw = f.yaw; } }
+      if (f.hop) { f.hop = Math.min(1, f.hop + dt / 0.2); const h = this.homeWorld(f), e = smooth(0, 1, f.hop); f.pos.lerpVectors(f.from, h, e); f.yaw = f.fromYaw + wrapAngle(this.yaw - f.fromYaw) * e; f.lift = Math.sin(Math.PI * f.hop) * 0.12; f.pos.y += f.lift; if (f.hop >= 1) { f.hop = 0; f.lift = 0; f.swing = false; f.press.v += 1; } f.press.step(0, dt); return; }
       const ph = (((this.phase + g.off[i]!) % 1) + 1) % 1, sw = 1 - g.duty, inSwing = ph < sw && (moving || settle || f.swing);
       if (inSwing && !f.swing) { this.onStep?.(f.pos.x, f.pos.z, f.yaw, clamp(0.35 + ns / 5), false); f.swing = true; f.from.copy(f.pos); f.fromYaw = f.yaw; }
       if (f.swing) {
         f.t = inSwing ? ph / sw : 1; const e = smooth(0, 1, f.t), rem = ((1 - f.t) * sw + g.duty * 0.5) / cyc;
-        const ty = this.yaw + this.yawRate * rem * (moving ? 1 : 0), h = this.homeWorld(f, ty); h.x += this.vel.x * rem; h.z += this.vel.z * rem; h.y = heightAt(h.x, h.z);
+        const ty = this.yaw + this.yawRate * rem * (moving ? 1 : 0), h = this.homeWorld(f, ty); const lead = Math.min(1, 0.5 / Math.max(1e-3, Math.hypot(this.vel.x, this.vel.z) * g.duty * 0.5 / cyc)), aim = ((1 - f.t) * sw + g.duty * 0.5 * lead) / cyc; h.x += this.vel.x * aim; h.z += this.vel.z * aim; h.y = heightAt(h.x, h.z);
         f.pos.lerpVectors(f.from, h, e); f.yaw = f.fromYaw + wrapAngle(ty - f.fromYaw) * e;
         f.lift = Math.sin(Math.PI * Math.pow(f.t, 0.8)) * g.lift; f.pos.y += f.lift;
         if (!inSwing) {
@@ -148,7 +152,8 @@ export class Hero {
       const wx = f.pos.x - this.pos.x, wz = f.pos.z - this.pos.z, lx = wx * c + wz * s, lz = -wx * s + wz * c;
       const heel = f.swing ? Math.sin(Math.PI * f.t) * (want === 'sneak' ? 0.34 : 0.32) * (f.t < 0.5 ? 1 : 0.3) : 0;
       const ank = V(lx, f.pos.y - this.pos.y + fo.p0.y, lz), hip = V().copy(th.p0).sub(par.p0).applyQuaternion(par.q).add(par.p);
-      const L1 = th.p0.distanceTo(sh.p0), L2 = sh.p0.distanceTo(fo.p0), d = V().subVectors(ank, hip), len = d.length(), ext = clamp(len / ((L1 + L2) * 0.93), 0.72, 9) < 1 ? clamp(len / ((L1 + L2) * 0.93), 0.72, 1) : Math.max(1, len / ((L1 + L2) * 0.995)) /* pillar legs squash and stretch; the knee only ever bends a little */, a = L1 * ext, b2 = L2 * ext;
+      const L1 = th.p0.distanceTo(sh.p0), L2 = sh.p0.distanceTo(fo.p0); { const lim = (L1 + L2) * REACH, dx = ank.x - hip.x, dz = ank.z - hip.z, h = Math.hypot(dx, dz), v = ank.y - hip.y, m = Math.sqrt(Math.max(0.0025, lim * lim - v * v)); if (h > m) { ank.x = hip.x + dx * m / h; ank.z = hip.z + dz * m / h; } if (v < -lim) ank.y = hip.y - lim; }
+      const d = V().subVectors(ank, hip), len = d.length(), ext = clamp(len / ((L1 + L2) * 0.93), 0.72, 9) < 1 ? clamp(len / ((L1 + L2) * 0.93), 0.72, 1) : Math.max(1, len / ((L1 + L2) * 0.995)) /* pillar legs squash and stretch; the knee only ever bends a little */, a = L1 * ext, b2 = L2 * ext;
       const dir = d.clone().normalize(), ca = clamp((a * a + len * len - b2 * b2) / (2 * a * len), -1, 1), sa = Math.sqrt(1 - ca * ca), pole = V(0, 0, i < 2 ? -1 : 1).addScaledVector(dir, -dir.z * (i < 2 ? -1 : 1)).normalize();
       const knee = hip.clone().addScaledVector(dir, a * ca).addScaledVector(pole, a * sa), aim = (from: THREE.Vector3, to: THREE.Vector3, r0: THREE.Vector3, r1: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(V().subVectors(r1, r0).normalize(), V().subVectors(to, from).normalize());
       const fy2 = Y(wrapAngle(f.yaw - this.yaw));
