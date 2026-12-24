@@ -10,3 +10,13 @@ Emitted on one bus (`src/core/events.ts`), consumed by a no-op audio service.
 | `critter.flee` | kind, x, z | a bird takes off |
 | `region.color` | fraction 0-1 | twice a second, share of the clearing painted |
 | `hero.bump` | speed, x, z | he walks into something large |
+| `caveman.suspicious`, `caveman.alarm`, `caveman.giveup` | id, x, z (`giveup`: id) | a caveman wonders, shouts, stops looking |
+| `camp.drum` | x, z | a beat of the drum |
+| `friend.mood` | mode | the friend starts doing something else |
+| `friend.bonk` | x, z | the friend headbutts something |
+| `item.grab`, `item.eat`, `item.place` | kind | his mouth takes, eats or puts down |
+| `item.give` | kind, to `rug`/`pal`/`nest` | he hands something over |
+| `hero.caught` | by | a lunge lands |
+| `hero.escaped`, `hero.sleep` | | a chase ends well; he lies down |
+| `hero.disguise` | on | the wig goes on or falls off |
+| `quest.step` | step | a step of the story is done |

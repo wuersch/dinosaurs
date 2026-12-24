@@ -36,7 +36,9 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Neck | Mouse, or R/F (up/down) and Z/X (left/right) | Right stick |
 | Run | Shift | Right trigger |
 | Sneak | Space, C or Left Ctrl | Left trigger |
-| Turn camera | Q/E | Shoulder buttons |
+| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | E, Enter or click | A |
+| Turn camera | Q/T | Shoulder buttons |
+| Pause | Esc (then hold N to start over) | |
 
 ## How it is made
 
