@@ -27,13 +27,15 @@ export class Caveman {
     if (loud) { this.last.x = x; this.last.z = z; this.sus = Math.max(this.sus, 0.5); this.set('investigate'); return; }
     this.sus = Math.min(0.92, this.sus + 0.20 * (1 - d / R) + 0.05); if (this.sus > RULES.curious && this.calm) { this.last.x = x; this.last.z = z; this.set('curious'); }
   }
+  /** something to eat keeps a child quiet for a good while */
+  treat() { this.cool = 120; this.sus = 0; this.set('routine'); }
   update(dt: number, c: Ctx) {
     const w = this.w, h = c.hero, R = RULES, plan = c.night || this.robbed ? this.p.night : this.p.day; this.t += dt; this.wary = Math.max(0, this.wary - dt); this.cool -= dt; this.friendly -= dt; if (plan !== this.plan) { this.plan = plan; this.stop = 0; this.stopT = 0; }
     if (this.p.kind === 'granny') { w.stop(dt); this.act = 'sit'; const d = w.dist(h.pos.x, h.pos.z); w.turn(d < 7 ? Math.atan2(h.pos.x - w.x, h.pos.z - w.z) : this.p.day[0]!.yaw!, dt, 2.5); this.act = d < 7 && Math.sin(c.time * 0.5) > 0.6 ? 'sitwave' : 'sit'; return; }
     // ---- eyes, a few times a second
     const lit = c.light(h.pos.x, h.pos.z); this.range = this.asleep ? 0 : (R.nightRange + (R.range - R.nightRange) * lit) * (this.wary > 0 ? 1.12 : 1) * (this.p.kind === 'forager' && !c.night ? 0.36 : 1); // he is at lunch and has eyes for little else
     if (this.n++ % 3 === 0) this.seen = this.asleep || c.safe ? { body: 0, head: 0 } : c.senses.see({ x: w.x, y: w.y + 1.15 * this.p.size, z: w.z }, w.yaw + this.headYaw * 0.7, h, c.ex, this.range);
-    const v = this.seen.body * 0.75 + this.seen.head * 0.45, known = this.hunting || this.mode === 'search', odd = known ? 1 : c.odd, sees = v * odd > 0.04; this.unseen = sees ? 0 : this.unseen + dt;
+    const v = this.seen.body * 0.75 + this.seen.head * 0.45, known = this.hunting || this.mode === 'search', odd = known ? 1 : Math.max(c.odd, /* the wig does not stand a close look */ c.odd < 1 && this.p.kind !== 'kid' && w.dist(h.pos.x, h.pos.z) < 3.4 ? 0.5 : 0), sees = v * odd > 0.04; this.unseen = sees ? 0 : this.unseen + dt;
     if (this.prey === 'hero' && !this.hunting) { const gain = v * odd * (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) * (c.busy ? 1.4 : 1) * (this.wary > 0 ? 1.5 : 1) * (this.p.kind === 'forager' ? 0.42 : 1) * R.notice; this.sus = clamp(this.sus + (gain > 0.02 ? gain : this.unseen > 0.8 ? -R.forget : 0) * dt); if (sees) { this.last.x = h.pos.x; this.last.z = h.pos.z; } }
     if (this.p.kind === 'kid') { if (this.sus >= 0.8 && this.cool < 0) { this.set('adore'); this.cool = 26; for (const m of c.men) if (m !== this && m.calm && !m.asleep && m.w.dist(w.x, w.z) < 7) { m.last.x = w.x; m.last.z = w.z; m.set('curious'); } } this.sus = Math.min(this.sus, 0.8); }
     else if (this.sus >= 1 && !this.hunting && this.mode !== 'down') { this.set('alarm'); }
@@ -52,7 +54,7 @@ export class Caveman {
   private puzzled(dt: number) { this.act = 'scratch'; this.w.stop(dt); this.wary = 45; if (this.t > 3) this.set('routine'); }
   private curious(dt: number) { this.act = 'peer'; this.w.stop(dt); this.w.face(this.last.x, this.last.z, dt, 5); if (this.unseen < 0.1) this.t = Math.min(this.t, 1.2); if (this.t > 2.4) this.set(this.sus > 0.12 || this.rng.next() < 0.5 ? 'investigate' : 'routine'); }
   private investigate(dt: number, c: Ctx) { this.act = 'stalk'; const w = this.w, far = Math.hypot(this.last.x - CAMP.x, this.last.z - CAMP.z) > RULES.leash; if (far || w.go(this.last.x, this.last.z, RULES.hurry, dt, 1.4) || this.t > 9) { this.act = 'look'; w.stop(dt); this.chaseT += dt; if (this.chaseT > 2.6 || far) { this.chaseT = 0; this.sus = 0; this.set('shrug'); } } else this.chaseT = 0; if (this.unseen < 0.1 && c.safe) this.set('shrug'); }
-  private alarm(dt: number, c: Ctx) { this.act = 'alarm'; const q = this.at(c); this.w.stop(dt); this.w.face(q.x, q.z, dt, 12); if (this.t > 0.9) { for (const m of c.men) if (m !== this && !m.hunting && m.p.kind !== 'granny' && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) { m.prey = this.prey; m.last.x = q.x; m.last.z = q.z; m.sus = Math.max(m.sus, 0.7); m.set('investigate'); } this.set('chase'); } }
+  private alarm(dt: number, c: Ctx) { this.act = 'alarm'; const q = this.at(c); this.w.stop(dt); this.w.face(q.x, q.z, dt, 12); if (this.t > 1.25) { for (const m of c.men) if (m !== this && !m.hunting && m.p.kind !== 'granny' && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) { m.prey = this.prey; m.last.x = q.x; m.last.z = q.z; m.sus = Math.max(m.sus, 0.7); m.set('investigate'); } this.set('chase'); } }
   private at(c: Ctx) { return this.prey === 'friend' && c.decoy ? c.decoy : c.hero.pos; }
   private chase(dt: number, c: Ctx) {
     const w = this.w; this.act = 'run'; this.chaseT += dt; if (this.prey === 'friend') { if (!c.decoy || this.chaseT > 8) return this.set('puff'); w.go(c.decoy.x, c.decoy.z, RULES.run, dt, 1.2); return; }

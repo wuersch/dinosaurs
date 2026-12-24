@@ -28,6 +28,11 @@ export class Page {
   /** The four walking keys, laid out like on the keyboard. */
   wasd(p: THREE.Vector3, dt: number) { const q = this.at(p); if (!q) return; const s = 54 * this.u * this.pop('wasd', dt), y = q.y + 74 * this.u, n = Math.floor(this.time * 1.5) % 4; ([['keyW', 0, 0], ['keyA', -1, 1], ['keyS', 0, 1], ['keyD', 1, 1]] as const).forEach(([k, i, j], m) => this.icon(k, q.x + i * s * 1.08, y + j * s * 1.02 + (m === n ? 4 : 0), s * (m === n ? 1.1 : 1))); }
   ring(x: number, y: number, z: number) { if (this.rings.length < 8) this.rings.push({ x, y, z, t: 0 }); }
+  /** A small picture at the margin, on the side where the thing is. Nothing when it can be seen. */
+  point(p: THREE.Vector3, n: Icon, hero: THREE.Vector3) {
+    const q = this.at(p), m = 58 * this.u; if (q && q.x > m && q.x < this.W - m && q.y > m && q.y < this.H - m) return; const h = this.at(hero); if (!h) return; const e = this.at(p.clone().sub(hero).setY(0).normalize().multiplyScalar(3).add(hero)); if (!e) return; const a = Math.atan2(e.y - h.y, e.x - h.x), dx = Math.cos(a), dy = Math.sin(a), t = Math.min(dx > 0 ? (this.W - m - h.x) / dx : dx < 0 ? (m - h.x) / dx : 1e9, dy > 0 ? (this.H - m - h.y) / dy : dy < 0 ? (m - h.y) / dy : 1e9), b = 5 * this.u * Math.sin(this.time * 3), x = h.x + dx * (t + b), y = h.y + dy * (t + b);
+    this.icon(n, x - dx * 34 * this.u, y - dy * 34 * this.u, 50 * this.u); this.icon('arrow', x + dx * 16 * this.u, y + dy * 16 * this.u, 32 * this.u, 1, a);
+  }
   puff(icon: Icon, p: THREE.Vector3, life = 1.4) { this.puffs.push({ icon, p: p.clone(), t: 0, vx: (this.puffs.length % 3) - 1, life }); }
   end(dt: number, hero: THREE.Vector3) {
     const c = this.c, u = this.u; for (const [id, a] of this.age) if (!this.asked.has(id)) { a.t -= dt * 6; if (a.t <= 0) this.age.delete(id); }

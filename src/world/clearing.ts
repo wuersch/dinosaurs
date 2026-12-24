@@ -20,7 +20,7 @@ export class Clearing {
     const r = new Rng(seed), add = (m: THREE.Object3D) => { m.frustumCulled = false; pipe.scene.add(m); return m; };
     const terr = buildTerrain(); add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5; U.uReveal.value = this.reveal.tex;
     const wm = waterMaterial(); wm.uniforms.uPond!.value.set(POND.x, POND.z, POND.r); const wg = new THREE.PlaneGeometry(16, 14); wg.rotateX(-Math.PI / 2); const w = add(new THREE.Mesh(wg, wm)); w.position.set(POND.x, POND.level, POND.z);
-    addSmoke(pipe.scene, [{ ...FIRE, size: 1.0, rise: 8.5, n: 11 }, ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })), { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 }]);
+    addSmoke(pipe.scene, [{ ...FIRE, size: 0.72, rise: 8.5, n: 10 }, ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })), { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 }]);
     // footprints
     const pg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2.4, 2.4); pl.rotateX(-Math.PI / 2); pg.setIndex(pl.index); pg.setAttribute('position', pl.attributes.position!); this.pPos = new THREE.InstancedBufferAttribute(new Float32Array(1600).fill(-99), 4); this.pRot = new THREE.InstancedBufferAttribute(new Float32Array(1600), 4); pg.setAttribute('iPos', this.pPos); pg.setAttribute('iRot', this.pRot); pg.instanceCount = 400; add(new THREE.Mesh(pg, printMaterial()));
     if (gray) { this.reveal.fill(1); const items: Item[] = []; furnish(items, this.obstacles, true); this.plant(items, seed); return; }
