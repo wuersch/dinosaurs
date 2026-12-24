@@ -1,0 +1,15 @@
+# Artwork and documents: all rights reserved
+
+Copyright (c) 2026 Michael Würsch. All rights reserved.
+
+The MIT licence in [LICENSE](LICENSE) covers the code only. It does **not** cover:
+
+- the hero character: his design, model, rig and likeness
+- `blender/`, including `build_hero.py`, because running it recreates the hero
+- `public/assets/`
+- `captures/`
+- `docs/`, including the concept drawing
+
+You may view these files, and run the game with them on your own machine to try it
+out. Any other use, such as redistributing them, changing them or using them in
+another project, needs written permission from the copyright holder.

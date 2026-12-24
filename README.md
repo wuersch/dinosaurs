@@ -54,4 +54,6 @@ The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md),
 
 ## Licence
 
-[MIT](LICENSE)
+The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `captures/` and `docs/`.
+
+To build on the code, bring your own character and art.
