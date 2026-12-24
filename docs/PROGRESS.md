@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** look-and-feel test, one jungle clearing. No cavemen, quests or UI yet. The fixes from the first play test are on branch `stage1-fixes`, not merged, waiting for review. `captures/final/` still holds the look approved before them.
+**Now:** look-and-feel test, one jungle clearing. No cavemen, quests or UI yet. The fixes from the first play test were played and approved by the user on 2026-12-24 and merged to `main`. `captures/final/` still shows the look before them.
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
@@ -47,10 +47,9 @@ Two `shots` runs of the same code are not pixel-identical: the game runs in real
 **The bar of 8 is not met.** Rounds 5-7 all land just under it, so more tuning of the same things is unlikely to help. Movement is no longer scored by reviewers; the user judges it.
 
 ## Next, in order
-1. User's verdict on the run, the face and the foliage.
-2. Face in right profile (`portrait`, `hero_card`): the lid still slopes towards the snout and can read as cross.
-3. Dense jungle: fewer mid-greens of equal strength, one dark cluster in front, pale ground around him.
-4. Redraw birds, butterflies, litter and log ends as simple ink shapes; angular pond edge.
+1. Face in right profile (`portrait`, `hero_card`): the lid still slopes towards the snout and can read as cross.
+2. Dense jungle: fewer mid-greens of equal strength, one dark cluster in front, pale ground around him.
+3. Redraw birds, butterflies, litter and log ends as simple ink shapes; angular pond edge.
 
 ## Known gaps
 - Measured on one Apple M4 only.
