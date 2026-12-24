@@ -4,6 +4,12 @@
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
+## Publishing
+Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every push to `main` goes live**, through the workflow in `.github/workflows/`. Do unfinished work on a branch; a pull request gets its own public preview.
+- Azure runs `npm run build` and publishes `dist/`. It takes the Node version from `engines` in `package.json`.
+- The game must sit at the root of a domain: it loads `/assets/hero.glb`.
+- The domain is a CNAME record in Azure DNS. Keep it, the certificate depends on it.
+
 ## Checks (all in `tools/`, run as `npm run <task> -- <args>`, dev server must be running)
 | Task | What it shows |
 |---|---|

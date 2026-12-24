@@ -2,6 +2,8 @@
 
 A browser game about a weary young sauropod who is far too big to be sneaky, and convinced he is sneaky anyway. It is real-time 3D, drawn to look like an ink-and-watercolour picture book.
 
+**[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and mouse, or a gamepad)
+
 ![The hero standing in a jungle clearing](captures/final/stage.png)
 
 **Status:** an early look-and-feel test. You can wander around one jungle clearing. There are no cavemen, quests, UI or sound yet.
