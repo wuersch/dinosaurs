@@ -19,6 +19,8 @@ Chosen after a spike of two approaches (`captures/spike_A_vs_B.png`):
 ## Rules
 - Foliage in three sizes with rests between groups. Ink a few focal fronds along their real edges; the rest stay wash.
 - Orange belongs to flowers. Birds and butterflies are blue-grey and straw.
+- Plants stand in masses of one hue. The middle distance is quiet, and what is right behind him is paler still.
+- Weary, not cross: the lid is level or drops outwards, never towards the snout. His eyes cheat towards the viewer in profile. Lids close only in a blink.
 - His legs are pillars: they squash, they do not fold.
 - **Mauve is his alone.** No plant, prop or time-of-day glaze may approach it.
 - Detail is spent near him. Veins, hatching and bark fade by pixel size; distance keeps outline, then paper.
