@@ -3,7 +3,7 @@ import { clamp, smooth } from '../core/rng';
 export const WORLD = 27;                                   // playable radius
 export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
 /** Trails leaving the clearing: angle, half width. North is -z, away from the camera. */
-export const TRAILS = [{ a: -0.32, w: 1.9 }, { a: 2.75, w: 2.0 }, { a: -2.1, w: 1.7 }];
+export const TRAILS = [{ a: -0.32, w: 1.9 }, { a: 2.75, w: 2.0 }, { a: -2.1, w: 1.7 }, { a: 0.13, w: 1.5 }];
 const h2 = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export function noise2(x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j);
