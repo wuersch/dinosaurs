@@ -8,7 +8,7 @@
 - **Birds judge speed.** Sneaking gets you much closer. First hint of stealth, no UI needed.
 - **Exploring is painting:** colour washes in around body and head; plants plump up as it arrives.
 
-Controls: WASD/arrows move, Shift run, Space/C/Ctrl sneak, mouse (or a finger) neck, E mouth, Q/T camera, Esc pause. Up always means away from the camera, also after turning it.
+Controls: W/S walk ahead and back up, A/D turn him (from his point of view, whatever the camera does), Shift run, Space/C/Ctrl sneak, mouse (or a finger) neck, E mouth, Q/T camera, Esc pause. V switches the keys to directions on the screen, where up means away from the camera; the gamepad stick always works that way. The choice is remembered.
 
 Adding a plant: one entry in `SPECIES` (`src/world/plants.ts`) and one line in `src/world/clearing.ts`.
 
@@ -18,6 +18,12 @@ He cannot sleep because the camp drums, so he steals the drum. Wake, eat the han
 
 - **Camp** (`src/game/layout.ts`): a rocky hollow. Caves with a mouth for people and a hole for a neck, ridges of boulders, a rim of crags, three fires with smoke that show from afar where the camp is.
 - **Senses** (`senses.ts`): body and head are seen separately. Reeds hide what is inside and lower than they are, rock hides everything behind it. At night only firelight gives him away. Running is loud, the drum covers noise.
+- **Disguise:** worn, nobody grows suspicious of him and steps are ignored, as long as he behaves like a person. Running, a neck held high, camp food in the mouth or being closer than 3.4 m gives him away again. Once a hunt is on it does not help. A catch knocks it off; it lies where he is dropped.
+- **Finding the way** (`walker.ts`): straight on and round small things; whoever gets nowhere or goes in circles plans a route once.
+- **The egg:** the hole is too high for the friend. While he waits he jumps for it, rams the rock, sees stars, and then asks the one with the neck.
+- **Signs:** whoever catches him hammers in the next "keep out" sign (`SIGNS` in `layout.ts`) while he gets up, dusts off his hands and stomps home, blind to everything else meanwhile. Four in all, bigger and crosser each time: small, larger, a portrait, a huge one with bones and tally marks. From the fifth catch on the last one gets another beating.
+- **Nest:** a bowl with a straw bed, a woven rim and leaves; lower in front, so that his feet stay clear.
+- **Firelight** at night has three steps, ember orange at the flame. Fires are painted from the start, so the light has a visible source.
 - **Cavemen** (`caveman.ts`, numbers in `RULES`): suspicion fills, then alarm, chase, lunge, search, shrug. They start fast and tire, so a chase can be won by distance or by breaking the line of sight.
 - **Fairness:** a catch costs what he carried and nothing else, with 12 s of grace after it. Granny's fire is a safe place. The forager goes home once his lunch is gone.
 - **Saving:** every few seconds and at each step, never in a chase, in `localStorage` under `sauropod.save`.

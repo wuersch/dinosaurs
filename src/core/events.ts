@@ -11,7 +11,7 @@ export interface GameEvents {
   'caveman.suspicious': { id: string; x: number; z: number };
   'caveman.alarm': { id: string; x: number; z: number };
   'caveman.giveup': { id: string };
-  'camp.drum': { x: number; z: number };
+  'sign.hammer': { x: number; z: number }; 'camp.drum': { x: number; z: number };
   'friend.mood': { mode: string };
   'friend.bonk': { x: number; z: number };
   'item.grab': { kind: string }; 'item.give': { kind: string; to: string }; 'item.eat': { kind: string }; 'item.place': { kind: string };

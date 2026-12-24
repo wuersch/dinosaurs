@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** stage 2, the vertical slice, on branch `slice` (local, never pushed). It plays from start to end but the bar is not met, see "Stage 2" below. The user has played it ("already pretty fun to play") and will give observations next: **take those first**, then the list under Stage 2. Stage 1 (the look test) is approved and live on `main`; `captures/final/` shows it before its last fixes.
+**Now:** stage 2, the vertical slice, on branch `slice` (local, never pushed). It plays from start to end but the bar is not met, see "Stage 2" below. The user has played it ("already pretty fun to play"); their first observations are worked in (see "After the user's play") and wait for their verdict. Then the list under Stage 2. Stage 1 (the look test) is approved and live on `main`; `captures/final/` shows it before its last fixes.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -57,13 +57,21 @@ Not shown: every rubric line at 8; the real-time 30 minute soak (`tools/soak.mjs
 
 Fresh review: hero 8.4, painterly 8.2, composition 7.0, animation 7.6, movement feel 7.4, stealth clarity 6.8, density 7.8, humor 8.1, performance 8.2.
 
+### After the user's play (2026-12-24)
+- Guard turning on the spot: he was wedged between a cave and a fire pit on his round. Walkers now plan a way round; `camp` checks it.
+- Yellow patches: firelight at night whose fires were still blank paper. Fires are now painted from the start and the light is orange at the flame.
+- Friend idle beside his egg: the hole is higher and he visibly fails to get it.
+- Controls: keys steer from his point of view; V for the old way. Open: whether the camera should also swing behind him. The scenery is staged for one viewing side, so that is a large change.
+- Signs after a catch were not understood: now four different ones, put up in front of the player. The nest is a woven bowl with a bed (this also settles item 6 below).
+- Costume: works, but its effect was not understood. Only an icon says so now.
+
 Do next, in this order:
 1. Stealth clarity: one flat wash per watcher with one firm edge, no wavy lines inside, only the relevant cones strong, colour = state; marks on a paper patch above everything, tied to their owner; an eye icon that clearly differs between hidden and seen.
 2. Smoke: translucent, soft, never over a character, the drum or the chief.
 3. Camp composition: quiet, thin foreground reeds; darkest darks for hero, people, drum, food. Caves with an owner and signs of living.
 4. Staging: hero steps back and faces the viewer at the trade; friend stays clear of his silhouette; wig pushed back so the eye shows, also in the ending.
 5. Walk: shoulder and hip roll, head dip, late neck, tail counter-swing. Dust and squash on stops.
-6. Nest: thicker, and find the stray black triangle on its right edge.
+6. (done) Nest.
 7. GPU p95 is 22 ms at a clean 60 Hz: explain it, and measure the camp at night in a chase.
 8. Then: `slice`, `room`, `reach`, `touch`, `shots` + `compare`, a new playtester, a new reviewer, `soak`.
 
@@ -74,7 +82,7 @@ Open with the user:
 - Is about 12 minutes long enough? Proposed if not: a second favor for the friend, no extra fetching.
 - The opening bubble (drum, arrow, crossed-out Zzz = "the drum keeps me awake") had to be explained to the user, though the playtester got it. Proposed, not decided: sound waves round the drum and his own wide-open tired eye instead of the crossed-out Zzz.
 
-Tools: `slice` whole game by real input (`--from=stone|drum` starts a section), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
+Tools: `camp` everybody's behaviour with him at nine spots (spinning, walking nowhere), `steer` keys from his point of view (the bots use `?steer=screen`), `slice` whole game by real input (`--from=stone|drum` starts a section), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
 
 Learned: run at most two game windows at once when measuring, more makes the bot late and the numbers wrong. Do not edit `src` during a run, the page reloads.
 

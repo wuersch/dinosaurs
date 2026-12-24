@@ -30,9 +30,9 @@ export class Pipeline {
       float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
         float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
-        /* firelight is where the night wash was lifted off again, in two hard-edged steps, and stained with ochre */
-        float lamp=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<5;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); }
-        float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*.75*(1.-.6*hero);
+        /* firelight is where the night wash was lifted off again, in three hard-edged steps: ember orange at the flame, then ochre, then barely warm */
+        float lamp=0., hot=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<5;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); }
+        float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*mix(.30,.75,smoothstep(.6,1.,lamp))*(1.-.6*hero)-log(vec3(1.,.74,.42))*hot*.55*(1.-.8*hero);
         vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,uInkC,ink*mix(.80,1.,dry)*.97);}`;
     this.comp = m(paper + /* glsl */ `
       vec3 odAt(vec2 u){vec4 w=texture(tWash,u); return -log(max(w.rgb,.02))*w.a*2.;}

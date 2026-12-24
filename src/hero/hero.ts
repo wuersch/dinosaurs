@@ -56,13 +56,15 @@ export class Hero {
   update(dt: number, it: Intent, camYaw: number) {
     this.time += dt; const fwd0 = this.fwd; this.lieS = damp(this.lieS, this.lie, 2.6, dt); if (this.lie) it = { ...it, neckX: this.lie * 0.75, neckY: -0.92 * this.lie, moveX: 0, moveY: 0 };
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
-    const m = Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
-    const wish = m > 0.05 ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : this.yaw, way = this.steer(wish, m > 0.05, dt); // screen-relative
+    // own: ahead is where he faces, the side keys turn him, back is a few careful steps backwards. Otherwise the keys are directions on the screen.
+    const own = it.own, spin = own ? -it.moveX : 0, rear = own && it.moveY < -0.05, m = own ? Math.max(0, it.moveY) : Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
+    const wish = m > 0.05 && !own ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : wrapAngle(this.yaw + spin * 0.5), way = this.steer(wish, m > 0.05, dt);
     const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'], target = way.a, dy = wrapAngle(target - this.yaw), turn = GAITS[this.gait].turn;
-    this.yawRate = damp(this.yawRate, m > 0.05 ? clamp(dy * 5, -turn, turn) : 0, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    let sp = m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * this.speedK * (1 - this.lieS) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
+    const veer = own && (Math.abs(spin) > 0.05 && (m < 0.05 || way.stop || Math.sign(dy) === Math.sign(spin))) ? spin * turn * 0.8 : m > 0.05 ? clamp(dy * 5, -turn, turn) : 0;
+    this.yawRate = damp(this.yawRate, veer, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
+    let sp = rear ? 0.9 * it.moveY * (1 - this.lieS) : m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * this.speedK * (1 - this.lieS) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
     if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
-    let ns = damp(this.fwd, sp, sp > this.fwd ? 4.2 : 6.0, dt); const ox = this.pos.x, oz = this.pos.z, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    let ns = damp(this.fwd, sp, Math.abs(sp) > Math.abs(this.fwd) ? 4.2 : 6.0, dt); const ox = this.pos.x, oz = this.pos.z, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     this.pos.x += sy * ns * dt; this.pos.z += cy * ns * dt; this.collide();
     // what he really covered is the only speed anything below may know about
     const mx = (this.pos.x - ox) / Math.max(dt, 1e-5), mz = (this.pos.z - oz) / Math.max(dt, 1e-5), real = Math.hypot(mx, mz), ahead = mx * sy + mz * cy;

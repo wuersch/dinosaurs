@@ -28,7 +28,7 @@ export const LOOT: LootSpot[] = [
   { id: 'lunch', kind: 'melon', x: FORAGER.x + 0.95, z: FORAGER.z + 0.55, y: 0.24, camp: false },
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true }, { id: 'bread', kind: 'bread', ...C(-5.4, 4.4), y: 0.92, camp: true }, { id: 'berries', kind: 'berries', ...C(-9.4, 10.2), y: 0.3, camp: true },
   { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true }, { id: 'pie', kind: 'bread', ...hole(1), y: 1.5, cave: 1, camp: true },
-  { id: 'stone', kind: 'stone', ...hole(2), y: 1.5, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
+  { id: 'stone', kind: 'stone', ...hole(2), y: 2.0, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
 ];
 export const PRICE = 3;
 /** the rim of the hollow: [heading in degrees, distance, size] */
@@ -61,4 +61,6 @@ export const PEOPLE: Person[] = [
 ];
 /** the rug in front of her */
 export const RUG = { x: STALL.x - 0.5, z: STALL.z + 0.7 };
-export const FRIEND_NEST = { x: GLADE.x - 0.6, z: GLADE.z - 1.6 }, PEEK = C(-15.4, 1.4);
+export const FRIEND_NEST = { x: GLADE.x - 0.6, z: GLADE.z - 1.6 }, PEEK = C(-15.4, 1.4), /** in front of the hole his egg is in */ TRY = C(-13.7, -3.4);
+/** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
+export const SIGNS = [{ x: -11.9, z: -23.9, yaw: 0.3, lean: 0.03, h: 0.95, side: -1 }, { x: -9.9, z: -24.9, yaw: 0.0, lean: -0.05, h: 1.75, side: -1 }, { x: -11.0, z: -26.0, yaw: 0.35, lean: 0.10, h: 1.3, side: -1 }, { x: -12.7, z: -26.6, yaw: 0.15, lean: -0.03, h: 2.4, side: -1 }];

@@ -1,7 +1,7 @@
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { CAMP, GLADE, STALL, BACK } from '../world/terrain';
-import { FRIEND_NEST, PEEK } from './layout';
+import { FRIEND_NEST, PEEK, TRY } from './layout';
 import { Walker } from './walker';
 /** Way points he knows. Straight lines between them are free of large things. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
@@ -16,9 +16,9 @@ export type FriendMode = 'away' | 'arrive' | 'greet' | 'ask' | 'lead' | 'wait' |
 export interface FriendCtx { hero: { x: number; z: number }; speed: number; sneaking: boolean; hasStone: boolean; danger: { x: number; z: number } | null; night: boolean }
 /** Small, solid, and thrilled about everything. He has a stone he believes is an egg. He helps by running into things head first. */
 export class Friend {
-  readonly w: Walker; mode: FriendMode = 'away'; t = 0; act = 'idle'; private path: { x: number; z: number }[] = []; private a = 0; target: { x: number; z: number; r: number } | null = null; readonly stoneAt = { x: 0, z: 0 }; stoneDown = false; onHit?: (t: { x: number; z: number }) => void; private trips = 0;
+  readonly w: Walker; mode: FriendMode = 'away'; t = 0; act = 'idle'; private path: { x: number; z: number }[] = []; private a = 0; target: { x: number; z: number; r: number } | null = null; readonly stoneAt = { x: 0, z: 0 }; stoneDown = false; /** at the hole: 0 waits, 1 goes, 2 jumps for it, 3 rams it, 4 sees stars, 5 comes back, 6 asks */ trying = 0; private tryT = 0; onThud?: () => void; onHit?: (t: { x: number; z: number }) => void; private trips = 0;
   constructor(solid: Obstacle[], private bus: Bus) { this.w = new Walker(FRIEND_NEST.x, FRIEND_NEST.z, 0.4, solid); this.w.turnRate = 9; }
-  set(m: FriendMode) { this.mode = m; this.t = 0; this.path = []; this.bus.emit('friend.mood', { mode: m }); }
+  set(m: FriendMode) { this.trying = 0; this.tryT = 0; this.mode = m; this.t = 0; this.path = []; this.bus.emit('friend.mood', { mode: m }); }
   get visible() { return this.mode !== 'away'; } get ready() { return this.mode === 'follow'; }
   private travel(to: N, sp: number, dt: number) { if (!this.path.length) this.path = route(this.w, to); const p = this.path[0]!; if (this.w.go(p.x, p.z, sp, dt, this.path.length > 1 ? 1.2 : 0.5) && this.path.length > 1) this.path.shift(); return this.path.length === 1 && this.w.dist(p.x, p.z) < 0.7; }
   bonk(t: { x: number; z: number; r: number }) { this.target = t; this.set('putdown'); }
@@ -32,7 +32,17 @@ export class Friend {
       case 'ask': this.act = this.t % 3 < 1.2 ? 'hop' : 'beg'; w.stop(dt); w.face(h.x, h.z, dt); if (this.t > 5) this.set('lead'); return;
       case 'lead': { // runs ahead, comes to a stop, hops until he is followed
         if (d > 9 && this.w.dist(PEEK.x, PEEK.z) < Math.hypot(h.x - PEEK.x, h.z - PEEK.z)) { this.act = 'hop'; w.stop(dt); w.face(h.x, h.z, dt); this.path = []; return; } const near = Math.hypot(w.x - CAMP.x, w.z - CAMP.z) < 21; this.act = near ? 'tiptoe' : 'run'; if (this.travel('peek', near ? 2.2 : 3.6, dt)) this.set('wait'); return; }
-      case 'wait': this.act = d < 5 ? 'point' : 'peek'; w.stop(dt); w.turn(Math.PI * 0.66, dt); if (c.hasStone && d < 9) this.set('follow'); return;
+      case 'wait': { // the hole is too high for him and his head too thick for it: he tries, again and again, and then looks at the one with the neck
+        if (c.hasStone) { if (d < 9) return this.set('follow'); this.trying = 0; } this.tryT += dt; const next = (n: number) => { this.trying = n; this.tryT = 0; }, taken = Math.hypot(h.x - TRY.x, h.z - TRY.z) < 3.6; if (this.trying > 0 && this.trying < 5 && (taken || c.danger && Math.hypot(c.danger.x - TRY.x, c.danger.z - TRY.z) < 4.5)) next(5);
+        switch (this.trying) {
+          case 1: this.act = 'run'; if (w.go(TRY.x, TRY.z, 3.0, dt, 0.35) || this.tryT > 6) next(2); return;
+          case 2: this.act = 'hop'; w.stop(dt); w.turn(Math.PI / 2, dt, 9); if (this.tryT > 2.2) next(3); return;
+          case 3: this.act = 'ram'; w.turn(Math.PI / 2, dt, 9); if (w.go(TRY.x + 0.9, TRY.z, 5, dt, 0.35) || this.tryT > 0.6) { this.onThud?.(); next(4); } return;
+          case 4: this.act = 'dizzy'; w.stop(dt); if (this.tryT > 1.8) next(5); return;
+          case 5: this.act = 'tiptoe'; if (w.go(PEEK.x, PEEK.z, 2.4, dt, 0.5) || this.tryT > 6) next(6); return;
+          case 6: this.act = 'beg'; w.stop(dt); w.face(h.x, h.z, dt); if (this.tryT > 3.5) next(0); return;
+          default: this.act = d < 5 ? 'point' : 'peek'; w.stop(dt); w.turn(Math.PI * 0.66, dt); if (this.tryT > 2.5 && d < 18 && !taken && !c.hasStone) next(1); return;
+        } }
       case 'joy': this.act = this.t < 2.2 ? 'spin' : 'hop'; if (this.t < 2.2) { w.stop(dt); w.yaw += dt * 9; } else { w.stop(dt); w.face(h.x, h.z, dt); } if (this.t > 4.5) this.set('follow'); return;
       case 'follow': { const run = c.speed > 2.6 || d > 7; if (d > 26) { this.trips++; w.x = h.x - 9; w.z = h.z + 6; } if (d > 2.9) { w.go(h.x, h.z, c.sneaking && d < 6 ? 1.6 : run ? 5.4 : 2.8, dt, 2.3); this.act = c.sneaking && d < 6 ? 'tiptoe' : run ? 'run' : 'walk'; } else { w.stop(dt); w.face(h.x, h.z, dt, 3); this.act = c.night ? 'yawn' : this.t % 9 < 1.4 && !c.sneaking ? 'hop' : 'idle'; } return; }
       case 'putdown': this.act = 'bow'; w.stop(dt); w.face(this.target!.x, this.target!.z, dt, 9); if (this.t > 0.7) { this.stoneAt.x = w.x + Math.cos(w.yaw) * 0.7; this.stoneAt.z = w.z - Math.sin(w.yaw) * 0.7; this.stoneDown = true; this.set('charge'); } return;

@@ -48,8 +48,8 @@ export class Page {
   /** Pictures on the blank page, in the middle. */
   plate(icons: Icon[], y = 0.5, size = 120) { const s = size * this.u, w = icons.length * s * 1.1; icons.forEach((n, i) => this.icon(n, this.W / 2 - w / 2 + s * 0.55 + i * s * 1.1, this.H * y, s)); }
   /** Paused: everything he can do, as a page of pictures. */
-  help(touch: boolean, holdN: number) {
-    const c = this.c, u = this.u, W = this.W, H = this.H; this.dirty = true; c.save(); c.globalAlpha = 0.93; c.fillStyle = '#fbf8f0'; c.fillRect(0, 0, W, H); c.restore(); const rows: Icon[][] = [['keyW', 'keyA', 'keyS', 'keyD', 'arrow', 'me'], [touch ? 'hand' : 'mouse', 'up', 'down', 'arrow', 'eyeOpen'], ['keySpace', 'arrow', 'eyeShut'], ['keyShift', 'arrow', 'sweat'], ['keyE', 'arrow', 'melon'], ['keyN', 'arrow', 'nest', 'sleep']], s = 74 * u;
+  help(touch: boolean, holdN: number, own: boolean) {
+    const c = this.c, u = this.u, W = this.W, H = this.H; this.dirty = true; c.save(); c.globalAlpha = 0.93; c.fillStyle = '#fbf8f0'; c.fillRect(0, 0, W, H); c.restore(); const rows: Icon[][] = [['keyW', 'keyA', 'keyS', 'keyD', 'arrow', 'me'], [touch ? 'hand' : 'mouse', 'up', 'down', 'arrow', 'eyeOpen'], ['keySpace', 'arrow', 'eyeShut'], ['keyShift', 'arrow', 'sweat'], ['keyE', 'arrow', 'melon'], ['keyN', 'arrow', 'nest', 'sleep'], ['keyV', 'arrow', own ? 'me' : 'up']], s = 74 * u;
     rows.forEach((r, i) => { const x = W / 2 + (i % 2 ? 0.6 : -6.2) * s * 1.12, y = H / 2 + (Math.floor(i / 2) - 1) * s * 1.9; r.forEach((n, j) => this.icon(n, x + j * s * 1.05, y, s)); if (i === 5 && holdN > 0) { c.save(); c.strokeStyle = '#d9482b'; c.lineWidth = 6 * u; c.beginPath(); c.arc(x, y, s * 0.68, -1.57, -1.57 + 6.283 * holdN); c.stroke(); c.restore(); } });
   }
 }
