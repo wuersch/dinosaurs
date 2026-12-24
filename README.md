@@ -1,0 +1,53 @@
+# Sauropod
+
+A browser game about a weary young sauropod who is far too big to be sneaky, and convinced he is sneaky anyway. It is real-time 3D, drawn to look like an ink-and-watercolour picture book.
+
+![The hero standing in a jungle clearing](captures/final/stage.png)
+
+**Status:** an early look-and-feel test. You can wander around one jungle clearing. There are no cavemen, quests, UI or sound yet.
+
+## What works today
+
+- **The neck is the toy.** You steer it separately from the body: stretch up to see further, duck down into the ferns.
+- **Exploring is painting.** Unvisited places are bare ink on paper, and colour washes in as he walks through.
+- **The clearing reacts.** Plants bend and rustle, footprints stay, and birds flee, though sneaking gets you closer.
+- **He never emotes.** Slow blinks, the odd sigh, a bored tail.
+
+The plan is a small open-world stealth comedy: pilfer food from cavemen, wear terrible disguises, and open up a jungle, swamp, caves and a volcano. The full idea is in the [brief](docs/BRIEF.md).
+
+## Run it
+
+You need [Node.js](https://nodejs.org) and a browser with WebGL2.
+
+```sh
+npm ci
+npm run dev
+```
+
+Then open <http://localhost:5173/>. `npm run build` type-checks and writes a production build to `dist/`.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | WASD or arrow keys | Left stick |
+| Neck | Mouse, or R/F (up/down) and Z/X (left/right) | Right stick |
+| Run | Shift | Right trigger |
+| Sneak | Space, C or Left Ctrl | Left trigger |
+| Turn camera | Q/E | Shoulder buttons |
+
+## How it is made
+
+TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants and terrain are generated in code. The hero is modelled and rigged by a Blender script, `blender/build_hero.py`.
+
+The ink is drawn inside each surface rather than added by an edge filter, and paint is treated as pigment density, so overlapping washes darken like real watercolour. The [art bible](docs/ART_BIBLE.md) explains how a frame is painted.
+
+| Folder | Contents |
+|---|---|
+| `src/` | The game: hero, world, camera and rendering |
+| `tools/` | Scripts that capture, playtest and measure the game in Chrome |
+| `blender/` | Source of the hero model |
+| `captures/final/` | Current screenshots and motion strips |
+| `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
+
+The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with known problems and next steps.
