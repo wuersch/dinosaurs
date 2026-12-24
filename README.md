@@ -51,3 +51,7 @@ The ink is drawn inside each surface rather than added by an edge filter, and pa
 | `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
 
 The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with known problems and next steps.
+
+## Licence
+
+[MIT](LICENSE)
