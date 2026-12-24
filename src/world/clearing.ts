@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { Rng, clamp, smooth } from '../core/rng';
+import type { Bus } from '../core/events';
+import { SPECIES, Pen } from './plants';
+import { heightAt, openness, pondDist, POND, WORLD, buildTerrain, Reveal } from './terrain';
+import { plantMaterials, groundMaterial, waterMaterial, printMaterial } from '../render/materials';
+import type { Pipeline } from '../render/pipeline';
+import { U } from '../render/glsl';
+interface Lod { g: THREE.InstancedBufferGeometry; pos: THREE.InstancedBufferAttribute; rot: THREE.InstancedBufferAttribute; bend: THREE.InstancedBufferAttribute }
+interface Batch { bend: Float32Array; pos: Float32Array; rot: Float32Array; tall: number; duck: Float32Array; view: Lod; shade: Lod | null; vel: Float32Array; x: Float32Array; z: Float32Array; r: Float32Array; soft: boolean; awake: boolean }
+interface Item { s: string; x: number; z: number; k: number; yaw: number; tint: number }
+export class Clearing {
+  readonly reveal = new Reveal(); readonly obstacles: { x: number; z: number; r: number }[] = []; private batches: Batch[] = [];
+  private pPos: THREE.InstancedBufferAttribute; private pRot: THREE.InstancedBufferAttribute; private pI = 0; private rip = 0; private rustleAt = 0; private revT = 0;
+  constructor(private pipe: Pipeline, private bus: Bus, seed: number) {
+    const r = new Rng(seed), add = (m: THREE.Object3D) => { m.frustumCulled = false; pipe.scene.add(m); return m; };
+    const terr = buildTerrain(); add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5; U.uReveal.value = this.reveal.tex;
+    const wm = waterMaterial(); wm.uniforms.uPond!.value.set(POND.x, POND.z, POND.r); const wg = new THREE.PlaneGeometry(16, 14); wg.rotateX(-Math.PI / 2); const w = add(new THREE.Mesh(wg, wm)); w.position.set(POND.x, POND.level, POND.z);
+    // footprints
+    const pg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2.4, 2.4); pl.rotateX(-Math.PI / 2); pg.setIndex(pl.index); pg.setAttribute('position', pl.attributes.position!); this.pPos = new THREE.InstancedBufferAttribute(new Float32Array(1600).fill(-99), 4); this.pRot = new THREE.InstancedBufferAttribute(new Float32Array(1600), 4); pg.setAttribute('iPos', this.pPos); pg.setAttribute('iRot', this.pRot); pg.instanceCount = 400; add(new THREE.Mesh(pg, printMaterial()));
+    // ---- planting. Composition first: a stage, a dark frame behind it, low things in front, three ways out.
+    const items: Item[] = [], put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => { items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? r.pick(SPECIES[s]!.tints) }); const sp = SPECIES[s]!; if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) this.obstacles.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1) }); };
+    const free = (x: number, z: number, d: number, list: string[]) => items.every((i) => !list.includes(i.s) || Math.hypot(i.x - x, i.z - z) > d);
+    const big = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
+    put('bigtree', -9.8, -8.2, 1.05, 0); put('bigtree', 4.6, -14.2, 1.15, 8); put('treefern', -5.2, -12.4, 1.0, 0); put('treefern', 9.8, -11.6, 0.95, 1); put('treefern', -13.6, -2.6, 0.9, 8); put('treefern', 17.6, -6.5, 1.05, 0); put('cycad', -7.4, -5.0, 1.0, 0); put('cycad', 7.2, 6.4, 0.72, 1); put('rock', -5.2, 4.6, 0.95); put('rock', 6.7, -6.8, 1.35); put('rock', 14.0, 1.3, 0.8); put('rock', -9.6, 3.4, 1.5);
+    const log = { x: -10.2, z: -1.2, a: 1.15 }; put('log', log.x, log.z, 1.0, 4, log.a); for (const o of [-1.8, -0.9, 0, 0.9, 1.8]) this.obstacles.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5 });
+    for (let i = 0; i < 1400 && items.length < 75; i++) { const a = r.range(0, 6.283), d = Math.sqrt(r.range(0.16, 1)) * 34, x = Math.cos(a) * d, z = Math.sin(a) * d; if (openness(x, z) > 0.12 || pondDist(x, z) < 1.5) continue; const south = z > 4 || (z > 0 && Math.abs(x) < 13); if (!free(x, z, south ? 5 : 3.5, big)) continue; put(south ? r.pick(['rock', 'cycad']) : r.pick(['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'rock']), x, z, south ? r.range(0.6, 0.85) : r.range(0.8, 1.2)); }
+    const scatter = (s: string, n: number, gap: number, k: [number, number], ok: (x: number, z: number, d: number) => number, group = [s]) => { let c = 0; for (let i = 0; i < n * 30 && c < n; i++) { const a = r.range(0, 6.283), d = Math.sqrt(r.next()) * 33, x = Math.cos(a) * d, z = Math.sin(a) * d; if (r.next() > ok(x, z, d) || pondDist(x, z) < 0.35 || !free(x, z, gap, group) || !free(x, z, 0.75, big)) continue; put(s, x, z, r.range(...k)); c++; } };
+    const wild = (x: number, z: number) => 1 - smooth(0.02, 0.5, openness(x, z)), clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
+    // big shapes first, then medium, then small, with rests between the groups
+    scatter('broadleaf', 34, 3.4, [1.35, 1.9], (x, z) => wild(x, z) * (z > 4 ? 0.12 : 1)); scatter('fern', 46, 3.0, [1.6, 2.2], (x, z) => wild(x, z) * (z > 6 ? 0.2 : 1), ['fern', 'broadleaf']);
+    scatter('fern', 170, 1.15, [0.5, 1.15], (x, z) => wild(x, z) * (0.06 + 0.94 * clump(x + 3, z, 0.5)) * (z > 7 ? 0.65 : 1)); scatter('broadleaf', 70, 1.6, [0.6, 1.0], (x, z) => wild(x, z) * clump(x, z, 0.42) * (z > 6 ? 0.35 : 1));
+    scatter('horsetail', 34, 0.8, [0.6, 1.0], (x, z) => (1 - smooth(0.4, 1.8, pondDist(x, z))) * (z < POND.z + 1 ? 1 : 0.15)); scatter('grass', 220, 0.7, [0.7, 1.4], (x, z) => 0.02 + 0.98 * smooth(0.1, 0.4, openness(x, z)) * (1 - smooth(0.5, 0.98, openness(x, z))) + 0.02 * clump(x, z, 0.8)); scatter('flower', 30, 0.7, [0.8, 1.2], (x, z, d) => (d > 5 ? 0.8 * smooth(0.15, 0.4, openness(x, z)) * smooth(0.6, 0.95, clump(x + 5, z, 0.42)) : 0));
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; put('mushroom', -9.4 + Math.cos(a) * 1.9 - 7.6, 7.2 + Math.sin(a) * 1.7, r.range(0.8, 1.5)); } scatter('mushroom', 16, 1.5, [0.7, 1.2], (x, z) => 0.3 * smooth(0.05, 0.4, wild(x, z)));
+    // the stage stays quiet; stones and leaves gather where the ground meets the green
+    const rim = (x: number, z: number) => smooth(0.12, 0.4, openness(x, z)) * (1 - smooth(0.72, 0.97, openness(x, z))); scatter('pebble', 34, 0.7, [0.5, 2.6], (x, z) => rim(x, z) * clump(x, z, 0.7)); scatter('litter', 60, 0.6, [0.8, 1.7], (x, z) => rim(x, z) * clump(x + 9, z, 0.5));
+    for (const [x, z, k] of [[-11.4, -5.4, 1.05], [0.9, -11.6, 1.0], [12.6, -8.6, 1.1], [-3.4, -15.2, 1.15], [8.0, -15.6, 1.0], [-14.6, 2.2, 0.9], [16.8, -1.4, 0.95]] as const) put('youngfern', x, z, k);
+    put('broadleaf', -8.6, 7.0, 1.25, 1); put('broadleaf', 9.4, 4.4, 1.15, 0); put('broadleaf', 1.2, 9.6, 1.0, 1);
+    // hiding ferns inside the stage, thick enough to duck a head into
+    for (const [cx, cz, n] of [[-4.6, 0.6, 6], [3.8, 3.9, 5], [2.6, -5.4, 4]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + cx; put('fern', cx + Math.cos(a) * 0.8, cz + Math.sin(a) * 0.65, r.range(0.8, 1.2)); }
+    for (const [name, sp] of Object.entries(SPECIES)) { const all = items.filter((i) => i.s === name); for (let v = 0; v < sp.variants; v++) this.batch(sp, all.filter((_, i) => i % sp.variants === v), new Rng(seed + v * 31 + name.length * 7), name === 'log' ? 0 : 1); }
+  }
+  private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number }, it: Item[], r: Rng, sway: number) {
+    if (!it.length) return; const P = new Pen(); sp.build(P, r); const g = P.build(), n = it.length, pos = new Float32Array(n * 4), rot = new Float32Array(n * 4);
+    it.forEach((i, k) => { pos.set([i.x, heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
+    const lod = (): Lod => { const q = new THREE.InstancedBufferGeometry(); q.setIndex(g.index); for (const a of ['position', 'normal', 'aLeaf', 'aInfo']) q.setAttribute(a, g.attributes[a]!); const mk = (s: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(s, a); return a; }; return { g: q, pos: mk('iPos'), rot: mk('iRot'), bend: mk('iBend') }; };
+    const view = lod(), shade = sp.look.tall > 0.5 ? lod() : null, m = plantMaterials(sp.look), add = (s: THREE.Scene, x: THREE.Material, l: Lod) => { const q = new THREE.Mesh(l.g, x); q.frustumCulled = false; s.add(q); };
+    add(this.pipe.scene, m.main, view); if (m.hull) add(this.pipe.scene, m.hull, view); if (shade) add(this.pipe.shadowScene, m.depth, shade);
+    this.batches.push({ bend: new Float32Array(n * 4), pos, rot, tall: sp.look.tall, duck: new Float32Array(n).fill(1), view, shade, vel: new Float32Array(n * 2), x: Float32Array.from(it, (i) => i.x), z: Float32Array.from(it, (i) => i.z), r: Float32Array.from(it, (i) => sp.radius * i.k), soft: sp.look.stiff < 0.5, awake: true });
+  }
+  private fr = new THREE.Frustum(); private pv = new THREE.Matrix4(); private sph = new THREE.Sphere();
+  /** Only what the camera, or the sun around him, can see is sent to the GPU. */
+  cull(cam: THREE.PerspectiveCamera, focus: THREE.Vector3) {
+    cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const s = this.sph, sun = U.uSun.value;
+    const h = U.uSph.value[1]!, C = cam.position, hx = h.x - C.x, hy = h.y + 0.5 - C.y, hz = h.z - C.z, L2 = hx * hx + hz * hz;
+    // plants that would stand between the camera and him politely duck
+    for (const b of this.batches) if (b.tall > 1.2 && b.tall < 5) for (let i = 0; i < b.x.length; i++) { const dx = b.x[i]! - C.x, dz = b.z[i]! - C.z, t = (dx * hx + dz * hz) / L2, off = Math.abs(dx * hz - dz * hx) / Math.sqrt(L2), blocks = t > 0.2 && t < 0.93 && off < 1.9 && b.pos[i * 4 + 1]! + b.tall * b.pos[i * 4 + 3]! > C.y + hy * t - 1.4; b.duck[i]! += ((blocks ? 0.4 : 1) - b.duck[i]!) * 0.08; }
+    const pack = (l: Lod, b: Batch, ok: () => boolean) => { let c = 0; const P = l.pos.array as Float32Array, R = l.rot.array as Float32Array, B = l.bend.array as Float32Array; for (let i = 0; i < b.x.length; i++) { const j = i * 4, k = b.pos[j + 3]!; s.center.set(b.pos[j]!, b.pos[j + 1]! + b.tall * k * 0.5, b.pos[j + 2]!); s.radius = b.tall * k * 0.6 + 1.3 * k + (b.tall > 5 ? 1.8 : 0); if (!ok()) continue; const o = c++ * 4; for (let q = 0; q < 4; q++) { P[o + q] = b.pos[j + q]!; R[o + q] = b.rot[j + q]!; B[o + q] = b.bend[j + q]!; } P[o + 3]! *= b.duck[i]!; } l.g.instanceCount = c; if (c) for (const a of [l.pos, l.rot, l.bend]) { a.clearUpdateRanges(); a.addUpdateRange(0, c * 4); a.needsUpdate = true; } };
+    for (const b of this.batches) { pack(b.view, b, () => this.fr.intersectsSphere(s) && Math.hypot(s.center.x - focus.x, s.center.z - focus.z) < 36); if (b.shade) pack(b.shade, b, () => { const r = s.radius; s.center.x -= sun.x * r * 0.8; s.center.z -= sun.z * r * 0.8; s.radius = r * 1.7; return Math.hypot(s.center.x - focus.x, s.center.z - focus.z) < 22; }); }
+  }
+  /** Ripples start as a foot lands; prints are revealed as it lifts. */
+  print(x: number, z: number, yaw: number, w: number, landing: boolean) {
+    if (pondDist(x, z) < 0.15) { if (!landing) return; const u = U.uRip.value[this.rip++ % 10]!; u.set(x, z, U.uTime.value, clamp(0.5 + w)); return; }
+    if (landing) return;
+    for (let q = Math.max(0, this.pI - 24); q < this.pI; q++) { const j = (q % 400) * 4, a = this.pPos.array; if (Math.hypot(a[j]! - x, a[j + 2]! - z) < 0.42) return; } // no cobblestones
+    const i = this.pI++ % 400, e = 0.25; this.pPos.setXYZW(i, x, heightAt(x, z), z, yaw); this.pRot.setXYZW(i, 0.55 + 0.45 * w, openness(x, z), (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)); this.pPos.needsUpdate = this.pRot.needsUpdate = true;
+  }
+  update(dt: number, sph: THREE.Vector4[], vx: number, vz: number, time: number) {
+    const sp = Math.hypot(vx, vz); let shook = 0, sx = 0, sz = 0;
+    for (const b of this.batches) { if (!b.soft) continue; const a = b.bend;
+      for (let i = 0; i < b.x.length; i++) {
+        let fx = 0, fz = 0, hit = 0; const px = b.x[i]!, pz = b.z[i]!;
+        if (Math.abs(px - sph[1]!.x) < 6 && Math.abs(pz - sph[1]!.z) < 6) for (let k = 0; k < 12; k++) { const s = sph[k]!, y = s.y - s.w; if (y > heightAt(px, pz) + 1.5) continue; const dx = px - s.x, dz = pz - s.z, d = Math.hypot(dx, dz) + 1e-3, m = s.w + b.r[i]! * 0.75; if (d < m) { const q = (m - d) / m; fx += (dx / d) * q + vx * 0.10 * q; fz += (dz / d) * q + vz * 0.10 * q; hit = Math.max(hit, q); } }
+        const j = i * 4, x = a[j]!, z = a[j + 1]!, ux = b.vel[i * 2]!, uz = b.vel[i * 2 + 1]!; if (!hit && Math.abs(x) + Math.abs(z) + Math.abs(ux) + Math.abs(uz) < 0.002) continue;
+        const l = Math.hypot(fx, fz), c = l > 0.95 ? 0.95 / l : 1, K = hit ? 190 : 85, D = hit ? 17 : 4.2, h = Math.min(dt, 0.033) / 2; let X = x, Z = z, A = ux, B = uz; for (let q = 0; q < 2; q++) { A += (K * (fx * c - X) - D * A) * h; B += (K * (fz * c - Z) - D * B) * h; X += A * h; Z += B * h; }
+        if (hit && Math.hypot(A, B) > 1.6) { shook = Math.max(shook, Math.hypot(A, B)); sx = px; sz = pz; } a[j] = X; a[j + 1] = Z; a[j + 2] = clamp(Math.hypot(A, B) * 0.25); b.vel[i * 2] = A; b.vel[i * 2 + 1] = B;
+      } }
+    if (shook > 1.6 && time > this.rustleAt) { this.rustleAt = time + 0.25; this.bus.emit('foliage.rustle', { strength: clamp(shook / 5), x: sx, z: sz }); }
+    // colour follows him; the raised head paints further than the body
+    const b = sph[1]!, hd = sph[5]!, up = clamp((hd.y - b.y - 2.4) / 2); this.reveal.splash(b.x, b.z, 6.0, 1.15 + sp * 0.15, dt); this.reveal.splash(hd.x, hd.z, 4.0 + 7 * up, 0.9, dt); this.revT += dt; if (this.revT > 0.5) { this.revT = 0; this.bus.emit('region.color', { fraction: this.reveal.measure() }); }
+  }
+  get size() { return WORLD; }
+}

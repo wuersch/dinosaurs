@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import { U, COMMON } from './glsl';
+const QUAD = 'out vec2 vUv; void main(){vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}';
+export interface Mood { paper: string; ink: string; glaze: string; glazeAmt: number; deep: string; deepAmt: number }
+/** Colour script for the jungle. Times blend. Mauve belongs to the hero, so no glaze goes near it. */
+export const MOODS: [number, Mood][] = [
+  [0,  { paper: '#dfe5ea', ink: '#1c2233', glaze: '#5f7f9e', glazeAmt: 0.62, deep: '#3f5f86', deepAmt: 0.55 }], [5, { paper: '#e6e9ea', ink: '#1d2230', glaze: '#7f9db0', glazeAmt: 0.45, deep: '#5f86a0', deepAmt: 0.35 }],
+  [8,  { paper: '#fdfbf6', ink: '#17151a', glaze: '#f2dfae', glazeAmt: 0.16, deep: '#a9cfc4', deepAmt: 0.12 }], [12, { paper: '#fdfcf9', ink: '#141217', glaze: '#ffffff', glazeAmt: 0.0, deep: '#ffffff', deepAmt: 0 }],
+  [16, { paper: '#fcf8ee', ink: '#17141a', glaze: '#f5dca0', glazeAmt: 0.16, deep: '#9cc6bd', deepAmt: 0.2 }], [19, { paper: '#fcf3dd', ink: '#231a22', glaze: '#efd08c', glazeAmt: 0.30, deep: '#5d96a0', deepAmt: 0.55 }], [21, { paper: '#e2e6ec', ink: '#1d2134', glaze: '#6d86a6', glazeAmt: 0.55, deep: '#46688c', deepAmt: 0.5 }], [24, { paper: '#dfe5ea', ink: '#1c2233', glaze: '#5f7f9e', glazeAmt: 0.62, deep: '#3f5f86', deepAmt: 0.55 }]];
+export class Pipeline {
+  readonly scene = new THREE.Scene(); readonly shadowScene = new THREE.Scene(); readonly sunCam = new THREE.OrthographicCamera(-23, 23, 23, -23, 1, 90);
+  private g!: THREE.WebGLRenderTarget; private h1!: THREE.WebGLRenderTarget; private h2!: THREE.WebGLRenderTarget; private sh: THREE.WebGLRenderTarget; private shH: THREE.WebGLRenderTarget; readonly heroShadow = new THREE.Scene(); private heroSun = new THREE.OrthographicCamera(-7.5, 7.5, 7.5, -7.5, 1, 50); private shAge = 99; private shAt = new THREE.Vector3(1e6, 0, 0); private shSun = new THREE.Vector3();
+  private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene();
+  private down: THREE.ShaderMaterial; private blur: THREE.ShaderMaterial; private comp: THREE.ShaderMaterial;
+  private paperOff = new THREE.Vector2(); private paperScale = 1; private lastFocus: THREE.Vector3 | null = null; private lastDist = 0;
+  scale = 1; stats = { calls: 0, tris: 0 };
+  constructor(readonly r: THREE.WebGLRenderer) {
+    r.autoClear = false; r.info.autoReset = false; this.scene.matrixWorldAutoUpdate = true; this.q.frustumCulled = false; this.qs.add(this.q);
+    this.sh = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType) }); U.uShadow.value = this.sh.depthTexture; this.shH = new THREE.WebGLRenderTarget(1024, 1024, { depthTexture: new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType) }); U.uShadowH.value = this.shH.depthTexture;
+    const m = (f: string, u: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: QUAD, fragmentShader: COMMON + 'in vec2 vUv; out vec4 o;\n' + f, uniforms: { ...U, ...u }, depthTest: false, depthWrite: false });
+    const t = () => ({ value: null as THREE.Texture | null });
+    // washes live in optical density: overlaps multiply like pigment and never like light
+    this.down = m(/* glsl */ `uniform sampler2D tWash,tInk; void main(){vec2 p=.5/uRes; vec3 a=vec3(0.); float h=0.; for(int i=0;i<4;i++){vec2 u=vUv+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*p; vec4 w=texture(tWash,u); a+=-log(max(w.rgb,.02))*w.a*2.; h+=texture(tInk,u).a;} o=vec4(a,h)*.25;}`, { tWash: t(), tInk: t() });
+    this.blur = m(/* glsl */ `uniform sampler2D tA; uniform vec2 uD; void main(){vec4 s=texture(tA,vUv)*.2; s+=(texture(tA,vUv+uD*1.4)+texture(tA,vUv-uD*1.4))*.17; s+=(texture(tA,vUv+uD*3.3)+texture(tA,vUv-uD*3.3))*.13; s+=(texture(tA,vUv+uD*5.2)+texture(tA,vUv-uD*5.2))*.07; s+=(texture(tA,vUv+uD*7.2)+texture(tA,vUv-uD*7.2))*.03; o=s;}`, { tA: t(), uD: { value: new THREE.Vector2() } });
+    const cu = { tWash: t(), tInk: t(), tBlur: t(), uPaperT: { value: new THREE.Vector4(0, 0, 1, 0) }, uPaper: { value: new THREE.Color() }, uInkC: { value: new THREE.Color() }, uGlaze: { value: new THREE.Color() }, uGlazeAmt: { value: 0 }, uDeep: { value: new THREE.Color() }, uDeepAmt: { value: 0 }, uView: { value: 0 }, uGrain: { value: 1 } };
+    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain;
+      /* the sheet travels with the ground under the focus point; zoom crossfades octaves of the same grain */
+      float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
+      vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
+        float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
+        float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero))*(.8+.4*g);
+        vec3 c=uPaper*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,uInkC,ink*mix(.80,1.,dry)*.97);}`;
+    this.comp = m(paper + /* glsl */ `
+      vec3 odAt(vec2 u){vec4 w=texture(tWash,u); return -log(max(w.rgb,.02))*w.a*2.;}
+      void main(){ vec2 px=vUv*uRes, one=1./uRes; float k=uRes.y/1080.; vec4 I=texture(tInk,vUv); I.r=1.-I.r;
+        vec2 wob=(I.gb-.5)*vec2(11.,9.)*k; vec2 u2=vUv+wob*one; vec4 I2=texture(tInk,u2); if(abs(I2.a-I.a)>.5&&I.a>.5) u2=vUv+wob*one*.35; /* the brush misses the line a little */
+        vec3 od=odAt(u2); vec4 B=texture(tBlur,vUv+wob*one*.5); float L=dot(od,vec3(.333)), Lb=dot(B.rgb,vec3(.333)); float hero=I.a;
+        float rim=clamp((L-Lb)*2.6,-.35,1.); od*=1.+rim*.85;                                /* pigment pools where a wash ends */
+        od+=max(B.rgb-od,0.)*(mix(.13,.05,hero)+.30*smoothstep(.10,.5,B.a)*(1.-hero)*smoothstep(.42,.6,I.b))*(.4+1.2*I.g);                                  /* and bleeds a little past it */
+        float halo=smoothstep(.02,.42,B.a)*(1.-smoothstep(.2,.6,hero)); od*=1.-.62*halo;      /* the hero is always given some bare paper */
+        o=vec4(finish(od,I.r,px,hero),1.); if(uView>.5&&uView<1.5)o=texture(tWash,vUv); if(uView>1.5)o=vec4(vec3(I.r),1.);}`, cu);
+    this.resize();
+  }
+  resize() {
+    const w = Math.round(innerWidth * this.r.getPixelRatio() * this.scale), h = Math.round(innerHeight * this.r.getPixelRatio() * this.scale);
+    for (const x of [this.g, this.h1, this.h2]) x?.dispose();
+    this.g = new THREE.WebGLRenderTarget(w, h, { count: 2, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const half = () => new THREE.WebGLRenderTarget(w >> 1, h >> 1, { type: THREE.HalfFloatType, depthBuffer: false }); this.h1 = half(); this.h2 = half(); U.uRes.value.set(w, h);
+  }
+  setTime(h: number) {
+    h = ((h % 24) + 24) % 24; let i = 0; while (i < MOODS.length - 2 && MOODS[i + 1]![0] <= h) i++; const [a, A] = MOODS[i]!, [b, Bm] = MOODS[i + 1]!, t = (h - a) / (b - a), u = this.comp.uniforms;
+    const c = (x: string, y: string) => { const p = new THREE.Color(x), q = new THREE.Color(y); const s = (v: THREE.Color) => v.convertLinearToSRGB(); return s(p).lerp(s(q), t); };
+    (u.uPaper!.value as THREE.Color).copy(c(A.paper, Bm.paper)); (u.uInkC!.value as THREE.Color).copy(c(A.ink, Bm.ink)); (u.uGlaze!.value as THREE.Color).copy(c(A.glaze, Bm.glaze)); (u.uDeep!.value as THREE.Color).copy(c(A.deep, Bm.deep)); u.uDeepAmt!.value = A.deepAmt + (Bm.deepAmt - A.deepAmt) * t; u.uGlazeAmt!.value = A.glazeAmt + (Bm.glazeAmt - A.glazeAmt) * t;
+    const az = ((h - 12) / 12) * 1.7; const low = Math.min(1, Math.max(0, Math.abs(h - 12) - 3) / 4); U.uSun.value.set(-0.42 + az * 0.5, 0.80 - 0.34 * low, 0.36).normalize();
+  }
+  set grain(v: number) { this.comp.uniforms.uGrain!.value = v; }
+  set view(v: number) { this.comp.uniforms.uView!.value = v; }
+  /** Plants only sway, so their shadow map is redrawn every few frames; his own is redrawn always. */
+  get plantShadowsDue() { return this.shAge >= 4; }
+  render(cam: THREE.PerspectiveCamera, focus: THREE.Vector3) {
+    const r = this.r; r.info.reset(); cam.updateMatrixWorld(); const H = U.uRes.value.y; U.uPx.value = H / (2 * Math.tan((cam.fov * Math.PI) / 360)); U.uCam.value.copy(cam.position); U.uFocus.value.copy(focus);
+    // paper: accumulate the focus point's motion in the picture plane
+    const dist = cam.position.distanceTo(focus), k = 1080 / (2 * Math.tan((cam.fov * Math.PI) / 360)) / dist, e = cam.matrixWorld.elements;
+    if (this.lastFocus) { const d = focus.clone().sub(this.lastFocus); this.paperScale *= k / this.lastDist; if (d.length() < 5) { this.paperOff.x += ((d.x * e[0]! + d.y * e[1]! + d.z * e[2]!) * k) / this.paperScale; this.paperOff.y += ((d.x * e[4]! + d.y * e[5]! + d.z * e[6]!) * k) / this.paperScale; } }
+    this.lastFocus = focus.clone(); this.lastDist = k; while (this.paperScale > 2) this.paperScale /= 2; while (this.paperScale < 0.5) this.paperScale *= 2;
+    const M = this.sunCam, S = U.uSun.value, tx = 46 / 2048, f = focus; if (this.shAt.distanceTo(f) > 2 || !this.shSun.equals(S)) this.shAge = 99; const due = this.shAge >= 4; this.shAge++; if (due) { this.shAge = 0; this.shAt.copy(f); this.shSun.copy(S); M.position.set(Math.round(f.x / tx / 8) * tx * 8, 0, Math.round(f.z / tx / 8) * tx * 8).addScaledVector(S, 40); M.lookAt(M.position.x - S.x, M.position.y - S.y, M.position.z - S.z); M.updateMatrixWorld(); M.updateProjectionMatrix(); U.uShadowM.value.multiplyMatrices(M.projectionMatrix, M.matrixWorldInverse);
+    r.setRenderTarget(this.sh); r.clear(); r.render(this.shadowScene, M); }
+    const A = this.heroSun, hp = U.uSph.value[1]!; A.position.set(hp.x, hp.y, hp.z).addScaledVector(S, 25); A.lookAt(hp.x, hp.y, hp.z); A.updateMatrixWorld(); A.updateProjectionMatrix(); U.uShadowHM.value.multiplyMatrices(A.projectionMatrix, A.matrixWorldInverse); r.setRenderTarget(this.shH); r.clear(); r.render(this.heroShadow, A);
+    r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(); (r.getContext() as WebGL2RenderingContext).clearBufferfv(0x1800, 1, [1, 0.5, 0.5, 0]); /* no ink, no wobble: bare sheet */ r.render(this.scene, cam); const [wash, ink] = this.g.textures;
+    const pass = (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) => { this.q.material = m; r.setRenderTarget(t); r.render(this.qs, this.cam); };
+    this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
+    this.down.uniforms.tWash!.value = wash; this.down.uniforms.tInk!.value = ink; pass(this.down, this.h1);
+    const b = this.blur.uniforms; for (let i = 0; i < 1; i++) { b.tA!.value = this.h1.texture; b.uD!.value.set(1.25 / this.h1.width, 0); pass(this.blur, this.h2); b.tA!.value = this.h2.texture; b.uD!.value.set(0, 1.25 / this.h1.height); pass(this.blur, this.h1); }
+    const c = this.comp.uniforms; c.tWash!.value = wash; c.tInk!.value = ink; c.tBlur!.value = this.h1.texture; c.uPaperT!.value.set(this.paperOff.x, this.paperOff.y, this.paperScale, 0);
+    pass(this.comp, null);
+  }
+}

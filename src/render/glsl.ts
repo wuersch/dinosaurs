@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+/** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
+export function makeNoise() {
+  const N = 64, d = new Uint8Array(N * N * N * 4), lat = (p: number, seed: number) => { const a = new Float32Array(p * p * p); let s = seed; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s / 4294967296; } return a; };
+  const oct = [4, 8, 16, 32, 64].map((p, i) => ({ p, a: lat(p, 77 + i * 991), b: lat(p, 5 + i * 773) }));
+  const S = (a: Float32Array, p: number, x: number, y: number, z: number) => {
+    const f = p / N, X = x * f, Y = y * f, Z = z * f, i = X | 0, j = Y | 0, k = Z | 0; let u = X - i, v = Y - j, w = Z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+    const i1 = (i + 1) % p, j1 = (j + 1) % p, k1 = (k + 1) % p, g = (q: number, r: number, t: number) => a[(t * p + r) * p + q]!;
+    const c0 = (g(i, j, k) * (1 - u) + g(i1, j, k) * u) * (1 - v) + (g(i, j1, k) * (1 - u) + g(i1, j1, k) * u) * v, c1 = (g(i, j, k1) * (1 - u) + g(i1, j, k1) * u) * (1 - v) + (g(i, j1, k1) * (1 - u) + g(i1, j1, k1) * u) * v; return c0 * (1 - w) + c1 * w;
+  };
+  let q = 0; for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = oct.map((c) => S(c.a, c.p, x, y, z)), e0 = S(oct[0]!.b, 4, x, y, z), e1 = S(oct[1]!.b, 8, x, y, z), st = (v: number) => Math.max(0, Math.min(255, v * 255));
+    d[q++] = st((o[0]! * 0.5 + o[1]! * 0.28 + o[2]! * 0.15 + o[3]! * 0.07 - 0.5) * 1.5 + 0.5); d[q++] = st(o[4]! * 0.6 + o[3]! * 0.4); d[q++] = st((e0 * 0.65 + e1 * 0.35 - 0.5) * 1.7 + 0.5); d[q++] = st((o[1]! * 0.55 + o[2]! * 0.45 - 0.5) * 1.6 + 0.5);
+  }
+  const t = new THREE.Data3DTexture(d, N, N, N); t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
+/** One set of uniform objects shared by every material. */
+export const U = {
+  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 84 }, uRevealAll: { value: 0 },
+  uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() }, uShadow: { value: null as THREE.Texture | null }, uShadowM: { value: new THREE.Matrix4() }, uShadowH: { value: null as THREE.Texture | null }, uShadowHM: { value: new THREE.Matrix4() },
+  uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uPx: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) },
+  uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uWind: { value: 1 }, uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
+};
+export const COMMON = /* glsl */ `
+precision highp float; precision highp sampler3D;
+uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10];
+/* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
+const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
+float sat(float x){return clamp(x,0.,1.);}
+float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,xz/uRevealSize+.5).r);}
+/* px per world unit at a point: uPx is px per unit at distance 1 */
+float pxAt(vec3 w){return uPx/max(1.,distance(w,uCam));}
+`;
+export const FRAG = COMMON + /* glsl */ `
+layout(location=0) out highp vec4 oWash; layout(location=1) out highp vec4 oInk;
+/* the picture is spent on the hero's surroundings; far away only outline and a breath of wash remain */
+float farAt(vec3 w){vec2 d=w.xz-uFocus.xz; d.y*=d.y<0.?.82:1.15; return length(d);}
+float washFade(vec3 w,float n){return 1.-smoothstep(10.5,24.,farAt(w)+(n-.5)*10.);}
+/* whatever stands between the camera and him is left unpainted around him */
+bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(2.3+(n-.5)*1.5)*smoothstep(.95,.7,t);}
+float inkFade(vec3 w,float n){return 1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.);}
+float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
+  vec3 c=(M*p).xyz*.5+.5; if(any(lessThan(c,vec3(0.)))||any(greaterThan(c,vec3(1.))))return 0.;
+  float r=0.; vec2 t=vec2(ts); for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t*1.1; r+=step(texture(m,c.xy+o).r+bias,c.z);} return r*.25;
+}
+float shadowAt(vec3 w,float n){
+  vec4 p=vec4(w+vec3(n-.5,0.,.5-n)*.22,1.); return max(shadowTap(uShadow,uShadowM,p,1./2048.,.0012),shadowTap(uShadowH,uShadowHM,p,1./1024.,.0022));
+}
+/* hatching anchored to the surface. Spacing doubles with distance in blended steps, so lines never crawl or turn to noise */
+float hatch(vec3 p,vec3 dir,float px,float dens,float n){
+  float want=11.*uRes.y/1080./px, lv=log2(want/.05), f=fract(lv), o=0., nzl=texture(uNoise,p*.13+.7).a;
+  for(int i=0;i<2;i++){float sp=.05*exp2(floor(lv)+float(i)); float c=dot(p,dir)/sp+(nzl-.5)*1.1; float fw=fwidth(c); float d=abs(fract(c)-.5);
+    float gap=smoothstep(.30,.42,texture(uNoise,p*.9+floor(c)*.137).a+dens*.25); float w=(.040+.085*dens); float l=(1.-smoothstep(w-fw,w+fw,.5-d))*gap*(1.-smoothstep(.35,.7,fw)); o+=l*(i==0?1.-f:f);}
+  return sat(o*1.25);
+}
+/* colour arriving: r is the reveal field, returns density multiplier; wet front is darker */
+float soak(float dens,float rv){return min(dens*rv,dens*min(rv,1.)+.22);}
+float washIn(float r,float n){float e=r*1.5-.25+(n-.5)*.62; float w=smoothstep(.36,.46,e); return w*(1.+1.1*(1.-smoothstep(.40,.80,e)));}
+void put(vec3 col,float dens,float ink,vec4 n,float hero){
+  oWash=vec4(col,sat(dens*.5)); oInk=vec4(1.-sat(ink),n.a,n.r,hero);}
+`;
+type Opt = { vert: string; frag: string; defines?: Record<string, unknown>; side?: THREE.Side; uniforms?: Record<string, THREE.IUniform>; offset?: number; stroke?: boolean };
+export const mat = (o: Opt) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: COMMON + o.vert, fragmentShader: FRAG + o.frag, defines: o.defines ?? {}, side: o.side ?? THREE.FrontSide, uniforms: { ...U, ...o.uniforms }, ...(o.stroke ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MinEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor } : {}), polygonOffset: !!o.offset, polygonOffsetFactor: o.offset ?? 0, polygonOffsetUnits: o.offset ?? 0 });
+export const depthMat = (vert: string, defines: Record<string, unknown> = {}, uniforms: Record<string, THREE.IUniform> = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: COMMON + vert, fragmentShader: 'precision highp float; out vec4 c; void main(){c=vec4(1.);}', defines, uniforms: { ...U, ...uniforms }, side: THREE.DoubleSide, colorWrite: false });

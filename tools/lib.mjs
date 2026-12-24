@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+export const URL_ = process.env.URL ?? 'http://localhost:5173/';
+export async function open({ w = 1920, h = 1080, query = '' } = {}) {
+  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1960,1240', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }), errors = [];
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text().slice(0, 1500)); }); page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto(URL_ + query); await page.waitForFunction(() => window.dbg?.game.frames > 2, null, { timeout: 20000 }).catch(() => errors.push('never started'));
+  return { browser, page, errors };
+}
+export async function sheet(browser, cells, cols, out, width) {
+  mkdirSync('captures', { recursive: true }); const p = await browser.newPage({ viewport: { width, height: 400 }, deviceScaleFactor: 1 });
+  await p.setContent(`<body style="margin:0;background:#333;font:13px sans-serif;color:#fff"><div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;padding:4px">${cells.map((c) => `<figure style="margin:0"><img style="width:100%;display:block" src="data:image/png;base64,${c.png.toString('base64')}"><figcaption>${c.label}</figcaption></figure>`).join('')}</div></body>`);
+  await p.waitForFunction(() => [...document.images].every((i) => i.complete)); await p.screenshot({ path: out, fullPage: true }); await p.close(); console.log('wrote', out);
+}
+export { readFileSync, writeFileSync, mkdirSync };

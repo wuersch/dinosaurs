@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { mat, depthMat } from './glsl';
+/* ------------------------------------------------ hero */
+const SK = /* glsl */ `#include <skinning_pars_vertex>
+#ifdef USE_INKSIDE
+in vec3 _side;
+#endif
+uniform float uHull; out vec3 vRest,vW,vN; out float vInkW;
+void main(){ vRest=position; vec3 transformed=position; vec3 objectNormal=normal; vInkW=1.;
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+ vec4 w=modelMatrix*vec4(transformed,1.); vec3 n=normalize(mat3(modelMatrix)*objectNormal); vN=n; float px=pxAt(w.xyz);
+#ifdef USE_INKSIDE
+ vec3 s=(skinMatrix*vec4(_side.x,_side.z,-_side.y,0.)).xyz; s=mat3(modelMatrix)*(bindMatrixInverse*vec4(s,0.)).xyz; float hw=length(_side); float want=max(hw,.55*uRes.y/1080./px); vInkW=clamp(hw*px/(.55*uRes.y/1080.),.25,1.); w.xyz+=normalize(s)*want; w.xyz+=normalize(uCam-w.xyz)*.012;
+#endif
+ if(uHull>0.&&vRest.y<.10){ n=normalize(vec3(n.x,max(n.y,0.)*.3,n.z)+1e-4); w.y+=.018; } /* soles keep their line above the ground */
+ if(uHull>0.){ /* line swells on the underside and on the shadow side, thins on top, like a loaded nib */
+  float v=texture(uNoise,position*.55+.2).r; float wpx=(1.35+2.1*smoothstep(.25,.75,v)+1.25*smoothstep(.3,-.8,n.y))*uHull*uRes.y/1080.; float dw=clamp(px/62.,.55,1.6); w.xyz+=n*wpx*dw/px; }
+ vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}`;
+const HERO_F = /* glsl */ `uniform float uHull; uniform int uPart; in vec3 vRest,vW,vN; in float vInkW;
+void main(){ vec4 n3=nz(vRest*1.9), n=nz(vRest*.23+.13+(n3.rga-.5)*.022), n2=nz(vRest*.50+.4+(n3.gar-.5)*.03); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW);
+ vec3 light=vec3(.84,.63,.68), mid=vec3(.74,.48,.55), deep=vec3(.60,.33,.41);
+ float R=.78+.22*washIn(1.,.5);
+ if(uHull>0.){ put(mid,.45,1.,n,1.); return; }
+ if(uPart==1){ oWash=vec4(1.); oInk=vec4(1.-vInkW,1.,1.,1.); return; }             // authored strokes
+ if(uPart==2){ float s=smoothstep(.2,-.6,N.y); put(vec3(.86,.80,.78),.18+.4*s,0.,vec4(.5),1.); return; }
+ if(uPart==3){ put(deep,1.,1.,vec4(.5),1.); return; }
+ if(uPart==4){ put(vec3(.92,.84,.82),.14,0.,vec4(.5),1.); return; }
+ float sh=shadowTap(uShadow,uShadowM,vec4(vW+N*.05,1.),1./2048.,.0012), ndl=dot(N,normalize(uSun+vec3(0.,.1,0.)));
+ float shade=smoothstep(.12,-.02,ndl+(n2.r-.5)*.5), core=max(shade,sh*smoothstep(-.1,.3,ndl)*.85);
+ /* three transparent washes, each with its own hard, wandering edge */
+ /* placed like the drawing: pale throat and chest, one long wash down nape and back, a pool on the flank, another behind the thigh */
+ float y=vRest.y, cz=y<2.36?mix(.62,.95,sat((y-1.55)/.81)):mix(.95,1.30,pow(sat((y-2.36)/.92),1.7)), rad=mix(.60,.23,sat((y-1.45)/.9));
+ float wob=(n2.b-.5)*.55+(n3.a-.5)*.10, fr=(vRest.z-cz)/rad+wob; float head=smoothstep(3.02,3.22,y);
+ float nape=(1.-smoothstep(.16,.24,fr))*(1.-head), pale=smoothstep(.34,.44,fr)*(1.-head)*smoothstep(.72,1.0,y);
+ float fl=length((vec2(vRest.z,y)-vec2(-.16,1.16))/vec2(.66,.52))+(n2.b-.5)*1.5+(n.b-.5)*.9+(n3.a-.5)*.22; float flank=(1.-smoothstep(.90,1.0,fl))*.62+(1.-smoothstep(.50,.62,fl))*.25; core*=1.-.72*pale;
+ float hz=vRest.z+wob*.35; float thigh=(1.-smoothstep(-.80,-.74,hz))*smoothstep(-1.55,-1.0,hz)*smoothstep(1.45,1.25,y+wob*.3); float shoulder=smoothstep(.10,.14,hz)*(1.-smoothstep(.44,.50,hz))*smoothstep(1.5,1.38,y+wob*.4)*.45;
+ float broad=smoothstep(.50,.55,n.b+(n3.a-.5)*.05);
+ float topl=smoothstep(.80,.96,ndl+(n2.b-.5)*.34)*smoothstep(1.35,1.62,y);
+ float dens=.36+.18*n.b+.17*broad+.27*nape*(1.-.3*broad)+.30*flank+.27*thigh+.12*shoulder+.10*head+core*mix(.36,.20,head); vec3 c=mix(light,mid,sat(.20+.35*nape+.3*broad+.35*core)); c=mix(c,deep,sat(.50*flank+.50*thigh+.35*core));
+ dens*=1.-.70*topl; dens*=1.-.66*pale*(1.-.5*core); float under=smoothstep(.95,.5,y)*smoothstep(.1,-.5,N.y); dens+=.24*under;
+ float ink=0.; float hs=max(under,core*smoothstep(-.15,-.62,ndl+(n.a-.5)*.3)); float inner=smoothstep(.80,.40,vRest.y)*smoothstep(.36,.16,abs(vRest.x))*.8; hs=max(hs,inner); if(uPart==0&&hs>.05) ink=hatch(vRest,normalize(vec3(.35,.75,.62)),px,hs,n2.a)*smoothstep(.12,.45,hs)*.9;
+ put(c,dens,ink,vec4(n2.b,n.g,n2.b,n2.a),1.); }`;
+export function heroMaterials(name: string): { main: THREE.ShaderMaterial; hull: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial } {
+  const part = { Ink: 1, Eyes: 2, Pupils: 3, Nails: 4, Lids: 5 }[name] ?? 0, def: Record<string, unknown> = part === 1 ? { USE_INKSIDE: 1 } : {};
+  const mk = (hull: number, side: THREE.Side) => mat({ vert: SK, frag: HERO_F, defines: def, side, uniforms: { uHull: { value: hull }, uPart: { value: part } }, offset: part === 1 ? -2 : 0, stroke: part === 1 });
+  const hullW = { Lids: 0.55, Nails: 0.62, Eyes: 0, Pupils: 0, Ink: 0 }[name] ?? 1;
+  return { main: mk(0, part === 0 || part === 5 ? THREE.FrontSide : THREE.DoubleSide), hull: hullW ? mk(hullW, THREE.BackSide) : null, depth: depthMat(SK, def, { uHull: { value: 0 } }) };
+}
+/* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
+const PV = /* glsl */ `in vec4 aLeaf; in vec4 aInfo; in vec4 iPos; in vec4 iRot; in vec4 iBend; uniform float uHull,uStiff,uTall;
+out vec4 vLeaf,vInfo,vInst; out vec3 vW,vN,vO; out float vRev,vAo;
+void main(){ vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; float s=iPos.w, c=cos(iRot.x), sn=sin(iRot.x); vec3 p=position*s; p.xz=vec2(p.x*c+p.z*sn,-p.x*sn+p.z*c); vec3 n=normal; n.xz=vec2(n.x*c+n.z*sn,-n.x*sn+n.z*c);
+ vRev=revealAt(iPos.xz); float grow=smoothstep(.25,.8,vRev); p*=1.+.07*sin(grow*3.1416)*(1.-uStiff);     /* plants plump up as colour reaches them */
+ float h=max(0.,p.y), hh=h/max(.3,uTall*s), flex=(1.-uStiff)*hh*hh; vAo=hh;
+ float ph=iPos.x*.35+iPos.z*.27; vec2 wind=vec2(sin(uTime*1.1+ph)+.5*sin(uTime*2.3+ph*2.+aInfo.x*5.),.6*cos(uTime*.9+ph*1.3+aInfo.x*3.))*.045*uWind*uTall*s;
+ vec2 b=iBend.xy*uTall*s; p.xz+=(b+wind)*flex; p.y-=dot(b,b)/(uTall*s)*.42*flex; float fl=aInfo.y*uWind; p.y+=fl*.035*sin(uTime*3.1+aInfo.x*40.+ph*3.)*(1.+4.*iBend.z);
+ vec3 w=p+iPos.xyz; { float nc=length(iPos.xz-uCam.xz); if(uTall<7.) w=mix(iPos.xyz-vec3(0.,.2,0.),w,smoothstep(6.,9.5,nc)); }
+ if(uStiff<.9){ for(int i=0;i<12;i++){vec3 d=w-uSph[i].xyz; float r=uSph[i].w*1.18, l=length(d); if(l<r){vec3 dir=normalize(d+vec3(0.,-.25*r,0.)); w+=dir*min((r-l)*.6,.22)*smoothstep(0.,.25,h);} } }
+ float px=pxAt(w); if(uHull>0.){ float v=nz(position*.35+iRot.y).r; w+=n*(1.1+2.*smoothstep(.3,.7,v))*uHull*clamp(px/62.,.45,1.5)*uRes.y/1080./px; }
+ vN=n; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); if(uHull>0.&&aInfo.w<.5) gl_Position=vec4(2.,2.,2.,1.);}`;
+const PAL = /* glsl */ `vec3 pal(float i){ /* the jungle's whole palette */
+ if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); return vec3(.42,.60,.48);} `;
+const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo; uniform float uHull,uStiff,uVeins,uTall;
+void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(vRev,n.a); if(uTall<1.1) inf*=.80;
+ 
+#ifdef PEEK
+ if(peek(vW,m.a)) discard;
+#endif
+
+ vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
+ if(uHull>0.){ put(c,.5*wf*rv,inf,m,0.); return; }
+ float sh=shadowAt(vW+vec3(0.,.05,0.),n.a); float lit=dot(N,uSun); float ink=0., dens;
+ float near=smoothstep(26.,64.,px/K);
+ if(vInfo.w<.5){ /* leaf blade: a across, l along, z rand, w half width */
+  float a=vLeaf.x,l=vLeaf.y; float hw=1./max(fwidth(a),1e-4); float lim=.30*hw; float w=min((1.15+1.5*m.r)*clamp(px/K/55.,.55,1.5)*K,lim); w=max(w,min(.62*K,lim*1.4)); float e=(1.-abs(a))*hw; ink=1.-smoothstep(w-.6,w+.6,e);
+  float gap=smoothstep(.30,.40,m.a+.25*(1.-near)+step(abs(a),.5)); ink*=mix(.55,1.,gap); ink*=.35+.65*smoothstep(1.2,5.,hw); ink*=smoothstep(.3,1.4,hw);
+  float big=smoothstep(7.,16.,hw); float mid=(1.-smoothstep(.35*K,1.35*K,abs(a)*hw))*big*smoothstep(1.,.75,l); ink=max(ink,mid*.85);
+  if(uVeins>0.){ float v=l*uVeins-abs(a)*.55; float fv=fwidth(v); float vv=(1.-smoothstep(.035,.035+fv*1.4,abs(fract(v)-.5)))*step(fract(floor(v)*.37+vLeaf.z),.72)*smoothstep(.95,.55,abs(a))*smoothstep(.16,.07,fv); ink=max(ink,vv*.6*big); }
+  if(uVeins<.5){ float acc=smoothstep(.64,.66,vLeaf.z)*smoothstep(3.,6.,hw+2.*near); float mass=smoothstep(.44,.56,nz(vW*.045+.7).b); /* line lives in the light masses, the dark ones stay wash */ ink*=mix(mix(.13*smoothstep(4.,9.,hw),.85,smoothstep(11.,20.,hw)),1.,acc)*mix(mix(.25,1.,smoothstep(8.,18.,hw)),1.,mass); }
+  float half_=smoothstep(-.06,.06,a*(vLeaf.z>.5?1.:-1.)); if(uVeins<.5) half_=mix(.4,half_,.25); dens=.30+.24*half_+.22*smoothstep(.5,.56,m.b)+.22*(1.-l); dens*=1.-.8*smoothstep(.62,.78,m.r+.35*(l-.5)+.25*lit)*(1.-half_*.6);
+  if(uVeins<.5){ /* clumps are painted as two or three masses, not leaf by leaf */ float t=vAo+(n.b-.5)*.5+(m.b-.5)*.35+(vLeaf.z-.5)*.13+(nz(vW*.045+.7).b-.5)*1.1; float hi=smoothstep(.62,.68,t), lo=1.-smoothstep(.34,.40,t); dens=.44+.10*half_-.24*hi+.30*lo; c=mix(c,c*vec3(1.14,1.10,.80),hi*.6); c=mix(c,c*vec3(.72,.90,.92),lo*.7);} /* sparkles of unpainted paper */
+ } else { /* solids: bark, rock, stems, caps */
+  float shade=smoothstep(.35,-.15,lit+(m.r-.5)*.6); dens=.26+.25*m.r+.55*shade+.2*smoothstep(.55,.6,m.b); float bark=vInfo.w; if(bark<1.5&&uStiff>.9){ /* rock: moss on top, a few cracks */ float mo=step(.95,uTall)*smoothstep(.66,.80,N.y*.80+(m.r-.5)*.34+(m.a-.5)*.22)*.75; c=mix(mix(c,vec3(.72,.66,.56),smoothstep(.45,.6,m.b)),vec3(.60,.68,.44),mo); dens+=mo*.14; }  sh=max(sh*.7,shade*.6);
+  if(bark>1.5){ float u=vLeaf.x*6.2832; float scar=step(3.,uTall)*step(uTall,8.5); float c1=mix(vLeaf.x*floor(9.+7.*fract(vInst.y*5.3))+(m.a-.5)*(.2+.35*fract(vInst.y*3.1))+sin(vO.y*1.7+vInst.y*9.)*.25, vO.y*4.6+.35*sin(u*2.+floor(vO.y*4.6)*2.1)+(m.a-.5)*.5, scar); /* tree ferns carry leaf scars, others furrows */ float fw=fwidth(c1); if(fw>.5)fw=.5; float ln=(1.-smoothstep(.04,.04+fw*1.3,abs(fract(c1)-.5)))*smoothstep(.45,.55,nz(mix(vec3(floor(c1)*.31,vO.y*.22,vInst.y),vec3(cos(u)*.3,floor(c1)*.31,sin(u)*.3),scar)).a+.18*shade); ink=max(ink,ln*.8*smoothstep(.5,.2,fw)); float ring=vO.y*2.2+(m.a-.5); dens*=.85+.3*smoothstep(.4,.6,fract(ring)); }
+  if(shade>.1&&near>.05) ink=max(ink,hatch(vW,normalize(vec3(.6,.7,-.4)),px,shade,m.a)*shade*.75*near);
+ }
+ float depthDark=(1.-smoothstep(0.,.55,vAo))*(1.-uStiff); dens+=.42*depthDark; dens+=.30*sh; c=mix(c,c*c*vec3(.80,.95,1.),sat(.62*depthDark+.30*sh)); c=mix(c,c*vec3(1.12,1.10,.86),.5*smoothstep(.6,1.,vAo)*(1.-uStiff)); 
+ dens*=.55+.9*n.r; c=mix(c,vec3(.55,.68,.70),smoothstep(9.,20.,farAt(vW))*.6);
+ dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
+ put(c,dens,ink,m,0.); }`;
+export interface PlantLook { stiff: number; tall: number; veins: number; hull: number }
+export function plantMaterials(l: PlantLook) {
+  const u = (h: number) => ({ uHull: { value: h }, uStiff: { value: l.stiff }, uTall: { value: l.tall }, uVeins: { value: l.veins } });
+  const defines: Record<string, unknown> = l.tall > 5 || (l.stiff === 1 && l.tall === 1) ? { PEEK: 1 } : {};
+  return { main: mat({ vert: PV, frag: PF, defines, side: THREE.DoubleSide, uniforms: u(0) }), hull: l.hull ? mat({ vert: PV, frag: PF, defines, side: THREE.BackSide, uniforms: u(l.hull) }) : null, depth: depthMat(PV, {}, u(0)) };
+}
+/* ------------------------------------------------ ground, water, footprints */
+export const groundMaterial = () => mat({ vert: /* glsl */ `in vec2 aGround; out vec3 vW,vN; out vec2 vG; void main(){vW=position;vN=normal;vG=aGround;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, frag: /* glsl */ `in vec3 vW,vN; in vec2 vG;
+ void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.045+.21), m=nz(p*.17+.6), f=nz(p*.55); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.a), inf=inkFade(vW,n.a); float r=revealAt(vW.xz); float rv=washIn(r,m.a*.6+n.a*.4);
+  float open=smoothstep(.35,.65,vG.x+(m.r-.5)*.5); vec3 ochre=vec3(.90,.77,.54), moss=vec3(.60,.68,.40), deep=vec3(.32,.47,.40);
+  float pools=smoothstep(.50,.53,n.b+(m.a-.5)*.22), pools2=smoothstep(.57,.60,m.b+(f.a-.5)*.2);
+  float dO=.10+.26*pools+.16*pools2; dO*=1.-.85*smoothstep(.56,.64,n.r); float dM=.36+.34*pools+.26*pools2;
+  vec3 c=mix(moss,ochre,open); float dens=mix(dM,dO,open); float sh=shadowAt(vW+vec3(0.,.02,0.),m.a); 
+  float hc=0.; for(int i=0;i<3;i++){vec2 d=vW.xz-uSph[i].xz-vec2(.25,-.1); hc=max(hc,smoothstep(1.15,.25,length(d)));} 
+  c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
+  float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }
+  float ink=0.; { ink=hatch(p,normalize(vec3(.55,0.,.85)),px,.35+.6*hc,m.a)*max(hc*sh,.0)*.9; ink=max(ink,hatch(p,normalize(vec3(.8,0.,.6)),px,.25,m.a)*sh*.30*smoothstep(.45,.6,m.r)); }
+  dens=soak(dens,rv)*wf; ink*=inf*(1.-.3*(1.-sat(rv))); put(c,dens,ink,m,0.); }` });
+export const waterMaterial = () => mat({ vert: `out vec3 vW; void main(){vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}`, uniforms: { uPond: { value: new THREE.Vector3() } }, frag: /* glsl */ `in vec3 vW; uniform vec3 uPond;
+ float pd(vec2 q){vec2 d=q-uPond.xy; d.y*=1.3; float a=atan(d.y,d.x); return length(d)-uPond.z*(1.+.13*sin(a*3.+1.)+.07*sin(a*5.));}
+ void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.07+vec3(uTime*.004,0.,0.)), m=nz(p*.3+vec3(0.,uTime*.02,0.)); float px=pxAt(vW),K=uRes.y/1080.; float e=pd(vW.xz)+(m.a-.5)*.16; if(e>.30)discard; float r=revealAt(vW.xz), rv=washIn(r,m.a), wf=washFade(vW,n.r), inf=inkFade(vW,n.a);
+  float ink=1.-smoothstep(1.*K,2.3*K,abs(e-.16)*px); ink*=smoothstep(.3,.42,m.r); float e2=abs(fract((e+.05*sin(uTime*.7+m.r*6.))*1.7)-.5)/1.7; ink=max(ink,(1.-smoothstep(.4*K,1.4*K,e2*px))*smoothstep(-1.6,-.1,e)*smoothstep(.56,.64,m.a)*.7);
+  float wet=0.; for(int i=0;i<10;i++){float t=uTime-uRip[i].z; if(t<0.||t>3.)continue; float d=length((vW.xz-uRip[i].xy)*vec2(1.,1.15)); float R=.3+t*1.25; for(int j=0;j<2;j++){float q=abs(d-R+float(j)*.38+(m.a-.5)*.12)*px; float g=step(.38,nz(vec3(atan(vW.z-uRip[i].y,vW.x-uRip[i].x)*.35,float(i)*.2,float(j)*.3)).a); ink=max(ink,(1.-smoothstep(.6*K,1.7*K,q))*g*(1.-t/3.)*uRip[i].w*step(float(j)*.38,R)); wet+=smoothstep(.3,.0,abs(d-R+.12))*(1.-t/3.)*.3;} }
+  float glint=smoothstep(.57,.64,nz(vec3(p.x*.12+(m.a-.5)*.03,uTime*.012,p.z*.40)).b+(m.r-.5)*.10); float sh=shadowAt(vW,m.a); float dens=.42+.45*smoothstep(0.,-2.4,e)+.25*smoothstep(.5,.54,n.b)+.35*sh; dens*=1.-.88*glint; dens=max(0.,dens-wet); vec3 c=mix(vec3(.45,.68,.72),vec3(.30,.50,.52),max(sh*.8,smoothstep(-.5,-3.,e)));
+  put(c,dens*wf*rv,ink*inf,m,0.); }` });
+export const printMaterial = () => mat({ offset: -4, vert: /* glsl */ `in vec4 iPos; in vec4 iRot; out vec2 vU; out vec3 vW; out float vA,vOpen; void main(){ vU=position.xz; float c=cos(iPos.w),s=sin(iPos.w); vec2 q=position.xz*.275; q=vec2(q.x*c+q.y*s,-q.x*s+q.y*c); vW=iPos.xyz+vec3(q.x,.018+dot(q,iRot.zw),q.y); vA=iRot.x; vOpen=iRot.y; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`, frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vA,vOpen;
+ void main(){ vec4 m=nz(vW*.5); float px=pxAt(vW)*.36,K=uRes.y/1080.; vec2 u=vU; float r=length(u*vec2(1.1,1.))-.72-(m.a-.5)*.2; float t=9.; for(int i=0;i<3;i++){float a=(float(i)-1.)*.75; t=min(t,length((u-vec2(sin(a),cos(a))*.74)*vec2(1.,.9))-.19);} float d=min(r,t); if(d>.12)discard;
+  float back=smoothstep(.3,-.5,u.y+.2*u.x); float ink=(1.-smoothstep(.6*K,1.7*K,abs(d)*px))*smoothstep(.35,.5,m.r+.35*back)*.55; float rv=washIn(revealAt(vW.xz),m.a); float in_=smoothstep(.05,-.05,d);
+  if(in_*vA<.02&&ink*vA<.02)discard; float gr=smoothstep(.35,.65,vOpen), sh=shadowAt(vW,m.a); put(mix(mix(vec3(.46,.55,.32),vec3(.82,.68,.47),gr),vec3(.42,.50,.46),sh*.7),(mix(.62,.24,gr)+.42*sh+.34*back*smoothstep(.0,-.35,d))*in_*vA*rv*washFade(vW,m.r),ink*vA*inkFade(vW,m.r),m,0.); }` });

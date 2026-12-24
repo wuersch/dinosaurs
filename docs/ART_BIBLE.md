@@ -1,0 +1,38 @@
+# Art bible
+
+**Test for every change:** would this survive as a page in a picture book, and can you still find him in half a second?
+
+## How a frame is painted
+Chosen after a spike of two approaches (`captures/spike_A_vs_B.png`):
+- **A, post:** ink from depth/normal/ID edges, Kuwahara washes. Rejected: foliage clogs to black, every edge weighs the same.
+- **B, authored (used):** ink is drawn *inside* each surface. Leaves carry their own across/along coordinates; solids get a hull of varying width; his drawn strokes are ribbons modelled in Blender.
+
+1. **G-buffer (MRT, 4x MSAA):** wash colour + density; ink, two wobble values, hero mask.
+2. **Pigment is optical density,** never light. Overlaps multiply. Half-resolution blur drives pooling at edges, bleeding, and the halo of bare paper round the hero.
+3. **Composite:** the brush misses the line by a few pixels, granulation settles in the paper's valleys, ink goes on last.
+
+4. **His ink strokes are MIN-blended,** so ink only ever adds and never erases the paint under it.
+5. **Shadows:** plants in one 2048 map refreshed every 4th frame, him in a 1024 map every frame. His body reads only the plant map; self-shadowing showed as blocky patches.
+
+**Renderer: WebGL2.** Needs only two render targets and instancing, runs everywhere, and meets the budget on the test machine. WebGPU was not spiked, so this is a judgement, not a measured comparison.
+
+## Rules
+- Foliage in three sizes with rests between groups. Ink a few focal fronds along their real edges; the rest stay wash.
+- Orange belongs to flowers. Birds and butterflies are blue-grey and straw.
+- His legs are pillars: they squash, they do not fold.
+- **Mauve is his alone.** No plant, prop or time-of-day glaze may approach it.
+- Detail is spent near him. Veins, hatching and bark fade by pixel size; distance keeps outline, then paper.
+- All noise is sampled in world or rest space through a rotated lattice. The paper sheet moves with the ground under the focus point. Nothing is fixed to the screen.
+- Moss, shade and blots have wandering hard edges. Smooth gradients look like 3D.
+- Hatching only where it is dark, with spacing in blended octaves so lines never crawl.
+- Unexplored = ink on paper. The wet front is darker than the dried wash behind it.
+
+## Colour script, jungle
+| Time | Paper | Glaze |
+|---|---|---|
+| Morning 8 | warm white | pale straw, 16% |
+| Noon 12 | white | none |
+| Dusk 19 | cream | split: gold glaze 30%, darks pulled to teal 55% (salmon was tried; it swallowed him) |
+| Night 0 | cool grey | slate blue, 62% |
+
+Plants: sap, fern and blue green, olive. Ground: ochre on bare paper. Accents, sparingly: rust, yellow.
