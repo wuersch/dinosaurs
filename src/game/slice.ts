@@ -155,7 +155,7 @@ export class Slice {
   }
   /** Fires in the dark lift the night off the paper around them. */
   private lamps() {
-    const n = this.night(), cam = this.g.rig.cam, L = this.g.pipe.lamps, R = U.uRes.value, guard = this.men.find((m) => m.p.id === 'guard')!, put = (i: number, x: number, y: number, z: number, r: number, w: number) => { const v = this.tv.set(x, y, z).project(cam); if (v.z > 1 || w < 0.02) { L[i]!.w = 0; return; } const d = cam.position.distanceTo(this.tv.set(x, y, z)), fl = 1 + 0.03 * Math.sin(this.g.time * 9 + i) + 0.02 * Math.sin(this.g.time * 23 + i * 2); L[i]!.set((v.x * 0.5 + 0.5) * R.x, (v.y * 0.5 + 0.5) * R.y, (r * U.uPx.value * fl) / d, w); };
+    const n = this.night(), cam = this.g.rig.cam, L = this.g.pipe.lamps, R = U.uRes.value, guard = this.men.find((m) => m.p.id === 'guard')!, put = (i: number, x: number, y: number, z: number, r: number, w: number) => { const d = cam.position.distanceTo(this.tv.set(x, y, z)), v = this.tv.project(cam); if (v.z > 1 || w < 0.02) { L[i]!.w = 0; return; } const fl = 1 + 0.03 * Math.sin(this.g.time * 9 + i) + 0.02 * Math.sin(this.g.time * 23 + i * 2); L[i]!.set((v.x * 0.5 + 0.5) * R.x, (v.y * 0.5 + 0.5) * R.y, (r * U.uPx.value * fl) / d, w); };
     put(0, FIRE.x, heightAt(FIRE.x, FIRE.z) + 0.5, FIRE.z, 7.4, n); const g = guard.asleep ? 0 : n; put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, g); put(2, STALL.x + 1.9, heightAt(STALL.x, STALL.z) + 0.8, STALL.z - 0.9, 4.0, n); PITS.forEach((q, i) => put(3 + i, q.x, heightAt(q.x, q.z) + 0.4, q.z, 4.4, n));
   }
   // ---------------------------------------------------------------- the sheet on top
