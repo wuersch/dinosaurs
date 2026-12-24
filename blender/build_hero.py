@@ -140,7 +140,7 @@ for n in LEGS:
         bone(f'{part}_{n}', (*j[i],s), (*j[i+1],s), ('chest' if n[0]=='F' else 'pelvis') if i==0 else f'{("thigh","shin")[i-1]}_{n}')
 for s,n in ((1,'L'),(-1,'R')):
     c = (EYE[0],EYE[1],s*EYE[2])
-    for p in ('lid','bag'): bone(f'{p}_{n}', c, (c[0]+.12,c[1],c[2]+s*.12), 'head')
+    for p in ('lid','bag','eye'): bone(f'{p}_{n}', c, (c[0]+.12,c[1],c[2]+s*.12), 'head')
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # ---------------------------------------------------------------- weights
@@ -210,6 +210,7 @@ def eyeframe(s,az,el,r):
     """az around the eye's own vertical axis (0 = gaze), el up; returns design-space point"""
     a=YAW+az; return (EYE[0]+r*math.cos(el)*math.cos(a), EYE[1]+r*math.sin(el), s*(EYE[2]+r*math.cos(el)*math.sin(a)))
 eyes=[];pupils=[];lids=[]
+PAZ=-.10                 # pupils sit a little forward, so the far one still shows in three-quarter view
 def cap(name,s,r,f_el0,f_el1,m,thick=.016,naz=20,nel=8,span=1.9):
     """spherical shell patch between two elevation curves, closed so an ink hull can wrap it"""
     vs=[];fs=[]
@@ -228,18 +229,18 @@ def cap(name,s,r,f_el0,f_el1,m,thick=.016,naz=20,nel=8,span=1.9):
     for k in range(nel):
         fs.append((q(0,0,k),q(0,0,k+1),q(1,0,k+1),q(1,0,k))); fs.append((q(0,naz,k),q(0,naz,k+1),q(1,naz,k+1),q(1,naz,k)))
     return obj(name,vs,fs,m)
-LID_EDGE=lambda az: .17-.10*az*abs(az)-.09*az            # half closed, drooping to the outside corner
+LID_EDGE=lambda az: .19-.07*az*abs(az)-.05*az            # half closed, drooping to the outside corner
 BAG_EDGE=lambda az: -.56+.10*az*az
 for s,n in ((1,'L'),(-1,'R')):
     c=(EYE[0],EYE[1],s*EYE[2])
     e=ellipsoid('e'+n,c,(ER,ER,ER),'eye'); rigid(e,'head'); eyes.append(e)
     p=[]
-    vs=[B(*eyeframe(s,.06,-.06,ER+.006))]; N=18
+    vs=[B(*eyeframe(s,PAZ,-.07,ER+.006))]; N=18
     for rr in (.5,1):
         for k in range(N):
-            a=2*math.pi*k/N; vs.append(B(*eyeframe(s,.06+.37*rr*math.cos(a),-.06+.37*rr*math.sin(a),ER+.006)))
+            a=2*math.pi*k/N; vs.append(B(*eyeframe(s,PAZ+.37*rr*math.cos(a),-.07+.37*rr*math.sin(a),ER+.006)))
     fs=[(0,1+k,1+(k+1)%N) for k in range(N)]+[(1+k,1+N+k,1+N+(k+1)%N,1+(k+1)%N) for k in range(N)]
-    p=obj('pu'+n,vs,fs,'pupil'); rigid(p,'head'); pupils.append(p)
+    p=obj('pu'+n,vs,fs,'pupil'); rigid(p,'eye_'+n); pupils.append(p)
     l=cap('l'+n,s,ER+.030,LID_EDGE,lambda az:1.5,'body'); rigid(l,'lid_'+n); lids.append(l)
     b=cap('b'+n,s,ER+.024,lambda az:-1.4,BAG_EDGE,'body'); rigid(b,'bag_'+n); lids.append(b)
 eyes=join(eyes,'Eyes'); pupils=join(pupils,'Pupils'); lids=join(lids,'Lids')
@@ -255,13 +256,13 @@ nails=join(nails,'Nails')
 
 # ---------------------------------------------------------------- ink strokes: ribbons lying on the skin.
 # position = centre line, attribute _side = half-width vector, so the shader can keep a minimum pixel width.
-IV=[];IF=[];IS=[];IW=[]
+IV=[];IF=[];IS=[];IW=[];IN=[]
 def add_ribbon(P,N,WT,width,taper=(.0,.0)):
     n=len(P); base=len(IV)
     for i in range(n):
         t=i/(n-1); T=(P[min(i+1,n-1)]-P[max(i-1,0)]).normalized(); sd=T.cross(N[i]).normalized()
         w=width*max(.12, min(1, (t/taper[0]) if taper[0] else 1, ((1-t)/taper[1]) if taper[1] else 1))*(1+.22*math.sin(t*7+base))
-        for sg in (1,-1): IV.append(P[i]+N[i]*.007); IS.append(sd*sg*w); IW.append(WT[i])
+        for sg in (1,-1): IV.append(P[i]+N[i]*.007); IS.append(sd*sg*w); IW.append(WT[i]); IN.append(N[i])
     for i in range(n-1): a=base+2*i; IF.append((a,a+1,a+3,a+2))
 def poly(ctrl,n):
     rows=[tuple(c)+(0,)*(5-len(c)) for c in ctrl]; r=catmull(rows,max(2,n//max(1,len(ctrl)-1))); return [B(*x[:3]) for x in r]
@@ -279,8 +280,8 @@ def eyeline(f,az0,az1,r,width,bonep,taper=(.2,.2),n=18):
             az=az0+(az1-az0)*i/n; p=B(*eyeframe(s,az,f(az),r)); P.append(p); N.append((p-c).normalized())
             w=np.zeros(len(ALL)); w[IDX[bonep+'_'+nm if bonep!='head' else 'head']]=1; WT.append(w)
         add_ribbon(P,N,WT,width,taper)
-eyeline(LID_EDGE,-1.15,1.25,ER+.031,.017,'lid')                       # heavy lid edge
-eyeline(lambda az:.62-.16*az*az,-1.05,1.15,ER+.031,.0085,'lid')       # crease on the lid
+eyeline(LID_EDGE,-1.10,1.20,ER+.031,.0150,'lid',(.45,.35))                       # heavy lid edge
+eyeline(lambda az:.62-.14*az*az-.05*az,-.80,1.05,ER+.031,.0075,'lid',(.45,.35))       # crease on the lid
 eyeline(lambda az:BAG_EDGE(az),-.95,.95,ER+.026,.0085,'bag')          # lower rim
 eyeline(lambda az:-.80+.16*az*az,-.95,.85,ER+.026,.0095,'bag',(.35,.35)) # bag, twice
 eyeline(lambda az:-1.08+.16*az*az,-.75,.65,ER+.026,.007,'bag',(.4,.4))
@@ -320,12 +321,20 @@ for lf in (.47,-.62):
     both([(lf-.10,1.32,.72),(lf-.03,1.26,.72)],.007,n=5); both([(lf-.05,1.36,.72),(lf+.02,1.30,.72)],.007,n=5)
     both([(lf+.10,.38,.66),(lf+.20,.395,.60)],.0075,n=5); both([(lf+.08,.33,.66),(lf+.19,.335,.6)],.0075,n=5)
     both([(lf-.20,.36,.60),(lf-.10,.34,.66)],.0075,n=5); both([(lf-.18,.24,.60),(lf-.06,.225,.66)],.007,n=5)
+for i in range(17):                                                   # from behind: a dashed line down the spine shows which way he goes
+    t=i/16; f=np.interp(t,[0,.12,.3,.62,1],[.98,.80,.42,-.80,-2.0]); u=np.interp(t,[0,.12,.3,.62,1],[2.75,2.10,1.95,1.42,.75])
+    if i%3!=2: skin([(f+.045,u,0),(f-.045,u-.01,0)],.0115*(1-.4*t),taper=(.4,.4),n=4)
+both([(-.95,1.36,.16),(-1.08,1.14,.27),(-1.10,.92,.34)],.0115,n=8)     # where the tail root meets the rump
+both([(-.98,.98,.22),(-.96,.80,.34),(-.90,.62,.46)],.011,n=8)           # seat of the thighs
+for d in (0,.05): both([(-.92,.30-d,.34),(-.93,.30-d,.46)],.0075,n=5)   # heels
 for i in range(16):                                                   # speckles down the neck and flank
     t=i/15; f=np.interp(t,[0,.4,1],[1.52,1.08,.95])+random.uniform(-.03,.03); u=np.interp(t,[0,.4,1],[3.18,2.7,1.35])
     both([(f,u,.3),(f+.012,u-.012,.3)],.009,taper=(0,0),n=2)
 ink=obj('Ink',IV,IF,'ink')
 at=ink.data.attributes.new('_side','FLOAT_VECTOR','POINT')
 for i,v in enumerate(IS): at.data[i].vector=v
+at=ink.data.attributes.new('_nrm','FLOAT_VECTOR','POINT')           # the skin's normal: ribbons have no width of their own to derive one from
+for i,v in enumerate(IN): at.data[i].vector=v
 assign(ink,np.array(IW))
 
 # ---------------------------------------------------------------- save + export

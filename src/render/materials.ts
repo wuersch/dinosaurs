@@ -3,7 +3,7 @@ import { mat, depthMat } from './glsl';
 /* ------------------------------------------------ hero */
 const SK = /* glsl */ `#include <skinning_pars_vertex>
 #ifdef USE_INKSIDE
-in vec3 _side;
+in vec3 _side,_nrm;
 #endif
 uniform float uHull; out vec3 vRest,vW,vN; out float vInkW;
 void main(){ vRest=position; vec3 transformed=position; vec3 objectNormal=normal; vInkW=1.;
@@ -12,6 +12,7 @@ void main(){ vRest=position; vec3 transformed=position; vec3 objectNormal=normal
 #include <skinning_vertex>
  vec4 w=modelMatrix*vec4(transformed,1.); vec3 n=normalize(mat3(modelMatrix)*objectNormal); vN=n; float px=pxAt(w.xyz);
 #ifdef USE_INKSIDE
+ vN=normalize(mat3(modelMatrix)*(bindMatrixInverse*vec4((skinMatrix*vec4(_nrm.x,_nrm.z,-_nrm.y,0.)).xyz,0.)).xyz);
  vec3 s=(skinMatrix*vec4(_side.x,_side.z,-_side.y,0.)).xyz; s=mat3(modelMatrix)*(bindMatrixInverse*vec4(s,0.)).xyz; float hw=length(_side); float want=max(hw,.55*uRes.y/1080./px); vInkW=clamp(hw*px/(.55*uRes.y/1080.),.25,1.); w.xyz+=normalize(s)*want; w.xyz+=normalize(uCam-w.xyz)*.012;
 #endif
  if(uHull>0.&&vRest.y<.10){ n=normalize(vec3(n.x,max(n.y,0.)*.3,n.z)+1e-4); w.y+=.018; } /* soles keep their line above the ground */
@@ -23,7 +24,7 @@ void main(){ vec4 n3=nz(vRest*1.9), n=nz(vRest*.23+.13+(n3.rga-.5)*.022), n2=nz(
  vec3 light=vec3(.84,.63,.68), mid=vec3(.74,.48,.55), deep=vec3(.60,.33,.41);
  float R=.78+.22*washIn(1.,.5);
  if(uHull>0.){ put(mid,.45,1.,n,1.); return; }
- if(uPart==1){ oWash=vec4(1.); oInk=vec4(1.-vInkW,1.,1.,1.); return; }             // authored strokes
+ if(uPart==1){ if(dot(normalize(vN),normalize(uCam-vW))<.12) discard; /* a stroke seen edge-on would stick out as a spur */ oWash=vec4(1.); oInk=vec4(1.-vInkW,1.,1.,1.); return; }             // authored strokes
  if(uPart==2){ float s=smoothstep(.2,-.6,N.y); put(vec3(.86,.80,.78),.18+.4*s,0.,vec4(.5),1.); return; }
  if(uPart==3){ put(deep,1.,1.,vec4(.5),1.); return; }
  if(uPart==4){ put(vec3(.92,.84,.82),.14,0.,vec4(.5),1.); return; }
@@ -39,13 +40,14 @@ void main(){ vec4 n3=nz(vRest*1.9), n=nz(vRest*.23+.13+(n3.rga-.5)*.022), n2=nz(
  float broad=smoothstep(.50,.55,n.b+(n3.a-.5)*.05);
  float topl=smoothstep(.80,.96,ndl+(n2.b-.5)*.34)*smoothstep(1.35,1.62,y);
  float dens=.36+.18*n.b+.17*broad+.27*nape*(1.-.3*broad)+.30*flank+.27*thigh+.12*shoulder+.10*head+core*mix(.36,.20,head); vec3 c=mix(light,mid,sat(.20+.35*nape+.3*broad+.35*core)); c=mix(c,deep,sat(.50*flank+.50*thigh+.35*core));
- dens*=1.-.70*topl; dens*=1.-.66*pale*(1.-.5*core); float under=smoothstep(.95,.5,y)*smoothstep(.1,-.5,N.y); dens+=.24*under;
+ float spine=(1.-smoothstep(.05,.10,abs(vRest.x)+(n3.a-.5)*.07))*smoothstep(.2,.6,vN.y+.25)*(1.-head); dens+=.30*spine; c=mix(c,deep,.5*spine); /* a darker wash down the backbone, for the view from behind */
+ dens*=1.-.70*topl*(1.-.7*spine); dens*=1.-.66*pale*(1.-.5*core); float under=smoothstep(.95,.5,y)*smoothstep(.1,-.5,N.y); dens+=.24*under;
  float ink=0.; float hs=max(under,core*smoothstep(-.15,-.62,ndl+(n.a-.5)*.3)); float inner=smoothstep(.80,.40,vRest.y)*smoothstep(.36,.16,abs(vRest.x))*.8; hs=max(hs,inner); if(uPart==0&&hs>.05) ink=hatch(vRest,normalize(vec3(.35,.75,.62)),px,hs,n2.a)*smoothstep(.12,.45,hs)*.9;
  put(c,dens,ink,vec4(n2.b,n.g,n2.b,n2.a),1.); }`;
 export function heroMaterials(name: string): { main: THREE.ShaderMaterial; hull: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial } {
   const part = { Ink: 1, Eyes: 2, Pupils: 3, Nails: 4, Lids: 5 }[name] ?? 0, def: Record<string, unknown> = part === 1 ? { USE_INKSIDE: 1 } : {};
   const mk = (hull: number, side: THREE.Side) => mat({ vert: SK, frag: HERO_F, defines: def, side, uniforms: { uHull: { value: hull }, uPart: { value: part } }, offset: part === 1 ? -2 : 0, stroke: part === 1 });
-  const hullW = { Lids: 0.55, Nails: 0.62, Eyes: 0, Pupils: 0, Ink: 0 }[name] ?? 1;
+  const hullW = { Lids: 0.55, Nails: 0.62, Eyes: 0.5, Pupils: 0, Ink: 0 }[name] ?? 1;
   return { main: mk(0, part === 0 || part === 5 ? THREE.FrontSide : THREE.DoubleSide), hull: hullW ? mk(hullW, THREE.BackSide) : null, depth: depthMat(SK, def, { uHull: { value: 0 } }) };
 }
 /* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
@@ -64,7 +66,7 @@ void main(){ vGhost=iBend.w; vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; 
 const PAL = /* glsl */ `vec3 pal(float i){ /* the jungle's whole palette */
  if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); return vec3(.42,.60,.48);} `;
 const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo,vGhost; uniform float uHull,uStiff,uVeins,uTall;
-void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(vRev,n.a); if(uTall<1.1) inf*=.80;
+void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(vRev,n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
  
  /* a tree in his way lifts off the page: the wash goes in blots, then only a faint outline of it stands on the paper */
  bool gone=vGhost>.01&&m.a*.55+n.g*.45<vGhost*1.15-.08; float ghostLine=0.; if(gone){ if(peek(vW,m.a)) discard; if(uHull>0.) discard;

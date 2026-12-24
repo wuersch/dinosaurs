@@ -35,7 +35,7 @@ export class Hero {
   private time = 0; private blink = 2; private blinkT = 9; private sigh = 6; private sighT = 3; private clear = 0; private sF = 0; private rF = 0; private sH = 0; private rH = 0; private lookV = 0; private nod = new Spring(0, 0.8, 0.9); private look = new Spring(0, 0.7, 0.9); private lookAt = 0; private lookNext = 3; private flick = 4;
   obstacles: Obstacle[] = []; blocked = 0; footSlide = 0;
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
-  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
+  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private headE = -13; away = 0; private glance = 0; private awayS = 1; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
   constructor(gltf: THREE.Group, private bus: Bus, private rng: Rng) {
@@ -127,13 +127,15 @@ export class Hero {
     this.neckY = damp(this.neckY, clamp(it.neckY + (it.neckY > 0.3 ? 0 : g.neck), -1, 1), 9, dt); this.neckX = damp(this.neckX, it.neckX, 9, dt);
     if (this.time > this.lookNext) { this.lookNext = this.time + this.rng.range(1.6, 3.8); this.lookAt = this.rng.next() < 0.3 ? 0 : this.rng.range(-0.85, 0.85); this.lookV = this.rng.range(-9, 5); }
     const cs = Math.cos(this.yaw - camYaw); if (cs > 0.25) this.flip = 1; else if (cs < -0.25) this.flip = -1; // neck goes where the mouse goes, whichever way he faces
+    // from behind he would be a lump: he keeps an eye on the page over one shoulder, and carries his tail to the other side
+    const back = wrapAngle(this.yaw - camYaw - Math.PI); this.away = damp(this.away, smooth(1.25, 0.55, Math.abs(back)), 2.5, dt); if (Math.abs(back) > 0.12) this.awayS = Math.sign(back); this.glance = damp(this.glance, this.awayS * this.away * (1 - Math.min(1, Math.abs(it.neckX) * 2.5)) * lerp(1.15, 0.75, rK) * (1 - 0.6 * Math.max(0, this.neckY)), 3, dt);
     const look = this.look.step(this.lookAt * idle * (1 - Math.min(1, Math.abs(it.neckX) * 3)), dt), up = Math.max(0, this.neckY), dn = Math.max(0, -this.neckY);
     const nodV = this.nod.step(this.lookV * idle, dt); const stretch = this.nS.step(1 + 0.80 * up * up + 0.10 * dn + (it.sneak ? 0.04 : 0), dt), qN = new THREE.Quaternion(); let cur = this.b.neck1!; cur.p.copy(cur.p0).sub(this.b.chest!.p0).applyQuaternion(che.q).add(che.p);
     NECK.forEach((n, i) => {
       const lag = w2 * 2 - i * 0.55, walkNod = wk * (want === 'sneak' ? 4.5 * Math.sin(lag) : 7.0 * Math.sin(lag));
       let e = lerp(lerp(POSE_REST[i]!, POSE_UP[i]!, smooth(0, 1, up)), POSE_DOWN[i]!, smooth(0, 1, dn));
       e += (i < 6 ? walkNod - clamp(accel * 0.5, -5, 5) : -walkNod * 0.8) - sigh * 8 * (i / 6 + 0.2) + nodV * (i / 6) + idle * 0.8 * Math.sin(this.time * 0.9 - i * 0.5) - pit * 25 * (i / 6) + this.clear;
-      const E = this.nE[i]!.step(e, dt) + rk * (runPose(this.phase - 0.012 * i, this.rn), i < 6 ? this.rn.neck * (1 - i * 0.05) + this.rn.curl * (i / 5) : this.rn.head + this.rn.neck * 0.4), y = this.nY[i]!.step((this.neckX * this.flip * 1.75 + look * 0.9) * smooth(-0.6, 6, i + 1) + this.yawRate * 0.10 * (i / 6), dt), rest = POSE_REST[i]! * deg;
+      const E = this.headE = this.nE[i]!.step(e, dt) + rk * (runPose(this.phase - 0.012 * i, this.rn), i < 6 ? this.rn.neck * (1 - i * 0.05) + this.rn.curl * (i / 5) : this.rn.head + this.rn.neck * 0.4), y = this.nY[i]!.step((this.neckX * this.flip * 1.75 + look * 0.9 * (1 - 0.6 * this.away) + this.glance) * smooth(-0.6, 6, i + 1) + this.yawRate * 0.10 * (i / 6), dt), rest = POSE_REST[i]! * deg;
       qN.setFromEuler(new THREE.Euler(-(E * deg - rest), y, (rol + lea) * (1 - i / 6) * 0.7, 'YXZ'));
       const b = this.b[n]!; if (i > 0) { const pr = this.b[NECK[i - 1]!]!; b.p.copy(b.p0).sub(pr.p0).multiplyScalar(stretch).applyQuaternion(pr.q).add(pr.p); }
       b.q.copy(qN); b.s = i < 6 ? 1 / Math.sqrt(lerp(1, stretch, 0.55)) : 1; cur = b;
@@ -145,7 +147,7 @@ export class Hero {
     // ---- tail: heavy pendulum, reacts to turns, flicks when bored
     if (this.time > this.flick) { this.flick = this.time + this.rng.range(3, 8); this.tY[2]!.v += this.rng.range(-1, 1) > 0 ? 4 : -4; this.tY[4]!.v += 5; }
     let pt = this.b.pelvis!; TAIL.forEach((n, i) => {
-      const y = this.tY[i]!.step(this.yawRate * 0.16 * (i + 1) * 0.8 + mv * 0.13 * (i + 1) * 0.5 * Math.sin(w2 - i * 0.6) + idle * 0.03 * i * Math.sin(this.time * 0.8 - i * 0.7), dt);
+      const y = this.tY[i]!.step(this.glance * 0.09 * (i + 1) + this.yawRate * 0.16 * (i + 1) * 0.8 + mv * 0.13 * (i + 1) * 0.5 * Math.sin(w2 - i * 0.6) + idle * 0.03 * i * Math.sin(this.time * 0.8 - i * 0.7), dt);
       const e = rk * runPose(this.phase - 0.05 * i, this.rn).tail * (0.55 + 0.25 * i) + this.tE[i]!.step(-by * 0.5 + (0.10 * rK + (want === 'sneak' ? 0.05 : 0)) * (i > 0 ? 1 : 0.5) + wk * 0.06 * Math.sin(w2 * 2 - i * 0.8), dt);
       const b = this.b[n]!; b.p.copy(b.p0).sub(pt.p0).applyQuaternion(pt.q).add(pt.p); b.q.copy(this.b.pelvis!.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(e, y, 0, 'YXZ'))); pt = b;
     });
@@ -167,10 +169,13 @@ export class Hero {
     // ---- face: slow, reluctant blinks. Nothing else moves; that is the joke.
     if (this.time > this.blink + 0.42) { if (this.time > this.blinkT) { this.blink = this.time; this.blinkT = this.time + this.rng.range(2.2, 5.5); this.bus.emit('hero.blink', {}); } }
     if (this.time > this.sighT) { this.sigh = this.time; this.sighT = this.time + this.rng.range(6, 11); if (idle > 0.5) this.bus.emit('hero.sigh', {}); }
-    const bt = clamp((this.time - this.blink) / 0.42), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(shut * 0.72 - g.lid * (1 - shut) + sigh * 0.10, -0.2, 0.74);
-    const hd = this.b.head!; for (const [n, r] of [['lid_L', lid], ['lid_R', lid], ['bag_L', -shut * 0.16], ['bag_R', -shut * 0.16]] as const) {
-      const b = this.b[n]!; b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p); const sd = n.endsWith('L') ? Math.sign(b.p0.x) : Math.sign(b.p0.x);
-      b.q.copy(hd.q).multiply(new THREE.Quaternion().setFromAxisAngle(V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), r));
+    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut), -0.2, 0.82);
+    // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
+    const hd = this.b.head!, tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
+    for (const sd of [1, -1]) for (const kind of ['lid', 'bag', 'eye'] as const) {
+      const b = this.b[`${kind}_${Math.sign(this.b.lid_L!.p0.x) === sd ? 'L' : 'R'}`]!, hinge = V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), gaze = V(sd * Math.sin(55 * deg), 0, Math.cos(55 * deg)); b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
+      b.q.copy(hd.q).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
+      if (kind === 'lid') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * 0.02)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, lid)); else if (kind === 'bag') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(hinge, -shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2)));
     }
     this.flush();
   }
