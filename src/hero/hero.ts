@@ -3,6 +3,7 @@ import { Spring, clamp, damp, lerp, smooth, wrapAngle, Rng } from '../core/rng';
 import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
+import { runPose, swing, HIND, FORE, type Pose } from './run';
 import { heightAt, pondDist, WORLD } from '../world/terrain';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -34,7 +35,7 @@ export class Hero {
   private time = 0; private blink = 2; private blinkT = 9; private sigh = 6; private sighT = 3; private clear = 0; private sF = 0; private rF = 0; private sH = 0; private rH = 0; private lookV = 0; private nod = new Spring(0, 0.8, 0.9); private look = new Spring(0, 0.7, 0.9); private lookAt = 0; private lookNext = 3; private flick = 4;
   obstacles: Obstacle[] = []; blocked = 0; footSlide = 0;
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
-  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private mark = V(); 
+  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
   constructor(gltf: THREE.Group, private bus: Bus, private rng: Rng) {
@@ -73,10 +74,13 @@ export class Hero {
     const k = 1 - Math.exp(-6 * dt), g = this.g;
     for (const key of ['stride', 'duty', 'lift', 'bob', 'sway', 'pitch', 'crouch', 'neck', 'lid'] as const) g[key] += (G[key] - g[key]) * k;
     for (let i = 0; i < 4; i++) { let d = G.off[i]! - g.off[i]!; d -= Math.round(d); g.off[i]! += d * k; }
+    // ---- the run is a set of drawn poses; rK fades them in as he really gets up to speed. No two strides cost him the same.
+    this.runK = damp(this.runK, want === 'run' ? 1 : 0, want === 'run' ? 7 : 9, dt); const rK = this.runK; if (want === 'run') this.ranFor += dt; else if (this.ranFor) { if (this.ranFor > 1.2) { this.puff = Math.min(1, this.ranFor / 4); this.sigh = this.time + 0.5; this.sighT = this.time + 8; } this.ranFor = 0; } this.puff = Math.max(0, this.puff - dt / 5);
+    if (Math.floor(this.phase) !== this.stride) { this.stride = Math.floor(this.phase); this.heave = this.stride % 5 === 4 ? 1.22 : this.rng.range(0.86, 1.06); }
     // ---- feet: phase follows distance covered (and turning), so contact never slides
     let err = 0; for (const f of this.feet) if (!f.swing) { const h = this.homeWorld(f); err = Math.max(err, Math.hypot(h.x - f.pos.x, h.z - f.pos.z)); }
     const moving = this.pace > 0.15 || Math.abs(this.yawRate) > 0.25, settle = !moving && err > 0.09;
-    this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 0.9 : 0) /* a lifted foot always finishes its step */;
+    this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 1.7 : 0) /* a lifted foot always finishes its step */;
     const cyc = moving ? Math.max(this.pace / g.stride, 0.9) : 0.9;
     this.feet.forEach((f, i) => {
       // a planted foot left too far from its hip is picked up and put back under him at once, whatever the gait says
@@ -87,11 +91,11 @@ export class Hero {
       if (f.swing) {
         f.t = inSwing ? ph / sw : 1; const e = smooth(0, 1, f.t), rem = ((1 - f.t) * sw + g.duty * 0.5) / cyc;
         const ty = this.yaw + this.yawRate * rem * (moving ? 1 : 0), h = this.homeWorld(f, ty); const lead = Math.min(1, 0.5 / Math.max(1e-3, Math.hypot(this.vel.x, this.vel.z) * g.duty * 0.5 / cyc)), aim = ((1 - f.t) * sw + g.duty * 0.5 * lead) / cyc; h.x += this.vel.x * aim; h.z += this.vel.z * aim; h.y = heightAt(h.x, h.z);
-        f.pos.lerpVectors(f.from, h, e); f.yaw = f.fromYaw + wrapAngle(ty - f.fromYaw) * e;
-        f.lift = Math.sin(Math.PI * Math.pow(f.t, 0.8)) * g.lift; f.pos.y += f.lift;
+        const arc = i < 2 ? FORE : HIND, eR = lerp(e, swing(arc, f.t, 1), rK); f.pos.lerpVectors(f.from, h, eR); f.yaw = f.fromYaw + wrapAngle(ty - f.fromYaw) * e;
+        f.lift = Math.max(0, lerp(Math.sin(Math.PI * Math.pow(f.t, 0.8)) * g.lift, swing(arc, f.t, 2) * this.heave, rK)); f.pos.y += f.lift;
         if (!inSwing) {
           f.swing = false; f.lift = 0; f.pos.y = heightAt(f.pos.x, f.pos.z); const w = clamp(0.35 + ns / 5, 0, 1) * (want === 'sneak' ? 0.35 : 1);
-          this.bodyY.v -= (want === 'run' ? 0.30 : 0.36) * w; this.pitch.v += (i < 2 ? 0.16 : -0.12) * w; f.press.v += 2 * w;
+          this.bodyY.v -= 0.36 * w * (1 - rK); this.pitch.v += (i < 2 ? 0.16 : -0.12) * w * (1 - rK); f.press.v += 2 * w;
           this.bus.emit('footstep', { surface: pondDist(f.pos.x, f.pos.z) < 0.1 ? 'water' : 'earth', weight: w, x: f.pos.x, z: f.pos.z }); this.onStep?.(f.pos.x, f.pos.z, f.yaw, w, true);
         }
       }
@@ -100,25 +104,25 @@ export class Hero {
     // ---- body rides on the feet
     const avg = this.feet.reduce((a, f) => a + f.pos.y - f.lift, 0) / 4; this.pos.y = damp(this.pos.y, avg, 10, dt);
     const fy = (this.feet[0]!.pos.y - this.feet[0]!.lift + this.feet[1]!.pos.y - this.feet[1]!.lift) / 2, hy = (this.feet[2]!.pos.y - this.feet[2]!.lift + this.feet[3]!.pos.y - this.feet[3]!.lift) / 2;
-    const mv = smooth(0.1, 1, this.pace), w2 = this.phase * Math.PI * 2, breathe = Math.sin(this.time * 1.5), idle = 1 - mv;
-    // the stride's own rhythm is added after the springs: at a run it is ~5 Hz and they would swallow it. Highest while no foot is down.
-    const beat = mv * Math.sin(w2 * 2 + 1.1), runny = smooth(0.09, 0.15, g.bob);
-    const by = g.bob * lerp(0.8, 0.62, runny) * beat + this.bodyY.step(-g.crouch + idle * 0.008 * breathe, dt);
-    const pit = 0.085 * runny * mv * Math.sin(w2 * 2 + 2.6) + this.pitch.step(g.pitch * mv - clamp(accel * 0.012, -0.12, 0.12) - Math.atan2(fy - hy, 1.09) * 0.8 + 0.10 * Math.max(0, -this.neckY) - 0.09 * Math.max(0, this.neckY), dt);
+    const mv = smooth(0.1, 1, this.pace), w2 = this.phase * Math.PI * 2, breathe = Math.sin((this.breath += dt * (1.5 + 4.5 * this.puff))), idle = 1 - mv;
+    const wk = mv * (1 - rK), R = runPose(this.phase, this.rp), rk = rK * this.heave;
+    const by = g.bob * 0.8 * wk * Math.sin(w2 * 2 + 1.1) + rk * R.y + this.bodyY.step(-g.crouch + idle * (0.008 + 0.022 * this.puff) * breathe, dt);
+    const pit = rk * R.pitch + this.pitch.step(g.pitch * mv - clamp(accel * 0.012, -0.12, 0.12) * (1 - rK) - Math.atan2(fy - hy, 1.09) * 0.8 + 0.10 * Math.max(0, -this.neckY) * (1 - rK) - 0.09 * Math.max(0, this.neckY), dt);
     const shift = idle * Math.sin(this.time * 0.7 + 0.6 * Math.sin(this.time * 0.31)) * 0.075, rol = this.roll.step(g.sway * mv * Math.sin(w2 + 0.4) + shift * 0.6, dt), lea = this.lean.step(-this.yawRate * 0.05 * (0.4 + ns * 0.3), dt);
     const side = g.sway * mv * 0.8 * Math.sin(w2 + 0.4) + shift;
     // ---- write bones, model space (x right-hand side, y up, z forward)
-    const qBody = new THREE.Quaternion().setFromEuler(new THREE.Euler(pit, 0, rol + lea, 'YXZ')), piv = V(0, 0.9, -0.1), off = V(side, by, 0);
+    const qBody = new THREE.Quaternion().setFromEuler(new THREE.Euler(pit, 0, rol + lea, 'YXZ')), piv = V(0, 0.9, -0.1), off = V(side, by, rk * R.z);
     // shoulders and hips sink onto whichever foot is carrying them, a beat apart: that is where the weight comes from
-    const sink = (a: number, b: number) => { const load = (f: Foot, i: number) => (f.swing ? 0 : Math.sin(Math.PI * clamp(((((this.phase + g.off[i]!) % 1) + 1) % 1 - (1 - g.duty)) / g.duty))); const l = load(this.feet[a]!, a), r = load(this.feet[b]!, b); return { y: -0.075 * mv * Math.max(l, r) * (want === 'run' ? 1.9 : 1.2), roll: 0.11 * mv * (r - l) }; }, sf = sink(0, 1), sh = sink(2, 3); this.sF = damp(this.sF, sf.y, 16, dt); this.rF = damp(this.rF, sf.roll, 14, dt); this.sH = damp(this.sH, sh.y, 16, dt); this.rH = damp(this.rH, sh.roll, 14, dt);
+    const sink = (a: number, b: number) => { const load = (f: Foot, i: number) => (f.swing ? 0 : Math.sin(Math.PI * clamp(((((this.phase + g.off[i]!) % 1) + 1) % 1 - (1 - g.duty)) / g.duty))); const l = load(this.feet[a]!, a), r = load(this.feet[b]!, b); return { y: -0.09 * wk * Math.max(l, r), roll: 0.11 * mv * (1 - 0.45 * rK) * (r - l) }; }, sf = sink(0, 1), sh = sink(2, 3); this.sF = damp(this.sF, sf.y, 16, dt); this.rF = damp(this.rF, sf.roll, 14, dt); this.sH = damp(this.sH, sh.y, 16, dt); this.rH = damp(this.rH, sh.roll, 14, dt);
     const Rz = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
+    const Rx = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a);
     const carry = (n: string, q: THREE.Quaternion, dy = 0) => { const b = this.b[n]!; b.q.copy(q); b.p.copy(b.p0).sub(piv).applyQuaternion(qBody).add(piv).add(off); b.p.y += dy; return b; };
     this.b.root!.q.identity(); this.b.root!.p.copy(this.b.root!.p0);
     const bend = clamp(this.yawRate * 0.10, -0.25, 0.25), sigh = this.time < this.sigh ? 0 : Math.max(0, Math.sin(clamp((this.time - this.sigh) / 2.6) * Math.PI));
     const Y = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a);
-    const pel = carry('pelvis', qBody.clone().multiply(Y(-bend * 0.5 + 0.09 * mv * Math.sin(w2))).multiply(Rz(this.rH)), this.sH); pel.s = 1;
-    const spi = carry('spine', qBody.clone().multiply(Rz((this.rF + this.rH) / 2)), (this.sF + this.sH) / 2 + (want === 'run' ? 0.03 * mv * Math.sin(w2 * 2 + 0.6) : 0)); spi.s = 1 + 0.012 * breathe + 0.05 * sigh;
-    const che = carry('chest', qBody.clone().multiply(Y(bend * 0.6 - 0.09 * mv * Math.sin(w2))).multiply(Rz(this.rF)), this.sF); che.s = 1 + 0.010 * breathe + 0.035 * sigh;
+    const pel = carry('pelvis', qBody.clone().multiply(Y(-bend * 0.5 + 0.09 * wk * Math.sin(w2))).multiply(Rz(this.rH)).multiply(Rx(rk * R.hips)), this.sH); pel.s = 1;
+    const spi = carry('spine', qBody.clone().multiply(Rz((this.rF + this.rH) / 2)), (this.sF + this.sH) / 2); spi.s = 1 + 0.012 * breathe + 0.05 * sigh;
+    const che = carry('chest', qBody.clone().multiply(Y(bend * 0.6 - 0.09 * wk * Math.sin(w2))).multiply(Rz(this.rF)).multiply(Rx(rk * R.chest)), this.sF); che.s = 1 + 0.010 * breathe + 0.035 * sigh;
     // ---- neck: one spring per joint, softer towards the head, so motion travels up it like a whip
     this.neckY = damp(this.neckY, clamp(it.neckY + (it.neckY > 0.3 ? 0 : g.neck), -1, 1), 9, dt); this.neckX = damp(this.neckX, it.neckX, 9, dt);
     if (this.time > this.lookNext) { this.lookNext = this.time + this.rng.range(1.6, 3.8); this.lookAt = this.rng.next() < 0.3 ? 0 : this.rng.range(-0.85, 0.85); this.lookV = this.rng.range(-9, 5); }
@@ -126,10 +130,10 @@ export class Hero {
     const look = this.look.step(this.lookAt * idle * (1 - Math.min(1, Math.abs(it.neckX) * 3)), dt), up = Math.max(0, this.neckY), dn = Math.max(0, -this.neckY);
     const nodV = this.nod.step(this.lookV * idle, dt); const stretch = this.nS.step(1 + 0.80 * up * up + 0.10 * dn + (it.sneak ? 0.04 : 0), dt), qN = new THREE.Quaternion(); let cur = this.b.neck1!; cur.p.copy(cur.p0).sub(this.b.chest!.p0).applyQuaternion(che.q).add(che.p);
     NECK.forEach((n, i) => {
-      const lag = w2 * 2 - i * 0.55, walkNod = mv * (want === 'run' ? 12 * Math.sin(lag + 0.7) : want === 'sneak' ? 4.5 * Math.sin(lag) : 7.0 * Math.sin(lag));
+      const lag = w2 * 2 - i * 0.55, walkNod = wk * (want === 'sneak' ? 4.5 * Math.sin(lag) : 7.0 * Math.sin(lag));
       let e = lerp(lerp(POSE_REST[i]!, POSE_UP[i]!, smooth(0, 1, up)), POSE_DOWN[i]!, smooth(0, 1, dn));
       e += (i < 6 ? walkNod - clamp(accel * 0.5, -5, 5) : -walkNod * 0.8) - sigh * 8 * (i / 6 + 0.2) + nodV * (i / 6) + idle * 0.8 * Math.sin(this.time * 0.9 - i * 0.5) - pit * 25 * (i / 6) + this.clear;
-      const E = this.nE[i]!.step(e, dt) + runny * mv * (i < 6 ? 5.5 : -9) * Math.sin(w2 * 2 - 0.4 - i * 0.45), y = this.nY[i]!.step((this.neckX * this.flip * 1.75 + look * 0.9) * smooth(-0.6, 6, i + 1) + this.yawRate * 0.10 * (i / 6), dt), rest = POSE_REST[i]! * deg;
+      const E = this.nE[i]!.step(e, dt) + rk * (runPose(this.phase - 0.012 * i, this.rn), i < 6 ? this.rn.neck * (1 - i * 0.05) + this.rn.curl * (i / 5) : this.rn.head + this.rn.neck * 0.4), y = this.nY[i]!.step((this.neckX * this.flip * 1.75 + look * 0.9) * smooth(-0.6, 6, i + 1) + this.yawRate * 0.10 * (i / 6), dt), rest = POSE_REST[i]! * deg;
       qN.setFromEuler(new THREE.Euler(-(E * deg - rest), y, (rol + lea) * (1 - i / 6) * 0.7, 'YXZ'));
       const b = this.b[n]!; if (i > 0) { const pr = this.b[NECK[i - 1]!]!; b.p.copy(b.p0).sub(pr.p0).multiplyScalar(stretch).applyQuaternion(pr.q).add(pr.p); }
       b.q.copy(qN); b.s = i < 6 ? 1 / Math.sqrt(lerp(1, stretch, 0.55)) : 1; cur = b;
@@ -142,7 +146,7 @@ export class Hero {
     if (this.time > this.flick) { this.flick = this.time + this.rng.range(3, 8); this.tY[2]!.v += this.rng.range(-1, 1) > 0 ? 4 : -4; this.tY[4]!.v += 5; }
     let pt = this.b.pelvis!; TAIL.forEach((n, i) => {
       const y = this.tY[i]!.step(this.yawRate * 0.16 * (i + 1) * 0.8 + mv * 0.13 * (i + 1) * 0.5 * Math.sin(w2 - i * 0.6) + idle * 0.03 * i * Math.sin(this.time * 0.8 - i * 0.7), dt);
-      const e = 0.10 * runny * mv * Math.sin(w2 * 2 - 0.6 - i * 0.8) + this.tE[i]!.step(-by * 0.5 - (want === 'run' ? -0.16 : want === 'sneak' ? -0.05 : 0) * (i > 0 ? 1 : 0.5) + mv * (want === 'run' ? 0.13 : 0.06) * Math.sin(w2 * 2 - i * 0.8), dt);
+      const e = rk * runPose(this.phase - 0.05 * i, this.rn).tail * (0.55 + 0.25 * i) + this.tE[i]!.step(-by * 0.5 + (0.10 * rK + (want === 'sneak' ? 0.05 : 0)) * (i > 0 ? 1 : 0.5) + wk * 0.06 * Math.sin(w2 * 2 - i * 0.8), dt);
       const b = this.b[n]!; b.p.copy(b.p0).sub(pt.p0).applyQuaternion(pt.q).add(pt.p); b.q.copy(this.b.pelvis!.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(e, y, 0, 'YXZ'))); pt = b;
     });
     // ---- legs: two-bone IK from body to planted foot, with a little cartoon stretch
@@ -150,7 +154,7 @@ export class Hero {
     LEGS.forEach((l, i) => {
       const f = this.feet[i]!, th = this.b['thigh_' + l]!, sh = this.b['shin_' + l]!, fo = this.b['foot_' + l]!, par = i < 2 ? this.b.chest! : this.b.pelvis!;
       const wx = f.pos.x - this.pos.x, wz = f.pos.z - this.pos.z, lx = wx * c + wz * s, lz = -wx * s + wz * c;
-      const heel = f.swing ? Math.sin(Math.PI * f.t) * (want === 'sneak' ? 0.34 : 0.32) * (f.t < 0.5 ? 1 : 0.3) : 0;
+      const heel = f.swing && rK > 0.5 ? swing(i < 2 ? FORE : HIND, f.t, 3) : f.swing ? Math.sin(Math.PI * f.t) * (want === 'sneak' ? 0.34 : 0.32) * (f.t < 0.5 ? 1 : 0.3) : 0;
       const ank = V(lx, f.pos.y - this.pos.y + fo.p0.y, lz), hip = V().copy(th.p0).sub(par.p0).applyQuaternion(par.q).add(par.p);
       const L1 = th.p0.distanceTo(sh.p0), L2 = sh.p0.distanceTo(fo.p0); { const lim = (L1 + L2) * REACH, dx = ank.x - hip.x, dz = ank.z - hip.z, h = Math.hypot(dx, dz), v = ank.y - hip.y, m = Math.sqrt(Math.max(0.0025, lim * lim - v * v)); if (h > m) { ank.x = hip.x + dx * m / h; ank.z = hip.z + dz * m / h; } if (v < -lim) ank.y = hip.y - lim; }
       const d = V().subVectors(ank, hip), len = d.length(), ext = clamp(len / ((L1 + L2) * 0.93), 0.72, 9) < 1 ? clamp(len / ((L1 + L2) * 0.93), 0.72, 1) : Math.max(1, len / ((L1 + L2) * 0.995)) /* pillar legs squash and stretch; the knee only ever bends a little */, a = L1 * ext, b2 = L2 * ext;

@@ -4,6 +4,7 @@ export const GAITS = {
   idle:  { speed: 0,    stride: 0.9,  duty: 0.75, lift: 0.16, bob: 0.0,   sway: 0.0,  pitch: 0,     crouch: 0.02, off: [0.25, 0.75, 0, 0.5],    neck: 0,     lid: 0,     turn: 2.0 },
   sneak: { speed: 1.15, stride: 1.02, duty: 0.68, lift: 0.25, bob: 0.060, sway: 0.07, pitch: 0.05,  crouch: 0.11, off: [0.5, 0.0, 0, 0.5],      neck: -0.42, lid: -0.03, turn: 2.0 },
   walk:  { speed: 2.3,  stride: 1.22, duty: 0.62, lift: 0.18, bob: 0.065, sway: 0.115,pitch: 0.0,   crouch: 0.0,  off: [0.25, 0.75, 0, 0.5],    neck: 0,     lid: 0,     turn: 2.5 },
-  run:   { speed: 5.2,  stride: 2.15, duty: 0.38, lift: 0.27, bob: 0.17, sway: 0.15, pitch: 0.15,  crouch: -0.05, off: [0.10, 0.60, 0, 0.5],   neck: -0.34, lid: 0.12,  turn: 2.9 },
+  // body, neck and foot arcs of the run are hand-posed in run.ts; only timing lives here
+  run:   { speed: 5.0,  stride: 2.85, duty: 0.34, lift: 0.3,  bob: 0,     sway: 0.05, pitch: 0.0,   crouch: 0.03, off: [0.24, 0.14, 0.66, 0.57], neck: -0.30, lid: 0,    turn: 2.9 },
 } satisfies Record<string, Gait>;
 export type GaitName = keyof typeof GAITS;
