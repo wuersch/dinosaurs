@@ -18,7 +18,7 @@ export class Game {
     this.world = new Clearing(this.pipe, this.bus, this.seed); this.critters = new Critters(this.pipe.scene, this.bus, rng); this.hero.obstacles = this.world.obstacles; this.hero.onStep = (x, z, y, w, landing) => this.world.print(x, z, y, w, landing); this.hero.teleport(0, 0.5, 1.25); this.rig.snap(this.hero); this.pipe.setTime(this.clock);
   }
   step(dt: number) {
-    const it = { ...this.input.read(dt), ...(this.override ?? {}) }; this.time += dt; U.uTime.value = this.time; this.hero.update(dt, it, this.rig.yaw); const h = this.hero; h.spheres.forEach((s, i) => U.uSph.value[i]!.copy(s)); const sp = Math.hypot(h.vel.x, h.vel.z);
+    const it = { ...this.input.read(dt), ...(this.override ?? {}) }; this.time += dt; U.uTime.value = this.time; this.hero.eyeTo.copy(this.rig.cam.position); this.hero.update(dt, it, this.rig.yaw); const h = this.hero; h.spheres.forEach((s, i) => U.uSph.value[i]!.copy(s)); const sp = Math.hypot(h.vel.x, h.vel.z);
     this.world.update(dt, h.spheres, h.vel.x, h.vel.z, this.time); this.critters.update(dt, this.time, h.pos.x, h.pos.z, sp, it.sneak); this.rig.update(dt, h, it.camX);
   }
   render() { this.world.cull(this.rig.cam, this.rig.focus); this.pipe.render(this.rig.cam, this.rig.focus); this.frames++; if (!this.firstFrame) this.firstFrame = performance.now() - t0; }

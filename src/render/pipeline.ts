@@ -33,7 +33,7 @@ export class Pipeline {
     this.comp = m(paper + /* glsl */ `
       vec3 odAt(vec2 u){vec4 w=texture(tWash,u); return -log(max(w.rgb,.02))*w.a*2.;}
       void main(){ vec2 px=vUv*uRes, one=1./uRes; float k=uRes.y/1080.; vec4 I=texture(tInk,vUv); I.r=1.-I.r;
-        vec2 wob=(I.gb-.5)*vec2(11.,9.)*k; vec2 u2=vUv+wob*one; vec4 I2=texture(tInk,u2); if(abs(I2.a-I.a)>.5&&I.a>.5) u2=vUv+wob*one*.35; /* the brush misses the line a little */
+        vec2 wob=(I.gb-.5)*vec2(11.,9.)*k*mix(.55,1.,I.a); vec2 u2=vUv+wob*one; vec4 I2=texture(tInk,u2); if(abs(I2.a-I.a)>.5&&I.a>.5) u2=vUv+wob*one*.35; /* the brush misses the line a little */
         vec3 od=odAt(u2); vec4 B=texture(tBlur,vUv+wob*one*.5); float L=dot(od,vec3(.333)), Lb=dot(B.rgb,vec3(.333)); float hero=I.a;
         float rim=clamp((L-Lb)*2.6,-.35,1.); od*=1.+rim*.85;                                /* pigment pools where a wash ends */
         od+=max(B.rgb-od,0.)*(mix(.13,.05,hero)+.30*smoothstep(.10,.5,B.a)*(1.-hero)*smoothstep(.42,.6,I.b))*(.4+1.2*I.g);                                  /* and bleeds a little past it */

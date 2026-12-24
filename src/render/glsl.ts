@@ -35,9 +35,11 @@ export const FRAG = COMMON + /* glsl */ `
 layout(location=0) out highp vec4 oWash; layout(location=1) out highp vec4 oInk;
 /* the picture is spent on the hero's surroundings; far away only outline and a breath of wash remain */
 float farAt(vec3 w){vec2 d=w.xz-uFocus.xz; d.y*=d.y<0.?.82:1.15; return length(d);}
-float washFade(vec3 w,float n){return 1.-smoothstep(10.5,24.,farAt(w)+(n-.5)*10.);}
+float washFade(vec3 w,float n){return 1.-smoothstep(9.2,22.,farAt(w)+(n-.5)*10.);}
 /* the cone from the camera to him: not even a faint outline crosses it */
 bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
+/* and what stands right behind him is kept pale, so his outline always has rest around it */
+float behind(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.9,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t<1.02)return 0.; return (1.-smoothstep(1.3,3.4,length(w-a-d*t)/t+(n-.5)*1.4))*smoothstep(1.02,1.12,t);}
 float inkFade(vec3 w,float n){return 1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.);}
 float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
   vec3 c=(M*p).xyz*.5+.5; if(any(lessThan(c,vec3(0.)))||any(greaterThan(c,vec3(1.))))return 0.;

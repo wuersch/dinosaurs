@@ -29,7 +29,7 @@ export class Hero {
   private nE = NECK.map((_, i) => new Spring(POSE_REST[i], 3.4 - i * 0.24, 0.62)); private nY = NECK.map((_, i) => new Spring(0, 3.0 - i * 0.2, 0.6)); private nS = new Spring(1, 2.2, 0.55);
   private tY = TAIL.map((_, i) => new Spring(0, 1.9 - i * 0.2, 0.32)); private tE = TAIL.map((_, i) => new Spring(0, 2.1 - i * 0.2, 0.35));
   /** what the neck was asked to do, -1..1, and where the head ended up (world) */
-  neckY = 0; neckX = 0; private flip = 1; readonly headPos = V();
+  neckY = 0; neckX = 0; private flip = 1; readonly headPos = V(); /** where the viewer is */ readonly eyeTo = V(0, 6, 20);
   /** spheres (xyz + radius, world) that push foliage aside */
   readonly spheres: THREE.Vector4[] = Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0));
   private time = 0; private blink = 2; private blinkT = 9; private sigh = 6; private sighT = 3; private clear = 0; private sF = 0; private rF = 0; private sH = 0; private rH = 0; private lookV = 0; private nod = new Spring(0, 0.8, 0.9); private look = new Spring(0, 0.7, 0.9); private lookAt = 0; private lookNext = 3; private flick = 4;
@@ -80,7 +80,7 @@ export class Hero {
     // ---- feet: phase follows distance covered (and turning), so contact never slides
     let err = 0; for (const f of this.feet) if (!f.swing) { const h = this.homeWorld(f); err = Math.max(err, Math.hypot(h.x - f.pos.x, h.z - f.pos.z)); }
     const moving = this.pace > 0.15 || Math.abs(this.yawRate) > 0.25, settle = !moving && err > 0.09;
-    this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 1.7 : 0) /* a lifted foot always finishes its step */;
+    this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 2.3 : 0) /* a lifted foot always finishes its step */;
     const cyc = moving ? Math.max(this.pace / g.stride, 0.9) : 0.9;
     this.feet.forEach((f, i) => {
       // a planted foot left too far from its hip is picked up and put back under him at once, whatever the gait says
@@ -172,10 +172,13 @@ export class Hero {
     const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut), -0.2, 0.82);
     // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
     const hd = this.b.head!, tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
+    // cheated towards the page like a drawn face: eyes turn a little to the viewer, and in profile the inner corner of the lid is lifted, or the raised camera would make it a frown
+    const view = V().copy(this.eyeTo).sub(this.headPos).applyQuaternion(Y(-this.yaw)).applyQuaternion(hd.q.clone().invert());
     for (const sd of [1, -1]) for (const kind of ['lid', 'bag', 'eye'] as const) {
       const b = this.b[`${kind}_${Math.sign(this.b.lid_L!.p0.x) === sd ? 'L' : 'R'}`]!, hinge = V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), gaze = V(sd * Math.sin(55 * deg), 0, Math.cos(55 * deg)); b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
-      b.q.copy(hd.q).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
-      if (kind === 'lid') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * 0.02)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, lid)); else if (kind === 'bag') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(hinge, -shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2)));
+      const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -0.9, 1.1), lift = 0.02 + 0.42 * Math.max(0, v);
+      b.q.copy(hd.q).multiply(Y(sd * v * (kind === 'eye' ? 0.42 : 0.3))).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
+      if (kind === 'lid') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, lid)); else if (kind === 'bag') b.q.multiply(new THREE.Quaternion().setFromAxisAngle(gaze, -sd * lift * 0.6)).multiply(new THREE.Quaternion().setFromAxisAngle(hinge, -shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2)));
     }
     this.flush();
   }

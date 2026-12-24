@@ -1,5 +1,5 @@
 // Holds real keys for a long time in each of 8 directions from the start and watches every step for galloping on the spot and stretched legs.
-// usage: roam [seconds=60] [out.json] [--only=E,W] [--walk] [--par=8]
+// usage: roam [seconds=60] [out.json] [--only=E,W] [--walk] [--par=8] [--wander: a new direction each time he has stood still for a second]
 import { open, writeFileSync } from './lib.mjs';
 const opt = (k) => process.argv.find((a) => a.startsWith(`--${k}`))?.split('=')[1], pos = process.argv.slice(2).filter((a) => !a.startsWith('--')), secs = +(pos[0] ?? 60), par = +(opt('par') ?? 8), run = !process.argv.includes('--walk');
 const DIRS = { E: ['d'], W: ['a'], N: ['w'], S: ['s'], NE: ['w', 'd'], NW: ['w', 'a'], SE: ['s', 'd'], SW: ['s', 'a'] }, names = opt('only')?.split(',') ?? Object.keys(DIRS), res = {};
@@ -17,7 +17,10 @@ async function one(name) {
       if (R.trace.length < R.t * 2) R.trace.push([+h.pos.x.toFixed(1), +h.pos.z.toFixed(1), h.gait[0]]);
     };
   });
-  await page.evaluate(() => (window.recOn = true)); for (const k of keys) await page.keyboard.down(k); await page.waitForTimeout(secs * 1000); await page.evaluate(() => (window.recOn = false)); for (const k of keys) await page.keyboard.up(k);
+  await page.evaluate(() => (window.recOn = true)); let held = keys; for (const k of held) await page.keyboard.down(k);
+  if (!process.argv.includes('--wander')) await page.waitForTimeout(secs * 1000);
+  else { let s = names.indexOf(name) + 3, stood = 0, last = null; for (let t = 0; t < secs * 5; t++) { await page.waitForTimeout(200); const q = await page.evaluate(() => [dbg.game.hero.pos.x, dbg.game.hero.pos.z]); stood = last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.06 ? stood + 1 : 0; last = q; if (stood >= 5) { stood = 0; s = (s * 5 + 3) % 8; for (const k of held) await page.keyboard.up(k); held = [...Object.values(DIRS)[s], ...(run ? ['Shift'] : [])]; for (const k of held) await page.keyboard.down(k); } } }
+   await page.evaluate(() => (window.recOn = false)); for (const k of held) await page.keyboard.up(k);
   res[name] = { ...(await page.evaluate(() => rec)), errors: errors.length }; await browser.close();
 }
 const q = names.slice(); await Promise.all(Array.from({ length: par }, async () => { while (q.length) await one(q.shift()); }));
