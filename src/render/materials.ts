@@ -50,8 +50,8 @@ export function heroMaterials(name: string): { main: THREE.ShaderMaterial; hull:
 }
 /* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
 const PV = /* glsl */ `in vec4 aLeaf; in vec4 aInfo; in vec4 iPos; in vec4 iRot; in vec4 iBend; uniform float uHull,uStiff,uTall,uLean;
-out vec4 vLeaf,vInfo,vInst; out vec3 vW,vN,vO; out float vRev,vAo;
-void main(){ vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; float s=iPos.w, c=cos(iRot.x), sn=sin(iRot.x); vec3 p=position*s; p.xz=vec2(p.x*c+p.z*sn,-p.x*sn+p.z*c); vec3 n=normal; n.xz=vec2(n.x*c+n.z*sn,-n.x*sn+n.z*c);
+out vec4 vLeaf,vInfo,vInst; out vec3 vW,vN,vO; out float vRev,vAo,vGhost;
+void main(){ vGhost=iBend.w; vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; float s=iPos.w, c=cos(iRot.x), sn=sin(iRot.x); vec3 p=position*s; p.xz=vec2(p.x*c+p.z*sn,-p.x*sn+p.z*c); vec3 n=normal; n.xz=vec2(n.x*c+n.z*sn,-n.x*sn+n.z*c);
  vRev=revealAt(iPos.xz); float grow=smoothstep(.25,.8,vRev); p*=1.+.07*sin(grow*3.1416)*(1.-uStiff);     /* plants plump up as colour reaches them */
  float lb=length(iBend.xy); if(uLean>0.&&lb>.001){ /* a sapling he walks into goes over in one piece and swings back up */ vec2 d=iBend.xy/lb; float A=uLean*min(lb*1.25,1.), ca=cos(A), sa=sin(A), q=dot(p.xz,d); p.xz+=d*(q*ca+p.y*sa-q); p.y=p.y*ca-q*sa; float nq=dot(n.xz,d); n.xz+=d*(nq*ca+n.y*sa-nq); n.y=n.y*ca-nq*sa; }
  float h=max(0.,p.y), hh=h/max(.3,uTall*s), flex=(1.-uStiff)*hh*hh; vAo=hh;
@@ -63,13 +63,12 @@ void main(){ vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; float s=iPos.w, 
  vN=n; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); if(uHull>0.&&aInfo.w<.5) gl_Position=vec4(2.,2.,2.,1.);}`;
 const PAL = /* glsl */ `vec3 pal(float i){ /* the jungle's whole palette */
  if(i<.5)return vec3(.38,.63,.47); if(i<1.5)return vec3(.54,.69,.36); if(i<2.5)return vec3(.76,.74,.38); if(i<3.5)return vec3(.38,.58,.60); if(i<4.5)return vec3(.70,.56,.38); if(i<5.5)return vec3(.85,.46,.22); if(i<6.5)return vec3(.62,.64,.64); if(i<7.5)return vec3(.93,.76,.36); return vec3(.42,.60,.48);} `;
-const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo; uniform float uHull,uStiff,uVeins,uTall;
+const PF = PAL + /* glsl */ `in vec4 vLeaf,vInfo,vInst; in vec3 vW,vN,vO; in float vRev,vAo,vGhost; uniform float uHull,uStiff,uVeins,uTall;
 void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(vRev,n.a); if(uTall<1.1) inf*=.80;
  
-#ifdef PEEK
- if(peek(vW,m.a)) discard;
-#endif
-
+ /* a tree in his way lifts off the page: the wash goes in blots, then only a faint outline of it stands on the paper */
+ bool gone=vGhost>.01&&m.a*.55+n.g*.45<vGhost*1.15-.08; float ghostLine=0.; if(gone){ if(peek(vW,m.a)) discard; if(uHull>0.) discard;
+  if(vInfo.w>.5){ float nv=abs(dot(N,normalize(uCam-vW))); ghostLine=1.-smoothstep(1.1*K,2.1*K,nv/max(fwidth(nv),1e-4)); if(ghostLine<.5||nv>.5||m.r<.36) discard; put(vec3(.62,.66,.60),.5,.62,m,0.); return; } }
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
  if(uHull>0.){ put(c,.5*wf*rv,inf,m,0.); return; }
  float sh=shadowAt(vW+vec3(0.,.05,0.),n.a); float lit=dot(N,uSun); float ink=0., dens;
@@ -80,6 +79,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
   float big=smoothstep(7.,16.,hw); float mid=(1.-smoothstep(.35*K,1.35*K,abs(a)*hw))*big*smoothstep(1.,.75,l); ink=max(ink,mid*.85);
   if(uVeins>0.){ float v=l*uVeins-abs(a)*.55; float fv=fwidth(v); float vv=(1.-smoothstep(.035,.035+fv*1.4,abs(fract(v)-.5)))*step(fract(floor(v)*.37+vLeaf.z),.72)*smoothstep(.95,.55,abs(a))*smoothstep(.16,.07,fv); ink=max(ink,vv*.6*big); }
   if(uVeins<.5){ float acc=smoothstep(.64,.66,vLeaf.z)*smoothstep(3.,6.,hw+2.*near); float mass=smoothstep(.44,.56,nz(vW*.045+.7).b); /* line lives in the light masses, the dark ones stay wash */ ink*=mix(mix(.13*smoothstep(4.,9.,hw),.85,smoothstep(11.,20.,hw)),1.,acc)*mix(mix(.25,1.,smoothstep(8.,18.,hw)),1.,mass); }
+  if(gone){ if(ink<.6||fract(vLeaf.z*7.3)>.35||hw<2.5) discard; put(vec3(.62,.66,.60),.5,.45,m,0.); return; }
   float half_=smoothstep(-.06,.06,a*(vLeaf.z>.5?1.:-1.)); if(uVeins<.5) half_=mix(.4,half_,.25); dens=.30+.24*half_+.22*smoothstep(.5,.56,m.b)+.22*(1.-l); dens*=1.-.8*smoothstep(.62,.78,m.r+.35*(l-.5)+.25*lit)*(1.-half_*.6);
   if(uVeins<.5){ /* clumps are painted as two or three masses, not leaf by leaf */ float t=vAo+(n.b-.5)*.5+(m.b-.5)*.35+(vLeaf.z-.5)*.13+(nz(vW*.045+.7).b-.5)*1.1; float hi=smoothstep(.62,.68,t), lo=1.-smoothstep(.34,.40,t); dens=.44+.10*half_-.24*hi+.30*lo; c=mix(c,c*vec3(1.14,1.10,.80),hi*.6); c=mix(c,c*vec3(.72,.90,.92),lo*.7);} /* sparkles of unpainted paper */
  } else { /* solids: bark, rock, stems, caps */
@@ -94,8 +94,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
 export interface PlantLook { stiff: number; tall: number; veins: number; hull: number; lean?: number }
 export function plantMaterials(l: PlantLook) {
   const u = (h: number) => ({ uHull: { value: h }, uStiff: { value: l.stiff }, uTall: { value: l.tall }, uVeins: { value: l.veins }, uLean: { value: l.lean ?? 0 } });
-  const defines: Record<string, unknown> = l.tall > 5 || (l.stiff === 1 && l.tall === 1) ? { PEEK: 1 } : {};
-  return { main: mat({ vert: PV, frag: PF, defines, side: THREE.DoubleSide, uniforms: u(0) }), hull: l.hull ? mat({ vert: PV, frag: PF, defines, side: THREE.BackSide, uniforms: u(l.hull) }) : null, depth: depthMat(PV, {}, u(0)) };
+  return { main: mat({ vert: PV, frag: PF, side: THREE.DoubleSide, uniforms: u(0) }), hull: l.hull ? mat({ vert: PV, frag: PF, side: THREE.BackSide, uniforms: u(l.hull) }) : null, depth: depthMat(PV, {}, u(0)) };
 }
 /* ------------------------------------------------ ground, water, footprints */
 export const groundMaterial = () => mat({ vert: /* glsl */ `in vec2 aGround; out vec3 vW,vN; out vec2 vG; void main(){vW=position;vN=normal;vG=aGround;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, frag: /* glsl */ `in vec3 vW,vN; in vec2 vG;
