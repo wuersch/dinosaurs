@@ -15,6 +15,9 @@ const POSE_REST = [64, 74, 78, 72, 58, 41, -13], POSE_UP = [82, 90, 93, 91, 86, 
 interface Bone { bone: THREE.Bone; rest: THREE.Matrix4; p0: THREE.Vector3; p: THREE.Vector3; q: THREE.Quaternion; s: number }
 interface Foot { home: THREE.Vector3; pos: THREE.Vector3; from: THREE.Vector3; yaw: number; fromYaw: number; swing: boolean; t: number; lift: number; press: Spring }
 
+/** big: he stops at it when he walks into its middle. push: he leans on it and it gives way. */
+export interface Obstacle { x: number; z: number; r: number; big: boolean; push: boolean; tall?: boolean }
+const BODY = 0.88, EDGE = WORLD - 3.5;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
 export class Hero {
   readonly root = new THREE.Group(); readonly pos = V(0, 0, 0); readonly vel = V(); yaw = 0; yawRate = 0;
@@ -28,7 +31,9 @@ export class Hero {
   /** spheres (xyz + radius, world) that push foliage aside */
   readonly spheres: THREE.Vector4[] = Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0));
   private time = 0; private blink = 2; private blinkT = 9; private sigh = 6; private sighT = 3; private clear = 0; private sF = 0; private rF = 0; private sH = 0; private rH = 0; private lookV = 0; private nod = new Spring(0, 0.8, 0.9); private look = new Spring(0, 0.7, 0.9); private lookAt = 0; private lookNext = 3; private flick = 4;
-  obstacles: { x: number; z: number; r: number }[] = []; blocked = 0; footSlide = 0;
+  obstacles: Obstacle[] = []; blocked = 0; footSlide = 0;
+  /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
+  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private mark = V(); 
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
   constructor(gltf: THREE.Group, private bus: Bus, private rng: Rng) {
@@ -39,35 +44,39 @@ export class Hero {
     this.teleport(0, 0, 0);
   }
   teleport(x: number, z: number, yaw = this.yaw) {
-    this.pos.set(x, heightAt(x, z), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.yawRate = 0;
+    this.pos.set(x, heightAt(x, z), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.yawRate = 0; this.fwd = this.pace = 0; this.halted = false; this.markT = 0; this.mark.set(x, 0, z);
     for (const f of this.feet) { f.pos.copy(this.homeWorld(f)); f.yaw = yaw; f.swing = false; f.lift = 0; } this.bodyY.v = 0;
   }
   private homeWorld(f: Foot, yaw = this.yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), w = V(this.pos.x + f.home.x * c + f.home.z * s, 0, this.pos.z - f.home.x * s + f.home.z * c); w.y = heightAt(w.x, w.z); return w; }
 
   update(dt: number, it: Intent, camYaw: number) {
-    this.time += dt; const speedNow = Math.hypot(this.vel.x, this.vel.z);
+    this.time += dt; const fwd0 = this.fwd;
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
-    const m = Math.min(1, Math.hypot(it.moveX, it.moveY)), want: GaitName = m < 0.05 ? (it.sneak ? 'sneak' : 'idle') : it.sneak ? 'sneak' : it.run ? 'run' : 'walk';
+    const m = Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
+    const wish = m > 0.05 ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : this.yaw, way = this.steer(wish, m > 0.05, dt); // screen-relative
+    const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'], target = way.a, dy = wrapAngle(target - this.yaw), turn = GAITS[this.gait].turn;
+    this.yawRate = damp(this.yawRate, m > 0.05 ? clamp(dy * 5, -turn, turn) : 0, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
+    let sp = m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
+    if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
+    let ns = damp(this.fwd, sp, sp > this.fwd ? 4.2 : 6.0, dt); const ox = this.pos.x, oz = this.pos.z, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    this.pos.x += sy * ns * dt; this.pos.z += cy * ns * dt; this.collide();
+    // what he really covered is the only speed anything below may know about
+    const mx = (this.pos.x - ox) / Math.max(dt, 1e-5), mz = (this.pos.z - oz) / Math.max(dt, 1e-5), real = Math.hypot(mx, mz), ahead = mx * sy + mz * cy;
+    if (way.stop && !this.halted && way.room < 0.06) { this.halted = true; this.haltAt = wish; if (ns > 0.7) { this.bump(ns); ns = -0.9; } else ns = 0; }
+    else if (ns > 0 && ahead < ns - 0.05) ns = Math.max(0, ahead);
+    this.fwd = ns; this.vel.set(mx, 0, mz); this.pace = damp(this.pace, real, 12, dt); this.blocked = this.halted ? this.blocked + dt : 0;
+    const want: GaitName = it.sneak ? 'sneak' : this.pace < 0.15 ? 'idle' : it.run && this.pace > (this.gait === 'run' ? 2.3 : 2.8) ? 'run' : 'walk', G = GAITS[want];
     if (want !== this.gait) { this.gait = want; this.bus.emit('hero.gait', { gait: want }); }
-    const G = GAITS[want], top = m < 0.05 ? 0 : G.speed * m, inWater = pondDist(this.pos.x, this.pos.z) < 0;
-    let target = this.yaw;
-    if (m > 0.05) target = Math.atan2(it.moveX, -it.moveY) + camYaw; // screen-relative
-    const dy = wrapAngle(target - this.yaw), wantRate = clamp(dy * 5, -G.turn, G.turn);
-    this.yawRate = damp(this.yawRate, m > 0.05 ? wantRate : 0, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    const facing = clamp(Math.cos(dy) * 1.25, 0.12, 1), sp = top * facing * (inWater ? 0.62 : 1);
-    const ns = damp(speedNow, sp, sp > speedNow ? 4.2 : 6.0, dt); this.vel.set(Math.sin(this.yaw) * ns, 0, Math.cos(this.yaw) * ns);
-    const ox = this.pos.x, oz = this.pos.z; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.collide();
-    const real = Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-5); this.blocked = ns > 0.4 && real < ns * 0.35 ? this.blocked + dt : 0;
-    const accel = (ns - speedNow) / Math.max(dt, 1e-4);
+    const accel = clamp((ns - fwd0) / Math.max(dt, 1e-4), -14, 14);
     // ---- blend gait numbers
     const k = 1 - Math.exp(-6 * dt), g = this.g;
     for (const key of ['stride', 'duty', 'lift', 'bob', 'sway', 'pitch', 'crouch', 'neck', 'lid'] as const) g[key] += (G[key] - g[key]) * k;
     for (let i = 0; i < 4; i++) { let d = G.off[i]! - g.off[i]!; d -= Math.round(d); g.off[i]! += d * k; }
     // ---- feet: phase follows distance covered (and turning), so contact never slides
     let err = 0; for (const f of this.feet) if (!f.swing) { const h = this.homeWorld(f); err = Math.max(err, Math.hypot(h.x - f.pos.x, h.z - f.pos.z)); }
-    const moving = real > 0.12 || Math.abs(this.yawRate) > 0.25, settle = !moving && err > 0.09;
-    this.phase += dt * (moving ? Math.max(real / g.stride, Math.abs(this.yawRate) * 0.55, 0.5) : settle || this.feet.some((f) => f.swing) ? 1.1 : 0);
-    const cyc = moving ? Math.max(real / g.stride, 0.5) : 1.1;
+    const moving = this.pace > 0.15 || Math.abs(this.yawRate) > 0.25, settle = !moving && err > 0.09;
+    this.phase += dt * Math.max(moving ? Math.max(this.pace / g.stride, Math.abs(this.yawRate) * 0.55) : 0, settle || this.feet.some((f) => f.swing) ? 0.9 : 0) /* a lifted foot always finishes its step */;
+    const cyc = moving ? Math.max(this.pace / g.stride, 0.9) : 0.9;
     this.feet.forEach((f, i) => {
       const ph = (((this.phase + g.off[i]!) % 1) + 1) % 1, sw = 1 - g.duty, inSwing = ph < sw && (moving || settle || f.swing);
       if (inSwing && !f.swing) { this.onStep?.(f.pos.x, f.pos.z, f.yaw, clamp(0.35 + ns / 5), false); f.swing = true; f.from.copy(f.pos); f.fromYaw = f.yaw; }
@@ -87,7 +96,7 @@ export class Hero {
     // ---- body rides on the feet
     const avg = this.feet.reduce((a, f) => a + f.pos.y - f.lift, 0) / 4; this.pos.y = damp(this.pos.y, avg, 10, dt);
     const fy = (this.feet[0]!.pos.y - this.feet[0]!.lift + this.feet[1]!.pos.y - this.feet[1]!.lift) / 2, hy = (this.feet[2]!.pos.y - this.feet[2]!.lift + this.feet[3]!.pos.y - this.feet[3]!.lift) / 2;
-    const mv = smooth(0.1, 1, real), w2 = this.phase * Math.PI * 2, breathe = Math.sin(this.time * 1.5), idle = 1 - mv;
+    const mv = smooth(0.1, 1, this.pace), w2 = this.phase * Math.PI * 2, breathe = Math.sin(this.time * 1.5), idle = 1 - mv;
     // the stride's own rhythm is added after the springs: at a run it is ~5 Hz and they would swallow it. Highest while no foot is down.
     const beat = mv * Math.sin(w2 * 2 + 1.1), runny = smooth(0.09, 0.15, g.bob);
     const by = g.bob * lerp(0.8, 0.62, runny) * beat + this.bodyY.step(-g.crouch + idle * 0.008 * breathe, dt);
@@ -101,7 +110,7 @@ export class Hero {
     const Rz = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
     const carry = (n: string, q: THREE.Quaternion, dy = 0) => { const b = this.b[n]!; b.q.copy(q); b.p.copy(b.p0).sub(piv).applyQuaternion(qBody).add(piv).add(off); b.p.y += dy; return b; };
     this.b.root!.q.identity(); this.b.root!.p.copy(this.b.root!.p0);
-    const bend = clamp(this.yawRate * 0.10, -0.25, 0.25), sigh = Math.max(0, Math.sin(clamp((this.time - this.sigh) / 2.6) * Math.PI));
+    const bend = clamp(this.yawRate * 0.10, -0.25, 0.25), sigh = this.time < this.sigh ? 0 : Math.max(0, Math.sin(clamp((this.time - this.sigh) / 2.6) * Math.PI));
     const Y = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a);
     const pel = carry('pelvis', qBody.clone().multiply(Y(-bend * 0.5 + 0.09 * mv * Math.sin(w2))).multiply(Rz(this.rH)), this.sH); pel.s = 1;
     const spi = carry('spine', qBody.clone().multiply(Rz((this.rF + this.rH) / 2)), (this.sF + this.sH) / 2 + (want === 'run' ? 0.03 * mv * Math.sin(w2 * 2 + 0.6) : 0)); spi.s = 1 + 0.012 * breathe + 0.05 * sigh;
@@ -164,11 +173,33 @@ export class Hero {
     put(0, 'pelvis', 0.85, -0.15); put(1, 'spine', 0.95, -0.1); put(2, 'chest', 0.85, 0); put(3, 'neck3', 0.42); put(4, 'neck5', 0.40); this.headPos.copy(put(5, 'head', 0.55, -0.05)); put(6, 'tail2', 0.42);
     LEGS.forEach((l, i) => put(7 + i, 'foot_' + l, 0.42)); put(11, 'tail4', 0.25);
   }
+  /** Room along a heading before he touches something solid, and what it is. */
+  private ray(a: number, max: number) {
+    const dx = Math.sin(a), dz = Math.cos(a); let room = max, big = false, off = 9;
+    for (const c of this.obstacles) { if (c.push) continue; const rx = c.x - this.pos.x, rz = c.z - this.pos.z, t = rx * dx + rz * dz, R = c.r + BODY; if (t <= 0 || t > max + R) continue; const b = rx * dz - rz * dx; if (Math.abs(b) >= R) continue; const d = Math.max(0, t - Math.sqrt(R * R - b * b) - (c.tall && Math.abs(b) < R * 0.5 ? 1.0 : 0) /* room for the head */); if (d < room) { room = d; big = c.big; off = Math.abs(b) / R; } }
+    return { room, big, off };
+  }
+  /** Finds the way: small things are walked around, the middle of a large thing stops him, and he never presses on without getting anywhere. */
+  private steer(wish: number, on: boolean, dt: number) {
+    if (!on || (this.halted && Math.abs(wrapAngle(wish - this.haltAt)) > 0.45)) { this.halted = false; this.markT = 0; this.mark.copy(this.pos); }
+    if (!on) return { a: wish, stop: false, room: 9 }; if (this.halted) return { a: this.haltAt, stop: true, room: 0 };
+    this.markT += dt; if (this.markT > 2.4) { const gain = (this.pos.x - this.mark.x) * Math.sin(wish) + (this.pos.z - this.mark.z) * Math.cos(wish), far = Math.hypot(this.pos.x - this.mark.x, this.pos.z - this.mark.z); this.markT = 0; this.mark.copy(this.pos); if (gain < 0.3 && far < 2) { this.halted = true; this.haltAt = wish; this.sigh = this.time; return { a: wish, stop: true, room: 0 }; } }
+    let base = wish; const R = Math.hypot(this.pos.x, this.pos.z), look = 1.0 + Math.max(0, this.fwd) * 0.30;
+    if (R > EDGE - 1.4) { const out = Math.atan2(this.pos.x, this.pos.z), o = wrapAngle(wish - out); if (Math.abs(o) < 0.75) return { a: wish, stop: true, room: Math.max(0, EDGE - R - 0.03) }; if (Math.abs(o) < 1.75) base = wrapAngle(out + Math.sign(o) * (1.35 + 0.4 * smooth(EDGE - 1.4, EDGE - 0.2, R))); }
+    const r0 = this.ray(base, look); this.sideT -= dt; if (r0.room >= look) return { a: base, stop: false, room: look };
+    if (!(r0.big && r0.off < 0.5)) { if (this.sideT < 0) { const l = this.ray(base - 0.5, look).room, r = this.ray(base + 0.5, look).room; if (l !== r) this.side = r > l ? 1 : -1; }
+      for (let k = 1; k <= 11; k++) for (const s of [this.side, -this.side]) { const a = base + s * k * 0.16; if (this.ray(a, look).room >= look) { this.side = s; this.sideT = 0.7; return { a: wrapAngle(a), stop: false, room: look }; } } }
+    return { a: base, stop: true, room: r0.room };
+  }
+  /** He walked into it. The body stops, the neck does not; then a long blink. */
+  private bump(v: number) {
+    const k = clamp(v / 3, 0.35, 1.2); this.pitch.v += 1.5 * k; this.bodyY.v -= 0.9 * k; NECK.forEach((_, i) => { this.nE[i]!.v -= (150 + 45 * i) * k; }); TAIL.forEach((_, i) => { this.tE[i]!.v -= 1.6 * k; });
+    this.sigh = this.time + 0.9; this.sighT = this.time + 7; this.blink = this.time + 0.12; this.blinkT = this.time + 2.6; this.bus.emit('hero.bump', { speed: v, x: this.pos.x, z: this.pos.z });
+  }
   private collide() {
-    for (let n = 0; n < 2; n++) for (const [o, r] of [[0.45, 0.72], [-0.55, 0.72]] as const) {
-      const px = this.pos.x + Math.sin(this.yaw) * o, pz = this.pos.z + Math.cos(this.yaw) * o;
-      for (const c of this.obstacles) { const dx = px - c.x, dz = pz - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-4) { this.pos.x += (dx / d) * (m - d); this.pos.z += (dz / d) * (m - d); } }
-    }
-    const r = Math.hypot(this.pos.x, this.pos.z), lim = WORLD - 3.5; if (r > lim) { this.pos.x *= lim / r; this.pos.z *= lim / r; }
+    let w = 0; for (const c of this.obstacles) if (c.push) w = Math.max(w, 1 - Math.hypot(this.pos.x - c.x, this.pos.z - c.z) / (c.r + BODY)); this.wade = clamp(w * 2);
+    // one round body: two circles used to push each other back and forth in narrow gaps
+    for (let n = 0; n < 4; n++) for (const c of this.obstacles) { if (c.push) continue; const dx = this.pos.x - c.x, dz = this.pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + BODY; if (d < m && d > 1e-4) { this.pos.x += (dx / d) * (m - d); this.pos.z += (dz / d) * (m - d); } }
+    const r = Math.hypot(this.pos.x, this.pos.z); if (r > EDGE) { this.pos.x *= EDGE / r; this.pos.z *= EDGE / r; }
   }
 }

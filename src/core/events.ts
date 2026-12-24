@@ -3,6 +3,7 @@ export interface GameEvents {
   footstep: { surface: 'earth' | 'water'; weight: number; x: number; z: number };
   'foliage.rustle': { strength: number; x: number; z: number };
   'hero.gait': { gait: 'idle' | 'sneak' | 'walk' | 'run' };
+  'hero.bump': { speed: number; x: number; z: number };
   'hero.blink': Record<string, never>;
   'hero.sigh': Record<string, never>;
   'critter.flee': { kind: string; x: number; z: number };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Rng, clamp, smooth } from '../core/rng';
 import type { Bus } from '../core/events';
+import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
 import { heightAt, openness, pondDist, POND, WORLD, buildTerrain, Reveal } from './terrain';
 import { plantMaterials, groundMaterial, waterMaterial, printMaterial } from '../render/materials';
@@ -10,7 +11,7 @@ interface Lod { g: THREE.InstancedBufferGeometry; pos: THREE.InstancedBufferAttr
 interface Batch { bend: Float32Array; pos: Float32Array; rot: Float32Array; tall: number; duck: Float32Array; view: Lod; shade: Lod | null; vel: Float32Array; x: Float32Array; z: Float32Array; r: Float32Array; soft: boolean; awake: boolean }
 interface Item { s: string; x: number; z: number; k: number; yaw: number; tint: number }
 export class Clearing {
-  readonly reveal = new Reveal(); readonly obstacles: { x: number; z: number; r: number }[] = []; private batches: Batch[] = [];
+  readonly reveal = new Reveal(); readonly obstacles: Obstacle[] = []; private batches: Batch[] = [];
   private pPos: THREE.InstancedBufferAttribute; private pRot: THREE.InstancedBufferAttribute; private pI = 0; private rip = 0; private rustleAt = 0; private revT = 0;
   constructor(private pipe: Pipeline, private bus: Bus, seed: number) {
     const r = new Rng(seed), add = (m: THREE.Object3D) => { m.frustumCulled = false; pipe.scene.add(m); return m; };
@@ -19,11 +20,11 @@ export class Clearing {
     // footprints
     const pg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2.4, 2.4); pl.rotateX(-Math.PI / 2); pg.setIndex(pl.index); pg.setAttribute('position', pl.attributes.position!); this.pPos = new THREE.InstancedBufferAttribute(new Float32Array(1600).fill(-99), 4); this.pRot = new THREE.InstancedBufferAttribute(new Float32Array(1600), 4); pg.setAttribute('iPos', this.pPos); pg.setAttribute('iRot', this.pRot); pg.instanceCount = 400; add(new THREE.Mesh(pg, printMaterial()));
     // ---- planting. Composition first: a stage, a dark frame behind it, low things in front, three ways out.
-    const items: Item[] = [], put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => { items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? r.pick(SPECIES[s]!.tints) }); const sp = SPECIES[s]!; if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) this.obstacles.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1) }); };
+    const items: Item[] = [], put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => { items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? r.pick(SPECIES[s]!.tints) }); const sp = SPECIES[s]!; if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) this.obstacles.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1), big: s === 'bigtree' || (s === 'rock' && k > 0.9), push: !!sp.push, tall: s === 'bigtree' }); };
     const free = (x: number, z: number, d: number, list: string[]) => items.every((i) => !list.includes(i.s) || Math.hypot(i.x - x, i.z - z) > d);
     const big = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
-    put('bigtree', -9.8, -8.2, 1.05, 0); put('bigtree', 4.6, -14.2, 1.15, 8); put('treefern', -5.2, -12.4, 1.0, 0); put('treefern', 9.8, -11.6, 0.95, 1); put('treefern', -13.6, -2.6, 0.9, 8); put('treefern', 17.6, -6.5, 1.05, 0); put('cycad', -7.4, -5.0, 1.0, 0); put('cycad', 7.2, 6.4, 0.72, 1); put('rock', -5.2, 4.6, 0.95); put('rock', 6.7, -6.8, 1.35); put('rock', 14.0, 1.3, 0.8); put('rock', -9.6, 3.4, 1.5);
-    const log = { x: -10.2, z: -1.2, a: 1.15 }; put('log', log.x, log.z, 1.0, 4, log.a); for (const o of [-1.8, -0.9, 0, 0.9, 1.8]) this.obstacles.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5 });
+    put('bigtree', -9.8, -8.2, 1.05, 0); put('bigtree', 4.6, -14.2, 1.15, 8); put('treefern', -5.2, -12.4, 1.0, 0); put('treefern', 9.8, -11.6, 0.95, 1); put('treefern', -13.6, -2.6, 0.9, 8); put('treefern', 17.6, -6.5, 1.05, 0); put('cycad', -7.4, -5.0, 1.0, 0); put('cycad', 7.2, 6.4, 0.72, 1); put('rock', -5.2, 4.6, 0.95); put('rock', 6.7, -6.8, 1.35); put('rock', 13.4, 3.9, 0.8); put('rock', -8.3, 7.4, 1.4);
+    const log = { x: -10.4, z: -2.6, a: 0.75 }; put('log', log.x, log.z, 1.0, 4, log.a); for (const o of [-1.8, -0.9, 0, 0.9, 1.8]) this.obstacles.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5, big: true, push: false });
     for (let i = 0; i < 1400 && items.length < 75; i++) { const a = r.range(0, 6.283), d = Math.sqrt(r.range(0.16, 1)) * 34, x = Math.cos(a) * d, z = Math.sin(a) * d; if (openness(x, z) > 0.12 || pondDist(x, z) < 1.5) continue; const south = z > 4 || (z > 0 && Math.abs(x) < 13); if (!free(x, z, south ? 5 : 3.5, big)) continue; put(south ? r.pick(['rock', 'cycad']) : r.pick(['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'rock']), x, z, south ? r.range(0.6, 0.85) : r.range(0.8, 1.2)); }
     const scatter = (s: string, n: number, gap: number, k: [number, number], ok: (x: number, z: number, d: number) => number, group = [s]) => { let c = 0; for (let i = 0; i < n * 30 && c < n; i++) { const a = r.range(0, 6.283), d = Math.sqrt(r.next()) * 33, x = Math.cos(a) * d, z = Math.sin(a) * d; if (r.next() > ok(x, z, d) || pondDist(x, z) < 0.35 || !free(x, z, gap, group) || !free(x, z, 0.75, big)) continue; put(s, x, z, r.range(...k)); c++; } };
     const wild = (x: number, z: number) => 1 - smooth(0.02, 0.5, openness(x, z)), clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
@@ -35,18 +36,18 @@ export class Clearing {
     // the stage stays quiet; stones and leaves gather where the ground meets the green
     const rim = (x: number, z: number) => smooth(0.12, 0.4, openness(x, z)) * (1 - smooth(0.72, 0.97, openness(x, z))); scatter('pebble', 34, 0.7, [0.5, 2.6], (x, z) => rim(x, z) * clump(x, z, 0.7)); scatter('litter', 60, 0.6, [0.8, 1.7], (x, z) => rim(x, z) * clump(x + 9, z, 0.5));
     for (const [x, z, k] of [[-11.4, -5.4, 1.05], [0.9, -11.6, 1.0], [12.6, -8.6, 1.1], [-3.4, -15.2, 1.15], [8.0, -15.6, 1.0], [-14.6, 2.2, 0.9], [16.8, -1.4, 0.95]] as const) put('youngfern', x, z, k);
-    put('broadleaf', -8.6, 7.0, 1.25, 1); put('broadleaf', 9.4, 4.4, 1.15, 0); put('broadleaf', 1.2, 9.6, 1.0, 1);
+    put('broadleaf', -10.6, 7.2, 1.25, 1); put('broadleaf', 9.4, 4.4, 1.15, 0); put('broadleaf', 1.2, 9.6, 1.0, 1);
     // hiding ferns inside the stage, thick enough to duck a head into
     for (const [cx, cz, n] of [[-4.6, 0.6, 6], [3.8, 3.9, 5], [2.6, -5.4, 4]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + cx; put('fern', cx + Math.cos(a) * 0.8, cz + Math.sin(a) * 0.65, r.range(0.8, 1.2)); }
     for (const [name, sp] of Object.entries(SPECIES)) { const all = items.filter((i) => i.s === name); for (let v = 0; v < sp.variants; v++) this.batch(sp, all.filter((_, i) => i % sp.variants === v), new Rng(seed + v * 31 + name.length * 7), name === 'log' ? 0 : 1); }
   }
-  private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number }, it: Item[], r: Rng, sway: number) {
+  private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number; push?: boolean }, it: Item[], r: Rng, sway: number) {
     if (!it.length) return; const P = new Pen(); sp.build(P, r); const g = P.build(), n = it.length, pos = new Float32Array(n * 4), rot = new Float32Array(n * 4);
     it.forEach((i, k) => { pos.set([i.x, heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
     const lod = (): Lod => { const q = new THREE.InstancedBufferGeometry(); q.setIndex(g.index); for (const a of ['position', 'normal', 'aLeaf', 'aInfo']) q.setAttribute(a, g.attributes[a]!); const mk = (s: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(s, a); return a; }; return { g: q, pos: mk('iPos'), rot: mk('iRot'), bend: mk('iBend') }; };
     const view = lod(), shade = sp.look.tall > 0.5 ? lod() : null, m = plantMaterials(sp.look), add = (s: THREE.Scene, x: THREE.Material, l: Lod) => { const q = new THREE.Mesh(l.g, x); q.frustumCulled = false; s.add(q); };
     add(this.pipe.scene, m.main, view); if (m.hull) add(this.pipe.scene, m.hull, view); if (shade) add(this.pipe.shadowScene, m.depth, shade);
-    this.batches.push({ bend: new Float32Array(n * 4), pos, rot, tall: sp.look.tall, duck: new Float32Array(n).fill(1), view, shade, vel: new Float32Array(n * 2), x: Float32Array.from(it, (i) => i.x), z: Float32Array.from(it, (i) => i.z), r: Float32Array.from(it, (i) => sp.radius * i.k), soft: sp.look.stiff < 0.5, awake: true });
+    this.batches.push({ bend: new Float32Array(n * 4), pos, rot, tall: sp.look.tall, duck: new Float32Array(n).fill(1), view, shade, vel: new Float32Array(n * 2), x: Float32Array.from(it, (i) => i.x), z: Float32Array.from(it, (i) => i.z), r: Float32Array.from(it, (i) => sp.radius * i.k), soft: sp.look.stiff < 0.5 || !!sp.push, awake: true });
   }
   private fr = new THREE.Frustum(); private pv = new THREE.Matrix4(); private sph = new THREE.Sphere();
   /** Only what the camera, or the sun around him, can see is sent to the GPU. */

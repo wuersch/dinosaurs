@@ -49,13 +49,14 @@ export function heroMaterials(name: string): { main: THREE.ShaderMaterial; hull:
   return { main: mk(0, part === 0 || part === 5 ? THREE.FrontSide : THREE.DoubleSide), hull: hullW ? mk(hullW, THREE.BackSide) : null, depth: depthMat(SK, def, { uHull: { value: 0 } }) };
 }
 /* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
-const PV = /* glsl */ `in vec4 aLeaf; in vec4 aInfo; in vec4 iPos; in vec4 iRot; in vec4 iBend; uniform float uHull,uStiff,uTall;
+const PV = /* glsl */ `in vec4 aLeaf; in vec4 aInfo; in vec4 iPos; in vec4 iRot; in vec4 iBend; uniform float uHull,uStiff,uTall,uLean;
 out vec4 vLeaf,vInfo,vInst; out vec3 vW,vN,vO; out float vRev,vAo;
 void main(){ vLeaf=aLeaf; vInfo=aInfo; vInst=iRot; vO=position; float s=iPos.w, c=cos(iRot.x), sn=sin(iRot.x); vec3 p=position*s; p.xz=vec2(p.x*c+p.z*sn,-p.x*sn+p.z*c); vec3 n=normal; n.xz=vec2(n.x*c+n.z*sn,-n.x*sn+n.z*c);
  vRev=revealAt(iPos.xz); float grow=smoothstep(.25,.8,vRev); p*=1.+.07*sin(grow*3.1416)*(1.-uStiff);     /* plants plump up as colour reaches them */
+ float lb=length(iBend.xy); if(uLean>0.&&lb>.001){ /* a sapling he walks into goes over in one piece and swings back up */ vec2 d=iBend.xy/lb; float A=uLean*min(lb*1.25,1.), ca=cos(A), sa=sin(A), q=dot(p.xz,d); p.xz+=d*(q*ca+p.y*sa-q); p.y=p.y*ca-q*sa; float nq=dot(n.xz,d); n.xz+=d*(nq*ca+n.y*sa-nq); n.y=n.y*ca-nq*sa; }
  float h=max(0.,p.y), hh=h/max(.3,uTall*s), flex=(1.-uStiff)*hh*hh; vAo=hh;
  float ph=iPos.x*.35+iPos.z*.27; vec2 wind=vec2(sin(uTime*1.1+ph)+.5*sin(uTime*2.3+ph*2.+aInfo.x*5.),.6*cos(uTime*.9+ph*1.3+aInfo.x*3.))*.045*uWind*uTall*s;
- vec2 b=iBend.xy*uTall*s; p.xz+=(b+wind)*flex; p.y-=dot(b,b)/(uTall*s)*.42*flex; float fl=aInfo.y*uWind; p.y+=fl*.035*sin(uTime*3.1+aInfo.x*40.+ph*3.)*(1.+4.*iBend.z);
+ vec2 b=uLean>0.?vec2(0.):iBend.xy*uTall*s; p.xz+=(b+wind)*flex; p.y-=dot(b,b)/(uTall*s)*.42*flex; float fl=aInfo.y*uWind; p.y+=fl*.035*sin(uTime*3.1+aInfo.x*40.+ph*3.)*(1.+4.*iBend.z);
  vec3 w=p+iPos.xyz; { float nc=length(iPos.xz-uCam.xz); if(uTall<7.) w=mix(iPos.xyz-vec3(0.,.2,0.),w,smoothstep(6.,9.5,nc)); }
  if(uStiff<.9){ for(int i=0;i<12;i++){vec3 d=w-uSph[i].xyz; float r=uSph[i].w*1.18, l=length(d); if(l<r){vec3 dir=normalize(d+vec3(0.,-.25*r,0.)); w+=dir*min((r-l)*.6,.22)*smoothstep(0.,.25,h);} } }
  float px=pxAt(w); if(uHull>0.){ float v=nz(position*.35+iRot.y).r; w+=n*(1.1+2.*smoothstep(.3,.7,v))*uHull*clamp(px/62.,.45,1.5)*uRes.y/1080./px; }
@@ -90,9 +91,9 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
  dens*=.55+.9*n.r; c=mix(c,vec3(.55,.68,.70),smoothstep(9.,20.,farAt(vW))*.6);
  dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
  put(c,dens,ink,m,0.); }`;
-export interface PlantLook { stiff: number; tall: number; veins: number; hull: number }
+export interface PlantLook { stiff: number; tall: number; veins: number; hull: number; lean?: number }
 export function plantMaterials(l: PlantLook) {
-  const u = (h: number) => ({ uHull: { value: h }, uStiff: { value: l.stiff }, uTall: { value: l.tall }, uVeins: { value: l.veins } });
+  const u = (h: number) => ({ uHull: { value: h }, uStiff: { value: l.stiff }, uTall: { value: l.tall }, uVeins: { value: l.veins }, uLean: { value: l.lean ?? 0 } });
   const defines: Record<string, unknown> = l.tall > 5 || (l.stiff === 1 && l.tall === 1) ? { PEEK: 1 } : {};
   return { main: mat({ vert: PV, frag: PF, defines, side: THREE.DoubleSide, uniforms: u(0) }), hull: l.hull ? mat({ vert: PV, frag: PF, defines, side: THREE.BackSide, uniforms: u(l.hull) }) : null, depth: depthMat(PV, {}, u(0)) };
 }
