@@ -1,7 +1,6 @@
 # Progress
 
 **Now:** look-and-feel test, one jungle clearing. No cavemen, quests or UI yet.
-Nothing is committed: commits are SSH-signed and need the owner's approval on their machine.
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
@@ -13,8 +12,15 @@ Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`)
 | `play` | 32 s on real keys and mouse: latency, clipping, stuck time, events |
 | `perf` | headed frame times, GPU timer, simulated 30 min soak |
 | `throughput` | whole-frame cost without vsync; noisy on Apple silicon |
+| `shimmer` | how much far line work flickers while the camera creeps |
+| `compare <out> <tagA> <tagB> <shot,shot>` | side-by-side sheet of two capture tags |
+
+No npm script, run with `node tools/<name>.mjs`: `smoke` (starts, prints console and state), `slide` (paper grain stays on the ground), `one` (one frame at any spot).
+All tools use `http://localhost:5173/`; set `URL` for another port.
 
 `shots` and `strips` can run together; run `perf`, `throughput` and `play` alone.
+
+Two `shots` runs of the same code are not pixel-identical: the game runs in real time before the first jump. Seen on unchanged code: up to about 4% of pixels off by more than 16/255, worst in `stage` and `portrait`. For an exact comparison, cap `requestAnimationFrame` to a few frames with fixed timestamps before the page loads; captures are then byte-identical.
 
 ## Review rounds (fresh reviewer each time, same rubric)
 | Round | Build | Hero | Painterly | Composition | Animation | Movement | Performance |
