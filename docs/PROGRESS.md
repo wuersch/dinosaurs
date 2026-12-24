@@ -1,6 +1,8 @@
 # Progress
 
-**Now:** look-and-feel test, one jungle clearing. No cavemen, quests or UI yet. The fixes from the first play test were played and approved by the user on 2026-12-24 and merged to `main`. `captures/final/` still shows the look before them.
+**Now:** stage 2, the vertical slice, on branch `slice` (local, never pushed). It plays from start to end but the bar is not met, see "Stage 2" below. The user has played it ("already pretty fun to play") and will give observations next: **take those first**, then the list under Stage 2. Stage 1 (the look test) is approved and live on `main`; `captures/final/` shows it before its last fixes.
+
+Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
@@ -64,6 +66,15 @@ Do next, in this order:
 6. Nest: thicker, and find the stray black triangle on its right edge.
 7. GPU p95 is 22 ms at a clean 60 Hz: explain it, and measure the camp at night in a chase.
 8. Then: `slice`, `room`, `reach`, `touch`, `shots` + `compare`, a new playtester, a new reviewer, `soak`.
+
+Decided by the user: the camp is a rocky hollow with cave mouths, fire pits and smoke, no huts, fences or totems (2026-12-24).
+
+Open with the user:
+- Another round on the list above?
+- Is about 12 minutes long enough? Proposed if not: a second favor for the friend, no extra fetching.
+- The opening bubble (drum, arrow, crossed-out Zzz = "the drum keeps me awake") had to be explained to the user, though the playtester got it. Proposed, not decided: sound waves round the drum and his own wide-open tired eye instead of the crossed-out Zzz.
+
+Tools: `slice` whole game by real input (`--from=stone|drum` starts a section), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
 
 Learned: run at most two game windows at once when measuring, more makes the bot late and the numbers wrong. Do not edit `src` during a run, the page reloads.
 
