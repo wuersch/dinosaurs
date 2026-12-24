@@ -63,7 +63,15 @@ Fresh review: hero 8.4, painterly 8.2, composition 7.0, animation 7.6, movement 
 - Friend idle beside his egg: the hole is higher and he visibly fails to get it.
 - Controls: keys steer from his point of view; V for the old way. Open: whether the camera should also swing behind him. The scenery is staged for one viewing side, so that is a large change.
 - Signs after a catch were not understood: now four different ones, put up in front of the player. The nest is a woven bowl with a bed (this also settles item 6 below).
-- Costume: works, but its effect was not understood. Only an icon says so now.
+- Costume: its effect was not understood. Now people wonder and wave, the wig slips, and a sign over his head names what gives him away. Somebody who has just waved lets him pass closer.
+- Friend celebrated inside the hero: he now gives way to the hero's body.
+- The egg in a ring of stones made no sense: it now stands on a cave window's sill, with a girl who wants to fry it.
+- The girl stood in the wall and stared at him: the kitchen is now a bigger rock with a room, a stove and flickering light; she cooks, looks out now and then, and ducks when she sees him.
+- Key page: Shift shows a galloping dinosaur instead of a drop, and Q / T for the camera were missing.
+- "Cannot sleep" and "sleep until dark" contradicted each other: with the drum in the camp he lies awake and waits (drum, running clock, open eye), without it he sleeps. This also replaces the crossed-out Zzz.
+- Zzz letters are drawn further apart.
+
+Future iteration, wished for by the user, not started: a bigger camp with more to see. Today too much happens in its front part.
 
 Do next, in this order:
 1. Stealth clarity: one flat wash per watcher with one firm edge, no wavy lines inside, only the relevant cones strong, colour = state; marks on a paper patch above everything, tied to their owner; an eye icon that clearly differs between hidden and seen.
@@ -80,7 +88,6 @@ Decided by the user: the camp is a rocky hollow with cave mouths, fire pits and 
 Open with the user:
 - Another round on the list above?
 - Is about 12 minutes long enough? Proposed if not: a second favor for the friend, no extra fetching.
-- The opening bubble (drum, arrow, crossed-out Zzz = "the drum keeps me awake") had to be explained to the user, though the playtester got it. Proposed, not decided: sound waves round the drum and his own wide-open tired eye instead of the crossed-out Zzz.
 
 Tools: `camp` everybody's behaviour with him at nine spots (spinning, walking nowhere), `steer` keys from his point of view (the bots use `?steer=screen`), `slice` whole game by real input (`--from=stone|drum` starts a section), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
 

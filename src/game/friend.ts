@@ -1,8 +1,9 @@
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { CAMP, GLADE, STALL, BACK } from '../world/terrain';
-import { FRIEND_NEST, PEEK, TRY } from './layout';
+import { FRIEND_NEST, PEEK, TRY, atWindow } from './layout';
 import { Walker } from './walker';
+const EGG = atWindow(2, 1.75, -0.6);
 /** Way points he knows. Straight lines between them are free of large things. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export const NODE = { home: { x: -1, z: -2 }, trail: { x: -7.6, z: -12.2 }, stall: { x: STALL.x - 3.4, z: STALL.z + 1.4 }, gate: C(9.2, 15.4), south: C(-0.5, 16.0), sw: C(-11.0, 12.2), west: C(-15.4, 5.4), peek: PEEK, glade: { x: GLADE.x + 1, z: GLADE.z }, b0: BACK[0]!, b1: BACK[1]!, b2: BACK[2]!, yard: C(3.2, 7.4) };
@@ -21,6 +22,8 @@ export class Friend {
   set(m: FriendMode) { this.trying = 0; this.tryT = 0; this.mode = m; this.t = 0; this.path = []; this.bus.emit('friend.mood', { mode: m }); }
   get visible() { return this.mode !== 'away'; } get ready() { return this.mode === 'follow'; }
   private travel(to: N, sp: number, dt: number) { if (!this.path.length) this.path = route(this.w, to); const p = this.path[0]!; if (this.w.go(p.x, p.z, sp, dt, this.path.length > 1 ? 1.2 : 0.5) && this.path.length > 1) this.path.shift(); return this.path.length === 1 && this.w.dist(p.x, p.z) < 0.7; }
+  /** Two dinosaurs do not fit in one place: the small one gives way. */
+  yield(s: { x: number; z: number; w: number }[], dt: number) { const w = this.w; for (const b of s) { const dx = w.x - b.x, dz = w.z - b.z, d = Math.hypot(dx, dz), m = b.w + (this.act === 'spin' ? 0.85 : 0.6); if (d >= m) continue; const k = (m - d) * (1 - Math.exp(-16 * dt)), n = d > 0.01 ? d : 1; w.x += (d > 0.01 ? dx / n : 1) * k; w.z += (dz / n) * k; } }
   bonk(t: { x: number; z: number; r: number }) { this.target = t; this.set('putdown'); }
   update(dt: number, c: FriendCtx) {
     const w = this.w, h = c.hero, d = w.dist(h.x, h.z); this.t += dt;
@@ -36,8 +39,8 @@ export class Friend {
         if (c.hasStone) { if (d < 9) return this.set('follow'); this.trying = 0; } this.tryT += dt; const next = (n: number) => { this.trying = n; this.tryT = 0; }, taken = Math.hypot(h.x - TRY.x, h.z - TRY.z) < 3.6; if (this.trying > 0 && this.trying < 5 && (taken || c.danger && Math.hypot(c.danger.x - TRY.x, c.danger.z - TRY.z) < 4.5)) next(5);
         switch (this.trying) {
           case 1: this.act = 'run'; if (w.go(TRY.x, TRY.z, 3.0, dt, 0.35) || this.tryT > 6) next(2); return;
-          case 2: this.act = 'hop'; w.stop(dt); w.turn(Math.PI / 2, dt, 9); if (this.tryT > 2.2) next(3); return;
-          case 3: this.act = 'ram'; w.turn(Math.PI / 2, dt, 9); if (w.go(TRY.x + 0.9, TRY.z, 5, dt, 0.35) || this.tryT > 0.6) { this.onThud?.(); next(4); } return;
+          case 2: this.act = 'hop'; w.stop(dt); w.face(EGG.x, EGG.z, dt, 9); if (this.tryT > 2.2) next(3); return;
+          case 3: this.act = 'ram'; if (w.go(EGG.x, EGG.z, 5, dt, 0.35) || this.tryT > 0.6) { this.onThud?.(); next(4); } return;
           case 4: this.act = 'dizzy'; w.stop(dt); if (this.tryT > 1.8) next(5); return;
           case 5: this.act = 'tiptoe'; if (w.go(PEEK.x, PEEK.z, 2.4, dt, 0.5) || this.tryT > 6) next(6); return;
           case 6: this.act = 'beg'; w.stop(dt); w.face(h.x, h.z, dt); if (this.tryT > 3.5) next(0); return;

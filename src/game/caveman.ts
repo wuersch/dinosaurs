@@ -2,23 +2,29 @@ import type { Bus } from '../core/events';
 import type { Hero, Obstacle } from '../hero/hero';
 import { clamp, damp, wrapAngle, type Rng, smooth } from '../core/rng';
 import { CAMP } from '../world/terrain';
-import type { Person, Stop } from './layout';
+import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
 export const RULES = { range: 14, nightRange: 7.5, notice: 0.72, forget: 0.20, curious: 0.34, run: 4.1, walk: 1.35, hurry: 2.4, leash: 25, breath: 9.5, lose: 1.9, search: 9, lungeAt: 2.1, lungeSpeed: 5.9, grab: 1.15 };
+/** the wig does not stand a look from nearer than this */
+export const CLOSE = 3.4;
+/** how long he wonders about the tall fellow before he is satisfied */
+export const WONDER = 1.4;
 /** seconds between blows, and how many a sign takes */
 export const BEAT = 0.7, STRIKES = 7;
 export type Mode = 'routine' | 'curious' | 'investigate' | 'alarm' | 'chase' | 'lunge' | 'down' | 'search' | 'puff' | 'shrug' | 'puzzled' | 'adore' | 'greet' | 'post' | 'stomp';
 /** What the camp knows this frame. */
 export interface Ctx {
   time: number; night: boolean; hero: Hero; ex: Sight; speed: number; senses: Senses; light: (x: number, z: number) => number;
-  /** 1 = plainly a dinosaur, 0 = plainly one of us */ odd: number; busy: boolean; men: Caveman[]; decoy: { x: number; z: number } | null; missing: (m: Caveman) => boolean; caught: (m: Caveman) => void; safe: boolean;
+  /** 1 = plainly a dinosaur, 0 = plainly one of us */ odd: number; busy: boolean; men: Caveman[]; decoy: { x: number; z: number } | null; missing: (m: Caveman) => boolean; caught: (m: Caveman) => void; safe: boolean; /** the egg is gone from the window */ robbed: boolean;
 }
 export class Caveman {
   readonly w: Walker; mode: Mode = 'routine'; t = 0; sus = 0; wary = 0; seen: Sight = { body: 0, head: 0 }; act: string; stop = 0; private stopT = 0; private unseen = 9; private chaseT = 0; readonly last = { x: 0, z: 0 }; prey: 'hero' | 'friend' = 'hero'; headYaw = 0; private plan: Stop[]; private pokes: { x: number; z: number }[] = []; private cool = 0; private friendly = 0; range = 0; private n = 0; beat = 0; frozen = false; /** nothing left to stay out for: he goes home */ robbed = false;
   constructor(readonly p: Person, solid: Obstacle[], private bus: Bus, private rng: Rng) { this.plan = p.day; const s = p.day[0]!; this.w = new Walker(s.x, s.z, 0.32 * p.size, solid); this.w.yaw = s.yaw ?? 0; this.act = s.act; this.n = Math.floor(rng.next() * 3); }
   get calm() { return this.mode === 'routine' || this.mode === 'greet' || this.mode === 'puzzled' || this.mode === 'adore'; }
+  /** busy with her own things and no danger to anybody */ get aside() { return this.p.kind === 'granny' || this.p.kind === 'girl'; }
+  /** the wig will do from this near; somebody who has just waved lets him pass right beside him */ get close() { return this.friendly > 0 && this.sus < 0.3 ? 1.7 : CLOSE; }
   /** he has a sign to put up, and eyes for nothing else */ get posting() { return this.mode === 'post' || this.mode === 'stomp'; }
   get asleep() { return this.mode === 'routine' && (this.act === 'sleep' || this.act === 'nap') && this.w.speed < 0.1; }
   get hunting() { return this.mode === 'alarm' || this.mode === 'chase' || this.mode === 'lunge'; }
@@ -26,7 +32,7 @@ export class Caveman {
   reset() { this.mode = 'routine'; this.sus = 0; this.wary = 6; this.unseen = 9; this.t = 0; this.prey = 'hero'; const s = this.plan[this.stop]!; this.w.x = s.x; this.w.z = s.z; this.w.speed = 0; }
   /** Somebody made a noise. r is how far it carries. */
   hear(x: number, z: number, r: number, loud: boolean) {
-    if (this.p.kind === 'granny' || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down') return; const d = this.w.dist(x, z), R = this.asleep ? r * (loud ? 0.75 : 0.3) : r; if (d > R) return;
+    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down') return; const d = this.w.dist(x, z), R = this.asleep ? r * (loud ? 0.75 : 0.3) : r; if (d > R) return;
     if (loud) { this.last.x = x; this.last.z = z; this.sus = Math.max(this.sus, 0.5); this.set('investigate'); return; }
     this.sus = Math.min(0.92, this.sus + 0.20 * (1 - d / R) + 0.05); if (this.sus > RULES.curious && this.calm) { this.last.x = x; this.last.z = z; this.set('curious'); }
   }
@@ -35,19 +41,28 @@ export class Caveman {
   update(dt: number, c: Ctx) {
     const w = this.w, h = c.hero, R = RULES, plan = c.night || this.robbed ? this.p.night : this.p.day; this.t += dt; this.wary = Math.max(0, this.wary - dt); this.cool -= dt; this.friendly -= dt; if (plan !== this.plan) { this.plan = plan; this.stop = 0; this.stopT = 0; }
     if (this.posting) { this.sus = 0; this.seen = { body: 0, head: 0 }; this[this.mode](dt, c); this.headYaw = damp(this.headYaw, 0, 6, dt); return; }
+    if (this.p.kind === 'girl') { this.kitchen(dt, c); return; }
     if (this.p.kind === 'granny') { w.stop(dt); this.act = 'sit'; const d = w.dist(h.pos.x, h.pos.z); w.turn(d < 7 ? Math.atan2(h.pos.x - w.x, h.pos.z - w.z) : this.p.day[0]!.yaw!, dt, 2.5); this.act = d < 7 && Math.sin(c.time * 0.5) > 0.6 ? 'sitwave' : 'sit'; return; }
     // ---- eyes, a few times a second
     const lit = c.light(h.pos.x, h.pos.z); this.range = this.asleep ? 0 : (R.nightRange + (R.range - R.nightRange) * lit) * (this.wary > 0 ? 1.12 : 1) * (this.p.kind === 'forager' && !c.night ? 0.36 : 1); // he is at lunch and has eyes for little else
     if (this.n++ % 3 === 0) this.seen = this.asleep || c.safe ? { body: 0, head: 0 } : c.senses.see({ x: w.x, y: w.y + 1.15 * this.p.size, z: w.z }, w.yaw + this.headYaw * 0.7, h, c.ex, this.range);
-    const v = this.seen.body * 0.75 + this.seen.head * 0.45, known = this.hunting || this.mode === 'search', odd = known ? 1 : Math.max(c.odd, /* the wig does not stand a close look */ c.odd < 1 && this.p.kind !== 'kid' && w.dist(h.pos.x, h.pos.z) < 3.4 ? 0.5 : 0), sees = v * odd > 0.04; this.unseen = sees ? 0 : this.unseen + dt;
+    const v = this.seen.body * 0.75 + this.seen.head * 0.45, known = this.hunting || this.mode === 'search', odd = known ? 1 : Math.max(c.odd, /* the wig does not stand a close look */ c.odd < 1 && this.p.kind !== 'kid' && w.dist(h.pos.x, h.pos.z) < this.close ? 0.5 : 0), sees = v * odd > 0.04; this.unseen = sees ? 0 : this.unseen + dt;
     if (this.prey === 'hero' && !this.hunting) { const gain = v * odd * (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) * (c.busy ? 1.4 : 1) * (this.wary > 0 ? 1.5 : 1) * (this.p.kind === 'forager' ? 0.42 : 1) * R.notice; this.sus = clamp(this.sus + (gain > 0.02 ? gain : this.unseen > 0.8 ? -R.forget : 0) * dt); if (sees) { this.last.x = h.pos.x; this.last.z = h.pos.z; } }
     if (this.p.kind === 'kid') { if (this.sus >= 0.8 && this.cool < 0) { this.set('adore'); this.cool = 26; for (const m of c.men) if (m !== this && m.calm && !m.asleep && m.w.dist(w.x, w.z) < 7) { m.last.x = w.x; m.last.z = w.z; m.set('curious'); } } this.sus = Math.min(this.sus, 0.8); }
     else if (this.sus >= 1 && !this.hunting && this.mode !== 'down') { this.set('alarm'); }
     else if (this.sus > R.curious && (this.mode === 'routine' || this.mode === 'greet')) this.set('curious');
     else if (c.decoy && this.mode === 'investigate' && w.dist(c.decoy.x, c.decoy.z) < 8) { this.prey = 'friend'; this.set('alarm'); }
-    // a plain neighbour, if a tall one
-    if (c.odd < 0.05 && this.mode === 'routine' && !this.asleep && this.friendly < 0 && w.dist(h.pos.x, h.pos.z) < 4.5 && v > 0.2) { this.friendly = 24; this.set('greet'); }
+    // a plain neighbour, if a tall one: a second look from a distance, then a wave
+    if (c.odd < 0.05 && this.mode === 'routine' && !this.asleep && this.act !== 'drum' && this.friendly < 0 && w.dist(h.pos.x, h.pos.z) < 9 && w.dist(h.pos.x, h.pos.z) > this.close && v > 0.12) { this.friendly = 24; this.set('greet'); }
     this[this.mode](dt, c); this.headYaw = damp(this.headYaw, this.gaze(c), 6, dt);
+  }
+  /** She cooks with her back half turned, looks out of the window now and then, and if a dinosaur looks in she is under the sill before anybody can say egg. */
+  duck = 0; private hid = 0;
+  private kitchen(dt: number, c: Ctx) {
+    const w = this.w, h = c.hero.pos, win = this.p.day[0]!.yaw!, s = this.t % 11, out = s > 7.8, away = Math.atan2(h.x - w.x, h.z - w.z), there = !c.safe && w.dist(h.x, h.z) < 9 && Math.cos(away - win) > 0.4;
+    if (this.hid > 0) { this.hid -= dt; this.act = 'alarm'; w.turn(away, dt, 9); this.duck = damp(this.duck, this.hid < 3.4 && this.hid > 0.5 ? 1 : 0, 11, dt); if (this.hid <= 0) this.t = 0; return; }
+    this.duck = damp(this.duck, 0, 6, dt); w.turn(out ? (there ? away : win) : Math.atan2(STOVE.x - w.x, STOVE.z - w.z), dt, 5); this.headYaw = out && !there ? 0.5 * Math.sin(this.t * 2) : 0;
+    this.act = out ? 'look' : c.robbed && s > 4 ? 'scratch' : 'stir'; if (out && there && s > 8.4) { if (c.odd < 0.3) this.act = 'wave'; else this.hid = 4.1; }
   }
   private gaze(c: Ctx) { const w = this.w, to = (x: number, z: number) => clamp(wrapAngle(Math.atan2(x - w.x, z - w.z) - w.yaw), -1.1, 1.1); if (this.mode === 'curious' || this.mode === 'investigate') return to(this.last.x, this.last.z) * (this.mode === 'curious' ? 1 : 0.5) + (this.mode === 'investigate' ? 0.5 * Math.sin(this.t * 2) : 0); if (this.hunting || this.mode === 'greet' || this.mode === 'adore') return to(c.hero.pos.x, c.hero.pos.z); if (this.act === 'look' || this.mode === 'search') return 0.85 * Math.sin(c.time * 1.1 + this.n * 0); if (this.sus > 0.12) return to(this.last.x, this.last.z) * 0.6; return 0; }
   private routine(dt: number, c: Ctx) {
@@ -57,11 +72,11 @@ export class Caveman {
   /** Hammers the sign in, looks at his hands, stomps off home. */
   private post(dt: number) { this.w.stop(dt); this.act = this.t < STRIKES * BEAT ? 'hammer' : 'dust'; if (this.t > STRIKES * BEAT + 1.7) this.set('stomp'); }
   private stomp(dt: number) { this.act = 'stomp'; if (this.w.go(CAMP.x + 8.2, CAMP.z + 12.2, 1.9, dt, 0.8) || this.t > 9) this.set('routine'); }
-  private greet(dt: number, c: Ctx) { this.act = 'wave'; this.w.face(c.hero.pos.x, c.hero.pos.z, dt); this.w.stop(dt); if (this.t > 2.4) this.set('routine'); }
+  private greet(dt: number, c: Ctx) { this.act = this.t < WONDER ? 'peer' : 'wave'; if (this.t < WONDER && c.odd > 0.3) return this.set('curious'); this.w.face(c.hero.pos.x, c.hero.pos.z, dt); this.w.stop(dt); if (this.t > WONDER + 2.2) this.set('routine'); }
   private puzzled(dt: number) { this.act = 'scratch'; this.w.stop(dt); this.wary = 45; if (this.t > 3) this.set('routine'); }
   private curious(dt: number) { this.act = 'peer'; this.w.stop(dt); this.w.face(this.last.x, this.last.z, dt, 5); if (this.unseen < 0.1) this.t = Math.min(this.t, 1.2); if (this.t > 2.4) this.set(this.sus > 0.12 || this.rng.next() < 0.5 ? 'investigate' : 'routine'); }
   private investigate(dt: number, c: Ctx) { this.act = 'stalk'; const w = this.w, far = Math.hypot(this.last.x - CAMP.x, this.last.z - CAMP.z) > RULES.leash; if (far || w.go(this.last.x, this.last.z, RULES.hurry, dt, 1.4) || this.t > 9) { this.act = 'look'; w.stop(dt); this.chaseT += dt; if (this.chaseT > 2.6 || far) { this.chaseT = 0; this.sus = 0; this.set('shrug'); } } else this.chaseT = 0; if (this.unseen < 0.1 && c.safe) this.set('shrug'); }
-  private alarm(dt: number, c: Ctx) { this.act = 'alarm'; const q = this.at(c); this.w.stop(dt); this.w.face(q.x, q.z, dt, 12); if (this.t > 1.25) { for (const m of c.men) if (m !== this && !m.hunting && m.p.kind !== 'granny' && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) { m.prey = this.prey; m.last.x = q.x; m.last.z = q.z; m.sus = Math.max(m.sus, 0.7); m.set('investigate'); } this.set('chase'); } }
+  private alarm(dt: number, c: Ctx) { this.act = 'alarm'; const q = this.at(c); this.w.stop(dt); this.w.face(q.x, q.z, dt, 12); if (this.t > 1.25) { for (const m of c.men) if (m !== this && !m.hunting && !m.aside && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) { m.prey = this.prey; m.last.x = q.x; m.last.z = q.z; m.sus = Math.max(m.sus, 0.7); m.set('investigate'); } this.set('chase'); } }
   private at(c: Ctx) { return this.prey === 'friend' && c.decoy ? c.decoy : c.hero.pos; }
   private chase(dt: number, c: Ctx) {
     const w = this.w; this.act = 'run'; this.chaseT += dt; if (this.prey === 'friend') { if (!c.decoy || this.chaseT > 8) return this.set('puff'); w.go(c.decoy.x, c.decoy.z, RULES.run, dt, 1.2); return; }

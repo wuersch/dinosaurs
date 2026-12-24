@@ -98,6 +98,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
   if(vInfo.w>.5){ float nv=abs(dot(N,normalize(uCam-vW))); ghostLine=1.-smoothstep(1.1*K,2.1*K,nv/max(fwidth(nv),1e-4)); if(ghostLine<.5||nv>.5||m.r<.36) discard; put(vec3(.62,.66,.60),.35,.46,m,0.); return; } if(uTall>8.5&&vLeaf.w<.03) discard; }
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
  if(uHull>0.){ put(c,.5*wf*rv,inf,m,0.); return; }
+ if(vInfo.w>3.5){ /* a kitchen by firelight: three washes round the stove whose edges jump with the flames */ float k=floor(uTime*9.), f=.5+.3*sin(k*2.4)+.2*sin(k*5.1+1.); float d=distance(vO,vec3(-.55,1.95,2.95))+(m.r-.5)*.55-.28*f; float a1=1.-smoothstep(1.50,1.60,d), a2=1.-smoothstep(.86,.94,d); vec3 q=mix(mix(vec3(.40,.25,.20),vec3(.86,.50,.24),a1),vec3(.99,.78,.38),a2); put(q,soak(mix(1.05,.62,a1),rv)*max(wf,.5),hatch(vO,normalize(vec3(.5,.8,.2)),px,.7,m.a)*(1.-a1)*.7*inf,m,0.); return; }
  if(vInfo.w>2.5){ /* the dark inside of a cave: one deep wash, scratched over */ float h=hatch(vO,normalize(vec3(.5,.8,.2)),px,.85,m.a); put(mix(c,vec3(.36,.40,.40),.5*m.b),soak(1.15+.3*m.b,rv)*max(wf,.35),max(h*.8,.18+.3*step(.55,m.r))*inf,m,0.); return; }
  float sh=shadowAt(vW+vec3(0.,.05,0.),n.a); float lit=dot(N,uSun); float ink=0., dens;
  float near=smoothstep(26.,64.,px/K);

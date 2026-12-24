@@ -1,7 +1,7 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import { CAVES, COVERS, RIDGES, CRAGS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, FRIEND_NEST } from '../game/layout';
+import { atWindow, CAVES, COVERS, RIDGES, CRAGS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, FRIEND_NEST } from '../game/layout';
 import { STALL, CAMP, GLADE, openness, edgeAt, noise2 } from './terrain';
 interface Item { dead?: boolean; s: string; x: number; z: number; k: number; yaw: number; tint: number }
 /** spots in the old clearing that were cleared for something */
@@ -10,6 +10,7 @@ export const FURNISHED = [{ ...FORAGER, r: 2.4 }, { ...RUG, r: 2.6 }, { x: STALL
 export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
   const q = new Rng(77), put = (s: string, x: number, z: number, k = 1, yaw = 0, tint = 6) => { const g = gray || !SPECIES[s] ? `g_${s}` : s; if (gray && !SPECIES[g] && s !== 'slab' && s !== 'rack' && s !== 'fire' && s !== 'pit') return; items.push({ s: SPECIES[g] ? g : 'g_block', x, z, k, yaw, tint }); }, block = (x: number, z: number, r: number, h: number, cave?: number) => solid.push({ x, z, r, big: false, push: false, ...(h ? { h } : {}), ...(cave ? { cave } : {}) });
   for (const c of CAVES) { put(c.id === 1 ? 'cave' : 'cave2', c.x, c.z, c.r, c.mouth); block(c.x, c.z, c.r, c.h, c.id); }
+  for (const id of [1, 2]) { const c = CAVES[id - 1]!, big = id === 2, o = atWindow(id, -2.4), b = atWindow(id, big ? 0.5 : 0.05); put(big ? 'kitchen' : 'window', o.x, o.z, 1, c.hole); block(b.x, b.z, big ? 1.4 : 0.85, c.h, c.id); }
   for (const [deg, d, k] of CRAGS) { const a = (deg * Math.PI) / 180, x = CAMP.x + Math.sin(a) * d, z = CAMP.z + Math.cos(a) * d; put('crag', x, z, k, a + Math.PI); block(x, z, k * 0.8, k * 1.4); }
   for (const [a, b] of RIDGES) { const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 1.45)), yaw = Math.atan2(-(b.z - a.z), b.x - a.x); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; put('ridge', a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, q.range(0.92, 1.08), yaw + (q.next() < 0.5 ? Math.PI : 0)); } const m = Math.ceil(L / 0.6); for (let i = 0; i <= m; i++) block(a.x + ((b.x - a.x) * i) / m, a.z + ((b.z - a.z) * i) / m, 0.36, 1.2); }
   for (const [s, x, z, yaw, h, r] of FURNITURE) { put(s, x, z, 1, yaw); block(x, z, r, h); }

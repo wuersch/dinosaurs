@@ -37,7 +37,7 @@ export class Hero {
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
   private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private headE = -13; away = 0; private glance = 0; private awayS = 1; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
   /** set by the game: load and mood change his speed; lie 1 = down on the ground, eyes shut; reach = a point his mouth goes to, as far as reachK says */
-  speedK = 1; lie = 0; /** how far down he is; set both to skip the lying down */ lieS = 0; shut = 0; readonly reach = V(); reachK = 0; /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4(); readonly crown = new THREE.Matrix4(); chew = 0;
+  speedK = 1; /** 1 = lies there with his eyes wide open */ wide = 0; private wideS = 0; lie = 0; /** how far down he is; set both to skip the lying down */ lieS = 0; shut = 0; readonly reach = V(); reachK = 0; /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4(); readonly crown = new THREE.Matrix4(); chew = 0;
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
   constructor(gltf: THREE.Group, private bus: Bus, private rng: Rng) {
@@ -54,7 +54,7 @@ export class Hero {
   private homeWorld(f: Foot, yaw = this.yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), w = V(this.pos.x + f.home.x * c + f.home.z * s, 0, this.pos.z - f.home.x * s + f.home.z * c); w.y = heightAt(w.x, w.z); return w; }
 
   update(dt: number, it: Intent, camYaw: number) {
-    this.time += dt; const fwd0 = this.fwd; this.lieS = damp(this.lieS, this.lie, 2.6, dt); if (this.lie) it = { ...it, neckX: this.lie * 0.75, neckY: -0.92 * this.lie, moveX: 0, moveY: 0 };
+    this.wideS = damp(this.wideS, this.wide, 10, dt); this.time += dt; const fwd0 = this.fwd; this.lieS = damp(this.lieS, this.lie, 2.6, dt); if (this.lie) it = { ...it, neckX: this.lie * lerp(0.75, -0.15, this.wideS), neckY: lerp(-0.92, -0.45, this.wideS) * this.lie, moveX: 0, moveY: 0 };
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
     // own: ahead is where he faces, the side keys turn him, back is a few careful steps backwards. Otherwise the keys are directions on the screen.
     const own = it.own, spin = own ? -it.moveX : 0, rear = own && it.moveY < -0.05, m = own ? Math.max(0, it.moveY) : Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
@@ -173,7 +173,7 @@ export class Hero {
     // ---- face: slow, reluctant blinks. Nothing else moves; that is the joke.
     if (this.time > this.blink + 0.42) { if (this.time > this.blinkT) { this.blink = this.time; this.blinkT = this.time + this.rng.range(2.2, 5.5); this.bus.emit('hero.blink', {}); } }
     if (this.time > this.sighT) { this.sigh = this.time; this.sighT = this.time + this.rng.range(6, 11); if (idle > 0.5) this.bus.emit('hero.sigh', {}); }
-    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(0.03 * (1 - shut) + shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut) + this.shut + 0.9 * smooth(0.55, 0.95, this.lieS) * (this.lie ? 1 : 0), -0.2, 0.82);
+    const bt = clamp((this.time - this.blink) / 0.36), shut = Math.sin(Math.PI * Math.pow(bt, 0.7)), lid = clamp(0.03 * (1 - shut) + shut * 0.80 - g.lid * (1 - shut) + sigh * 0.05 * (1 - shut) + this.shut + 0.9 * smooth(0.55, 0.95, this.lieS) * (this.lie ? 1 : 0) * (1 - this.wideS) - 0.55 * this.wideS * (1 - shut), -0.2 - 0.35 * this.wideS, 0.82);
     // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
     const hd = this.b.head!, tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
     // cheated towards the page like a drawn face: eyes turn a little to the viewer, and in profile the inner corner of the lid is lifted, or the raised camera would make it a frown
@@ -182,7 +182,7 @@ export class Hero {
       const b = this.b[`${kind}_${Math.sign(this.b.lid_L!.p0.x) === sd ? 'L' : 'R'}`]!, hinge = V(Math.cos(50 * deg), 0, -sd * Math.sin(50 * deg)).normalize(), gaze = V(sd * Math.sin(55 * deg), 0, Math.cos(55 * deg)); b.p.copy(b.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
       // v: how far round the viewer is from where this eye looks; high: how far above it. The iris follows both, and a lid seen from above slides back so it cannot cover the iris.
       const v = clamp(wrapAngle(Math.atan2(view.x * sd, view.z) - 55 * deg), -1.2, 1.35), high = clamp(Math.atan2(view.y, Math.hypot(view.x, view.z)) - 0.12, 0, 1.1), droop = 0.17 + 0.36 * Math.max(0, v + 0.15);
-      const tilt = (a: number) => new THREE.Quaternion().setFromAxisAngle(gaze, -sd * a), nod = (a: number) => new THREE.Quaternion().setFromAxisAngle(hinge, a);
+      if (kind === 'eye') b.s = 1 + 0.16 * this.wideS; const tilt = (a: number) => new THREE.Quaternion().setFromAxisAngle(gaze, -sd * a), nod = (a: number) => new THREE.Quaternion().setFromAxisAngle(hinge, a);
       b.q.copy(hd.q).multiply(Y(sd * v * (kind === 'eye' ? 0.66 : 0.3))).multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
       if (kind === 'lid') b.q.multiply(tilt(droop)).multiply(nod(lid - 0.34 * high * (1 - shut))); else if (kind === 'bag') b.q.multiply(tilt(droop * 0.6)).multiply(nod(-shut * 0.16)); else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2))).multiply(nod(-0.50 * high));
     }
@@ -221,6 +221,8 @@ export class Hero {
       for (let k = 1; k <= 11; k++) for (const s of [this.side, -this.side]) { const a = base + s * k * 0.16; if (this.ray(a, look).room >= look) { this.side = s; this.sideT = 0.7; return { a: wrapAngle(a), stop: false, room: look }; } } }
     return { a: base, stop: true, room: r0.room };
   }
+  /** a drum beat goes right through him */
+  jolt() { this.bodyY.v += 0.55; }
   /** He walked into it. The body stops, the neck does not; then a long blink. */
   sighNow() { this.sigh = this.time; this.sighT = this.time + 7; this.bus.emit('hero.sigh', {}); }
   private bump(v: number) {

@@ -3,18 +3,21 @@ import { CAMP, GLADE, STALL } from '../world/terrain';
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot { x: number; z: number }
 export interface Cover extends Spot { r: number; h: number }
-/** A rock with a cave in it: mouth and hole are headings from +z. The people use the mouth; a long neck fits through the hole. */
+/** A rock with a cave in it: mouth and hole are headings from +z. The people use the mouth; the hole is a window with a broad sill, where things are put to cool. */
 export interface Cave extends Spot { r: number; h: number; mouth: number; hole: number; id: number }
 export const FIRE = C(0, 0), PITS = [C(6.6, -4.2), C(-6.8, -6.6)], DRUM = C(0.2, -2.7), POST = C(1.5, -3.1), NEST = { x: 0, z: 0.5 }, FRUIT = { x: -7.4, z: -6.0 };
 export const CAVES: Cave[] = [
-  { id: 1, ...C(-1.5, -11.2), r: 3.4, h: 4.2, mouth: 0, hole: Math.PI / 2 },
-  { id: 2, ...C(-10.4, -3.4), r: 2.4, h: 3.0, mouth: Math.PI / 2, hole: -Math.PI / 2 },
+  { id: 1, ...C(-1.5, -11.2), r: 3.4, h: 4.2, mouth: 0, hole: 1.25 },
+  { id: 2, ...C(-10.4, -3.4), r: 2.4, h: 3.0, mouth: Math.PI / 2, hole: -0.65 },
   { id: 3, ...C(10.2, -5.8), r: 2.4, h: 3.0, mouth: -Math.PI / 2, hole: Math.PI / 2 },
 ];
-const hole = (id: number) => { const c = CAVES[id - 1]!; return { x: c.x + Math.sin(c.hole) * c.r * 0.98, z: c.z + Math.cos(c.hole) * c.r * 0.98 }; };
+/** a spot at the window of a cave: so far out from its rock, so far to the side */
+export const atWindow = (id: number, out: number, side = 0) => { const c = CAVES[id - 1]!, s = Math.sin(c.hole), k = Math.cos(c.hole); return { x: c.x + s * (c.r + out) + k * side, z: c.z + k * (c.r + out) - s * side }; };
+/** height of the sill */
+export const SILL = 1.72;
 /** Big soft plants. Inside one, his body is out of sight; his neck is his own problem. */
 export const COVERS: Cover[] = [
-  [11.2, 4.6], [6.2, 9.6], [-2.6, 9.4], [-13.4, 1.2], [-10.2, 7.8], [5.2, -10.6], [12.6, -10.0], [-6.4, -10.6], [4.6, 3.9], [4.2, 16.6],
+  [11.2, 4.6], [6.2, 9.6], [-2.6, 9.4], [-15.2, 4.0], [-10.2, 7.8], [5.2, -10.6], [12.6, -10.0], [-6.4, -10.6], [4.6, 3.9], [4.2, 16.6],
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
 export const FORAGER = { x: -9.4, z: -11.0 }, FORAGER_YAW = Math.atan2(-0.505, -0.863);
 COVERS.push({ x: -5.0, z: -10.4, r: 2.0, h: 2.3 }, { x: -17.2, z: -21.4, r: 2.0, h: 2.3 });
@@ -27,8 +30,8 @@ export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false }, { id: 'fruit2', kind: 'fruit', x: GLADE.x + 4.2, z: GLADE.z - 4.4, y: 4.9, camp: false },
   { id: 'lunch', kind: 'melon', x: FORAGER.x + 0.95, z: FORAGER.z + 0.55, y: 0.24, camp: false },
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true }, { id: 'bread', kind: 'bread', ...C(-5.4, 4.4), y: 0.92, camp: true }, { id: 'berries', kind: 'berries', ...C(-9.4, 10.2), y: 0.3, camp: true },
-  { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true }, { id: 'pie', kind: 'bread', ...hole(1), y: 1.5, cave: 1, camp: true },
-  { id: 'stone', kind: 'stone', ...hole(2), y: 2.0, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
+  { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true }, { id: 'pie', kind: 'bread', ...atWindow(1, 0.55), y: SILL + 0.15, cave: 1, camp: true },
+  { id: 'stone', kind: 'stone', ...atWindow(2, 1.75, -0.7), y: SILL + 0.25, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
 ];
 export const PRICE = 3;
 /** the rim of the hollow: [heading in degrees, distance, size] */
@@ -40,12 +43,12 @@ export const FURNITURE = [F('rack', 7.6, 2.0, 0.3, 0, 0.5), F('slab', -5.4, 4.4,
 export type Act = 'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';
 export interface Stop extends Spot { act: Act; t: number; yaw?: number }
 const at = (x: number, z: number, act: Act, t: number, yaw?: number): Stop => ({ ...C(x, z), act, t, ...(yaw === undefined ? {} : { yaw }) });
-export interface Person { id: string; kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny'; size: number; hair: string; beard?: string; hairC: [number, number, number]; hideC: [number, number, number]; tool?: 'club' | 'broom' | 'spear' | 'ladle' | 'torch'; day: Stop[]; night: Stop[] }
+export interface Person { id: string; kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl'; /** stands that much above the ground */ lift?: number; size: number; hair: string; beard?: string; hairC: [number, number, number]; hideC: [number, number, number]; tool?: 'club' | 'broom' | 'spear' | 'ladle' | 'torch' | 'pan'; day: Stop[]; night: Stop[] }
 const N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2;
 /** A day in the camp. To add a person, add an entry. */
 export const PEOPLE: Person[] = [
   { id: 'chief', kind: 'chief', size: 1.22, hair: 'HairSides', beard: 'BeardLong', hairC: [0.80, 0.79, 0.76], hideC: [0.74, 0.40, 0.28],
-    day: [at(0.2, -3.7, 'drum', 34, 0), at(-5.4, 3.2, 'eat', 9, 0), at(-3.4, -5.6, 'look', 6, 0), at(0.2, -3.7, 'drum', 30, 0), at(-8.4, 0.6, 'nap', 16, E)], night: [at(-0.9, -3.9, 'sleep', 999, 0)] },
+    day: [at(0.2, -3.7, 'drum', 34, 0), at(-5.4, 3.2, 'eat', 9, 0), at(-3.4, -5.6, 'look', 6, 0), at(0.2, -3.7, 'drum', 30, 0), at(-8.4, 0.6, 'nap', 16, E)], night: [at(-0.75, -3.0, 'sleep', 999, 0)] },
   { id: 'cook', kind: 'cook', size: 1.0, hair: 'HairKnot', beard: 'BeardShort', hairC: [0.34, 0.24, 0.20], hideC: [0.86, 0.70, 0.42], tool: 'ladle',
     day: [at(-1.4, 0.3, 'stir', 14, E), at(6.6, 1.4, 'pick', 6, E), at(-4.4, 5.3, 'stand', 5, N), at(-1.4, 0.3, 'stir', 12, E), at(3.8, -5.4, 'pick', 6, N)], night: [at(-2.7, 0.6, 'sleep', 999, E)] },
   { id: 'sweeper', kind: 'sweeper', size: 0.94, hair: 'HairSides', hairC: [0.55, 0.36, 0.22], hideC: [0.58, 0.64, 0.42], tool: 'broom',
@@ -57,10 +60,12 @@ export const PEOPLE: Person[] = [
     day: [{ ...FORAGER, act: 'sit', t: 9999, yaw: FORAGER_YAW }], night: [at(-3.2, 2.9, 'sleep', 999, 0.6)] },
   { id: 'kid', kind: 'kid', size: 0.66, hair: 'HairMop', hairC: [0.88, 0.70, 0.36], hideC: [0.82, 0.52, 0.34],
     day: [at(3.0, 5.2, 'play', 8, 0), at(-3.6, 6.8, 'play', 7, E), at(-7.0, -1.4, 'play', 6, N), at(5.8, -1.0, 'play', 7, W)], night: [at(-4.2, 1.4, 'sleep', 999, 0)] },
+  // in her kitchen, a pan in her hand and an egg on her mind; yaw is where the window is
+  { id: 'girl', kind: 'girl', size: 0.9, lift: 1.0, hair: 'HairLong', hairC: [0.80, 0.40, 0.20], hideC: [0.42, 0.58, 0.56], tool: 'pan', day: [{ ...atWindow(2, 0.8, 0.3), act: 'stir', t: 9999, yaw: -0.65 }], night: [{ ...atWindow(2, 0.8, 0.3), act: 'stir', t: 9999, yaw: -0.65 }] },
   { id: 'granny', kind: 'granny', size: 0.86, hair: 'HairKnot', hairC: [0.90, 0.89, 0.86], hideC: [0.46, 0.56, 0.54], day: [{ x: STALL.x + 0.7, z: STALL.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }], night: [{ x: STALL.x + 0.7, z: STALL.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }] },
 ];
 /** the rug in front of her */
 export const RUG = { x: STALL.x - 0.5, z: STALL.z + 0.7 };
-export const FRIEND_NEST = { x: GLADE.x - 0.6, z: GLADE.z - 1.6 }, PEEK = C(-15.4, 1.4), /** in front of the hole his egg is in */ TRY = C(-13.7, -3.4);
+export const FRIEND_NEST = { x: GLADE.x - 0.6, z: GLADE.z - 1.6 }, PEEK = C(-15.4, 1.4), /** under the window his egg is in */ TRY = atWindow(2, 2.7, -0.6), /** her stove */ STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [{ x: -11.9, z: -23.9, yaw: 0.3, lean: 0.03, h: 0.95, side: -1 }, { x: -9.9, z: -24.9, yaw: 0.0, lean: -0.05, h: 1.75, side: -1 }, { x: -11.0, z: -26.0, yaw: 0.35, lean: 0.10, h: 1.3, side: -1 }, { x: -12.7, z: -26.6, yaw: 0.15, lean: -0.03, h: 2.4, side: -1 }];
