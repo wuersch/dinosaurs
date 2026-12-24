@@ -27,12 +27,12 @@ export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false }, { id: 'fruit2', kind: 'fruit', x: GLADE.x + 4.2, z: GLADE.z - 4.4, y: 4.9, camp: false },
   { id: 'lunch', kind: 'melon', x: FORAGER.x + 0.95, z: FORAGER.z + 0.55, y: 0.24, camp: false },
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true }, { id: 'bread', kind: 'bread', ...C(-5.4, 4.4), y: 0.92, camp: true }, { id: 'berries', kind: 'berries', ...C(-9.4, 10.2), y: 0.3, camp: true },
-  { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(10.2, -5.8), y: 3.0, camp: true }, { id: 'pie', kind: 'bread', ...hole(1), y: 1.5, cave: 1, camp: true },
+  { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true }, { id: 'pie', kind: 'bread', ...hole(1), y: 1.5, cave: 1, camp: true },
   { id: 'stone', kind: 'stone', ...hole(2), y: 1.5, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
 ];
 export const PRICE = 3;
 /** the rim of the hollow: [heading in degrees, distance, size] */
-export const CRAGS: [number, number, number][] = [[74, 18.6, 1.9], [92, 18.4, 2.5], [108, 18.8, 2.9], [124, 18.6, 2.3], [140, 19.0, 3.2], [156, 18.6, 2.6], [172, 19.2, 3.3], [189, 18.8, 2.7], [205, 19.0, 3.1], [221, 18.5, 2.4], [236, 18.8, 3.0], [252, 18.6, 2.3], [306, 18.8, 1.7]];
+export const CRAGS: [number, number, number][] = [[74, 18.6, 1.9], [92, 18.4, 2.5], [108, 18.8, 2.9], [124, 18.6, 2.3], [140, 19.0, 3.2], [156, 18.6, 2.6], [172, 19.2, 3.3], [189, 18.8, 2.7], [205, 19.0, 3.1], [221, 18.5, 2.4], [236, 18.8, 3.0], [252, 19.2, 2.1]];
 /** solid camp furniture: [prop, x, z, yaw, height that hides, radius] */
 const F = (s: string, x: number, z: number, yaw: number, h: number, r: number): [string, number, number, number, number, number] => { const q = C(x, z); return [s, q.x, q.z, yaw, h, r]; };
 export const FURNITURE = [F('rack', 7.6, 2.0, 0.3, 0, 0.5), F('slab', -5.4, 4.4, 0.2, 0, 0.75), F('fire', 0, 0, 0, 0, 0.8), F('stump', 1.5, -3.1, 0, 0, 0.22), F('pit', 6.6, -4.2, 1, 0, 0.6), F('pit', -6.8, -6.6, 2, 0, 0.6),

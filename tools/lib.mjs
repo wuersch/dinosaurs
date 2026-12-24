@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
 export async function open({ w = 1920, h = 1080, query = '', url = URL_ } = {}) {
-  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1960,1240', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
+  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1960,1240', `--window-position=${(process.pid % 8) * 60},${(process.pid % 5) * 40}`, /* macOS pauses pages it thinks are covered by another window */ '--disable-features=MacWebContentsOcclusion,CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }), errors = [];
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text().slice(0, 1500)); }); page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(url + query); await page.waitForFunction(() => window.dbg?.game.frames > 2, null, { timeout: 20000 }).catch(() => errors.push('never started'));
