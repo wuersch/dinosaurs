@@ -46,7 +46,28 @@ Two `shots` runs of the same code are not pixel-identical: the game runs in real
 
 **The bar of 8 is not met.** Rounds 5-7 all land just under it, so more tuning of the same things is unlikely to help. Movement is no longer scored by reviewers; the user judges it.
 
-## Next, in order
+## Stage 2, the vertical slice (branch `slice`, local only, not finished)
+Plays from waking up to the ending. Stopped at the turn limit with the bar NOT met.
+
+Shown: `tools/slice.mjs` completes it from a new save with real keys and mouse (last run before the final lens and nest change); one fresh playtest (ending after about 12 minutes, caught 6 times) and its main points fixed, but not played again by anybody new; bookmarks held against `base2`; 60 fps in the home clearing; 0 console errors.
+
+Not shown: every rubric line at 8; the real-time 30 minute soak (`tools/soak.mjs`, never run); performance in the camp; 20 minutes of play; a real iPad.
+
+Fresh review: hero 8.4, painterly 8.2, composition 7.0, animation 7.6, movement feel 7.4, stealth clarity 6.8, density 7.8, humor 8.1, performance 8.2.
+
+Do next, in this order:
+1. Stealth clarity: one flat wash per watcher with one firm edge, no wavy lines inside, only the relevant cones strong, colour = state; marks on a paper patch above everything, tied to their owner; an eye icon that clearly differs between hidden and seen.
+2. Smoke: translucent, soft, never over a character, the drum or the chief.
+3. Camp composition: quiet, thin foreground reeds; darkest darks for hero, people, drum, food. Caves with an owner and signs of living.
+4. Staging: hero steps back and faces the viewer at the trade; friend stays clear of his silhouette; wig pushed back so the eye shows, also in the ending.
+5. Walk: shoulder and hip roll, head dip, late neck, tail counter-swing. Dust and squash on stops.
+6. Nest: thicker, and find the stray black triangle on its right edge.
+7. GPU p95 is 22 ms at a clean 60 Hz: explain it, and measure the camp at night in a chase.
+8. Then: `slice`, `room`, `reach`, `touch`, `shots` + `compare`, a new playtester, a new reviewer, `soak`.
+
+Learned: run at most two game windows at once when measuring, more makes the bot late and the numbers wrong. Do not edit `src` during a run, the page reloads.
+
+## Next, from stage 1
 1. Face in right profile (`portrait`, `hero_card`): the lid still slopes towards the snout and can read as cross.
 2. Dense jungle: fewer mid-greens of equal strength, one dark cluster in front, pale ground around him.
 3. Redraw birds, butterflies, litter and log ends as simple ink shapes; angular pond edge.
