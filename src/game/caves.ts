@@ -40,8 +40,8 @@ import type { Swamp } from './swamp';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow */ near: 10.8,
-  /** how far off the outline he may be, m on the wall; how long he has to hold it */ fit: 1.0,
-  hold: 1.1,
+  /** how far off the outline he may be, m on the wall; how long he has to hold it */ fit: 1.3,
+  hold: 1.0,
   /** the kitten: how far along the wall it hunts, how often it has to catch him to be his friend */ hunts: 13,
   catches: 4,
   /** nearer than this it sits on its toy */ mine: 2.3,
@@ -73,7 +73,12 @@ export const CAVES_PART: Part<CavesState> = {
     found: words(s.found),
   }),
 };
-const POSES = poses as Shape[];
+const POSES = poses as Shape[],
+  /** where one stands for each of them, and which way one looks */ SPOTS = [
+    { x: 13.2, z: -101.7, way: -1 },
+    { x: 19.7, z: -103, way: 1 },
+    { x: 23.4, z: -103.3, way: 1 },
+  ];
 /** He paints what he sees, and he sees very little. */
 const PAINTER: Person = {
   id: 'painter',
@@ -123,8 +128,11 @@ export class Caves implements Region {
   };
   private fire = -1;
   private fireW = 0;
+  /** he is behind the cliff */ private gone = 0;
+  private isBehind() {
+    return this.h.g.hero.pos.z < (this.gone > 0.5 ? -86.2 : -87);
+  }
   private hold = 0;
-  private wrong = false;
   /** how well he fits the outline, 0..1 */ fit = 0;
   private fin = -1;
   private paintT = 9;
@@ -182,6 +190,7 @@ export class Caves implements Region {
     const h = this.h.g.hero.pos;
     this.dark = darkAt(h.x, h.z);
     U_SEEN.value = this.S.seen ? 1 : 0;
+    this.gone = this.isBehind() ? 1 : 0;
     this.cat.mode = this.S.cat ? 'nap' : 'sit';
   }
   private redraw() {
@@ -193,7 +202,7 @@ export class Caves implements Region {
       k = smooth(0, 1, q.k);
     q.x = PLUG.x + (BED.x - PLUG.x) * k;
     q.z = PLUG.z + (BED.z - PLUG.z) * k;
-    q.yaw = -1.15 + 0.75 * k;
+    /* once round himself first, as they all do */ q.yaw = -1.15 + 0.75 * k + 6.2832 * smooth(0, 0.7, q.k);
     this.block.x = q.x;
     this.block.z = q.z;
     this.block.r = 2.5 - 0.3 * k;
@@ -226,7 +235,14 @@ export class Caves implements Region {
     return !this.S.cat && Math.hypot(this.cat.x - TOY.x, this.cat.z - TOY.z) < DEN.mine;
   }
   press() {
-    const p = this.h.g.hero.pos;
+    const p = this.h.g.hero.pos,
+      e = this.h.g.hero.headPos,
+      b = this.roost;
+    if (!this.h.carry && !b.on && b.awake <= 0 && Math.hypot(e.x - ROOST.x, e.z - ROOST.z) < 3.4) {
+      b.awake = 6;
+      this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
+      return true;
+    }
     if (this.S.found.includes('prints') || Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) > 4.2 || this.h.carry) return false;
     this.dab = 0;
     return true;
@@ -291,6 +307,9 @@ export class Caves implements Region {
     this.dark = darkAt(p.x, p.z);
     const f = g.rig.focus;
     U.uCave.value = smooth(0.1, 0.9, darkAt(f.x, f.z));
+    this.gone = damp(this.gone, this.isBehind() ? 1 : 0, 6, dt);
+    U.uGone.value = this.gone < 0.01 ? 0 : this.gone > 0.99 ? 1 : this.gone;
+    PICTURES.uDone.value = this.hold > 0 && this.paintT > 0.2 ? clamp(this.hold / DEN.hold) : 0;
     if (this.dark > 0.5 !== was > 0.5) g.bus.emit('region.enter', { region: this.dark > 0.5 ? 'caves' : 'steps' });
     if (this.dark > 0.5 && !this.S.entered) {
       this.S.entered = true;
@@ -386,7 +405,7 @@ export class Caves implements Region {
       p = this.h.g.hero.pos;
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
-        on = t < BLOW;
+        /* what blows in front of the cliff is not seen through it */ on = t < BLOW && !(i < 2 && this.gone > 0.4);
       U.uBlow.value[i] = on ? t : 99;
       if (on && !this.heat[i]) {
         this.counts.blows++;
@@ -490,7 +509,9 @@ export class Caves implements Region {
     }
     this.fit = damp(this.fit, k, 7, dt);
     this.hold = k >= 0.6 ? this.hold + dt : Math.max(0, this.hold - dt * 0.8);
-    /* beside the outline, never in front of it */ const x = Math.max(...want.map((q) => q[0])) + 1.7;
+    /* beside the outline, never in front of it */ const x0 = Math.max(...want.map((q) => q[0])) + 1.7,
+      hx = this.h.g.hero.headPos.x,
+      /* and out from behind his neck, once he stands still */ x = Math.abs(x0 - hx) < 1.3 ? hx + 1.7 : x0;
     if (Math.abs(a.x - x) > 0.1) {
       a.x += Math.sign(x - a.x) * Math.min(1.3 * dt, Math.abs(x - a.x));
       a.yaw = Math.PI / 2;
@@ -548,9 +569,10 @@ export class Caves implements Region {
         break;
       case 'stalk':
         if (c.lost > 3.2) return set('back');
+        /* beside the shadow of his head, on the side away from him */ const tx = s.x + 0.9 * (Math.sign(s.x - p.x) || 1);
         if (
-          go(s.x, foot, 5.2 - 3.2 * smooth(2.4, 0.8, Math.abs(s.x - c.x))) ||
-          (Math.abs(s.x - c.x) < 0.5 && Math.abs(c.z - foot) < 0.3)
+          go(tx, foot, 5.2 - 3.2 * smooth(2.4, 0.8, Math.abs(tx - c.x))) ||
+          (Math.abs(tx - c.x) < 0.5 && Math.abs(c.z - foot) < 0.3)
         ) {
           c.yaw = wrapAngle(c.yaw + wrapAngle(Math.PI - c.yaw) * (1 - Math.exp(-8 * dt)));
           if (c.t > 1.1 && s.on) set('pounce');
@@ -605,7 +627,7 @@ export class Caves implements Region {
       s = this.shade;
     q.fear = damp(q.fear, !this.S.lit && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
     if (this.S.lit && q.k < 1) {
-      q.k = Math.min(1, q.k + dt / 4.5);
+      q.k = Math.min(1, q.k + dt / 6);
       this.movePlug();
       const h = this.h.g.hero.pos,
         d = Math.hypot(h.x - q.x, h.z - q.z);
@@ -879,28 +901,40 @@ export class Caves implements Region {
       } else if (w.act === 'eat') pg.mark('hune', hw, 'heart', dt, 1, 50);
     }
     // people under a spell
-    const aim: Icon = g.input.touch ? 'hand' : 'mouse',
-      a = this.artist,
+    const a = this.artist,
       at = V(a.x, FLOOR + 2.15, a.z),
       da = Math.hypot(p.x - a.x, p.z - a.z);
     if (this.dark > 0.5 && da < 16) {
       if (this.fin >= 0) pg.mark('art', at, 'heart', dt, 1, 66);
       else if (S.poses < 3) {
-        if (this.paintT < 3) pg.mark('art', at, 'heart', dt, 1, 60);
+        const want = POSES[S.poses]!,
+          spot = SPOTS[S.poses]!,
+          me = this.shade.on && da < 14 && this.paintT > 3 ? this.outline() : null,
+          off = Math.hypot(p.x - spot.x, p.z - spot.z);
+        /* so far, and still to come */ if (this.paintT < 3.4 && S.poses)
+          pg.bubble(
+            'artn',
+            at,
+            [0, 1, 2].map((q): Icon => (q < S.poses ? 'tick' : 'slot')),
+            dt,
+            true,
+            48,
+          );
         else if (this.hold > 0.02) pg.mark('art', at, 'brush', dt, clamp(this.hold / DEN.hold), 74);
-        else if (!this.shade.on || da > 12) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
-        else if (!this.wrong) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
-        this.wrong = false;
-        /* over his head: what is still wrong, one thing at a time */ const want = POSES[S.poses],
-          me =
-            this.shade.on && da < 12 && this.hold <= 0.02 && this.paintT > 3 && !this.h.thought && this.won <= 0
-              ? this.outline()
-              : null;
-        if (want && me) {
-          const dx = want[3]![0] - me[3]![0],
-            dy = want[6]![1] - me[6]![1] - (want[3]![1] - me[3]![1]);
-          if (Math.abs(dx) < 3.4 && Math.abs(dy) > 0.7 && (this.wrong = true))
-            pg.bubble('fit' + (dy > 0), this.h.above, [aim, dy > 0 ? 'up' : 'down'], dt, false, 46);
+        else if (!this.shade.on && off > 5) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
+        else if (off > 1.3) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
+        /* a ring on the floor: from here it fits */ if (this.hold <= 0.02 && off > 0.7)
+          pg.mark('spot', V(spot.x, FLOOR + 0.25, spot.z), 'slot', dt, 1, 74);
+        /* on the spot he hears what is still wrong, one thing at a time */ if (
+          me &&
+          this.hold <= 0.02 &&
+          off < 1.6 &&
+          this.won <= 0
+        ) {
+          const dy = want[6]![1] - me[6]![1] - (want[3]![1] - me[3]![1]),
+            looks = Math.sign(me[6]![0] - me[3]![0]);
+          if (looks !== spot.way) pg.bubble('turn', this.h.above, spot.way > 0 ? ['me', 'arrow'] : ['left', 'me'], dt, false, 46);
+          else if (Math.abs(dy) > 0.6) pg.bubble('fit' + (dy > 0), this.h.above, ['me', dy > 0 ? 'up' : 'down'], dt, false, 46);
         }
       }
     }
@@ -928,14 +962,14 @@ export class Caves implements Region {
       c = this.h.carry?.kind;
     if (!S.fed && S.met) return ['bread', 'arrow', 'cave'];
     if (c === 'glowcap')
-      return S.lit
-        ? this.h.night() > 0.5
-          ? ['glowcap', 'arrow', 'man']
-          : ['glowcap', 'plus', 'moon']
-        : ['glowcap', 'arrow', 'anky'];
+      return !S.lit ? ['glowcap', 'arrow', 'anky'] : this.dark > 0.5 ? [] : ['moon', 'plus', 'glowcap', 'arrow', 'eyeOpen'];
     if (this.dark < 0.5) return [];
     if (!S.lit) return this.catHas ? ['shadow', 'arrow', 'cat'] : ['glowcap', 'arrow', 'anky'];
-    if (S.poses < 3) return ['shadow', 'arrow', 'brush'];
+    /* the painter says it himself when he is near */ if (
+      S.poses < 3 &&
+      Math.hypot(this.artist.x - this.h.g.hero.pos.x, this.artist.z - this.h.g.hero.pos.z) > 16
+    )
+      return ['shadow', 'arrow', 'brush'];
     return [];
   }
   hint(dt: number, about: HintFor, l: Loot | null) {

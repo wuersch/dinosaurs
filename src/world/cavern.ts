@@ -154,33 +154,6 @@ const KIND: Record<string, Species> = {
       }
     },
   },
-  bowl: {
-    look: stone(0.9),
-    variants: 1,
-    radius: 0.6,
-    tints: [B],
-    build: (P, r) => {
-      P.tube(
-        [
-          [0, -0.2, 0],
-          [0, 0.08, 0],
-          [0, 0.16, 0],
-          [0, 0.27, 0],
-          [0, 0.38, 0],
-          [0, 0.4, 0],
-          [0, 0.24, 0],
-        ],
-        [0.42, 0.28, 0.3, 0.56, 0.72, 0.62, 0.05],
-        16,
-        B,
-        1,
-        0.4,
-        0.04,
-      );
-      for (let k = 0; k < 6; k++)
-        P.blob([Math.cos(k * 1.05) * 0.72, 0.03, Math.sin(k * 1.05) * 0.62], [0.2, 0.16, 0.17], r, 0.12, G, -0.3, 4, 5);
-    },
-  },
   // a rib of rock across the dark end, with room for seven to hang
   roost: {
     look: stone(5.6, 1.2),
@@ -383,9 +356,13 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
     };
   for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
   for (const f of FIRES) {
-    put('bowl', f.x, f.z, 1);
-    put('flame', f.x, f.z, 0.8, f.x, 5, 0);
-    put('flame', f.x + 0.1, f.z, 0.6, f.x + 2, 7, 0);
+    put('pit', f.x, f.z, 1.7, f.x);
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.4,
+        d = 0.19 * Math.sqrt(k);
+      put('flame', f.x + Math.cos(a) * d, f.z + Math.sin(a) * d * 0.7, 1.5 - 0.09 * k + 0.12 * Math.sin(k * 5), f.x + k, 5, 0);
+    }
+    solid.push({ x: f.x, z: f.z, r: 1.15, big: true, push: false });
   }
   put('pit', HEARTH.x, HEARTH.z, 0.9);
   put('flame', HEARTH.x, HEARTH.z, 0.7, 2, 5, 0);
@@ -461,11 +438,23 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
     }
   };
   const inHall = (h: number) => h < 12.5;
-  sow('block', 34, 1.7, [0.7, 1.7], (_x, _z, e, h) => (!inHall(h) && e > -0.5 && e < 5 ? 0.8 : 0));
+  // what has come down from the cliff lies at its foot
+  for (let i = 0; i < 46; i++) {
+    const x = r.range(-6, 47),
+      z = -58.0 - 28 + 1.6 - Math.abs(x - 20) * -0.05 + r.range(0, 1.9);
+    if (Math.abs(x - MOUTH.x) < 4.6 || Math.hypot(x - HEARTH.x, z - HEARTH.z) < 2.6 || Math.hypot(x - SEAT.x, z - SEAT.z) < 2.2)
+      continue;
+    put('block', x, z, r.range(0.35, 1.5), undefined, undefined, 0);
+  }
+  for (const s of [-1, 1]) {
+    put('block', MOUTH.x + 0.3 + s * 4.9, -85.2, 1.9);
+    put('block', MOUTH.x + 0.3 + s * 6.3, -84.4, 1.2);
+  }
+  sow('block', 62, 1.6, [0.6, 1.7], (_x, _z, e, h) => (!inHall(h) && e > 0.35 && e < 4 ? 0.8 : 0));
   sow('block', 12, 2.4, [0.5, 0.8], (_x, z, e, h) =>
     inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 42 || _x < 1) ? 1 : 0,
   );
-  sow('spike', 22, 1.5, [0.6, 1.15], (x, z, e, h) =>
+  sow('spike', 34, 1.3, [0.6, 1.15], (x, z, e, h) =>
     inHall(h) && e > -1.2 && e < 0.9 && z > WALL + 3.2 && !(x > 12 && x < 28 && z > -92) ? 1 : 0,
   );
   sow(
@@ -561,6 +550,8 @@ export function caveRock(scene: THREE.Scene) {
   add(
     sheet(
       [
+        [-4.6, -90.6],
+        [-4.2, -94.2],
         [-3.4, -97.6],
         [-2.6, -100.2],
         [-0.2, -103.6],
@@ -597,7 +588,7 @@ export function caveRock(scene: THREE.Scene) {
   );
   const gate = (x: number) => {
     const t = Math.abs(x - MOUTH.x - 0.3) / 3.9;
-    return t < 1 ? -0.4 + 7.2 * Math.sqrt(1 - t * t * t) : -0.4;
+    return t < 1 ? -0.4 + 5.4 * Math.sqrt(1 - t * t * t) : -0.4;
   };
   add(
     sheet(

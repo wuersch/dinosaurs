@@ -1,6 +1,9 @@
 // Can he walk everywhere he has to? Floods the ground from his nest with his own width. usage: reach
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
+/* what lies behind the hungry one and the armoured one counts once they have moved */ await page.evaluate(() =>
+  dbg.story.caves.stage({ fed: true, lit: true }),
+);
 const r = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     L = await import('/src/game/layout.ts'),

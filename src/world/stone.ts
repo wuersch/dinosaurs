@@ -22,9 +22,9 @@ export const MOUTH = { x: 20, z: -87 },
     { x: 20.5, z: -94.5 },
     { x: 31, z: -95.5 },
   ],
-  /** height of a flame over the floor */ FLAME = 1.15,
+  /** height of a flame over the floor */ FLAME = 1.75,
   /** the way on, and who lies in it; where he sleeps later */ PLUG = { x: 46.6, z: -98 },
-  BED = { x: 41.8, z: -103.2 },
+  BED = { x: 43.4, z: -103.7 },
   TOY = { x: 25.4, z: -101.6 },
   ROOST = { x: 1.6, z: -98.6, y: 4.75 },
   PRINTS = { x: 10.2, z: WALL + 0.2 },
@@ -36,14 +36,14 @@ export const MOUTH = { x: 20, z: -87 },
 export const SPRINGS = [
   { x: 11.6, z: -72.2, r: 2.3 },
   { x: 21.6, z: -78, r: 1.7 },
-  { x: 67, z: -92.4, r: 2.7 },
+  { x: 54.8, z: -90.9, r: 2.3 },
   { x: 54.6, z: -103.4, r: 1.8 },
 ];
 /** each blows once in `every` seconds, `up` metres high */
 export const GEYSERS = [
   { x: 8.6, z: -76.4, every: 13, off: 3, up: 4.6 },
   { x: 21.6, z: -78, every: 17, off: 9, up: 6.4 },
-  { x: 67, z: -92.4, every: 16, off: 12, up: 8 },
+  { x: 54.8, z: -90.9, every: 16, off: 12, up: 7 },
   { x: 54.6, z: -103.4, every: 11, off: 5, up: 5 },
 ];
 /** seconds one lasts, and since the last one began */

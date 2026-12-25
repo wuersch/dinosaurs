@@ -129,7 +129,7 @@ export class Pipeline {
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
         float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
         /* firelight is where the night wash was lifted off again, in three hard-edged steps: ember orange at the flame, then ochre, then barely warm */
-        float lamp=0., hot=0., cold=0., lit=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<6;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); cold=max(cold,uCold[i]*uLamp[i].w*(.6*smoothstep(1.04,.92,q)+.4*smoothstep(.55,.45,q))); lit=max(lit,uLamp[i].w*(.34*smoothstep(1.30,1.16,q)+.34*smoothstep(1.02,.90,q)+.32*smoothstep(.76,.64,q))); }
+        float lamp=0., hot=0., cold=0., lit=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<6;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); cold=max(cold,uCold[i]*uLamp[i].w*smoothstep(1.15,.10,q+(bl.r-.5)*.9+(bl.a-.5)*.5)*1.1); lit=max(lit,uLamp[i].w*(.34*smoothstep(1.30,1.16,q)+.34*smoothstep(1.02,.90,q)+.32*smoothstep(.76,.64,q))); }
         float night=uCave*(1.-lit)*(1.-.42*hero); hot*=1.-cold; lamp*=1.-.8*cold;
         float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*mix(.30,.75,smoothstep(.6,1.,lamp))*(1.-.6*hero)-log(vec3(1.,.74,.42))*hot*.55*(1.-.8*hero);
         od+=-log(vec3(.115,.140,.200))*night*(.82+.36*g)-log(vec3(.52,.90,.84))*cold*.62*(1.-.5*hero); /* the page turned over: ink all over, and lines scratched out of it */ vec3 inkc=mix(uInkC,vec3(.44,.50,.58),smoothstep(.45,.85,night)*(1.-hero));
@@ -194,10 +194,10 @@ export class Pipeline {
       (u.uDeep!.value as THREE.Color).lerp(BOG.deep, 0.7 * k);
       u.uGlazeAmt!.value = Math.max(u.uGlazeAmt!.value, 0.24 * k);
       u.uDeepAmt!.value = Math.max(u.uDeepAmt!.value, 0.34 * k);
-      (u.uGlaze!.value as THREE.Color).lerp(BOG.night, 0.5 * dark).lerp(BOG.dusk, 0.35 * rose);
-      (u.uPaper!.value as THREE.Color).lerp(BOG.duskPaper, 0.4 * rose);
-      u.uGlazeAmt!.value += 0.16 * dark + 0.03 * rose;
-      u.uDeepAmt!.value += 0.15 * dark;
+      (u.uGlaze!.value as THREE.Color).lerp(BOG.night, 0.5 * dark).lerp(BOG.dusk, 0.7 * rose);
+      (u.uPaper!.value as THREE.Color).lerp(BOG.duskPaper, 0.6 * rose);
+      u.uGlazeAmt!.value += 0.16 * dark + 0.14 * rose;
+      u.uDeepAmt!.value += 0.15 * dark + 0.12 * rose;
     }
     if (U.uCave.value > 0) {
       const k = U.uCave.value;

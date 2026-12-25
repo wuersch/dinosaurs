@@ -83,6 +83,7 @@ export const U = {
   uBeamR: { value: new THREE.Vector2(13, 0) },
   /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** how dark it is where the camera looks: 1 in the hall */ uCave: { value: 0 },
+  /** 1 once he is behind the cliff: whatever stands in front of him there lifts off the page */ uGone: { value: 0 },
   /** the flame that throws his shadow: x, y, z, how strongly; what it sees of him */ uFire: {
     value: new THREE.Vector4(0, 0, 0, 0),
   },
@@ -93,7 +94,7 @@ export const U = {
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -126,8 +127,9 @@ float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
 float shadowAt(vec3 w,float n){
   vec4 p=vec4(w+vec3(n-.5,0.,.5-n)*.22,1.); return max(shadowTap(uShadow,uShadowM,p,1./2048.,.0012),shadowTap(uShadowH,uShadowHM,p,1./1024.,.0022))*(1.-uCave);
 }
+/* how deep inside the rock a place lies */ float inRock(vec3 w){ float x=clamp(w.x,8.,36.); return 1.-smoothstep(7.8,10.6,length(vec2(w.x-x,w.z+98.))); }
 /* by firelight: his true outline, thrown from the flame over the floor and up the wall. The edge is a brush's, not a lamp's */
-float fireShade(vec3 w,float n,float g){ if(uFire.w<.02) return 0.; vec4 c=uShadowFM*vec4(w,1.); if(c.w<.2) return 0.; vec2 u=c.xy/c.w*.5+.5+(vec2(n,g)-.5)*.010; if(any(lessThan(u,vec2(.01)))||any(greaterThan(u,vec2(.99)))) return 0.; float z=c.z/c.w*.5+.5, r=0.; for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.0007; r+=step(texture(uShadowF,u+o).r+.0008,z);} return smoothstep(.35,.65,r*.25)*uFire.w; }
+float fireShade(vec3 w,float n,float g){ if(uFire.w<.02) return 0.; vec4 c=uShadowFM*vec4(w,1.); if(c.w<.2) return 0.; vec2 u=c.xy/c.w*.5+.5+(vec2(n,g)-.5)*.0055; if(any(lessThan(u,vec2(.01)))||any(greaterThan(u,vec2(.99)))) return 0.; float z=c.z/c.w*.5+.5, r=0.; for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.0007; r+=step(texture(uShadowF,u+o).r+.0008,z);} return smoothstep(.35,.65,r*.25)*uFire.w; }
 /* hatching anchored to the surface. Spacing doubles with distance in blended steps, so lines never crawl or turn to noise */
 float hatch(vec3 p,vec3 dir,float px,float dens,float n){
   float want=11.*uRes.y/1080./px, lv=log2(want/.05), f=fract(lv), o=0., nzl=texture(uNoise,p*.13+.7).a;

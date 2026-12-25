@@ -213,6 +213,26 @@ export class Mural {
     this.body(s, 13, CHALK);
     this.g.globalCompositeOperation = 'destination-out';
     this.body(s, -9, '#000');
+    /* rubbed in lightly, so that it is a body and not a crack */ this.g.globalCompositeOperation = 'source-over';
+    this.g.globalAlpha = 1;
+    const soft = document.createElement('canvas');
+    soft.width = k.width;
+    soft.height = k.height;
+    const line = this.g;
+    this.g = soft.getContext('2d')!;
+    this.body(s, 0, CHALK);
+    /* strokes of the flat of the stick, all one way */ const h = this.g;
+    h.globalCompositeOperation = 'destination-in';
+    h.strokeStyle = '#000';
+    h.lineWidth = 6;
+    h.beginPath();
+    for (let x = -soft.height; x < soft.width; x += 19) {
+      h.moveTo(x + 5 * Math.sin(x), soft.height);
+      h.lineTo(x + soft.height * 0.8, 0);
+    }
+    h.stroke();
+    line.drawImage(soft, 0, 0);
+    this.g = line;
     this.g = keep;
     /* a dry stick: the line skips */ const r = new Rng(5),
       q = k.getContext('2d')!;

@@ -137,7 +137,7 @@ const PF =
 void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(mix(vRev,revealAt(vW.xz),.7),n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
  
  /* a tree in his way lifts off the page: the wash goes in blots, then only a faint outline of it stands on the paper */
- if(uLean<-.5&&uCave>0.&&vW.z>-90.&&uTall>1.&&(m.r*.5+n.a*.5)<uCave*1.15-.12) discard; bool stays=uLean<0.; /* has a body he can bump into and no other way to show it: always painted */ if(!stays&&distance(vW,uCam)<min(9.5,.62*distance(uSph[1].xyz,uCam))+(m.r-.5)*2.5) discard; /* nothing hangs in front of the lens */
+ if(uLean<-.5&&uGone>0.&&vW.z>-90.&&vW.x<48.&&uTall>1.&&(m.r*.5+n.a*.5)<uGone*1.15-.12) discard; bool stays=uLean<0.; /* has a body he can bump into and no other way to show it: always painted */ if(!stays&&distance(vW,uCam)<min(9.5,.62*distance(uSph[1].xyz,uCam))+(m.r-.5)*2.5) discard; /* nothing hangs in front of the lens */
  bool gone=!stays&&vGhost>.01&&(vInfo.w<.5?fract(vLeaf.z*3.7)*.9+.05:1.-clamp(vO.y/max(uTall,1.),0.,1.)*.7-m.r*.35)<vGhost*1.25-.1; float ghostLine=0.; if(gone&&uTall>5.&&vInfo.w>.5&&vO.y<.62+m.r*.35) gone=false; /* its foot stays: nothing may stop him that cannot be seen */ if(gone){ if(vInfo.w<.5||uTall<5.) discard; /* leaves go as a whole, no strings left behind */ if(peek(vW,m.a)) discard; if(uHull>0.) discard;
   if(vInfo.w>.5){ float nv=abs(dot(N,normalize(uCam-vW))); ghostLine=1.-smoothstep(1.1*K,2.1*K,nv/max(fwidth(nv),1e-4)); if(ghostLine<.5||nv>.5||m.r<.36) discard; put(vec3(.62,.66,.60),.35,.46,m,0.); return; } if(uTall>8.5&&vLeaf.w<.03) discard; }
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
@@ -165,6 +165,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
  float depthDark=(1.-smoothstep(0.,.55,vAo))*(1.-uStiff); dens+=.42*depthDark; dens+=.30*sh; c=mix(c,c*c*vec3(.80,.95,1.),sat(.62*depthDark+.30*sh)); c=mix(c,c*vec3(1.12,1.10,.86),.5*smoothstep(.6,1.,vAo)*(1.-uStiff)); 
  dens*=.55+.9*n.r; c=mix(c,vec3(.55,.68,.70),smoothstep(9.,20.,farAt(vW))*.6);
  { float q=calm(vW); if(uStiff<.79||vInfo.w<.5) dens=mix(dens,.46,q*.5); ink*=1.-.25*q; } float bh=behind(vW,m.r); dens*=1.-.42*bh; ink*=1.-.65*bh;
+ if(uLean<0.){ float o=(1.-uCave)*inRock(vW); c=mix(c,vec3(.32,.29,.34),o*.8); dens+=o*.8; }
  dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
  put(c,dens,ink,m,0.); }`;
 export interface PlantLook {
@@ -207,13 +208,13 @@ export const groundMaterial = () =>
    for(int i=0;i<4;i++){ vec3 s=uSpring[i]; vec2 d=vW.xz-s.xy; float a=atan(d.y,d.x), e=length(d)/s.z+(m.a-.5)*.16+.05*sin(a*5.+s.x); if(e>1.9) continue; /* sinter, rust, orange, straw, and a blue that cannot be true */ float w=smoothstep(1.85,1.35,e+(f.a-.5)*.4); q=mix(q,vec3(.95,.90,.78),w); dq=mix(dq,.14,w);
      vec3 r=e>1.12?vec3(.72,.40,.24):e>.98?vec3(.91,.58,.26):e>.86?vec3(.95,.82,.40):e>.70?vec3(.50,.76,.62):vec3(.24,.62,.66); float in_=smoothstep(1.27,1.22,e); q=mix(q,r,in_); dq=mix(dq,e>.86?.62:mix(.95,.55,smoothstep(.25,.7,e)),in_); jo*=1.-w; for(int k=0;k<4;k++){ float R=k==0?1.24:k==1?.98:k==2?.86:.70; jo=max(jo,(1.-smoothstep(.6*K,2.*K,abs(e-R)*s.z*px))*step(.36,f.r)*(k==2?.9:.45)); }
      if(e<.86){ float g=abs(fract(e*3.2-uTime*.22+m.r)-.5); jo=max(jo,(1.-smoothstep(.5*K,1.6*K,g*s.z/3.2*px))*step(.56,f.a)*.6); dq*=1.-.7*smoothstep(.60,.66,nz(vec3(p.x*.2,uTime*.02,p.z*.6)).b); } }
-   if(vG.w>0.){ /* the floor of the hall: trodden dust */ float h=vG.w; q=mix(q,mix(vec3(.83,.68,.48),vec3(.66,.54,.44),pools2),h); dq=mix(dq,.34+.22*pools+.2*pools2,h); jo*=1.-.6*h; float fs=fireShade(vW+vec3(0.,.03,0.),m.a,f.a); q=mix(q,vec3(.30,.26,.30),fs*.85); dq+=fs*.75; }
+   if(vG.w>0.){ /* the floor of the hall: trodden dust */ float h=vG.w; q=mix(q,mix(vec3(.83,.68,.48),vec3(.66,.54,.44),pools2),h); dq=mix(dq,.34+.22*pools+.2*pools2,h); jo*=1.-.6*h; float fs=fireShade(vW+vec3(0.,.03,0.),m.a,f.a)*mix(1.,.0,smoothstep(2.5,8.,distance(vW.xz,uFire.xz)+(m.r-.5)*4.)*step(uFire.z,vW.z)); { float o=(1.-uCave)*h; q=mix(q,vec3(.32,.29,.34),o*.85); dq+=o*1.0; jo*=1.-.6*o; } q=mix(q,vec3(.30,.26,.30),fs*.85); dq+=fs*.75; }
    c=mix(c,q,stone); dens=mix(dens,dq,stone)+sh*.12*stone; }
   float hc=0.; for(int i=0;i<3;i++){vec2 d=vW.xz-uSph[i].xz-vec2(.25,-.1); hc=max(hc,smoothstep(1.15,.25,length(d)));} 
   c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
   float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }
   float ink=0.; { ink=hatch(p,normalize(vec3(.55,0.,.85)),px,.35+.6*hc,m.a)*max(hc*sh,.0)*.9; ink=max(ink,hatch(p,normalize(vec3(.8,0.,.6)),px,.25,m.a)*sh*.30*smoothstep(.45,.6,m.r)); }
-  ink=max(ink,jo*stone); dens=soak(dens,rv)*wf; ink*=inf*(1.-.3*(1.-sat(rv))); put(c,dens,ink,m,0.); }`,
+  ink=max(ink,jo*stone); dens=soak(dens,rv)*mix(wf,1.,vG.w*(1.-uCave)*smoothstep(48.,24.,farAt(vW))); ink*=inf*(1.-.3*(1.-sat(rv))); put(c,dens,ink,m,0.); }`,
   });
 export const waterMaterial = () =>
   mat({
@@ -238,7 +239,7 @@ export const bogMaterial = () =>
  void main(){ if(vD<-.12||marsh(vW.xz)<.02) discard; vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.07+vec3(uTime*.003,0.,0.)), m=nz(p*.3+vec3(0.,uTime*.015,0.)), f=nz(p*.9+vec3(0.,uTime*.03,0.)); float px=pxAt(vW),K=uRes.y/1080.; float e=vD+(m.a-.5)*.07; if(e<0.) discard;
   float rv=max(washIn(revealAt(vW.xz),m.a),.45), wf=washFade(vW,n.r), inf=inkFade(vW,n.a); vec3 V=normalize(vW-uCam); float ink=0.; float open_=1.-smoothstep(3.5,7.5,distance(vW.xz,uSph[1].xz)+(m.r-.5)*2.); /* quiet water round him */
   /* wiped away with a wet brush where he is under */
-  float L=(uLens.z-length((vW.xz-uLens.xy)*vec2(.92,1.12)))+(m.r-.5)*1.5+(f.a-.5)*.35; if(uLens.z>.05){ if(L>0.) discard; ink=max(ink,(1.-smoothstep(1.2*K,2.8*K,-L*px))*smoothstep(.30,.42,f.r)*.9); }
+  float L=(uLens.z-length((vW.xz-uLens.xy)*vec2(.92,1.12)))+(m.r-.5)*1.5+(f.a-.5)*.35; /* along the bank the surface stays: it is water he is under, not a pit */ L=min(L,(vD-.42)*3.+(m.a-.5)*.5); if(uLens.z>.05){ if(L>0.) discard; ink=max(ink,(1.-smoothstep(1.2*K,2.8*K,-L*px))*smoothstep(.30,.42,f.r)*.9); }
   float deep=smoothstep(.25,1.5,vD+(m.b-.5)*.35), mid=smoothstep(.10,.16,vD+(m.r-.5)*.12);
   float shore=vD/max(fwidth(vD),1e-5); ink=max(ink,(1.-smoothstep(1.*K,2.4*K,abs(shore-1.5*K)))*smoothstep(.36,.46,m.r)*.9); { float g=fract(vD*3.2+.10*sin(uTime*.6+m.r*7.)), gw=max(fwidth(vD*3.2),1e-5); ink=max(ink,(1.-smoothstep(.5*K,1.5*K,abs(g-.5)/gw))*(1.-smoothstep(.15,.75,vD))*smoothstep(.55,.63,m.a)*.55); }
   vec3 c=mix(vec3(.60,.66,.44),vec3(.33,.50,.42),mid); c=mix(c,vec3(.23,.43,.41),deep); float dens=mix(.30,.60,mid)+.34*deep+.20*smoothstep(.5,.54,n.b);
@@ -256,7 +257,7 @@ export const bogMaterial = () =>
 export const printMaterial = () =>
   mat({
     offset: -4,
-    vert: /* glsl */ `in vec4 iPos; in vec4 iRot; out vec2 vU; out vec3 vW; out float vA,vOpen; void main(){ vU=position.xz; float c=cos(iPos.w),s=sin(iPos.w); vec2 q=position.xz*.275; q=vec2(q.x*c+q.y*s,-q.x*s+q.y*c); vW=iPos.xyz+vec3(q.x,.018+dot(q,iRot.zw),q.y); vA=iRot.x; vOpen=iRot.y; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+    vert: /* glsl */ `in vec4 iPos; in vec4 iRot; out vec2 vU; out vec3 vW; out float vA,vOpen; void main(){ vU=position.xz; float c=cos(iPos.w),s=sin(iPos.w); vec2 q=position.xz*.275; q=vec2(q.x*c+q.y*s,-q.x*s+q.y*c); vW=iPos.xyz+vec3(q.x,.018+dot(q,iRot.zw),q.y); vA=iRot.x; ${SPRINGS.map((s) => `if(distance(vW.xz,vec2(${s.x.toFixed(2)},${s.z.toFixed(2)}))<${(s.r * 1.1).toFixed(2)}) vA=0.;`).join('')} vOpen=iRot.y; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
     frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vA,vOpen;
  void main(){ vec4 m=nz(vW*.5); float px=pxAt(vW)*.36,K=uRes.y/1080.; vec2 u=vU; float r=length(u*vec2(1.1,1.))-.72-(m.a-.5)*.2; float t=9.; for(int i=0;i<3;i++){float a=(float(i)-1.)*.75; t=min(t,length((u-vec2(sin(a),cos(a))*.74)*vec2(1.,.9))-.19);} float d=min(r,t); if(d>.12)discard;
   float back=smoothstep(.3,-.5,u.y+.2*u.x); float ink=(1.-smoothstep(.6*K,1.7*K,abs(d)*px))*smoothstep(.35,.5,m.r+.35*back)*.55; float rv=washIn(revealAt(vW.xz),m.a); float in_=smoothstep(.05,-.05,d);
@@ -271,6 +272,7 @@ export const PICTURES = {
   uMural: { value: null as THREE.Texture | null },
   uHerd: { value: null as THREE.Texture | null },
   uRun: { value: 0 },
+  /** how much of the waiting picture is painted, 0..1 */ uDone: { value: 0 },
 };
 /** Cliff and cave wall. vK: 0 the wall of the hall, 1 the cliff in front of it, which lifts off the page once he is inside. */
 export const cliffMaterial = () =>
@@ -278,18 +280,19 @@ export const cliffMaterial = () =>
     side: THREE.DoubleSide,
     uniforms: PICTURES,
     vert: /* glsl */ `in vec3 aRock; out vec3 vW,vN,vK; void main(){ vW=position; vN=normal; vK=aRock; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    frag: /* glsl */ `in vec3 vW,vN,vK; uniform sampler2D uMural,uHerd; uniform float uRun;
- void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.; bool front=vK.z>.5; if(front&&m.r*.5+f.a*.5<uCave*1.15-.12) discard; if(front&&peek(vW,m.a)) discard;
-  vec3 N=normalize(gl_FrontFacing?vN:-vN); float inn=front?0.:1.; float wf=mix(washFade(vW,n.r),1.,.55), inf=max(inkFade(vW,n.a),.5); float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+N.xz*2.5)),n.a);
+    frag: /* glsl */ `in vec3 vW,vN,vK; uniform sampler2D uMural,uHerd; uniform float uRun,uDone;
+ void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.; bool front=vK.z>.5; if(front&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(front&&peek(vW,m.a)) discard;
+  vec3 N=normalize(gl_FrontFacing?vN:-vN); float inn=front?0.:1.; float wf=mix(washFade(vW,n.r),1.,front?.55:max((1.-uCave)*smoothstep(48.,24.,farAt(vW)),.55)), inf=max(inkFade(vW,n.a),.5); float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+N.xz*2.5)),n.a);
   vec3 L=front?uSun:normalize(vec3(0.,1.4,0.)+vec3(uSph[1].x,0.,-94.)-vW); float lit=dot(N,L)+(m.r-.5)*.5, shade=smoothstep(.30,-.10,lit), top=smoothstep(.55,.85,lit);
-  vec3 warm=mix(vec3(.85,.79,.69),vec3(.80,.66,.49),inn), cool=mix(vec3(.58,.64,.68),vec3(.55,.47,.44),inn); float blot=smoothstep(.50,.55,n.b+(m.a-.5)*.16); vec3 c=mix(warm,cool,blot*.55+shade*.45); float chalk=0.; float dens=.16+.18*blot+.42*shade-.10*top+.14*smoothstep(.55,.59,m.b)+.10*inn;
-  /* water has run down it for ten thousand years */ float st=nz(vec3(vW.x*.23+vW.z*.11,vW.y*.018,vW.z*.23)).a, s2=nz(vec3(vW.x*.7,vW.y*.03,vW.z*.7)).a; float run=smoothstep(.56,.62,st+(f.a-.5)*.05)*smoothstep(.05,.45,vK.y)+.55*smoothstep(.62,.66,s2); c=mix(c,mix(vec3(.38,.41,.46),vec3(.46,.36,.32),inn),run*.7); dens+=.34*run;
-  /* joints: long upright ones, and shells that have split off */ float a1=nz(vec3(vW.x*.13+vW.z*.07,vW.y*.022,vW.z*.13)+.31).a, a2=nz(vec3(vW.x*.06,vW.y*.10,vW.z*.06)+.7).a; float ink=(1.-smoothstep(.7*K,2.3*K,abs(a1-.5)/max(fwidth(a1),1e-5)))*step(.40,m.a)*.85; ink=max(ink,(1.-smoothstep(.6*K,1.9*K,abs(a2-.52)/max(fwidth(a2),1e-5)))*step(.46,m.g+.0)*.7); ink=max(ink,hatch(vW,normalize(vec3(.6,.75,.2)),px,shade,m.a)*shade*.6);
+  vec3 warm=mix(vec3(.85,.79,.69),vec3(.80,.66,.49),inn), cool=mix(vec3(.58,.64,.68),vec3(.55,.47,.44),inn); float blot=smoothstep(.50,.55,n.b+(m.a-.5)*.16); vec3 c=mix(warm,cool,blot*.55+shade*.45); float chalk=0.; float dens=.16+.18*blot+.42*shade-.10*top+.14*smoothstep(.55,.59,m.b)+.10*inn; float ledge=0.;
+  if(front){ /* great slabs, each with a face in the light and a side in the shade; ledges where one has slid off the next */ float sx=vW.x*.17+(n.a-.5)*.9+.10*floor(vW.y*.28+.35*sin(vW.x*.4)); float id=floor(sx), u=fract(sx); float side=smoothstep(.70+.06*(m.a-.5),.73+.06*(m.a-.5),u); c=mix(vec3(.90,.82,.68),vec3(.52,.58,.66),side*.85+.25*step(.5,fract(id*.618))); dens=.18+.10*fract(id*.37)+.46*side+.10*blot; float ly=vW.y*.28+.35*sin(vW.x*.4)+(m.a-.5)*.10, lf=fract(ly); ledge=smoothstep(.80,.97,lf)*step(lf,.985); dens+=.30*ledge; float e=min(abs(u-.72),min(u,1.-u))/max(fwidth(sx),1e-5); if(fwidth(sx)<.4) ledge=max(ledge*.0,(1.-smoothstep(.8*K,2.4*K,e))*step(.38,m.g)*.9); else ledge=0.; }
+  /* water has run down it for ten thousand years */ float st=nz(vec3(vW.x*.23+vW.z*.11,vW.y*.018,vW.z*.23)).a, s2=nz(vec3(vW.x*.7,vW.y*.03,vW.z*.7)).a; float run=smoothstep(.56,.62,st+(f.a-.5)*.05)*smoothstep(.05,.45,vK.y)+.55*smoothstep(.62,.66,s2); if(front) run*=.45; c=mix(c,mix(vec3(.38,.41,.46),vec3(.46,.36,.32),inn),run*.7); dens+=.34*run;
+  /* joints: long upright ones, and shells that have split off */ float a1=nz(vec3(vW.x*.13+vW.z*.07,vW.y*.022,vW.z*.13)+.31).a, a2=nz(vec3(vW.x*.06,vW.y*.10,vW.z*.06)+.7).a; float ink=(1.-smoothstep(.7*K,2.3*K,abs(a1-.5)/max(fwidth(a1),1e-5)))*step(.40,m.a)*.85; ink=max(ink,(1.-smoothstep(.6*K,1.9*K,abs(a2-.52)/max(fwidth(a2),1e-5)))*step(.46,m.g+.0)*.7); if(front) ink=max(ink*.30,ledge); ink=max(ink,hatch(vW,normalize(vec3(.6,.75,.2)),px,shade,m.a)*shade*.6);
   { float e=(1.-vK.y)*vK.x*px; ink=max(ink,1.-smoothstep(1.6*K,3.4*K,e)); }
   if(!front&&vW.z<${fl(WALL + 0.9)}){ vec2 u=vec2((vW.x-${fl(MURAL.x0)})/${fl(MURAL.x1 - MURAL.x0)},(vW.y-${fl(FLOOR)})/${fl(MURAL.h)}); float calm_=smoothstep(-.02,.03,u.x)*smoothstep(1.02,.97,u.x)*smoothstep(1.05,.85,u.y); ink*=1.-.75*calm_; dens*=1.-.35*calm_; c=mix(c,vec3(.90,.76,.55),calm_*.6);
    if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ u+=(f.ra-.5)*vec2(.0011,.0045); vec4 q=texture(uMural,u); { vec2 h=vec2((vW.x-${fl(HERD.x0)})/${fl(HERD.x1 - HERD.x0)},(vW.y-${fl(HERD.y0)})/${fl(HERD.y1 - HERD.y0)}); if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.){ vec4 g=texture(uHerd,vec2(h.x,(h.y+3.-mod(floor(uRun),4.))*.25)); q=mix(q,g,g.a); } }
-    float a=q.a*(.72+.5*f.g)*smoothstep(.12,.34,q.a+f.g*.3); float white=smoothstep(.80,.92,min(q.r,min(q.g,q.b))); chalk=white*sat(a*1.6); ink=max(ink,white*smoothstep(.10,.35,q.a)*(1.-smoothstep(.45,.80,q.a))*step(.36,m.a)*.75); c=mix(c,q.rgb,sat(a*1.25)); dens=mix(dens,mix(.86,.03,white),sat(a)); ink=max(ink*(1.-a),(1.-white)*smoothstep(.20,.10,dot(q.rgb,vec3(.333)))*a); } }
-  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,vec3(.24,.21,.26),s*.88); dens+=s*.95; ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
+    float a=q.a*(.72+.5*f.g)*smoothstep(.12,.34,q.a+f.g*.3); float white=smoothstep(.80,.92,min(q.r,min(q.g,q.b))); chalk=white*sat(a*1.6); ink=max(ink,white*smoothstep(.10,.35,q.a)*(1.-smoothstep(.45,.80,q.a))*step(.36,m.a)*.75); c=mix(c,q.rgb,sat(a*1.25)); dens=mix(dens,mix(.86,.03,white),sat(a)); if(uDone>0.&&chalk>.1){ /* he lays the colour on from the feet up while the shadow sits */ float on=smoothstep(.02,-.02,u.y+(m.r-.5)*.25-uDone*1.15); c=mix(c,vec3(.66,.29,.18),on); dens=mix(dens,.8,on); chalk*=1.-on; } ink=max(ink*(1.-a),(1.-white)*smoothstep(.20,.10,dot(q.rgb,vec3(.333)))*a); } }
+  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,mix(vec3(.30,.22,.24),c*vec3(.45,.34,.36),.35),s*.84); dens+=s*.62; { float o=1.-uCave; c=mix(c,vec3(.30,.27,.32),o*.85); dens+=o*1.15*smoothstep(-.2,.25,.9-vK.y*.4); ink*=1.-.6*o; } ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
   float bh=front?behind(vW,m.r):0.; dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** A geyser: puffs of boiling water thrown up and falling back, blue in the shade, bare paper in the light. */
@@ -298,7 +301,7 @@ export const geyserMaterial = () =>
     side: THREE.DoubleSide,
     vert: /* glsl */ `in vec4 iPos; in vec4 iRot; uniform float uBlow[4]; out vec2 vU; out vec3 vW; out float vT,vR; void main(){ float t=uBlow[int(iRot.w)]-iRot.x*3.0; float life=1.5; vT=t/life; vR=iRot.y; vec3 c=iPos.xyz; float up=iPos.w; float k=1.-(1.-vT)*(1.-vT); c.y+=up*(vT<.62?1.-pow(1.-vT/.62,2.):1.-1.1*pow((vT-.62)/.38,2.))*(.72+.4*iRot.z); c.xz+=vec2(sin(iRot.y*40.),cos(iRot.y*40.))*(.07+up*.15*vT*vT*vT); float s=mix(.26,.80,vT)*(.7+.5*iRot.z)*step(0.,vT)*step(vT,1.); vec3 f=normalize(uCam-c), r=normalize(cross(vec3(0.,1.,0.),f)), u=cross(f,r); vU=position.xy; vW=c+(r*position.x+u*position.y*mix(1.9,1.,sat(vT*2.)))*s; gl_Position=s<=0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(vW,1.); }`,
     uniforms: { uBlow: U.uBlow },
-    frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vT,vR; void main(){ float K=uRes.y/1080.; vec4 n=nz(vec3(vU*.5,vR*7.)), m=nz(vec3(vU*1.5,vR*3.+vT*.3)); float d=length(vU)+(n.r-.5)*.6+(m.r-.5)*.22; if(d>.82||m.a<smoothstep(.70,1.,vT)*.7) discard; float px=1./max(fwidth(d),1e-4), side=smoothstep(-.2,.6,dot(normalize(vU+1e-3),vec2(.6,-.75))+(m.a-.5)*.5); float ink=(1.-smoothstep(1.*K,2.6*K,(.82-d)*px))*smoothstep(.25,.6,side+m.g*.3)*.75; put(mix(vec3(.96,.98,.98),vec3(.56,.74,.80),side),.05+.30*side*(1.-.6*vT),ink*inkFade(vW,n.a),vec4(.5),0.); }`,
+    frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vT,vR; void main(){ float K=uRes.y/1080.; vec4 n=nz(vec3(vU*.5,vR*7.)), m=nz(vec3(vU*1.5,vR*3.+vT*.3)); float d=length(vU)+(n.r-.5)*.6+(m.r-.5)*.22; if(d>.82||m.a<smoothstep(.70,1.,vT)*.7) discard; float px=1./max(fwidth(d),1e-4), side=smoothstep(-.1,1.1,dot(normalize(vU+1e-3),vec2(.6,-.75))+(m.a-.5)*.5); float ink=(1.-smoothstep(1.*K,2.6*K,(.82-d)*px))*smoothstep(.55,.85,side+m.g*.3)*.30*smoothstep(.15,.5,vT); if(d>.5&&m.b>1.5-d*1.2) discard; put(mix(vec3(.96,.98,.98),vec3(.56,.74,.80),side),.05+.30*side*(1.-.6*vT),ink*inkFade(vW,n.a),vec4(.5),0.); }`,
   });
 /** The mountain, from the outlook: one sheet at the end of the world, painted in as he looks. */
 export const volcanoMaterial = () =>

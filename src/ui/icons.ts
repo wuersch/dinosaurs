@@ -244,6 +244,7 @@ export const ICONS = {
     g.dot(61, 31, 4);
     g.ink('M4 40Q-2 50 4 60M96 40Q102 50 96 60', 3.4);
   },
+  left: (g) => g.ink('M88 50L14 50M36 28L12 50L36 72', 7),
   /* what he throws on a wall */ shadow: (g) => {
     const d =
       'M8 74Q22 74 30 58Q42 46 56 48Q64 44 62 26Q62 10 76 10Q92 12 92 22Q90 30 76 28Q76 50 72 60L72 86L62 86L62 72L44 74L42 88L32 88L32 74Q20 82 8 74Z';
@@ -508,6 +509,7 @@ export type Icon =
   | 'heron'
   | 'perched'
   | 'shadow'
+  | 'left'
   | 'glowcap'
   | 'cat'
   | 'anky'
