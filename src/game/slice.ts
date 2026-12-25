@@ -12,17 +12,14 @@ import { Friend } from './friend';
 import { Gaze } from './gaze';
 import { Prop, type PropKind } from './props';
 import { Senses } from './senses';
-import { Swamp, freshSwamp, type SwampState, type Frog } from './swamp';
+import { KEY, fresh, type State, type Where } from './save';
+import { Swamp, freshSwamp, type Frog } from './swamp';
 import { ROUND, SWAMP, marshMask, at as bogAt } from '../world/marsh';
 import { atWindow, STOVE, SIGNS, TRY, COVERS, DRUM, FIRE, FORAGER, CAVES, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind, type LootSpot } from './layout';
-const KEY = 'sauropod.save', FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'], isFood = (k: LootKind) => FOOD.includes(k);
-type Where = 'place' | 'mouth' | 'ground' | 'gone' | 'rug' | 'dome';
+const FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'], isFood = (k: LootKind) => FOOD.includes(k);
 /** where a thing dropped here comes to rest: on the ground, or on the swamp's water */
 const floorAt = (x: number, z: number) => (marshMask(x, z) > 0.5 ? Math.max(SWAMP.level - 0.16, heightAt(x, z)) : heightAt(x, z));
 class Loot { hop = 0; vanish() { this.at = 'gone'; } at: Where = 'place'; readonly p = new THREE.Vector3(); noticed = false; fall = 0; readonly prop: Prop; yaw = 0; constructor(readonly spot: LootSpot, prop: Prop) { this.prop = prop; this.home(); } get kind() { return this.spot.kind; } home() { this.at = 'place'; const q = this.spot.cave ? atWindow(this.spot.cave, -2.4) : this.spot; /* a sill is level, whatever the ground does */ this.p.set(this.spot.x, floorAt(q.x, q.z) + this.spot.y, this.spot.z); this.noticed = false; } }
-/** What is worth remembering between visits. */
-interface State { v: 3; hero: [number, number, number]; clock: number; ate: boolean; given: LootKind[]; hat: 'stall' | 'rug' | 'worn' | 'ground'; hatAt: [number, number]; pal: 'none' | 'met' | 'ally'; rope: boolean; tugged: boolean; done: boolean; caught: number; naps: number; eaten: number; learn: string[]; loot: [string, Where, number, number][]; seconds: number; swamp: SwampState }
-const fresh = (): State => ({ v: 3, hero: [NEST.x, NEST.z, 1.25], clock: 8, ate: false, given: [], hat: 'stall', hatAt: [0, 0], pal: 'none', rope: true, tugged: false, done: false, caught: 0, naps: 0, eaten: 0, learn: [], loot: [], seconds: 0, swamp: freshSwamp() });
 /** Twenty minutes in the jungle: the people, the friend, what can be taken and what it is good for. */
 export class Slice {
   S = fresh(); men: Caveman[] = []; private bodies: Body[] = []; friend!: Friend; private pal!: Body; loot: Loot[] = []; senses!: Senses; readonly page = new Page(); private gaze!: Gaze; marsh!: Swamp; private hat!: Prop; private ropeProp!: Prop; private signs: Prop[] = []; private chick!: Prop; private shell!: Prop; private tools: { p: Prop; man: number; flame: boolean }[] = [];
