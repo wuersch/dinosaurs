@@ -36,6 +36,7 @@ Why it holds together: the friend already cannot swim and waits where the water 
 - [ ] Egg at the toad; she hands it over after the third tadpole. Her bubble: three tadpoles for the egg.
 - [ ] The friend's request shows where the egg is: egg, toad, water, "I can't swim". This is the biggest risk: the player must understand it without words. Today he jumps for the kitchen window and rams the rock (`TRY` in `layout.ts`); that scene needs a new place or goes.
 - [ ] Bread on the kitchen sill, new bubble and new acting for the girl. Another loaf (`pie`) already lies on the sill of cave 1; keep the two apart in looks or move one.
+- [ ] Granny insists on the bread: two foods of any kind plus the bread from the kitchen window. Her bubble shows the bread as its own slot from the start. Decide what the loaf on cave 1 (`pie`, also of kind `bread`) and the old bread in the yard become, so that only the one from the window counts. If the bread is eaten, lost or he is caught with it, it must come back to the window. Old saves with three foods already given keep their wig.
 - [ ] No sleeping despite the drum any more: remove what depends on `swamp.wool` and `swamp.slept` in `slice.ts`, `swamp.ts`, `save.ts`.
 - [ ] What happens to the egg when he is netted or caught: it goes back to the toad. Never lost.
 - [ ] Old saves: raise `VERSION` in `save.ts` and write the first `MIGRATE` step. Cases: all tadpoles home already, egg already with the friend, wool already worn, drum already home.
@@ -46,7 +47,7 @@ Why it holds together: the friend already cannot swim and waits where the water 
 
 **Done when:** a new save plays to the end in both orders (camp first, swamp first), saves from before the change load in all four cases, and a person who does not know the game finds the egg.
 
-**Ask the user:** should granny insist on the bread as one of the three foods? Without that, nobody has to use the kitchen window, which is the best place for the neck in the camp. Recommended: yes.
+**Decided by the user (2026-12-25):** the bread from the kitchen window is mandatory, one of the three foods for the wig. That way everybody uses the neck at the window once.
 
 ## Step 3: small gameplay fixes
 - [ ] G1: running wakes sleepers from further away.
@@ -62,7 +63,7 @@ Why it holds together: the friend already cannot swim and waits where the water 
 
 ## Step 5: code, before the next region, in this order
 - [ ] C5 automatic checks, with the trace from step 1. C8 a proper interface for the tools.
-- [ ] C7 one formatting-only commit (recommended, **user has not decided**).
+- [ ] C7 one formatting-only commit (**approved by the user**, 2026-12-25). Directly before C4, C6 and C2, on its own, with nothing else in it. Proof: `tools/triage/trace.mjs` gives the same hashes before and after.
 - [ ] C4 room for more than nine watchers. C6 shared code for the fisherman and the cavemen.
 - [ ] C2 one place where a region plugs in.
 
