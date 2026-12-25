@@ -1,6 +1,8 @@
 # Progress
 
-**Now:** stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
+**Now:** three reviews were triaged and the "now" group is done, on branch `triage-now` (from `slice`, local, never pushed). Results, before and after, decisions and what comes next: `docs/reviews/TRIAGE.md`. Waiting for the user's review.
+
+Before that: stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -8,7 +10,7 @@ Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`)
 
 ## Where the user plays
 - MacBook Air, with the touchpad **and** with a mouse. All frame times in this file were measured on a MacBook Air M4 (Mac16,12), in Chrome.
-- iPad.
+- iPad, with a keyboard. Touch controls wait until the game is feature complete (user, 2026-12-25).
 - Later: a desktop PC with CachyOS (Linux). Nothing has been tested there. To check then: Firefox as well as Chrome, screens faster than 60 Hz, another GPU and driver. Known trap: left Ctrl also sneaks, and Ctrl+W closes the tab on Linux; the game itself only teaches Space.
 - Not tested yet: a real touchpad. The tools move a mouse pointer. A two-finger swipe may make the browser go back a page.
 
@@ -45,6 +47,10 @@ Added with the swamp:
 - `spot <out> "x,z,yaw,neckY,hour;..."`: a sheet of any places; a leading `s` means relative to the middle of the swamp. The fisherman stands still there.
 - `perf --at=x,z`: frame times at any spot, without the soak. `shots` now also has nine `bog_*` bookmarks.
 - The slice bot sometimes prints STUCK in the camp: its 10 s limit while sneaking, nobody and nothing in his way. Same on the build before the swamp. How often it is caught varies from 1 to 6 on the same code.
+- `node tools/sheet.mjs`: the rule that changes the size of the picture (`src/render/sheet.ts`) on nine made-up machines, no browser needed.
+- Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
+- Models: the build stores them packed as `.glb.gz` (`vite.config.js`), `src/core/model.ts` unpacks them.
+- Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `clearing.ts` therefore only changes how they are drawn.
 - `node tools/hints.mjs`: prompts at his feet never cover each other, six situations at three window sizes. `page.hint` moves a prompt down past the ones already drawn (`Page.free`).
 - To compare with an old build: `git worktree` plus `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 

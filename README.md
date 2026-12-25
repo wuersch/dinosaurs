@@ -6,13 +6,15 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 
 ![The hero standing in a jungle clearing](captures/final/stage.png)
 
-**Status:** an early look-and-feel test. You can wander around one jungle clearing. There are no cavemen, quests, UI or sound yet.
+**Status:** in development. There is a jungle clearing, a caveman camp to rob and a swamp, each with a small story from beginning to end. There is no sound yet.
 
 ## What works today
 
 - **The neck is the toy.** You steer it separately from the body: stretch up to see further, duck down into the ferns.
 - **Exploring is painting.** Unvisited places are bare ink on paper, and colour washes in as he walks through.
 - **The clearing reacts.** Plants bend and rustle, footprints stay, and birds flee, though sneaking gets you closer.
+- **Cavemen watch, listen and chase.** Tall reeds hide his body, his neck is his own problem. A wig may help.
+- **The game explains itself in pictures.** There is no text to read.
 - **He never emotes.** Slow blinks, the odd sigh, a bored tail.
 
 The plan is a small open-world stealth comedy: pilfer food from cavemen, wear terrible disguises, and open up a jungle, swamp, caves and a volcano. The full idea is in the [brief](docs/BRIEF.md).
@@ -44,15 +46,15 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 
 ## How it is made
 
-TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants and terrain are generated in code. The hero is modelled and rigged by a Blender script, `blender/build_hero.py`.
+TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants and terrain are generated in code. The characters are modelled and rigged by Blender scripts, `blender/build_*.py`.
 
 The ink is drawn inside each surface rather than added by an edge filter, and paint is treated as pigment density, so overlapping washes darken like real watercolour. The [art bible](docs/ART_BIBLE.md) explains how a frame is painted.
 
 | Folder | Contents |
 |---|---|
-| `src/` | The game: hero, world, camera and rendering |
+| `src/` | The game: hero, world, people, story, camera and rendering |
 | `tools/` | Scripts that capture, playtest and measure the game in Chrome |
-| `blender/` | Source of the hero model |
+| `blender/` | Source of the character models |
 | `captures/final/` | Current screenshots and motion strips |
 | `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
 

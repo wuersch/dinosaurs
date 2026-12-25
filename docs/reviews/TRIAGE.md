@@ -16,6 +16,36 @@ G = gameplay.md, C = code-quality.md, P = performance.md, numbered as there. M =
 - **Net (M3):** follow DESIGN, it takes what he carries.
 - **iPad (M4):** played with a keyboard; touch controls wait until the game is feature complete.
 
+## Result of the "now" group (branch `triage-now`)
+Each item has its own commit. "Before" is commit 37d38ab, run with the same script.
+
+| ID | Before | After | State |
+|---|---|---|---|
+| G7, M2 | Alarm beat missing at 6, 8 and 10 m; aim after 2.2 / 2.8 / 4.5 s | Beat of 1.0 s at every distance; aim after 3.2 / 3.8 / 5.5 s; 4 m unchanged | done |
+| G4 | Hold N for 1.5 s: everything gone, picture shows nest and Zzz | 3 s, picture shows him struck out and an empty sheet, old game kept under `sauropod.save.aside` | done |
+| C1 | 4 of 14 odd saves never start, others are silently lost | All 14 start; what cannot be read is set aside; a real old save loads unchanged | done |
+| G3 | Walking: 26 stops, 99 s halted; running: 10 stops, 33 s (60 trips) | Walking: 8 stops, 26 s; running: 5 stops, 14 s | done, with a rest (below) |
+| G3, stand | He walks through the pole (0.09 m) | Stops 1.26 m from it | done |
+| P4 | 30 Hz: 65% after 7.5 s; after 5 s of trouble it stays there | Back at 100% in both cases after a short trial | done |
+| P6 | 4.89 s at 10 Mbit/s, 2.40 s at 25 Mbit/s | 2.56 s, 1.40 s | done |
+| P7 | 8.1 ms each time, at worst 10.2 ms | 0.1 ms, at worst 0.3 ms, same number | done |
+| P8 | 321 of 540 frames take two steps | 0 of 540 | done |
+| C9 | Two foods on one spot; README out of date; unused export | 0.7 m apart; README rewritten; export gone | done |
+| M3 | Fruit, fish, frog and melon survive the net | All four are lost; camp things and his fruit are back in their place | done |
+| G2, M1 (option A) | Reeds shrink and bend away: he looks exposed at 0% visible | Reeds of the clump he is in stay upright; rules and noise identical (same trace) | done |
+
+**Nothing else got worse** (final code)
+- Camp from a new save to the end with real keys: complete, 0 console errors. That run was caught 8 times, the one on the old build 3 times. The hardest part (the bread) was therefore repeated 6 times per build: caught 8 times in the new one, 9 in the old one.
+- Swamp from a new save to the end: complete. All 19 bookmarks: 0.00% of pixels changed.
+- Frame cost at home, mere, stall, camp edge, camp middle: 9.8 / 11.9 / 13.8 / 14.0 / 14.0 ms, before 9.9 / 12.3 / 13.8 / 14.1 / 14.0. Limit 16.7. One of the home readings was thrown off (19.9 ms) while that spot still held 60 fps drawn twice.
+- Late frames running through the camp, five runs each: none in the new build, 3 in one run of the old one. In longer runs of `perf` both builds have some there (old 4 and 5, new 3 to 13): the camp has no reserve, see P1 to P3.
+
+**What turned out differently**
+- **P4:** comparing with the usual interval is not enough, a 30 Hz display and a weak GPU look the same. The game now tries a smaller sheet and takes it back if frames do not get faster (`src/render/sheet.ts`, checked by `node tools/sheet.mjs`).
+- **P6:** the build packs the models itself, so it does not matter whether Azure compresses them.
+- **Rest of G3:** running along the south side of the *pair* of rocks still stops him. Cause: he changes his mind about the side while already going round. Making him keep to one side was tried and undone: running then stopped 9 times instead of 5.
+- **G2:** the first version made the reeds stiffer. That also made him quieter, because people hear strong rustling, so it was replaced: the reeds move as before and are only drawn upright.
+
 ## The table
 
 | ID | Finding | Verdict | Group | Reason |
