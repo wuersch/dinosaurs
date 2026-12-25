@@ -1,4 +1,4 @@
-// Plays the swamp from a new save with real keys and mouse, and prints its counts. usage: swamp [--rate=2] [--shots] [--from=secrets|home]
+// Plays the swamp from a new save with real keys and mouse, and prints its counts. usage: swamp [--rate=2] [--shots] [--from=secrets|home|gift]
 // --from=home starts with the children home, for working on what the swamp changes elsewhere; only the run without it counts as the proof.
 import { player } from './bot.mjs'; import { mkdirSync } from 'node:fs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1], RATE = Number(arg('rate') ?? 2), SHOTS = process.argv.includes('--shots'), FROM = arg('from'); mkdirSync('captures/swamp', { recursive: true });
@@ -20,6 +20,9 @@ if (!FROM) {
   for (let k = 0; k < 3; k++) { for (let i = 0; i < 6 && !(await sw()).tads[k]; i++) { const [x, z] = TRAPS[k]; await go(x - 0.4 + (i % 3 - 1) * 0.5, z - 1.2, { near: 0.5 }); await calm(); await neck(0, -1); if (!(await until(async () => (await sw()).under, 4, 'being under'))) continue; await tap(); await wait(1500); await neck(0, 0.2); await wait(1200); } await say((await sw()).tads[k] ? `tadpole ${k + 1} free` : `tadpole ${k + 1} NOT free`); }
   for (let i = 0; i < 4 && !(await has('wool')); i++) { await go(TOAD[0], TOAD[1] + 4.6, { near: 1 }); await neck(0, 0.2); await until(() => has('wool'), 9, 'the wool'); } await say((await has('wool')) ? 'wool' : 'NO wool');
 }
+if (FROM === 'gift') { // his own fish, given back
+  for (let i = 0; i < 4 && (await see()).s.carry !== 'fish'; i++) { const f = await loot('fish'); await go(f.x - 1.6 + 0.3 * i, f.z + 1.5, { near: 0.5 }); await neck(0, -0.3); await wait(900); await tap(); await wait(1300); } await say(`carries ${(await see()).s.carry}`);
+  for (let i = 0; i < 6 && !(await has('gift')) && (await see()).s.carry; i++) { const T = Date.now(); while (Date.now() - T < 24000 / RATE) { const s = await see(), f = s.s.swamp.fisher; if (Math.hypot(f.x - s.x, f.z - s.z) < 3.4) break; await dodge(s); await b.steer(s, f.x, f.z); await b.wait(40); } await b.stop(); await neck(0, 0); await tap(); await wait(1600); } await say((await has('gift')) ? 'given' : 'NOT given'); const n0 = (await sw()).nets; await wait(20000); await say(`nets thrown in the 20 s after: ${(await sw()).nets - n0}`); await finish((await has('gift')) && (await sw()).nets === n0 ? 'COMPLETE' : 'INCOMPLETE'); }
 if (FROM !== 'home') {
   // four things nobody told him about
   for (let i = 0; i < 3 && !(await has('secret choir')); i++) { await go(...at(-10.0, -6.8), { near: 0.6 }); await calm(); for (let k = 0; k < 10; k++) { await neck(0, k % 2 ? -0.7 : 1); await wait(900); } } await say('choir');

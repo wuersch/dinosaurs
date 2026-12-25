@@ -49,7 +49,7 @@ export function openness(x: number, z: number) {
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
 export function edgeAt(x: number, z: number) {
-  let d = Math.hypot(x, z) - (WORLD - 3.5); d = Math.min(d, Math.hypot(x - CAMP.x, z - CAMP.z) - CAMP.r, Math.hypot(x - GLADE.x, z - GLADE.z) - GLADE.r, Math.hypot(x - STALL.x, z - STALL.z) - 4.2, seg(x, z, O, CAMP) - 3.6, seg(x, z, O, GLADE) - 3.4, seg(x, z, O, SWAMP) - 3.2, Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7));
+  let d = Math.hypot(x, z) - (WORLD - 3.5); d = Math.min(d, Math.hypot(x - CAMP.x, z - CAMP.z) - CAMP.r, Math.hypot(x - GLADE.x, z - GLADE.z) - GLADE.r, Math.hypot(x - STALL.x, z - STALL.z) - 4.2, seg(x, z, O, CAMP) - 3.6, seg(x, z, O, GLADE) - 3.4, seg(x, z, O, SWAMP) - 3.2 - (x > 13 ? 2.4 * Math.min(1, (x - 13) / 4) : 0), Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7));
   for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0); return d;
 }
 /** Heading that leads straight out over the edge. */
