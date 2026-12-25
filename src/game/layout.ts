@@ -1,4 +1,5 @@
 import { CAMP, GLADE, STALL } from '../world/terrain';
+import { MOOR, at as bog } from '../world/marsh';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot { x: number; z: number }
@@ -23,8 +24,8 @@ export const FORAGER = { x: -9.4, z: -11.0 }, FORAGER_YAW = Math.atan2(-0.505, -
 COVERS.push({ x: -5.0, z: -10.4, r: 2.0, h: 2.3 }, { x: -17.2, z: -21.4, r: 2.0, h: 2.3 });
 /** Ridges of boulders: from, to. The body stays out, the neck does not. */
 export const RIDGES: [Spot, Spot][] = [[C(-6.0, 13.0), C(1.5, 14.4)], [C(1.5, 14.4), C(6.0, 13.6)], [C(-10.0, 11.2), C(-7.4, 12.5)], [C(14.4, 1.6), C(15.0, -4.6)], [C(14.0, 7.4), C(14.4, 4.0)]];
-export type FoodKind = 'fruit' | 'melon' | 'corn' | 'bread' | 'berries' | 'gourd';
-export type LootKind = FoodKind | 'stone' | 'hat' | 'drum';
+export type FoodKind = 'fruit' | 'melon' | 'corn' | 'bread' | 'berries' | 'gourd' | 'fish';
+export type LootKind = FoodKind | 'stone' | 'hat' | 'drum' | 'frog';
 export interface LootSpot extends Spot { id: string; kind: LootKind; /** height above the ground */ y: number; /** only through the hole of that cave */ cave?: number; /** where a caveman would look for it */ camp: boolean }
 export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false }, { id: 'fruit2', kind: 'fruit', x: GLADE.x + 4.2, z: GLADE.z - 4.4, y: 4.9, camp: false },
@@ -32,6 +33,8 @@ export const LOOT: LootSpot[] = [
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true }, { id: 'bread', kind: 'bread', ...C(-5.4, 4.4), y: 0.92, camp: true }, { id: 'berries', kind: 'berries', ...C(-9.4, 10.2), y: 0.3, camp: true },
   { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true }, { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true }, { id: 'pie', kind: 'bread', ...atWindow(1, 0.55), y: SILL + 0.15, cave: 1, camp: true },
   { id: 'stone', kind: 'stone', ...atWindow(2, 1.75, -0.7), y: SILL + 0.25, cave: 2, camp: true }, { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
+  { id: 'fish', kind: 'fish', x: MOOR.x + 0.9, z: MOOR.z + 1.4, y: 0.72, camp: false }, { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false },
+  { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false }, { id: 'frog2', kind: 'frog', ...bog(4.4, -9.8), y: 0.16, camp: false },
 ];
 export const PRICE = 3;
 /** the rim of the hollow: [heading in degrees, distance, size] */
@@ -43,7 +46,7 @@ export const FURNITURE = [F('rack', 7.6, 2.0, 0.3, 0, 0.5), F('slab', -5.4, 4.4,
 export type Act = 'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';
 export interface Stop extends Spot { act: Act; t: number; yaw?: number }
 const at = (x: number, z: number, act: Act, t: number, yaw?: number): Stop => ({ ...C(x, z), act, t, ...(yaw === undefined ? {} : { yaw }) });
-export interface Person { id: string; kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl'; /** stands that much above the ground */ lift?: number; size: number; hair: string; beard?: string; hairC: [number, number, number]; hideC: [number, number, number]; tool?: 'club' | 'broom' | 'spear' | 'ladle' | 'torch' | 'pan'; day: Stop[]; night: Stop[] }
+export interface Person { id: string; kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl' | 'fisher'; /** stands that much above the ground */ lift?: number; size: number; hair: string; beard?: string; hairC: [number, number, number]; hideC: [number, number, number]; tool?: 'club' | 'broom' | 'spear' | 'ladle' | 'torch' | 'pan'; day: Stop[]; night: Stop[] }
 const N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2;
 /** A day in the camp. To add a person, add an entry. */
 export const PEOPLE: Person[] = [

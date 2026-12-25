@@ -4,7 +4,7 @@ import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
-import { heightAt, pondDist, edgeAt, edgeOut } from '../world/terrain';
+import { depthAt, heightAt, pondDist, edgeAt, edgeOut } from '../world/terrain';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
@@ -35,7 +35,7 @@ export class Hero {
   private time = 0; private blink = 2; private blinkT = 9; private sigh = 6; private sighT = 3; private clear = 0; private sF = 0; private rF = 0; private sH = 0; private rH = 0; private lookV = 0; private nod = new Spring(0, 0.8, 0.9); private look = new Spring(0, 0.7, 0.9); private lookAt = 0; private lookNext = 3; private flick = 4;
   obstacles: Obstacle[] = []; blocked = 0; footSlide = 0;
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
-  private fwd = 0; pace = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private headE = -13; away = 0; private glance = 0; private awayS = 1; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
+  private fwd = 0; pace = 0; /** 1 = the water has closed over his back */ sunk = 0; private wade = 0; halted = false; private haltAt = 0; private side = 1; private sideT = 0; private markT = 0; private runK = 0; private headE = -13; away = 0; private glance = 0; private awayS = 1; private breath = 0; private ranFor = 0; private puff = 0; private stride = 0; private heave = 1; private rp = {} as Pose; private rn = {} as Pose; private mark = V(); 
   /** set by the game: load and mood change his speed; lie 1 = down on the ground, eyes shut; reach = a point his mouth goes to, as far as reachK says */
   speedK = 1; /** 1 = lies there with his eyes wide open */ wide = 0; private wideS = 0; lie = 0; /** how far down he is; set both to skip the lying down */ lieS = 0; shut = 0; readonly reach = V(); reachK = 0; /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4(); readonly crown = new THREE.Matrix4(); chew = 0;
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
@@ -57,12 +57,12 @@ export class Hero {
     this.wideS = damp(this.wideS, this.wide, 10, dt); this.time += dt; const fwd0 = this.fwd; this.lieS = damp(this.lieS, this.lie, 2.6, dt); if (this.lie) it = { ...it, neckX: this.lie * lerp(0.75, -0.15, this.wideS), neckY: lerp(-0.92, -0.45, this.wideS) * this.lie, moveX: 0, moveY: 0 };
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
     // own: ahead is where he faces, the side keys turn him, back is a few careful steps backwards. Otherwise the keys are directions on the screen.
-    const own = it.own, spin = own ? -it.moveX : 0, rear = own && it.moveY < -0.05, m = own ? Math.max(0, it.moveY) : Math.min(1, Math.hypot(it.moveX, it.moveY)), inWater = pondDist(this.pos.x, this.pos.z) < 0;
+    const own = it.own, spin = own ? -it.moveX : 0, rear = own && it.moveY < -0.05, m = own ? Math.max(0, it.moveY) : Math.min(1, Math.hypot(it.moveX, it.moveY)), deep = depthAt(this.pos.x, this.pos.z), inWater = pondDist(this.pos.x, this.pos.z) < 0 || deep > 0.2; this.sunk = smooth(0.8, 1.5, deep);
     const wish = m > 0.05 && !own ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : wrapAngle(this.yaw + spin * 0.5), way = this.steer(wish, m > 0.05, dt);
     const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'], target = way.a, dy = wrapAngle(target - this.yaw), turn = GAITS[this.gait].turn;
     const veer = own && (Math.abs(spin) > 0.05 && (m < 0.05 || way.stop || Math.sign(dy) === Math.sign(spin))) ? spin * turn * 0.8 : m > 0.05 ? clamp(dy * 5, -turn, turn) : 0;
     this.yawRate = damp(this.yawRate, veer, 9, dt); this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    let sp = rear ? 0.9 * it.moveY * (1 - this.lieS) : m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * this.speedK * (1 - this.lieS) * (inWater ? 0.62 : 1) * (1 - 0.45 * this.wade);
+    let sp = rear ? 0.9 * it.moveY * (1 - this.lieS) : m < 0.05 ? 0 : pace.speed * m * clamp(Math.cos(dy) * 1.25, 0.12, 1) * this.speedK * (1 - this.lieS) * (inWater ? lerp(0.62, 0.86, this.sunk) /* deep water carries him */ : 1) * (1 - 0.45 * this.wade);
     if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
     let ns = damp(this.fwd, sp, Math.abs(sp) > Math.abs(this.fwd) ? 4.2 : 6.0, dt); const ox = this.pos.x, oz = this.pos.z, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     this.pos.x += sy * ns * dt; this.pos.z += cy * ns * dt; this.collide();
@@ -100,7 +100,7 @@ export class Hero {
         if (!inSwing) {
           f.swing = false; f.lift = 0; f.pos.y = heightAt(f.pos.x, f.pos.z); const w = clamp(0.35 + ns / 5, 0, 1) * (want === 'sneak' ? 0.35 : 1);
           this.bodyY.v -= 0.36 * w * (1 - rK); this.pitch.v += (i < 2 ? 0.16 : -0.12) * w * (1 - rK); f.press.v += 2 * w;
-          this.bus.emit('footstep', { surface: pondDist(f.pos.x, f.pos.z) < 0.1 ? 'water' : 'earth', weight: w, x: f.pos.x, z: f.pos.z }); this.onStep?.(f.pos.x, f.pos.z, f.yaw, w, true);
+          this.bus.emit('footstep', { surface: pondDist(f.pos.x, f.pos.z) < 0.1 || depthAt(f.pos.x, f.pos.z) > 0.05 ? 'water' : 'earth', weight: w, x: f.pos.x, z: f.pos.z }); this.onStep?.(f.pos.x, f.pos.z, f.yaw, w, true);
         }
       }
       f.press.step(0, dt);
@@ -145,7 +145,7 @@ export class Hero {
       b.q.copy(qN); b.s = i < 6 ? 1 / Math.sqrt(lerp(1, stretch, 0.55)) : 1; cur = b;
     }); if (this.reachK > 0.001) this.snatch();
     { // never plough the ground with his chin
-      const h = this.b.head!.p, c0 = Math.cos(this.yaw), s0 = Math.sin(this.yaw), hx = this.pos.x + h.x * c0 + (h.z + 0.4) * s0, hz = this.pos.z - h.x * s0 + (h.z + 0.4) * c0, room = this.pos.y + h.y - Math.max(heightAt(hx, hz), pondDist(hx, hz) < 0 ? -0.16 : -9);
+      const h = this.b.head!.p, c0 = Math.cos(this.yaw), s0 = Math.sin(this.yaw), hx = this.pos.x + h.x * c0 + (h.z + 0.4) * s0, hz = this.pos.z - h.x * s0 + (h.z + 0.4) * c0, room = this.pos.y + h.y - Math.max(heightAt(hx, hz), pondDist(hx, hz) < 0 ? -0.16 : this.sunk < 0.5 && depthAt(hx, hz) > 0 ? 0 : -9);
       this.clear = clamp(this.clear + (0.66 - room) * 55 * dt, 0, 34);
     }
     // ---- tail: heavy pendulum, reacts to turns, flicks when bored

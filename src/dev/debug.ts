@@ -13,6 +13,16 @@ export const BOOKMARKS: Record<string, Mark> = {
   pond:       { hero: [6.4, -1.2, 1.2], reveal: 1, act: { moveX: 0.7, moveY: 0.1 }, run: 1.9 },
   thicket:    { hero: [-6, 1.5, -1.9], reveal: 1, act: { moveX: -1, moveY: 0.2 }, run: 1.6 },
   dusk:       { hero: [-1, 0, -1.2], reveal: 1, hour: 19, run: 1 },
+  // the swamp: middle at 46.5, -15.4
+  bog_edge:   { hero: [24.5, -9.0, 1.9], reveal: 1, act: { moveX: 0.8, moveY: -0.1 }, run: 1.2 },
+  bog_gate:   { hero: [28.9, -9.8, 1.4], reveal: 1, run: 1.2 },
+  bog_mere:   { hero: [46.0, -12.6, 1.2], reveal: 1, act: { neckY: 0.3 }, run: 1.6 },
+  bog_heron:  { hero: [44.0, -12.0, 1.0], reveal: 1, act: { neckY: 0.8 }, run: 8.5, hour: 10 },
+  bog_under:  { hero: [39.0, -6.4, 1.3], reveal: 1, act: { neckY: -1 }, run: 2.2 },
+  bog_toad:   { hero: [49.4, -20.4, -2.6], reveal: 1, run: 1.4 },
+  bog_moor:   { hero: [62.6, -13.4, 2.6], reveal: 1, run: 1.2 },
+  bog_dusk:   { hero: [46.4, -12.0, -1.3], reveal: 1, act: { neckY: 0.6 }, hour: 19, run: 1.6 },
+  bog_night:  { hero: [44.0, -12.4, 1.2], reveal: 1, act: { neckY: 0.4 }, hour: 22, run: 1.6 },
 };
 export function install(game: Game) {
   const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason))); const F = 1 / 60;

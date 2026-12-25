@@ -16,14 +16,14 @@ export function makeNoise() {
 }
 /** One set of uniform objects shared by every material. */
 export const U = {
-  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 134.4 }, uRevealMid: { value: new THREE.Vector2(-25.2, -25.2) }, uRevealAll: { value: 0 },
+  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 201.6 }, uRevealMid: { value: new THREE.Vector2(8.4, 8.4) }, uRevealAll: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() }, uShadow: { value: null as THREE.Texture | null }, uShadowM: { value: new THREE.Matrix4() }, uShadowH: { value: null as THREE.Texture | null }, uShadowHM: { value: new THREE.Matrix4() },
   uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uPx: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) },
-  uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uWind: { value: 1 }, uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
+  uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uWind: { value: 1 }, /** middle of the swamp, how thick its mist is */ uSwamp: { value: new THREE.Vector3(46.5, -15.4, 1) }, /** where the water is wiped away: x, z, radius */ uLens: { value: new THREE.Vector4(0, 0, 0, 0) }, /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) }, uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10];
+uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform vec4 uLens,uNeck;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -35,7 +35,10 @@ export const FRAG = COMMON + /* glsl */ `
 layout(location=0) out highp vec4 oWash; layout(location=1) out highp vec4 oInk;
 /* the picture is spent on the hero's surroundings; far away only outline and a breath of wash remain */
 float farAt(vec3 w){vec2 d=w.xz-uFocus.xz; d.y*=d.y<0.?.82:1.15; return length(d);}
-float washFade(vec3 w,float n){return 1.-smoothstep(9.2,22.,farAt(w)+(n-.5)*10.);}
+float marsh(vec2 p){return 1.-smoothstep(20.,25.5,distance(p,uSwamp.xy));}
+/* mist over the swamp is bare paper: banks that lie low, drift, and leave him alone */
+float mist(vec3 w){float k=marsh(w.xz)*uSwamp.z; if(k<=0.)return 0.; float b=texture(uNoise,vec3(w.x*.021+uTime*.0035,.37+uTime*.002,w.z*.062)).b, e=texture(uNoise,vec3(w.x*.09-uTime*.004,.6,w.y*.16+w.z*.12)).a; return min(k,1.)*smoothstep(.44,.60,b+(e-.5)*.24+(k-1.)*.2)*smoothstep(7.,13.,farAt(w))*(1.-smoothstep(1.4,3.6,w.y+(e-.5)*2.));}
+float washFade(vec3 w,float n){return (1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
 /* the cone from the camera to him: not even a faint outline crosses it */
 bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
 /* and what stands right behind him is kept pale, so his outline always has rest around it */
@@ -43,7 +46,7 @@ float behind1(vec3 w,float n,vec3 b,float r){vec3 a=uCam,d=b-a; float t=dot(w-a,
 float behind(vec3 w,float n){return max(behind1(w,n,uSph[1].xyz+vec3(0.,.9,0.),3.4),behind1(w,n,uSph[5].xyz,2.6));}
 /* the middle distance is one quiet mass: contrast there closes up */
 float calm(vec3 w){return smoothstep(5.,12.,farAt(w));}
-float inkFade(vec3 w,float n){return 1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.);}
+float inkFade(vec3 w,float n){return (1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.))*(1.-.86*mist(w));}
 float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
   vec3 c=(M*p).xyz*.5+.5; if(any(lessThan(c,vec3(0.)))||any(greaterThan(c,vec3(1.))))return 0.;
   float r=0.; vec2 t=vec2(ts); for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t*1.1; r+=step(texture(m,c.xy+o).r+bias,c.z);} return r*.25;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clamp, smooth } from '../core/rng';
+import { clamp, lerp, smooth } from '../core/rng';
+import { SWAMP, marshHeight, marshMask } from './marsh';
 export const WORLD = 27;                                   // playable radius
 export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
 /** Trails leaving the clearing: angle, half width. North is -z, away from the camera. */
@@ -23,8 +24,10 @@ export function heightAt(x: number, z: number) {
   let h = (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.7 * smooth(3, 12, r) + smooth(13, 34, r) * 1.7 * (0.6 + 0.8 * noise2(x * 0.07, z * 0.07 + 4));
   { const d = Math.hypot(x - CAMP.x, z - CAMP.z); /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor = 0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25; h = h + (floor - h) * (1 - smooth(17, 26, d)); }
   const p = pondDist(x, z); h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
-  return h;
+  const m = marshMask(x, z); return m > 0 ? lerp(h, marshHeight(x, z), m) : h;
 }
+/** Metres of swamp water over the ground, 0 on dry land. The pond at home is only a puddle and does not count. */
+export const depthAt = (x: number, z: number) => (marshMask(x, z) > 0 ? Math.max(0, SWAMP.level - heightAt(x, z)) : 0);
 /** The first clearing alone, as it was planted. Its layout must not change when the world around it grows. */
 export function openHome(x: number, z: number) {
   const r = Math.hypot(x, z), wob = 1 + 0.16 * Math.sin(Math.atan2(z, x) * 5) + 0.1 * Math.sin(Math.atan2(z, x) * 3 + 2);
@@ -41,25 +44,28 @@ export function openness(x: number, z: number) {
   o = Math.max(o, 1 - smooth(13.4 + w, 16.2 + w, Math.hypot(x - CAMP.x, z - CAMP.z)), 1 - smooth(5.6 + g, 7.6 + g, Math.hypot(x - GLADE.x, z - GLADE.z)), 1 - smooth(2.0, 3.4, Math.hypot(x - STALL.x, z - STALL.z)));
   for (const t of [TRAILS[2]!, TRAILS[1]!]) { const c = Math.cos(t.a), s = Math.sin(t.a), l = x * c + z * s; if (l > 18 && l < 40) o = Math.max(o, 1 - smooth(t.w * 0.75, t.w * 1.3, Math.abs(-x * s + z * c + Math.sin(l * 0.4) * 1.1))); }
   const wob = Math.sin((x + z) * 0.35) * 0.8; for (let i = 0; i < BACK.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, BACK[i]!, BACK[i + 1]!)));
+  const m = marshMask(x, z); if (m > 0 || (x > 15 && x < 46)) o = Math.max(o, m * (0.42 + 0.58 * noise2(x * 0.3, z * 0.3 + 9)), 1 - smooth(1.7, 3.0, seg(x + wob * 0.6, z, O, SWAMP)));
   return o;
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
 export function edgeAt(x: number, z: number) {
-  let d = Math.hypot(x, z) - (WORLD - 3.5); d = Math.min(d, Math.hypot(x - CAMP.x, z - CAMP.z) - CAMP.r, Math.hypot(x - GLADE.x, z - GLADE.z) - GLADE.r, Math.hypot(x - STALL.x, z - STALL.z) - 4.2, seg(x, z, O, CAMP) - 3.6, seg(x, z, O, GLADE) - 3.4);
+  let d = Math.hypot(x, z) - (WORLD - 3.5); d = Math.min(d, Math.hypot(x - CAMP.x, z - CAMP.z) - CAMP.r, Math.hypot(x - GLADE.x, z - GLADE.z) - GLADE.r, Math.hypot(x - STALL.x, z - STALL.z) - 4.2, seg(x, z, O, CAMP) - 3.6, seg(x, z, O, GLADE) - 3.4, seg(x, z, O, SWAMP) - 3.2, Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7));
   for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0); return d;
 }
 /** Heading that leads straight out over the edge. */
 export function edgeOut(x: number, z: number) { const e = 0.15; return Math.atan2(edgeAt(x + e, z) - edgeAt(x - e, z), edgeAt(x, z + e) - edgeAt(x, z - e)); }
 export function buildTerrain() {
-  // same lattice as the first clearing (92 m, 150 cells), grown to the west and north
-  const cell = 92 / 150, W = 74, E = 0, NN = 74, x0 = -46 - W * cell, z0 = -46 - NN * cell, nx = 150 + W + E, nz = 150 + NN, g = new THREE.PlaneGeometry(nx * cell, nz * cell, nx, nz); g.rotateX(-Math.PI / 2); g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
+  // same lattice as the first clearing (92 m, 150 cells), grown to the west and north, and to the east for the swamp
+  const cell = 92 / 150, W = 74, E = 58, NN = 74, x0 = -46 - W * cell, z0 = -46 - NN * cell, nx = 150 + W + E, nz = 150 + NN, g = new THREE.PlaneGeometry(nx * cell, nz * cell, nx, nz); g.rotateX(-Math.PI / 2); g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
   const p = g.attributes.position as THREE.BufferAttribute, o = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, heightAt(x, z)); o[i * 2] = openness(x, z); o[i * 2 + 1] = pondDist(x, z); }
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 2)); g.computeVertexNormals(); return g;
 }
+/** The sheet of water over the swamp, with its depth at every corner. */
+export function buildBog() { const n = 130, L = 52, g = new THREE.PlaneGeometry(L, L, n, n); g.rotateX(-Math.PI / 2); g.translate(SWAMP.x, SWAMP.level, SWAMP.z); const p = g.attributes.position as THREE.BufferAttribute, d = new Float32Array(p.count); for (let i = 0; i < p.count; i++) d[i] = SWAMP.level - heightAt(p.getX(i), p.getZ(i)); g.setAttribute('aDepth', new THREE.BufferAttribute(d, 1)); return g; }
 /** Where colour has washed in. One byte per cell: paper (0) .. wet front .. dry paint (1). */
 export class Reveal {
-  static N = 256; static SIZE = 134.4; /** middle of the sheet; cells keep the size they had */ static X = -25.2; static Z = -25.2;
+  static N = 384; static SIZE = 201.6; /** middle of the sheet; its first corner and the size of its cells are what they always were */ static X = 8.4; static Z = 8.4;
   readonly v = new Float32Array(Reveal.N ** 2); private b = new Uint8Array(Reveal.N ** 2);
   readonly tex = new THREE.DataTexture(this.b, Reveal.N, Reveal.N, THREE.RedFormat);
   fraction = 0;
@@ -75,7 +81,7 @@ export class Reveal {
   }
   /** The painted map as text for the save: 4 bits per other cell, run lengths, base64. */
   pack() { const N = Reveal.N, o: number[] = []; let last = -1, n = 0; const push = () => { while (n > 0) { const k = Math.min(16, n); o.push((last << 4) | (k - 1)); n -= k; } }; for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) { const v = Math.round(this.v[j * N + i]! * 15); if (v !== last) { push(); last = v; } n++; } push(); let s = ''; for (const b of o) s += String.fromCharCode(b); return btoa(s); }
-  unpack(t: string) { const s = atob(t), N = Reveal.N, H = N / 2; let c = 0; for (let q = 0; q < s.length; q++) { const b = s.charCodeAt(q), v = (b >> 4) / 15; for (let k = (b & 15) + 1; k > 0 && c < H * H; k--, c++) { const j = Math.floor(c / H) * 2, i = (c % H) * 2; for (const [a, d] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { const m = (j + d) * N + i + a; this.v[m] = v; this.b[m] = v * 255; } } } this.tex.needsUpdate = true; }
+  unpack(t: string) { const s = atob(t), N = Reveal.N; let c = 0, n = 0; for (let q = 0; q < s.length; q++) n += (s.charCodeAt(q) & 15) + 1; const H = Math.round(Math.sqrt(n)); /* maps from before the swamp are smaller and keep their corner */ if (H > N / 2) return; for (let q = 0; q < s.length; q++) { const b = s.charCodeAt(q), v = (b >> 4) / 15; for (let k = (b & 15) + 1; k > 0 && c < H * H; k--, c++) { const j = Math.floor(c / H) * 2, i = (c % H) * 2; for (const [a, d] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { const m = (j + d) * N + i + a; this.v[m] = v; this.b[m] = v * 255; } } } this.tex.needsUpdate = true; }
   fill(v: number) { this.v.fill(v); this.b.fill(v * 255); this.tex.needsUpdate = true; }
   measure() { let n = 0, t = 0; const N = Reveal.N, k = Reveal.SIZE / N; for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) if (edgeAt((i + 0.5) * k - Reveal.SIZE / 2 + Reveal.X, (j + 0.5) * k - Reveal.SIZE / 2 + Reveal.Z) < 1) { t++; if (this.v[j * N + i]! > 0.5) n++; } return (this.fraction = clamp(n / t)); }
 }

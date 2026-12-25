@@ -16,6 +16,10 @@ export interface GameEvents {
   'friend.bonk': { x: number; z: number };
   'item.grab': { kind: string }; 'item.give': { kind: string; to: string }; 'item.eat': { kind: string }; 'item.place': { kind: string };
   'hero.caught': { by: string }; 'hero.escaped': Record<string, never>; 'hero.sleep': Record<string, never>; 'hero.disguise': { on: boolean };
+  'hero.under': { on: boolean }; 'hero.gasp': Record<string, never>;
+  'toad.sing': { x: number; z: number }; 'frog.croak': { x: number; z: number }; 'tad.free': { n: number }; 'tad.home': { n: number };
+  'fisher.mood': { mode: string }; 'fisher.net': { hit: boolean }; 'fisher.dunked': Record<string, never>; 'heron.land': Record<string, never>; 'heron.leave': Record<string, never>;
+  'region.enter': { region: string }; 'secret.found': { id: string };
   'quest.step': { step: string };
 }
 type Fn<K extends keyof GameEvents> = (e: GameEvents[K]) => void;

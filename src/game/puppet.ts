@@ -49,9 +49,27 @@ export class Puppet {
       case 'dust': { const k = S(t * 15); P.arm_L = [-0.95 + 0.14 * k, 0, -0.28]; P.arm_R = [-0.95 - 0.14 * k, 0, 0.28]; both('fore', -0.75); P.chest = [-0.08, 0, 0]; head = [-0.12, 0, 0]; lids = 0.5; mouth = [1, 0.25, 1.2]; rate = 24; break; }
       case 'stomp': { const s = S(w); P.thigh_L = [-0.95 * Math.max(0, s), 0, 0.08]; P.thigh_R = [-0.95 * Math.max(0, -s), 0, -0.08]; P.shin_L = [0.9 * Math.max(0, s), 0, 0]; P.shin_R = [0.9 * Math.max(0, -s), 0, 0]; both('arm', 0.25, 0, 0.32); both('fore', -0.5); P.chest = [0.2, 0.12 * s, 0]; o.y = 0.06 * Math.abs(s); head[0] = 0.1; frown = 0.45; rate = 26; break; }
       case 'wave': P.arm_R = [-0.2, 0, -2.45 - 0.2 * S(t * 9)]; P.fore_R = [0, 0, -0.45 * S(t * 9)]; mouth = [1, 1.1, 1.2]; brow = 0.04; head[2] = 0.12; break;
+      // the fisherman: swings the net, lets it go, and pulls it in empty
+      case 'wind': P.arm_R = [-2.6 + 0.3 * S(t * 9), 0, -0.35 * Math.cos(t * 9)]; P.fore_R = [-0.3, 0, 0]; P.arm_L = [-1.2, 0, 0.2]; P.chest = [-0.12, 0.35 + 0.12 * S(t * 9), 0]; frown = 0.4; mouth = [1.1, 0.5, 0.9]; both('thigh', -0.15, 0, 0.18); rate = 24; break;
+      case 'cast': P.arm_R = [-1.4, 0, -0.1]; P.arm_L = [-1.3, 0, 0.1]; both('fore', -0.05); P.chest = [0.45, -0.3, 0]; P.hips = [0.1, 0, 0]; mouth = [1.2, 1.9, 1.1]; frown = 0.3; rate = 26; break;
+      case 'tug': { const q = Math.max(0, S(t * 5.5)); both('arm', -1.25 + 0.55 * q); both('fore', -0.2 - 0.9 * q); P.chest = [0.3 - 0.5 * q, 0, 0]; both('thigh', -0.4, 0, 0.12); both('shin', 0.55); o.y = -0.08; frown = 0.35; mouth = [1, 0.4, 1.1]; rate = 20; break; }
       case 'play': case 'hop': o.y = 0.26 * Math.abs(S(t * 6)); both('arm', -0.3, 0, act === 'hop' ? 2.5 + 0.2 * S(t * 12) : 1.0); mouth = [1, 1.6, 1.2]; brow = 0.05; o.squash = 1 + 0.1 * S(t * 12); rate = 22; break;
     }
     if (sus > 0.12 && sus < 0.34) head[0] -= 0.1; P.head = head; G.mouth = mouth; both('brow', 0, 0, 0); P.brow_L = [0, 0, -frown + brow * 5]; P.brow_R = [0, 0, frown - brow * 5]; const lid = clamp(lids + (S(c * 0.7) > 0.985 ? 1 : 0)); P.lids = [lid * 1.15 - 0.25, 0, 0]; this.apply(dt, x, y, z, yaw, o, P, G, rate);
+  }
+  /** The toad mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 fills her throat. */
+  toad(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number) {
+    const { t, c } = this.timing(act, dt, 0, 1), S = Math.sin, P: Record<string, E3> = {}, G: Record<string, E3> = {}, br = 0.5 + 0.5 * S(c * 1.5), joy = act === 'joy' ? Math.abs(S(t * 5)) : 0; P.head = [act === 'sad' ? 0.10 : -0.10 * sing, look * 0.16, act === 'joy' ? 0.10 * S(t * 5) : 0]; P.arm_L = [-0.5 * joy, 0, 0.12 * joy]; P.arm_R = [-0.5 * joy, 0, -0.12 * joy];
+    G.throat = [1 + 0.06 * br + 0.55 * sing, 1 + 0.10 * br + 1.1 * sing, 1 + 0.06 * br + 0.8 * sing]; P.eyes = [0, look * 0.28, 0]; const blink = S(c * 0.55) > 0.985 ? 1 : 0, lids = act === 'sad' ? 0.34 : act === 'joy' ? 0.75 : 0.10; P.lids = [Math.max(blink, lids, sing * 0.8) * 0.85, 0, 0]; this.apply(dt, x, y, z, yaw, { squash: 1 + 0.018 * S(c * 1.5) + 0.07 * sing + 0.09 * joy, y: 0.12 * joy }, P, G, 12);
+  }
+  /** The heron. fold 1 = wings away, 0 = spread. */
+  heron(dt: number, x: number, y: number, z: number, yaw: number, act: string, fold: number) {
+    const { t, c } = this.timing(act, dt, 0, 1), S = Math.sin, P: Record<string, E3> = {}, G: Record<string, E3> = {}, fly = act === 'fly', w = fly ? 0.75 * S(c * 9) : 0; for (const [n, s] of [['L', 1], ['R', -1]] as const) { P['wing_' + n] = [0, s * 1.42 * fold, s * (w + 0.12) * (1 - fold)]; G['wing_' + n] = [1 - 0.42 * fold, 1, 1 - 0.25 * fold]; P['leg_' + n] = [fly ? 1.25 : 0, 0, 0]; P['shin_' + n] = [fly ? 0.2 : 0, 0, 0]; } if (act === 'stand' && c % 11 > 6) { P.leg_R = [-1.0, 0, 0]; P.shin_R = [2.1, 0, 0]; }
+    const peck = act === 'stand' && c % 7 < 0.5 ? S((c % 7) * 6.28) : 0; P.neck = [fly ? 0.7 : 0.05 * S(c * 0.8) + 0.5 * Math.max(0, peck), 0, 0]; P.head = [fly ? -0.6 : 0.12 * S(c * 0.8) - 0.1, act === 'stand' ? 0.7 * Math.round(S(c * 0.6) * 1.4) : 0, 0]; void t; this.apply(dt, x, y, z, yaw, { pitch: fly ? 0.12 : 0 }, P, G, 14);
+  }
+  /** The island. up 0..1 = how far it has come out to see who is there; wink 1 = eyes shut. */
+  turtle(dt: number, x: number, y: number, z: number, yaw: number, up: number, wink: number, look: number) {
+    const { c } = this.timing('t', dt, 0, 1), S = Math.sin; this.apply(dt, x, y, z, yaw, { y: -1.5 * (1 - up) }, { neck1: [0.25 * (1 - up) + 0.02 * S(c), look * 0.3, 0], neck2: [0.03 * S(c * 0.8), look * 0.4, 0], head: [0.10 + 0.04 * S(c * 0.7), look * 0.3, 0.05 * S(c * 0.5)], lids: [0.12 + 0.75 * wink, 0, 0] }, {}, 7);
   }
   /** The friend: bounces, leads with his head, never stands still for long. */
   pal(dt: number, x: number, y: number, z: number, yaw: number, act: string, speed: number, look: number) {

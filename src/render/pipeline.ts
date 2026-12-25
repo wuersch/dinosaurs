@@ -7,7 +7,10 @@ export const MOODS: [number, Mood][] = [
   [0,  { paper: '#dfe5ea', ink: '#1c2233', glaze: '#5f7f9e', glazeAmt: 0.62, deep: '#3f5f86', deepAmt: 0.55 }], [5, { paper: '#e6e9ea', ink: '#1d2230', glaze: '#7f9db0', glazeAmt: 0.45, deep: '#5f86a0', deepAmt: 0.35 }],
   [8,  { paper: '#fdfbf6', ink: '#17151a', glaze: '#f2dfae', glazeAmt: 0.16, deep: '#a9cfc4', deepAmt: 0.12 }], [12, { paper: '#fdfcf9', ink: '#141217', glaze: '#ffffff', glazeAmt: 0.0, deep: '#ffffff', deepAmt: 0 }],
   [16, { paper: '#fcf8ee', ink: '#17141a', glaze: '#f5dca0', glazeAmt: 0.16, deep: '#9cc6bd', deepAmt: 0.2 }], [19, { paper: '#fcf3dd', ink: '#231a22', glaze: '#efd08c', glazeAmt: 0.30, deep: '#5d96a0', deepAmt: 0.55 }], [21, { paper: '#e2e6ec', ink: '#1d2134', glaze: '#6d86a6', glazeAmt: 0.55, deep: '#46688c', deepAmt: 0.5 }], [24, { paper: '#dfe5ea', ink: '#1c2233', glaze: '#5f7f9e', glazeAmt: 0.62, deep: '#3f5f86', deepAmt: 0.55 }]];
+/** The swamp's own light, laid over the hour: greener paper, a sulphur glaze by day, bottle green in the darks. */
+const BOG = { paper: new THREE.Color('#f1f3dc').convertLinearToSRGB(), glaze: new THREE.Color('#d9dc9a').convertLinearToSRGB(), deep: new THREE.Color('#4a7f78').convertLinearToSRGB() };
 export class Pipeline {
+  /** 0 anywhere else .. 1 in the swamp */ bog = 0;
   readonly scene = new THREE.Scene(); readonly shadowScene = new THREE.Scene(); readonly sunCam = new THREE.OrthographicCamera(-23, 23, 23, -23, 1, 90);
   private g!: THREE.WebGLRenderTarget; private h1!: THREE.WebGLRenderTarget; private h2!: THREE.WebGLRenderTarget; private sh: THREE.WebGLRenderTarget; private shH: THREE.WebGLRenderTarget; readonly heroShadow = new THREE.Scene(); private heroSun = new THREE.OrthographicCamera(-7.5, 7.5, 7.5, -7.5, 1, 50); private shAge = 99; private shAt = new THREE.Vector3(1e6, 0, 0); private shSun = new THREE.Vector3();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene();
@@ -55,6 +58,7 @@ export class Pipeline {
     h = ((h % 24) + 24) % 24; let i = 0; while (i < MOODS.length - 2 && MOODS[i + 1]![0] <= h) i++; const [a, A] = MOODS[i]!, [b, Bm] = MOODS[i + 1]!, t = (h - a) / (b - a), u = this.comp.uniforms;
     const c = (x: string, y: string) => { const p = new THREE.Color(x), q = new THREE.Color(y); const s = (v: THREE.Color) => v.convertLinearToSRGB(); return s(p).lerp(s(q), t); };
     (u.uPaper!.value as THREE.Color).copy(c(A.paper, Bm.paper)); (u.uInkC!.value as THREE.Color).copy(c(A.ink, Bm.ink)); (u.uGlaze!.value as THREE.Color).copy(c(A.glaze, Bm.glaze)); (u.uDeep!.value as THREE.Color).copy(c(A.deep, Bm.deep)); u.uDeepAmt!.value = A.deepAmt + (Bm.deepAmt - A.deepAmt) * t; u.uGlazeAmt!.value = A.glazeAmt + (Bm.glazeAmt - A.glazeAmt) * t;
+    if (this.bog > 0) { const day = Math.max(0, 1 - Math.max(0, Math.abs(h - 12.5) - 5) / 1.9), k = this.bog * (0.25 + 0.75 * day); (u.uPaper!.value as THREE.Color).lerp(BOG.paper, 0.8 * k); (u.uGlaze!.value as THREE.Color).lerp(BOG.glaze, 0.75 * k); (u.uDeep!.value as THREE.Color).lerp(BOG.deep, 0.7 * k); u.uGlazeAmt!.value = Math.max(u.uGlazeAmt!.value, 0.24 * k); u.uDeepAmt!.value = Math.max(u.uDeepAmt!.value, 0.34 * k); }
     const az = ((h - 12) / 12) * 1.7; const low = Math.min(1, Math.max(0, Math.abs(h - 12) - 3) / 4); U.uSun.value.set(-0.42 + az * 0.5, 0.80 - 0.34 * low, 0.36).normalize();
   }
   set grain(v: number) { this.comp.uniforms.uGrain!.value = v; }

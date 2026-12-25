@@ -10,10 +10,13 @@ const own = (n: string) => n.replace(/_\d+$/, '');
 export class Cast {
   private mesh = new Map<string, THREE.SkinnedMesh>(); private rest = new Map<string, Map<string, THREE.Matrix4>>(); private up = new Map<string, Map<string, string | null>>();
   async load() {
-    const g = (await new GLTFLoader().loadAsync('/assets/cast.glb')).scene; g.updateMatrixWorld(true);
-    g.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const a = m.geometry.attributes; if (!a._tint) m.geometry.setAttribute('_tint', a._TINT!); this.mesh.set(m.name, m); const rig = m.name.split('_')[0]!; if (!this.rest.has(rig)) { const r = new Map<string, THREE.Matrix4>(), u = new Map<string, string | null>(); for (const b of m.skeleton.bones) { const n = own(b.name); r.set(n, b.matrixWorld.clone()); u.set(n, (b.parent as THREE.Bone | null)?.isBone ? own(b.parent!.name) : null); } this.rest.set(rig, r); this.up.set(rig, u); } });
+    for (const g of (await Promise.all(['cast', 'swamp'].map((f) => new GLTFLoader().loadAsync(`/assets/${f}.glb`)))).map((f) => f.scene)) { g.updateMatrixWorld(true);
+    g.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const a = m.geometry.attributes; if (!a._tint) m.geometry.setAttribute('_tint', a._TINT!); this.mesh.set(m.name, m); const rig = m.name.split('_')[0]!; if (!this.rest.has(rig)) { const r = new Map<string, THREE.Matrix4>(), u = new Map<string, string | null>(); for (const b of m.skeleton.bones) { const n = own(b.name); r.set(n, b.matrixWorld.clone()); u.set(n, (b.parent as THREE.Bone | null)?.isBone ? own(b.parent!.name) : null); } this.rest.set(rig, r); this.up.set(rig, u); } }); }
   }
   person(p: Person, pipe: Pipeline, seed: number) { const parts = ['Body', 'Face', 'Brow', p.hair, ...(p.beard ? [p.beard] : []), ...(p.kind === 'chief' ? ['Crown'] : [])]; return new Body(this, 'Man', parts.map((n) => 'Man_' + n), pipe, p.size, seed, { hair: p.hairC, hide: p.hideC }); }
+  toad(pipe: Pipeline) { return new Body(this, 'Toad', ['Toad_Body', 'Toad_Face', 'Toad_Hat'], pipe, 1.12, 3, {}); }
+  heron(pipe: Pipeline) { return new Body(this, 'Heron', ['Heron_Body'], pipe, 1.25, 5, {}); }
+  turtle(pipe: Pipeline) { return new Body(this, 'Turtle', ['Turtle_Body'], pipe, 1.35, 6, {}); }
   friend(pipe: Pipeline) { return new Body(this, 'Pal', ['Pal_Body', 'Pal_Dome', 'Pal_Face'], pipe, 1.02, 7, {}); }
   build(rig: string, names: string[], pipe: Pipeline, size: number, seed: number, u: Parameters<typeof castMaterials>[1]) {
     const bones = new Map<string, THREE.Bone>(), rest = this.rest.get(rig)!, view: THREE.Object3D[] = [], near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; for (const n of rest.keys()) { const b = new THREE.Bone(); b.name = n; b.matrixAutoUpdate = false; bones.set(n, b); }

@@ -3,11 +3,13 @@ import { Rng, clamp, smooth } from '../core/rng';
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
-import { STALL, heightAt, openness as openAll, openHome as openness, pondDist, POND, WORLD, buildTerrain, noise2, TRAILS, Reveal } from './terrain';
-import { plantMaterials, groundMaterial, waterMaterial, printMaterial } from '../render/materials';
+import { STALL, heightAt, openness as openAll, openHome as openness, pondDist, POND, WORLD, buildTerrain, buildBog, depthAt, noise2, TRAILS, Reveal } from './terrain';
+import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
 import { furnish, wilds, FURNISHED } from './dressing';
+import { swampland } from './bog';
+import { SWAMP, MOOR } from './marsh';
 import { addSmoke } from './smoke';
 import { FIRE, PITS } from '../game/layout';
 interface Lod { g: THREE.InstancedBufferGeometry; pos: THREE.InstancedBufferAttribute; rot: THREE.InstancedBufferAttribute; bend: THREE.InstancedBufferAttribute }
@@ -19,8 +21,8 @@ export class Clearing {
   constructor(private pipe: Pipeline, private bus: Bus, seed: number, /** bare shapes on bare ground: the room where the sneaking is tuned */ gray = false) {
     const r = new Rng(seed), add = (m: THREE.Object3D) => { m.frustumCulled = false; pipe.scene.add(m); return m; };
     const terr = buildTerrain(); add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5; U.uReveal.value = this.reveal.tex;
-    const wm = waterMaterial(); wm.uniforms.uPond!.value.set(POND.x, POND.z, POND.r); const wg = new THREE.PlaneGeometry(16, 14); wg.rotateX(-Math.PI / 2); const w = add(new THREE.Mesh(wg, wm)); w.position.set(POND.x, POND.level, POND.z);
-    addSmoke(pipe.scene, [{ ...FIRE, size: 0.72, rise: 8.5, n: 10 }, ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })), { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 }]);
+    const wm = waterMaterial(); wm.uniforms.uPond!.value.set(POND.x, POND.z, POND.r); const wg = new THREE.PlaneGeometry(16, 14); wg.rotateX(-Math.PI / 2); const w = add(new THREE.Mesh(wg, wm)); w.position.set(POND.x, POND.level, POND.z); add(new THREE.Mesh(buildBog(), bogMaterial()));
+    addSmoke(pipe.scene, [{ ...FIRE, size: 0.72, rise: 8.5, n: 10 }, ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })), { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 }, { x: MOOR.x + 1.4, z: MOOR.z - 0.4, size: 0.42, rise: 3.4, n: 6 }]);
     // footprints
     const pg = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2.4, 2.4); pl.rotateX(-Math.PI / 2); pg.setIndex(pl.index); pg.setAttribute('position', pl.attributes.position!); this.pPos = new THREE.InstancedBufferAttribute(new Float32Array(1600).fill(-99), 4); this.pRot = new THREE.InstancedBufferAttribute(new Float32Array(1600), 4); pg.setAttribute('iPos', this.pPos); pg.setAttribute('iRot', this.pRot); pg.instanceCount = 400; add(new THREE.Mesh(pg, printMaterial()));
     if (gray) { this.reveal.fill(1); const items: Item[] = []; furnish(items, this.obstacles, true); this.plant(items, seed); return; }
@@ -52,15 +54,15 @@ export class Clearing {
     for (const [cx, cz, n] of [[-4.6, 0.6, 6], [3.8, 3.9, 5], [2.6, -5.4, 4]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + cx; put('fern', cx + Math.cos(a) * 0.8, cz + Math.sin(a) * 0.65, r.range(0.8, 1.2)); }
     // the world has grown past the first clearing: what stood in the new ways out is taken up. It keeps its place in the lists, so nothing else changes its shape.
     const opened = (x: number, z: number) => openAll(x, z) > openness(x, z) + 0.25 || FURNISHED.some((f) => Math.hypot(f.x - x, f.z - z) < f.r); for (const i of items) if (opened(i.x, i.z)) i.dead = true;
-    { const keep = this.obstacles.filter((o) => !opened(o.x, o.z)); this.obstacles.length = 0; this.obstacles.push(...keep); } furnish(items, this.obstacles, false); wilds(items, this.obstacles, new Rng(seed + 500));
+    { const keep = this.obstacles.filter((o) => !opened(o.x, o.z)); this.obstacles.length = 0; this.obstacles.push(...keep); } furnish(items, this.obstacles, false); wilds(items, this.obstacles, new Rng(seed + 500)); swampland(items, this.obstacles, new Rng(seed + 900));
     this.plant(items, seed);
   }
   private plant(items: Item[], seed: number) {
     for (const [name, sp] of Object.entries(SPECIES)) { const all = items.filter((i) => i.s === name); for (let v = 0; v < sp.variants; v++) this.batch(sp, all.filter((_, i) => i % sp.variants === v), new Rng(seed + v * 31 + name.length * 7), name === 'log' ? 0 : 1); }
   }
-  private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number; push?: boolean }, it: Item[], r: Rng, sway: number) {
+  private batch(sp: { look: Parameters<typeof plantMaterials>[0]; build: (P: Pen, r: Rng) => void; radius: number; push?: boolean; float?: boolean }, it: Item[], r: Rng, sway: number) {
     if (!it.length) return; const P = new Pen(); sp.build(P, r); const g = P.build(), n = it.length, pos = new Float32Array(n * 4), rot = new Float32Array(n * 4);
-    it.forEach((i, k) => { pos.set([i.x, i.dead ? -200 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
+    it.forEach((i, k) => { pos.set([i.x, i.dead ? -200 : sp.float ? SWAMP.level + 0.015 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4); rot.set([i.yaw, r.next(), i.tint, sway], k * 4); });
     const lod = (): Lod => { const q = new THREE.InstancedBufferGeometry(); q.setIndex(g.index); for (const a of ['position', 'normal', 'aLeaf', 'aInfo']) q.setAttribute(a, g.attributes[a]!); const mk = (s: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(s, a); return a; }; return { g: q, pos: mk('iPos'), rot: mk('iRot'), bend: mk('iBend') }; };
     const view = lod(), shade = sp.look.tall > 0.5 ? lod() : null, m = plantMaterials(sp.look), add = (s: THREE.Scene, x: THREE.Material, l: Lod) => { const q = new THREE.Mesh(l.g, x); q.frustumCulled = false; s.add(q); };
     add(this.pipe.scene, m.main, view); if (m.hull) add(this.pipe.scene, m.hull, view); if (shade) add(this.pipe.shadowScene, m.depth, shade);
@@ -81,7 +83,7 @@ export class Clearing {
   }
   /** Ripples start as a foot lands; prints are revealed as it lifts. */
   print(x: number, z: number, yaw: number, w: number, landing: boolean) {
-    if (pondDist(x, z) < 0.15) { if (!landing || U.uRip.value.some((q) => U.uTime.value - q.z < 1.1 && U.uTime.value >= q.z && Math.hypot(q.x - x, q.y - z) < 1.0)) return; /* one ring at a time in one place, or they tangle */ const u = U.uRip.value[this.rip++ % 10]!; u.set(x, z, U.uTime.value, clamp(0.5 + w)); return; }
+    if (pondDist(x, z) < 0.15 || depthAt(x, z) > 0.06) { if (!landing || U.uRip.value.some((q) => U.uTime.value - q.z < 1.1 && U.uTime.value >= q.z && Math.hypot(q.x - x, q.y - z) < 1.0)) return; /* one ring at a time in one place, or they tangle */ const u = U.uRip.value[this.rip++ % 10]!; u.set(x, z, U.uTime.value, clamp(0.5 + w)); return; }
     if (landing) return;
     for (let q = Math.max(0, this.pI - 24); q < this.pI; q++) { const j = (q % 400) * 4, a = this.pPos.array; if (Math.hypot(a[j]! - x, a[j + 2]! - z) < 0.42) return; } // no cobblestones
     const i = this.pI++ % 400, e = 0.25; this.pPos.setXYZW(i, x, heightAt(x, z), z, yaw); this.pRot.setXYZW(i, 0.55 + 0.45 * w, openAll(x, z), (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)); this.pPos.needsUpdate = this.pRot.needsUpdate = true;

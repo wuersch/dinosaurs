@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import type { Game } from '../main';
+import type { Intent } from '../core/input';
+import { clamp, damp, smooth, wrapAngle } from '../core/rng';
+import { U } from '../render/glsl';
+import type { Page } from '../ui/page';
+import type { Icon } from '../ui/icons';
+import { depthAt, heightAt } from '../world/terrain';
+import { RUSHES } from '../world/bog';
+import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, TOAD, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import type { Body, Cast } from './cast';
+import type { Gaze } from './gaze';
+import type { Person } from './layout';
+import { Prop } from './props';
+import type { Senses } from './senses';
+/** Every number that decides how the swamp plays. */
+export const BOG = { breath: 11, gasp: 1.5, sight: 13, notice: 0.75, /** seconds he needs before he believes his eyes again */ rest: 7, forget: 0.22, curious: 0.34, pole: 1.0, chase: 1.9, reach: 7.5, aim: 1.15, flight: 0.5, net: 1.55, tries: 3, still: 2.4, heronBears: 1.45, secrets: 4 };
+/** What is worth remembering between visits. tads: 0 in its trap, 1 swimming behind him, 2 home */
+export interface SwampState { entered: boolean; tads: number[]; asked: boolean; wool: boolean; slept: boolean; found: string[]; nets: number; dunks: number }
+export const freshSwamp = (): SwampState => ({ entered: false, tads: [0, 0, 0], asked: false, wool: false, slept: false, found: [], nets: 0, dunks: 0 });
+/** What the swamp needs from the rest of the game. */
+export interface Host { g: Game; page: Page; gaze: Gaze; senses: Senses; state: () => SwampState; think: (i: Icon[], t?: number) => void; step: (s: string) => void; loud: (x: number, z: number, r: number) => void; save: () => void; frogs: () => Frog[]; dropFish: (x: number, z: number) => void; mouthFull: () => boolean; quiet: () => boolean }
+export interface Frog { at: string; p: THREE.Vector3; home: () => void; hop: number; vanish: () => void }
+const MAN: Person = { id: 'fisher', kind: 'fisher', size: 1.02, hair: 'HairSides', beard: 'BeardLong', hairC: [0.62, 0.58, 0.50], hideC: [0.30, 0.45, 0.50], day: [], night: [] };
+type Mood = 'pole' | 'fish' | 'curious' | 'alarm' | 'hunt' | 'aim' | 'throw' | 'haul' | 'search' | 'shrug' | 'dunked' | 'wet';
+const ROUND_STOPS = [1, 3, 4, 6]; // legs after which he drops his line for a while
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/** The man on the raft. He is after the monster. He has drawn it. */
+class Fisher {
+  x: number; z: number; yaw = 0; /** where he looks, apart from the raft */ look = 0; speed = 0; mood: Mood = 'pole'; t = 0; sus = 0; leg = 0; tries = 0; unseen = 9; roll = 0; head = 0; readonly last = { x: 0, z: 0 }; readonly goal = V(); act = 'sweep'; private bob = 0; private rest = 0; private home0 = { x: 0, z: 0 };
+  constructor(private round: { x: number; z: number }[], private bus: Game['bus']) { this.x = round[0]!.x; this.z = round[0]!.z; this.look = this.yaw = 1; this.home0 = { x: this.x, z: this.z }; }
+  reset() { Object.assign(this, { ...this.home0, yaw: 1, look: 1, speed: 0, t: 0, sus: 0, leg: 0, tries: 0, unseen: 9, roll: 0, bob: 0, rest: 0, mood: 'pole' }); }
+  set(m: Mood) { this.mood = m; this.t = 0; this.bus.emit('fisher.mood', { mode: m }); }
+  get y() { return SWAMP.level + 0.04 + 0.03 * Math.sin(this.bob * 1.4); }
+  get blind() { return this.mood === 'dunked' || this.mood === 'wet'; } get hunting() { return ['alarm', 'hunt', 'aim', 'throw', 'haul'].includes(this.mood); }
+  dist(x: number, z: number) { return Math.hypot(this.x - x, this.z - z); }
+  private face(x: number, z: number, dt: number, rate = 5) { this.look = wrapAngle(this.look + wrapAngle(Math.atan2(x - this.x, z - this.z) - this.look) * (1 - Math.exp(-rate * dt))); }
+  /** The raft goes where the water is deep enough. True on arrival, or when there is no getting nearer. */
+  private sail(x: number, z: number, v: number, near: number, dt: number) {
+    const d = this.dist(x, z), a = Math.atan2(x - this.x, z - this.z); this.speed = damp(this.speed, d < near ? 0 : v, 1.6, dt); this.yaw = wrapAngle(this.yaw + wrapAngle(a - this.yaw) * (1 - Math.exp(-1.4 * dt))); if (d < near) return true;
+    const nx = this.x + Math.sin(a) * this.speed * dt, nz = this.z + Math.cos(a) * this.speed * dt; if (depthAt(nx + Math.sin(a) * 1.1, nz + Math.cos(a) * 1.1) < 0.7) { this.speed = 0; return true; } this.x = nx; this.z = nz; return false;
+  }
+  update(dt: number, prey: { x: number; z: number; vx: number; vz: number }, seen: number, safe: boolean) {
+    this.t += dt; this.bob += dt; this.unseen = seen > 0.04 ? 0 : this.unseen + dt; const t = this.t;
+    if (!this.blind) { if (seen > 0.04) { this.last.x = prey.x; this.last.z = prey.z; } if (!this.hunting) { this.rest = Math.max(0, this.rest - dt); this.sus = clamp(this.sus + (this.rest > 0 ? -BOG.forget : seen > 0.02 ? seen * BOG.notice : this.unseen > 0.7 ? -BOG.forget : 0) * dt); if (this.sus >= 1 && !safe) { this.tries = 0; this.set('alarm'); } else if (this.sus > BOG.curious && (this.mood === 'pole' || this.mood === 'fish')) this.set('curious'); } }
+    this.roll = damp(this.roll, this.mood === 'dunked' && t < 3.6 ? Math.PI : 0, 7, dt); this.head = 0;
+    switch (this.mood) {
+      case 'pole': { this.act = 'sweep'; const p = this.round[this.leg]!; this.face(p.x, p.z, dt, 2.5); this.head = 0.5 * Math.sin(t * 0.9); if (this.sail(p.x, p.z, BOG.pole, 0.5, dt)) { const stop = ROUND_STOPS.includes(this.leg); this.leg = (this.leg + 1) % this.round.length; if (stop) this.set('fish'); } return; }
+      case 'fish': this.act = 'stand'; this.sail(this.x, this.z, 0, 1, dt); this.head = 0.9 * Math.sin(t * 0.7); if (t > 7) this.set('pole'); return;
+      case 'curious': this.act = 'peer'; this.sail(this.x, this.z, 0, 1, dt); this.face(this.last.x, this.last.z, dt, 3); if (this.unseen > 2.6) this.set('pole'); return;
+      case 'alarm': this.act = 'alarm'; this.sail(this.x, this.z, 0, 1, dt); this.face(prey.x, prey.z, dt, 10); if (t > 1.0) this.set('hunt'); return;
+      case 'hunt': this.act = 'sweep'; this.face(this.last.x, this.last.z, dt, 6); if (safe) return this.set('shrug'); if (this.unseen < 0.3 && this.dist(prey.x, prey.z) < BOG.reach) { this.set('aim'); return; } if (this.sail(this.last.x, this.last.z, BOG.chase, 3.2, dt) && this.unseen > 0.8 || t > 10) this.set('search'); return;
+      case 'aim': this.act = 'wind'; this.sail(this.x, this.z, 0, 1, dt); if (t < BOG.aim * 0.75 && this.unseen < 0.5) this.goal.set(prey.x + prey.vx * 0.35, SWAMP.level, prey.z + prey.vz * 0.35); this.face(this.goal.x, this.goal.z, dt, 8); if (t > BOG.aim) this.set('throw'); return;
+      case 'throw': this.act = 'cast'; this.sail(this.x, this.z, 0, 1, dt); return; // the net decides what comes next
+      case 'haul': this.act = 'tug'; this.sail(this.x, this.z, 0, 1, dt); if (t > 2.3) { this.tries++; if (safe) this.set('shrug'); else this.set(this.unseen < 0.6 && this.tries < BOG.tries ? 'hunt' : 'search'); } return;
+      case 'search': this.act = 'peer'; this.sail(this.last.x, this.last.z, 0.8, 1.6, dt); this.look = wrapAngle(this.look + 0.9 * Math.sin(t * 1.2) * dt); this.head = 0.8 * Math.sin(t * 1.7); this.sus = Math.min(this.sus, 0.8); if (this.unseen < 0.05 && seen > 0.25 && !safe) { this.sus = 1; this.set('hunt'); } else if (t > 6.5) this.set('shrug'); return;
+      case 'shrug': this.act = 'shrug'; this.sus = Math.min(this.sus, 0.1); this.rest = BOG.rest; if (t > 2) this.set('pole'); return;
+      case 'dunked': this.act = 'play'; this.sus = 0; if (t > 4.4) this.set('wet'); return;
+      case 'wet': this.act = 'puff'; this.sus = 0; if (t > 15) this.set('pole'); return;
+    }
+  }
+}
+/** Deep water hides everything but the neck. Whoever lives here is in this file; what stands here is in world/bog.ts, where it is in world/marsh.ts. */
+export class Swamp {
+  readonly man: Fisher; private body!: Body; private toad!: Body; private bird!: Body; private old!: Body; private raft!: Prop; private hat!: Prop; private pole!: Prop; private net!: Prop; private wool!: Prop; private floats: Prop[] = []; private traps: Prop[] = []; private tads: { p: Prop; tail: Prop; x: number; z: number; y: number; yaw: number; ph: number }[] = []; private choir: Prop[] = []; private wisps: Prop[] = [];
+  get crowned() { return this.heron.mode === 'sit'; } /** 0..1, how much of him is in the swamp */ inside = 0; under = false; breath = 1; private gasp = 0; private lens = 0; private stillT = 0; private bubbleT = 0; private callT = 9; private sing = 0; private singT = -1; private joy = 0; private bite: { i: number; t: number } | null = null; /** pulled out: the scene */ private out = -1; private woolT = -1; private heron: { x: number; y: number; z: number; yaw: number; mode: 'perch' | 'come' | 'sit' | 'go'; t: number } = { x: PERCH.x + 0.3, y: 5.2, z: PERCH.z, yaw: 1, mode: 'perch', t: 0 }; private tune = { zone: 0, n: 0, t: 0, hop: 0, k: 0 }; private stare = 0; private won = 0; private oldUp = 0; private bonesT = 0; private galT = 0; private won4 = 0; private wasUnder = 9; private m4 = new THREE.Matrix4(); private exposed = { body: 0, head: 0 }; private frogT = 0; private dry = true; private teach = 0; counts = { nets: 0, dodged: 0, netted: 0, dunks: 0, tads: 0, secrets: 0, gasps: 0, landings: 0 };
+  constructor(private h: Host, round: { x: number; z: number }[]) { this.man = new Fisher(round, h.g.bus); }
+  load(cast: Cast) {
+    const p = this.h.g.pipe, one = (k: ConstructorParameters<typeof Prop>[1]) => new Prop(p, k); this.body = cast.person(MAN, p, 21); this.toad = cast.toad(p); this.bird = cast.heron(p); this.old = cast.turtle(p); this.raft = one('raft'); this.hat = one('strawhat'); this.pole = one('pole'); this.net = one('net'); this.wool = one('wool');
+    TRAPS.forEach((q, i) => { this.floats.push(one('float')); this.traps.push(one('trap')); this.tads.push({ p: one('tad'), tail: one('tadtail'), x: q.x, z: q.z, y: 0, yaw: i * 2, ph: i * 2.1 }); }); for (const _ of PADS) this.choir.push(one('frog')); for (let i = 0; i < 7; i++) { const w = one('wisp'); w.shadow = false; this.wisps.push(w); } this.settle();
+  }
+  /** after loading a save: everybody where the state says */
+  settle() { const S = this.h.state(), h = this.h.g.hero.pos; this.tads.forEach((t, i) => { if (S.tads[i] === 1) { t.x = h.x - 1 - i; t.z = h.z + 1; } if (S.tads[i] === 2) { t.x = TOAD.x - 1.5 + i * 1.5; t.z = TOAD.z + 4.4; } }); }
+  get busy() { return this.out >= 0; } get wornWool() { return this.h.state().wool; }
+  get watched() { return this.inside > 0.5 && !this.man.blind && this.man.dist(this.h.g.hero.pos.x, this.h.g.hero.pos.z) < 17; }
+  private find(id: string) { const S = this.h.state(); if (S.found.includes(id)) return; S.found.push(id); this.counts.secrets++; this.won4 = 6; this.h.g.bus.emit('secret.found', { id }); this.h.step('secret ' + id); const p = this.h.g.hero.headPos; for (let i = 0; i < 4; i++) this.h.page.puff('star', V(p.x + (i - 1.5) * 0.4, p.y + 0.3, p.z), 1 + i * 0.25); this.h.save(); }
+  // ---------------------------------------------------------------- his hands on the keys
+  steer(it: Intent, dt: number): Intent {
+    if (this.out >= 0) return { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: 0 }; if (this.gasp > 0) { this.gasp -= dt; return { ...it, neckY: 0.55 }; } if (this.bite) return { ...it, moveX: 0, moveY: 0, neckY: -1 }; return it;
+  }
+  /** The mouth, under water. True when it had something to do here. */
+  press() { const i = this.near(); if (i < 0 || !this.under || this.h.mouthFull()) return false; this.bite = { i, t: 0 }; return true; }
+  private near() { const S = this.h.state(), q = this.h.g.hero.spheres[5]!, b = this.h.g.hero.pos; let best = -1, d = 3.1; TRAPS.forEach((p, i) => { if (S.tads[i]) return; const l = Math.min(Math.hypot(p.x - q.x, p.z - q.z), Math.hypot(p.x - b.x, p.z - b.z) + 0.6); if (l < d) { d = l; best = i; } }); return best; }
+  // ---------------------------------------------------------------- every frame
+  update(dt: number, it: Intent, safe: boolean) {
+    const { g, page } = this.h, S = this.h.state(), h = g.hero, p = h.pos, sp = Math.hypot(h.vel.x, h.vel.z), was = this.inside, k = marshMask(p.x, p.z); this.inside = k; const eye = h.headPos, deep = h.sunk > 0.6;
+    g.pipe.bog = marshMask(g.rig.focus.x, g.rig.focus.z); const hour = g.clock; U.uSwamp.value.z = 0.62 + 0.75 * Math.max(0, 1 - Math.abs(hour - 6.8) / 3.2) + 0.25 * Math.max(0, 1 - Math.abs(hour - 20) / 3);
+    if (k > 0.5 && was <= 0.5) { g.bus.emit('region.enter', { region: 'swamp' }); if (!S.entered) { S.entered = true; this.h.step('swamp'); this.callT = 2; } } if (k < 0.5 && was >= 0.5) g.bus.emit('region.enter', { region: 'jungle' });
+    const near = Math.hypot(p.x - SWAMP.x, p.z - SWAMP.z) < 52; this.call(dt, near); if (!near) { if (this.dry) return; this.dry = true; this.hide(); return; } this.dry = false;
+    // ---- under water, on one breath
+    const wet = deep && eye.y + 0.20 < SWAMP.level, w0 = this.under; if (wet !== w0) { this.under = wet; g.bus.emit('hero.under', { on: wet }); if (!wet) this.wasUnder = 0; this.splash(eye.x, eye.z, 0.9); } this.wasUnder += dt;
+    if (wet) { this.breath -= dt / BOG.breath; this.bubbleT -= dt; if (this.bubbleT < 0) { this.bubbleT = this.breath < 0.35 ? 0.35 : 0.9; page.puff('bubble', V(eye.x, 0.05, eye.z), 0.8); } if (this.breath <= 0) { this.gasp = BOG.gasp; this.counts.gasps++; g.bus.emit('hero.gasp', {}); h.sighNow(); page.puff('sweat', V(eye.x, 0.8, eye.z), 1.2); } } else this.breath = Math.min(1, this.breath + dt / 2.6);
+    this.lens = damp(this.lens, wet ? 7.6 : 0, wet ? 4.5 : 7, dt); U.uLens.value.set(damp(U.uLens.value.x, p.x + Math.sin(h.yaw) * 0.6, w0 ? 6 : 99, dt), damp(U.uLens.value.y, p.z + 1.3, w0 ? 6 : 99, dt), this.lens < 0.06 ? 0 : this.lens, 0);
+    { // where the neck goes through the water
+      let n = 0; for (let i = 2; i < 5; i++) { const a = h.spheres[i]!, b = h.spheres[i + 1]!; if (a.y < 0 && b.y >= 0) { const t = a.y / (a.y - b.y); U.uNeck.value.set(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0, sp); n = 1; } } U.uNeck.value.z = damp(U.uNeck.value.z, n && deep ? 0.75 + 0.25 * clamp(sp / 2) : 0, 8, dt); if (n && deep && sp > 0.8 && (this.frogT -= dt) < 0) { this.frogT = 0.42 / sp; this.splash(U.uNeck.value.x, U.uNeck.value.y, 0.35 + sp * 0.12); } }
+    this.stillT = sp < 0.18 && Math.abs(h.yawRate) < 0.3 ? this.stillT + dt : 0; this.fowl(dt, sp, deep, wet);
+    // ---- what there is to see of him
+    const rush = RUSHES.some((c) => Math.hypot(eye.x - c.x, eye.z - c.z) < c.r + 0.3 && eye.y < c.h - 1.9), sat = this.heron.mode === 'sit'; const low = smooth(0.2, 0.75, eye.y); this.exposed = { body: 1 - h.sunk, head: wet || sat || (rush && sp < 1.4) ? 0 : (0.25 + 0.75 * low) * (this.stillT > 1.2 ? 0.4 : 1) * (sp > 2.6 ? 1.5 : 1) };
+    const f = this.man, seen = f.blind || this.out >= 0 || safe ? { body: 0, head: 0 } : this.h.senses.see({ x: f.x, y: 1.6, z: f.z }, f.look + f.head * 0.7, h, this.exposed, BOG.sight * (this.night() ? 0.62 : 1)); f.update(dt, { x: eye.x, z: eye.z, vx: h.vel.x, vz: h.vel.z }, seen.body * 0.7 + seen.head * 0.9, safe || this.out >= 0 || k < 0.4); this.raftwork(dt, it, wet);
+    this.family(dt, sp); this.oldOnes(dt, sp, wet); this.scene(dt); this.pose(dt); this.teach += deep ? dt : 0; this.won4 = Math.max(0, this.won4 - dt);
+  }
+  night() { const c = this.h.g.clock; return c > 19.6 || c < 5.2; }
+  private rip = 0; /** ring on the water */ private splash(x: number, z: number, w: number) { const u = U.uRip.value[(this.rip = (this.rip + 3) % 10)]!; u.set(x, z, U.uTime.value, clamp(w)); }
+  /** She sings now and then. From the clearing it is a picture at the margin, on the side the swamp is on. */
+  private call(dt: number, near: boolean) { const { g, page } = this.h, S = this.h.state(), p = g.hero.pos, d = Math.hypot(p.x - TOAD.x, p.z - TOAD.z); this.callT -= dt; if (this.callT < 0 && this.h.quiet()) { this.callT = d < 20 ? 9 : S.entered ? 45 : 24; if (d < 66 || near) { this.singT = 0; g.bus.emit('toad.sing', { x: TOAD.x, z: TOAD.z }); page.ring(TOAD.x, 1.6, TOAD.z, 'toad'); } } if (this.singT >= 0) { this.singT += dt; const t = this.singT; this.sing = Math.max(0, Math.sin(clamp(t / 1.5) * Math.PI)); if (t > 1.5) { this.singT = -1; this.sing = 0; } } }
+  /** Hold still long enough and the heron takes him for a post. Nobody looks twice at a heron. */
+  private fowl(dt: number, sp: number, deep: boolean, wet: boolean) {
+    const b = this.heron, { g } = this.h, h = g.hero, top = V().setFromMatrixPosition(h.crown); b.t += dt; const to = (x: number, y: number, z: number, v: number) => { const dx = x - b.x, dy = y - b.y, dz = z - b.z, d = Math.hypot(dx, dy, dz), s = Math.min(d, v * dt); if (d > 0.01) { b.x += (dx / d) * s; b.y += (dy / d) * s + (d > 3 ? 0.4 * dt : 0); b.z += (dz / d) * s; if (Math.hypot(dx, dz) > 0.3) b.yaw = wrapAngle(b.yaw + wrapAngle(Math.atan2(dx, dz) - b.yaw) * (1 - Math.exp(-6 * dt))); } return d < 0.16; };
+    const ok = deep && !wet && this.out < 0 && eyeUp(h) && !this.man.hunting && this.gasp <= 0; if (b.mode === 'perch') { if (ok && this.stillT > BOG.still && b.t > 4) { b.mode = 'come'; b.t = 0; } } else if (b.mode === 'come') { if (!ok || sp > 0.5) { b.mode = 'go'; b.t = 0; } else if (to(top.x, top.y + 0.02, top.z, 5.4)) { b.mode = 'sit'; b.t = 0; this.counts.landings++; g.bus.emit('heron.land', {}); this.h.step('heron'); } } else if (b.mode === 'sit') { b.x = top.x; b.y = top.y - 0.02; b.z = top.z; b.yaw = wrapAngle(b.yaw + wrapAngle(h.yaw + 0.5 - b.yaw) * (1 - Math.exp(-3 * dt))); if (!deep || wet || sp > BOG.heronBears || this.out >= 0) { b.mode = 'go'; b.t = 0; g.bus.emit('heron.leave', {}); g.bus.emit('critter.flee', { kind: 'heron', x: b.x, z: b.z }); } } else if (to(PERCH.x + 0.3, 5.2, PERCH.z, 5)) { b.mode = 'perch'; b.t = 0; }
+  }
+  /** Net, hook and the wrong end of a raft. */
+  private raftwork(dt: number, it: Intent, wet: boolean) {
+    const f = this.man, { g, page } = this.h, h = g.hero, e = h.headPos, S = this.h.state();
+    if (f.mood === 'throw') { const t = f.t / BOG.flight; if (t >= 1) { const hit = !this.under && (e.y > -0.1) && Math.hypot(e.x - f.goal.x, e.z - f.goal.z) < BOG.net && this.out < 0; this.counts.nets++; g.bus.emit('fisher.net', { hit }); this.splash(f.goal.x, f.goal.z, 1); this.splash(f.goal.x + 0.4, f.goal.z, 0.8); if (hit) { this.out = 0; this.counts.netted++; S.nets++; f.set('haul'); this.bite = null; page.puff('star', e, 1.2); } else { this.counts.dodged++; f.set('haul'); } } }
+    // he comes up under it
+    if (!f.blind && this.out < 0 && f.dist(e.x, e.z) < 1.55 && (wet || this.wasUnder < 0.7) && it.neckY > 0.15) { f.set('dunked'); this.counts.dunks++; S.dunks++; g.bus.emit('fisher.dunked', {}); this.h.step('dunk'); for (let i = 0; i < 4; i++) { page.puff(i % 2 ? 'sweat' : 'star', V(f.x + (i - 1.5) * 0.6, 1.2, f.z), 1.1); this.splash(f.x + Math.sin(i * 1.6), f.z + Math.cos(i * 1.6), 1); } page.puff('boom', V(f.x, 1, f.z), 0.7); const a = Math.atan2(h.pos.x - f.x, h.pos.z - f.z); this.h.dropFish(f.x + Math.sin(a) * 2, f.z + Math.cos(a) * 2); this.h.save(); }
+  }
+  /** Pulled out, looked at, thrown back. */
+  private scene(dt: number) {
+    if (this.out < 0) return; this.out += dt; const t = this.out, at = (T: number) => t - dt < T && t >= T, { g, page } = this.h, h = g.hero; page.blank = t > 1.2 && t < 3.0 ? 1 : 0;
+    if (at(2.2)) { h.teleport(GATE.x + 0.4, GATE.z + 0.6, -1.0); h.lie = h.lieS = 1; g.rig.snap(h); this.man.set('shrug'); this.man.sus = 0; const S = this.h.state(); this.tads.forEach((q, i) => { if (S.tads[i] === 1) { q.x = h.pos.x + 3 + i; q.z = h.pos.z + 1; } }); } if (t > 3.6) { h.lie = 0; h.sighNow(); this.out = -1; this.breath = 1; this.h.save(); }
+  }
+  /** A mother, three children, and what she gives for them. */
+  private family(dt: number, sp: number) {
+    const S = this.h.state(), { g, page } = this.h, h = g.hero, p = h.pos;
+    if (this.bite) { const b = this.bite, q = TRAPS[b.i]!, y = heightAt(q.x, q.z); b.t += dt; h.reach.set(q.x, y + 0.75, q.z); h.reachK = b.t < 0.55 ? smooth(0, 0.4, b.t) : 1 - smooth(0.6, 0.95, b.t); if (b.t > 0.5 && !S.tads[b.i]) { S.tads[b.i] = 1; this.counts.tads++; const t = this.tads[b.i]!; t.x = q.x; t.z = q.z; t.y = y + 0.5; g.bus.emit('tad.free', { n: b.i }); this.h.step(`tad ${S.tads.filter(Boolean).length}`); page.puff('heart', V(q.x, 0.6, q.z), 1.4); page.puff('star', V(q.x, 0.4, q.z), 1); this.breath = Math.max(this.breath, 0.35); if (!S.asked) this.h.think(['tad', 'arrow', 'toad'], 6); this.h.save(); } if (b.t > 0.95) { this.bite = null; h.reachK = 0; } }
+    const d = Math.hypot(p.x - TOAD.x, p.z - TOAD.z); if (d < 9 && !S.asked) { S.asked = true; this.h.step('met toad'); this.callT = Math.min(this.callT, 0.5); this.h.save(); }
+    // they swim behind him in a row, and hop where there is no water
+    let lead = { x: p.x - Math.sin(h.yaw) * 1.5, z: p.z - Math.cos(h.yaw) * 1.5 }; this.tads.forEach((t, i) => {
+      const s = S.tads[i]; t.ph += dt * 7; if (s === 0) { const q = TRAPS[i]!; t.x = q.x; t.z = q.z; t.y = heightAt(q.x, q.z) + 0.45 + 0.05 * Math.sin(t.ph * 0.4); t.yaw += dt * 0.7; return; }
+      if (s === 1 && d < 9.5) { S.tads[i] = 2; g.bus.emit('tad.home', { n: i }); this.h.step(`home ${S.tads.filter((q) => q === 2).length}`); page.puff('heart', V(TOAD.x, 2.6, TOAD.z), 1.6); if (S.tads.every((q) => q === 2)) { this.joy = 6; this.singT = 0; this.woolT = 0; page.ring(TOAD.x, 1.6, TOAD.z, 'toad'); for (let j = 0; j < 4; j++) page.puff('heart', V(TOAD.x + (j - 1.5) * 0.6, 2.4, TOAD.z), 1.4 + j * 0.3); } this.h.save(); }
+      const a = g.time * 0.5 + i * 2.1, want = s === 2 ? { x: TOAD.x + Math.sin(a) * 2.4, z: TOAD.z + 4.5 + Math.cos(a) * 0.9 } : lead, dx = want.x - t.x, dz = want.z - t.z, l = Math.hypot(dx, dz), v = Math.min(5.6, Math.max(0, l - (s === 2 ? 0 : 0.75)) * 3); if (l > 24) { t.x = p.x - 4 - i; t.z = p.z + 3; } if (l > 0.01) { t.x += (dx / l) * v * dt; t.z += (dz / l) * v * dt; if (v > 0.15) t.yaw = wrapAngle(t.yaw + wrapAngle(Math.atan2(dx, dz) - t.yaw) * (1 - Math.exp(-7 * dt))); }
+      const dep = depthAt(t.x, t.z), y = dep > 0.25 ? (this.under && s === 1 ? -Math.min(dep - 0.3, 1.0) : -0.05 + 0.03 * Math.sin(t.ph * 0.5)) : heightAt(t.x, t.z) + 0.16 + (v > 0.3 ? 0.35 * Math.abs(Math.sin(t.ph * 0.8)) : 0); t.y = damp(t.y, y, 8, dt); if (s === 1) lead = { x: t.x - Math.sin(t.yaw) * 0.35, z: t.z - Math.cos(t.yaw) * 0.35 }; }); void sp;
+    this.joy = Math.max(0, this.joy - dt); if (this.woolT >= 0) { this.woolT += dt; if (this.woolT > 3.6 && !S.wool) { S.wool = true; this.woolT = -1; this.h.step('wool'); page.puff('star', h.headPos, 1.4); this.h.think(['wool', 'plus', 'nest', 'arrow', 'sleep'], 9); this.h.save(); } }
+  }
+  /** Three things nobody tells him about, and a fourth on the wall. */
+  private oldOnes(dt: number, sp: number, wet: boolean) {
+    const { g, page } = this.h, S = this.h.state(), h = g.hero, e = h.headPos, p = h.pos;
+    // 1. somebody who looked like him
+    if (wet && Math.hypot(e.x - BONES.x, e.z - BONES.z) < 4.6) { this.bonesT += dt; if (this.bonesT > 1.3 && !S.found.includes('relative')) { this.find('relative'); this.h.think(['me', 'ask'], 5); } } else this.bonesT = 0;
+    // 2. the island looks back: a staring match, and he has never lost one
+    const d = Math.hypot(p.x - TURTLE.x, p.z - TURTLE.z), close = d < 5.4, done = S.found.includes('stare'); this.oldUp = damp(this.oldUp, close && (sp < 1.2 || this.oldUp > 0.5) || (done && d < 8) ? 1 : 0, 2.2, dt); if (close && !done && this.oldUp > 0.85 && !wet && sp < 0.2) { this.stare += dt; if (this.stare > 4.2) { this.won = 3; this.find('stare'); page.puff('heart', V(TURTLE.x, 2.6, TURTLE.z + 2), 1.6); } } else if (sp > 0.4 || wet) this.stare = 0; this.won = Math.max(0, this.won - dt);
+    // 3. the choir sings to the neck: up is high, down is low
+    const c = PADS[1]!, on = Math.hypot(p.x - c.x - 1, p.z - c.z - 2) < 7.5 && h.sunk > 0.4, u = this.tune; u.t += dt; u.hop = Math.max(0, u.hop - dt * 1.6); if (on) { const z = h.neckY > 0.45 ? 1 : h.neckY < -0.25 ? -1 : 0; if (z && z !== u.zone) { u.n = u.t < 3.2 ? u.n + 1 : 1; u.zone = z; u.t = 0; u.k = (z > 0 ? 2 : 0) + (u.n % 2); u.hop = 1; const q = PADS[u.k % 4]!; page.puff('note', V(q.x, 0.7, q.z), 1.2); page.ring(q.x, 0.3, q.z, 'frog'); g.bus.emit('frog.croak', { x: q.x, z: q.z }); if (u.n === 7) { this.find('choir'); u.hop = 3; for (const w of PADS) page.puff('note', V(w.x, 0.9, w.z), 1.8); } } } else { u.n = 0; u.zone = 0; }
+    // 4. his portraits
+    if (Math.hypot(p.x - GALLERY.x, p.z - GALLERY.z) < 4.2 && sp < 1) { this.galT += dt; if (this.galT > 1.2 && !S.found.includes('gallery')) { this.find('gallery'); this.h.think(['me', 'ask'], 5); } } else this.galT = 0;
+  }
+  /** Frogs out of the swamp: in the mouth they complain, on the ground they sing until somebody comes to look, then they go home. */
+  frogs(dt: number, inMouth: (l: Frog) => boolean) { const { g, page } = this.h; for (const l of this.h.frogs()) { const st = this.frogState.get(l) ?? { t: 3, n: 0, away: 0 }; this.frogState.set(l, st); l.hop = Math.max(0, l.hop - dt * 2.4); if (l.at === 'gone') { st.away += dt; if (st.away > 25) { st.away = 0; st.n = 0; l.home(); } continue; } if (l.at === 'place') { st.n = 0; continue; } const held = inMouth(l); st.t -= dt; if (st.t > 0) continue; const x = held ? g.hero.headPos.x : l.p.x, z = held ? g.hero.headPos.z : l.p.z, y = held ? g.hero.headPos.y + 0.4 : l.p.y + 0.4; st.t = held ? 9 : 2.4; l.hop = 1; page.puff('note', V(x, y, z), 1); page.ring(x, y, z, 'frog'); g.bus.emit('frog.croak', { x, z }); this.h.loud(x, z, held ? 5 : 13); if (!held && ++st.n > 5) { l.vanish(); page.puff('star', V(x, y, z), 0.8); } } }
+  private frogState = new Map<Frog, { t: number; n: number; away: number }>();
+  // ---------------------------------------------------------------- bodies
+  private hide() { for (const b of [this.body, this.toad, this.bird, this.old]) b.show(false, false); for (const q of [this.raft, this.hat, this.pole, this.net, ...this.floats, ...this.traps, ...this.tads.flatMap((t) => [t.p, t.tail]), ...this.choir, ...this.wisps]) q.visible = false; if (!this.wornWool) this.wool.visible = false; U.uLens.value.z = 0; U.uNeck.value.z = 0; }
+  /** the plugs go wherever his head goes, swamp or not */
+  wear(crown: THREE.Matrix4) { if (this.wornWool) { this.wool.visible = true; this.wool.follow(this.m4.copy(crown)); } else if (this.woolT > 1.6) { const h = this.h.g.hero.headPos, k = smooth(1.6, 3.5, this.woolT); this.wool.visible = true; this.wool.place(TOAD.x + (h.x - TOAD.x) * k, 1.6 + (h.y + 0.3 - 1.6) * k + 1.6 * Math.sin(k * Math.PI), TOAD.z + 1.2 + (h.z - TOAD.z - 1.2) * k, k * 9); } else this.wool.visible = false; }
+  private pose(dt: number) {
+    const { g } = this.h, S = this.h.state(), h = g.hero, p = h.pos, f = this.man, d = f.dist(p.x, p.z), T = g.time, seen = (x: number, z: number) => Math.hypot(x - p.x, z - p.z) < 34, on = d < 36;
+    this.body.show(on, d < 7); this.raft.visible = this.hat.visible = on; const flung = f.mood === 'dunked', back = smooth(3.4, 4.4, f.t);
+    if (on) { const rock = 0.04 * Math.sin(T * 1.3); this.raft.place(f.x, f.y + (f.roll > 1 ? 0.1 : 0), f.z, f.yaw, rock + f.roll, 1); const a = f.look + 1.2, bx = f.x + (flung ? Math.sin(a) * 1.9 * (1 - back) : 0), bz = f.z + (flung ? Math.cos(a) * 1.9 * (1 - back) : 0), by = flung ? -0.75 + (f.y + 0.95) * back + 0.5 * Math.sin(back * Math.PI) : f.y + 0.16; this.body.puppet.man(dt, bx, by, bz, f.look, f.act, 0, f.head, f.sus); if (flung && f.t > 0.25) this.hat.place(f.x + Math.sin(a + 2) * 1.6, 0.02, f.z + Math.cos(a + 2) * 1.6, T * 0.6); else this.hat.follow(this.body.puppet.at('head', this.m4.makeRotationX(-0.38).scale(new THREE.Vector3(0.84, 0.95, 0.84)).setPosition(0, 0.40, -0.12), new THREE.Matrix4())); }
+    this.pole.visible = on && ['pole', 'hunt', 'fish', 'curious', 'search'].includes(f.mood); if (this.pole.visible) this.pole.follow(this.body.puppet.at('hand_R', this.m4.makeRotationX(0.45).setPosition(0, -0.05, 0.05), new THREE.Matrix4()));
+    const thrown = f.mood === 'throw' || (f.mood === 'haul' && f.t < 1.6); this.net.visible = on && (thrown || f.mood === 'aim' || this.out >= 0 && this.out < 2.1); if (this.net.visible) { if (this.out >= 0) this.net.place(h.headPos.x, h.headPos.y - 0.25, h.headPos.z, T * 0.3, 0.1 * Math.sin(T * 20), 0.85); else if (f.mood === 'aim') { const m = this.body.puppet.at('hand_R', this.m4.identity(), new THREE.Matrix4()), q = V().setFromMatrixPosition(m); this.net.place(q.x, q.y + 0.35, q.z, T * 9, 0.25, 0.5 + 0.1 * Math.sin(T * 9)); } else if (f.mood === 'throw') { const k = clamp(f.t / BOG.flight); this.net.place(f.x + (f.goal.x - f.x) * k, 2.1 * (1 - k) + 2.0 * Math.sin(k * Math.PI) + 0.05, f.z + (f.goal.z - f.z) * k, T * 5, 0, 0.5 + (BOG.net - 0.5) * k); } else { const k = f.t / 1.6; this.net.place(f.goal.x + (f.x - f.goal.x) * k * 0.8, -0.1, f.goal.z + (f.z - f.goal.z) * k * 0.8, 0, 0, BOG.net * (1 - 0.5 * k)); } }
+    // the lady of the house
+    const td = Math.hypot(p.x - TOAD.x, p.z - TOAD.z); this.toad.show(td < 36, td < 7); if (td < 36) this.toad.puppet.toad(dt, TOAD.x, heightAt(TOAD.x, TOAD.z) - 0.04, TOAD.z, 0.12, this.joy > 0 ? 'joy' : S.tads.every((t) => t === 2) ? 'calm' : 'sad', this.sing, clamp(Math.atan2(p.x - TOAD.x, p.z - TOAD.z + 0.01), -1, 1) * (td < 14 ? 1 : 0.2));
+    TRAPS.forEach((q, i) => { const s = seen(q.x, q.z), y = heightAt(q.x, q.z), t = this.tads[i]!, st = S.tads[i]!, sn = seen(t.x, t.z); this.floats[i]!.visible = s; if (s) this.floats[i]!.place(q.x + 0.5, 0.02 + 0.04 * Math.sin(T * 1.7 + i * 2), q.z + 0.2, i, 0.12 * Math.sin(T * 1.3 + i) + (st ? 0.9 : 0)); this.traps[i]!.visible = s && (this.lens > 0.3); if (s) this.traps[i]!.place(q.x, y + (st ? 0.42 : 0), q.z, i, st ? 1.35 : 0, 1.1);
+      const show = sn && (st > 0 || this.lens > 0.3), k = st === 2 ? 1 : 0.95, wig = 0.35 * Math.sin(t.ph); t.p.visible = t.tail.visible = show; if (show) { t.p.place(t.x, t.y, t.z, t.yaw - wig * 0.25, 0, k); t.tail.place(t.x - Math.sin(t.yaw) * 0.12, t.y, t.z - Math.cos(t.yaw) * 0.12, t.yaw + wig, 0, k); } });
+    const b = this.heron, bd = seen(b.x, b.z); this.bird.show(bd, false); if (bd) this.bird.puppet.heron(dt, b.x, b.y, b.z, b.yaw, b.mode === 'perch' || b.mode === 'sit' ? 'stand' : 'fly', b.mode === 'perch' || b.mode === 'sit' ? 1 : 0);
+    const od = seen(TURTLE.x, TURTLE.z); this.old.show(od && this.oldUp > 0.03, false); if (od && this.oldUp > 0.03) { const a = Math.atan2(p.x - TURTLE.x, p.z - TURTLE.z); this.old.puppet.turtle(dt, TURTLE.x + Math.sin(a) * 1.75, 0.15, TURTLE.z + Math.cos(a) * 1.75, a, this.oldUp, this.won > 1.6 ? 1 : 0, 0); }
+    this.choir.forEach((q, i) => { const w = PADS[i]!, s = seen(w.x, w.z), u = this.tune, j = u.hop > 1 ? Math.abs(Math.sin(T * 7 + i)) : u.k % 4 === i ? Math.sin(u.hop * Math.PI) : 0; q.visible = s; if (s) q.place(w.x, 0.07 + 0.42 * Math.max(0, j), w.z, 0.4 + Math.sin(i * 2) * 0.5 + (Math.hypot(p.x - w.x, p.z - w.z) < 8 ? 0.4 * Math.sin(h.headPos.x - w.x) : 0), -0.25 * Math.max(0, j), 1.25 + 0.1 * i); });
+    const dark = this.night(); this.wisps.forEach((w, i) => { w.visible = dark; if (dark) { const c = this.wisp(i, T); w.place(c.x, c.y, c.z); } });
+  }
+  private wisp(i: number, T: number) { const a = T * (0.13 + 0.02 * i) + i * 2.4, c = i < 4 ? PADS[i]! : i === 4 ? TOAD : i === 5 ? TURTLE : GATE; return V(c.x + Math.sin(a * 2) * 1.6, 0.9 + 0.5 * Math.sin(a * 3 + i), c.z + 1 + Math.cos(a * 1.7) * 1.3); }
+  /** Lights on the water at night: his lantern, his fire, and what dances over the pads. Six lamps are all the page has. */
+  lamps(put: (i: number, x: number, y: number, z: number, r: number, w: number) => void, n: number) { if (this.inside < 0.3) return; const f = this.man, T = this.h.g.time; put(0, f.x, 1.9, f.z, 3.8, f.mood === 'dunked' ? 0 : n); put(1, MOOR.x + 1.4, 0.8, MOOR.z - 0.4, 3.4, n); for (let i = 2; i < 6; i++) { const c = this.wisp([0, 2, 4, 5][i - 2]!, T); put(i, c.x, c.y, c.z, 0.9, n * 0.85); } }
+  // ---------------------------------------------------------------- the sheet on top
+  draw(dt: number, above: THREE.Vector3, free: boolean, thinking = false) {
+    const { g, page: pg } = this.h, S = this.h.state(), h = g.hero, p = h.pos, f = this.man, d = f.dist(p.x, p.z), aim: Icon = g.input.touch ? 'hand' : 'mouse'; this.h.gaze.set(8, f.x, SWAMP.level, f.z, f.look + f.head * 0.7, BOG.sight * (this.night() ? 0.62 : 1), this.inside > 0.4 && d < 21 && !f.blind && !f.hunting && this.out < 0 ? 0.55 + 0.45 * smooth(0.3, 0.9, f.sus) : 0, dt, this.h.senses);
+    if (this.inside < 0.05) return; if (this.out > 1.7 && this.out < 2.9) { pg.plate(['net', 'me', 'arrow', 'nofish']); return; } if (this.out >= 0) return;
+    const top = V(f.x, f.y + 2.25, f.z); if (d < 32) { if (f.mood === 'alarm' || f.mood === 'hunt') pg.mark('fi', top, 'bang', dt, 1, f.mood === 'alarm' ? 92 : 62); else if (f.mood === 'aim') { pg.mark('fi', top, 'net', dt, 1, 66); pg.target(f.goal, BOG.net, clamp(f.t / BOG.aim)); } else if (f.mood === 'throw') pg.target(f.goal, BOG.net, 1); else if (f.mood === 'haul') pg.mark('fi', top, 'ask', dt, 1, 58); else if (f.mood === 'curious' || f.mood === 'search') pg.mark('fi', top, 'ask', dt, clamp(0.25 + f.sus * 0.8), 68); else if (f.mood === 'shrug') pg.mark('fi', top, 'dots', dt, 1, 52); else if (f.mood === 'wet') pg.mark('fi', top, 'sweat', dt, 1, 50); else if (f.sus > 0.1) pg.mark('fi', top, 'ask', dt, clamp(f.sus), 54); else if (f.mood === 'fish' && d < 15) pg.bubble('fimon', top, ['me', 'ask'], dt, true, 44); }
+    if (!free) return; const head = V(h.headPos.x, Math.max(0.3, h.headPos.y + 0.6), h.headPos.z), i = this.near(), known = S.tads.some(Boolean);
+    if (this.under || this.breath < 0.98) pg.breath(V(h.headPos.x, 0.35, h.headPos.z), this.breath);
+    if (this.won4 > 0) pg.bubble('found', above, Array.from({ length: BOG.secrets }, (_, q) => (q < S.found.length ? 'star' : 'slot') as Icon), dt, true, 40);
+    else if (this.heron.mode === 'sit') { if (this.watched) pg.bubble('bird', above.clone().add(V(0, 1.75, 0)), ['heron', 'tick'], dt, false, 40); }
+    else if (this.watched && !this.under && !thinking) { const x = this.exposed; pg.mark('eye', above, x.head < 0.05 && x.body < 0.1 ? 'eyeShut' : x.body < 0.3 && x.head < 0.6 ? 'eyeHalf' : 'eyeOpen', dt, 1, 50); }
+    // teaching: the neck is the only new word here
+    if (f.mood === 'aim' && !this.under && this.counts.dodged < 2 && h.sunk > 0.5) pg.hint('duck', head, [aim, 'down'], dt, -34, 0, true);
+    else if (i >= 0 && h.sunk > 0.5 && !this.bite) { const q = TRAPS[i]!; if (this.under) pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), ['keyE'], dt, 0, 0, true); else if (!known || this.breath > 0.95) pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt); }
+    const td = Math.hypot(p.x - TOAD.x, p.z - TOAD.z), tt = V(TOAD.x, 2.75, TOAD.z); if (td < 11) { if (this.joy > 0) pg.mark('toadj', tt, 'heart', dt, 1, 66); else if (!S.wool && this.woolT < 0) pg.bubble('toad', tt, [...S.tads.map((_, q) => (q < S.tads.filter((t) => t === 2).length ? 'tick' : 'tad') as Icon), 'arrow', 'wool'], dt, false, 52); }
+    // where to, at the margin
+    if (!f.hunting && !S.wool && this.inside > 0.5) { if (S.tads.some((t) => t === 1)) pg.point(V(TOAD.x, 0, TOAD.z), 'toad', p); if (S.asked || known) { let q = -1, l = 1e9; TRAPS.forEach((w, n) => { const m = Math.hypot(w.x - p.x, w.z - p.z); if (!S.tads[n] && m < l) { l = m; q = n; } }); if (q >= 0) pg.point(V(TRAPS[q]!.x, 0, TRAPS[q]!.z), 'tad', p); } }
+  }
+  /** Captures and trials: nothing running, nothing to say. */
+  mute() { this.out = this.woolT = -1; this.callT = 999; this.bite = null; this.gasp = this.joy = this.won4 = 0; this.breath = 1; this.man.reset(); this.heron = { x: PERCH.x + 0.3, y: 5.2, z: PERCH.z, yaw: 1, mode: 'perch', t: 0 }; this.stillT = this.lens = this.stare = this.oldUp = 0; this.under = false; }
+  report() { const f = this.man, S = this.h.state(); return { ...this.counts, ...S, inside: +this.inside.toFixed(2), under: this.under, breath: +this.breath.toFixed(2), heron: this.heron.mode, still: +this.stillT.toFixed(1), out: this.out, fisher: { mood: f.mood, sus: +f.sus.toFixed(2), x: +f.x.toFixed(1), z: +f.z.toFixed(1), look: +f.look.toFixed(2), gx: +f.goal.x.toFixed(1), gz: +f.goal.z.toFixed(1), t: +f.t.toFixed(2) }, exposed: this.exposed }; }
+}
+const eyeUp = (h: { neckY: number }) => h.neckY > -0.35;
