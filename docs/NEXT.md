@@ -31,10 +31,11 @@ Still open:
 **Decided by the user (2026-12-25):** the bread from the kitchen window is mandatory, one of the three foods for the wig. That way everybody uses the neck at the window once.
 
 ## Step 3: small gameplay fixes
-- [ ] G1: running wakes sleepers from further away.
-- [ ] G8: prompts move to his free side instead of lying on his body.
-- [ ] G6: show the Space key when the heron lands. DESIGN says walking keeps it, the game says only sneaking does: make them agree.
-- [ ] G3, rest: running along the south side of the pair of rocks near the nest stops him. Keeping to one side was tried and made running worse.
+Built 2026-12-25, not yet played by the user. Numbers: `node tools/feel.mjs`.
+- [x] G1: running wakes a sleeper up to 3 m away. Walking and sneaking past do not (`RULES.wake` in `caveman.ts`).
+- [x] G8: the key moves to a free place beside the thing. On his body in 1 to 2 of 24 positions, before 7.
+- [x] G6: the Space key shows when the heron lands, until he has sneaked with it once. Only sneaking keeps it; DESIGN now says so too.
+- [x] G3, rest: the second rock of the pair no longer stops him while he goes round the first, and he takes a short gap if there is no long one. Running straight at the pair: 12 stops instead of 19. Along the south side: 7 instead of 10, all head-on into the big rock, which is meant to stop him. Walking hardly changed.
 - [ ] Neck in the camp: option A (reeds stay up) is in. If the neck still feels thin after playing, option B, head height counts in the open.
 
 ## Step 4: frame time

@@ -6,7 +6,7 @@ import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
-export const RULES = { range: 14, nightRange: 7.5, notice: 0.72, forget: 0.20, curious: 0.34, run: 4.1, walk: 1.35, hurry: 2.4, leash: 25, breath: 9.5, lose: 1.9, search: 9, lungeAt: 2.1, lungeSpeed: 5.9, grab: 1.15 };
+export const RULES = { range: 14, nightRange: 7.5, notice: 0.72, forget: 0.20, curious: 0.34, run: 4.1, walk: 1.35, hurry: 2.4, leash: 25, breath: 9.5, lose: 1.9, search: 9, lungeAt: 2.1, lungeSpeed: 5.9, grab: 1.15, /** how much of a sound gets through to a sleeper: something loud, running feet, anything else */ wake: [0.75, 0.75, 0.3] as const };
 /** the wig does not stand a look from nearer than this */
 export const CLOSE = 3.4;
 /** how long he wonders about the tall fellow before he is satisfied */
@@ -32,7 +32,7 @@ export class Caveman {
   reset() { this.mode = 'routine'; this.sus = 0; this.wary = 6; this.unseen = 9; this.t = 0; this.prey = 'hero'; const s = this.plan[this.stop]!; this.w.x = s.x; this.w.z = s.z; this.w.speed = 0; }
   /** Somebody made a noise. r is how far it carries. */
   hear(x: number, z: number, r: number, loud: boolean) {
-    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down') return; const d = this.w.dist(x, z), R = this.asleep ? r * (loud ? 0.75 : 0.3) : r; if (d > R) return;
+    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down') return; const d = this.w.dist(x, z), R = this.asleep ? r * RULES.wake[loud ? 0 : r > 7 ? 1 : 2] : r; if (d > R) return;
     if (loud) { this.last.x = x; this.last.z = z; this.sus = Math.max(this.sus, 0.5); this.set('investigate'); return; }
     this.sus = Math.min(0.92, this.sus + 0.20 * (1 - d / R) + 0.05); if (this.sus > RULES.curious && this.calm) { this.last.x = x; this.last.z = z; this.set('curious'); }
   }
