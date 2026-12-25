@@ -1,32 +1,209 @@
 // The rules the story hangs on, fixed steps, no walking: old saves, what is lost comes back, what granny takes. usage: story
-import { open, readFileSync } from './lib.mjs'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'BAD ', n, c ? '' : JSON.stringify(x)); };
-const old = JSON.parse(readFileSync(new URL('old-save.json', import.meta.url), 'utf8')), L = (o) => old.loot.map((l) => (o[l[0]] ? [l[0], o[l[0]], l[2], l[3]] : l)), sw = (o) => ({ ...old.swamp, ...o });
+import { open, readFileSync } from './lib.mjs';
+let bad = 0;
+const ok = (n, c, x = '') => {
+  if (!c) bad++;
+  console.log(c ? 'ok  ' : 'BAD ', n, c ? '' : JSON.stringify(x));
+};
+const old = JSON.parse(readFileSync(new URL('old-save.json', import.meta.url), 'utf8')),
+  L = (o) => old.loot.map((l) => (o[l[0]] ? [l[0], o[l[0]], l[2], l[3]] : l)),
+  sw = (o) => ({ ...old.swamp, ...o });
 /** version 3, as it was before the egg moved */
 const SAVES = {
-  'all children home': { ...old, pal: 'met', given: ['fruit'], hat: 'stall', swamp: sw({ tads: [2, 2, 2] }), loot: L({ stone: 'place' }) },
+  'all children home': {
+    ...old,
+    pal: 'met',
+    given: ['fruit'],
+    hat: 'stall',
+    swamp: sw({ tads: [2, 2, 2] }),
+    loot: L({ stone: 'place' }),
+  },
   'egg with the friend': { ...old, pal: 'ally', loot: L({ stone: 'dome' }) },
-  'ear defenders on': { ...old, pal: 'none', given: [], hat: 'stall', hero: [0, 0.5, 1.2], swamp: sw({ tads: [2, 2, 2], wool: true, slept: true }), loot: L({ stone: 'place' }) },
+  'ear defenders on': {
+    ...old,
+    pal: 'none',
+    given: [],
+    hat: 'stall',
+    hero: [0, 0.5, 1.2],
+    swamp: sw({ tads: [2, 2, 2], wool: true, slept: true }),
+    loot: L({ stone: 'place' }),
+  },
   'drum home': { ...old, pal: 'ally', rope: false, done: true, loot: L({ stone: 'gone', drum: 'ground' }) },
-  'three foods without the bread': { ...old, given: ['fruit', 'corn', 'melon'], hat: 'rug', pal: 'none', loot: L({ stone: 'place' }) },
-  'two foods, one was bread': { ...old, given: ['bread', 'corn'], hat: 'stall', pal: 'none', loot: L({ stone: 'place', bread: 'rug' }) },
+  'three foods without the bread': {
+    ...old,
+    given: ['fruit', 'corn', 'melon'],
+    hat: 'rug',
+    pal: 'none',
+    loot: L({ stone: 'place' }),
+  },
+  'two foods, one was bread': {
+    ...old,
+    given: ['bread', 'corn'],
+    hat: 'stall',
+    pal: 'none',
+    loot: L({ stone: 'place', bread: 'rug' }),
+  },
 };
 const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false };
-const loads = async () => { const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 }); for (const [n, s] of Object.entries(SAVES)) {
-  await page.evaluate((s) => { dbg.story.noSave(); localStorage.setItem('sauropod.save', s); }, JSON.stringify(s)); await page.goto(page.url().replace(/\?.*/, '?steer=screen')); await page.waitForFunction(() => window.dbg?.game.frames > 2);
-  const r = await page.evaluate((N) => { const g = dbg.game, s = dbg.story; g.frozen = true; g.override = N; for (let i = 0; i < 200; i++) g.step(1 / 60); const at = Object.fromEntries(s.loot.map((l) => [l.spot.id, l.at])); let nap = null; if (Math.hypot(g.hero.pos.x, g.hero.pos.z - 0.5) < 2 && !s.S.done) { s.nap = 0; for (let i = 0; i < 90; i++) g.step(1 / 60); nap = g.hero.wide; } s.nap = -1; s.save(); return { at, S: { ...s.S, map: 0 }, free: s.swamp.eggFree, pal: s.friend.mode, plan: s.plan(), nap, any: s.anyGiven, v: JSON.parse(localStorage.getItem('sauropod.save')).v, aside: localStorage.getItem('sauropod.save.aside') }; }, N);
-  ok(`${n}: loads, saved as version 4`, r.v === 4 && r.S.caught === s.caught && r.S.seconds >= s.seconds, r);
-  if (n === 'all children home') ok('  the egg lies ready', r.free && r.at.stone === 'place', r); if (n === 'egg with the friend') ok('  he keeps it and helps', r.at.stone === 'dome' && r.pal === 'follow', r); if (n === 'ear defenders on') ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
-  if (n === 'drum home') ok('  stays finished', r.S.done && r.at.stone === 'gone' && r.at.drum === 'ground', r); if (n === 'three foods without the bread') ok('  keeps the wig', r.S.hat === 'rug', r); if (n === 'two foods, one was bread') ok('  the bread counts, one food is missing', r.at.loaf === 'rug' && r.any === 1, r); } ok('no console errors (saves)', !errors.length, errors); await browser.close(); };
-const rules = async () => { const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 }); const r = await page.evaluate((N) => {
-  const g = dbg.game, s = dbg.story, m = s.swamp, o = {}, go = (t) => { for (let i = 0; i < t * 60; i++) g.step(1 / 60); }, L = (id) => s.loot.find((l) => l.spot.id === id), hold = (l) => { l.at = 'mouth'; s.carry = l; }, drop = () => { const l = s.carry; s.letGo(l); go(1); return l.at; }, rug = () => dbg.teleport(-11.4, -19.6, 2.4); g.frozen = true; g.override = N; s.noSave(); dbg.setTime(10);
-  const egg = L('stone'), loaf = L('loaf'); dbg.teleport(45.6, -22.4, 3.1); go(1); o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
-  // one after the other, never two at once
-  m.h.state().tads = [1, 1, 1]; m.settle(); const homes = []; let n = 0; for (let i = 0; i < 60 * 9; i++) { g.step(1 / 60); const k = s.S.swamp.tads.filter((t) => t === 2).length; if (k !== n) { homes.push([k - n, +(i / 60).toFixed(1)]); n = k; } } o.homes = homes; o.free = m.eggFree && s.reachable(egg) > 0;
-  hold(egg); m.out = 0; m.counts.netted++; go(4); o.netted = [egg.at, s.carry === null, m.eggFree]; hold(egg); dbg.teleport(-14, -30, 0); s.caught(s.men[1]); go(4); o.caught = egg.at;
-  // granny: the bread has a place of its own
-  s.work = null; rug(); s.S.given = []; s.S.hat = 'stall'; const give = (id) => { s.grace = 99; rug(); go(0.1); hold(L(id)); return drop(); }; o.gives = [give('corn'), give('melon'), give('gourd')]; o.after3 = [s.S.given.length, s.S.hat]; o.bread = give('loaf'); o.wig = s.S.hat;
-  // bread eaten comes back to the window
-  s.S.given = []; s.S.hat = 'stall'; loaf.home(); hold(loaf); s.eat(loaf); dbg.teleport(0, 0.5, 0); go(1); o.eaten = loaf.at; go(25); o.baked = loaf.at; hold(loaf); dbg.teleport(-14, -30, 0); s.trip = -1; s.caught(s.men[1]); go(4); o.breadCaught = loaf.at; return o; }, N);
-  ok('the egg cannot be had before the children are back', r.lockedBefore); ok('children go home one by one', r.homes.length === 3 && r.homes.every((h) => h[0] === 1) && r.homes[1][1] - r.homes[0][1] > 1.5, r.homes); ok('then it can', r.free); ok('netted: the egg is back with her, and still his to take', r.netted.join() === 'place,true,true', r.netted); ok('caught: the same', r.caught === 'place', r.caught);
-  ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,stall', r); ok('and the bread, and then he gets the wig', r.bread === 'rug' || r.wig === 'rug', r); ok('the wig is there', r.wig === 'rug', r.wig); ok('bread eaten is baked again', r.eaten === 'gone' && r.baked === 'place', [r.eaten, r.baked]); ok('caught with the bread: back in the window', r.breadCaught === 'place', r.breadCaught); ok('no console errors (rules)', !errors.length, errors); await browser.close(); };
-await loads(); await rules(); /* one window after the other: several at once are too much for a small laptop */ console.log(bad ? `${bad} BAD` : 'all as expected'); process.exitCode = bad ? 1 : 0;
+const loads = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 });
+  for (const [n, s] of Object.entries(SAVES)) {
+    await page.evaluate((s) => {
+      dbg.story.noSave();
+      localStorage.setItem('sauropod.save', s);
+    }, JSON.stringify(s));
+    await page.goto(page.url().replace(/\?.*/, '?steer=screen'));
+    await page.waitForFunction(() => window.dbg?.game.frames > 2);
+    const r = await page.evaluate((N) => {
+      const g = dbg.game,
+        s = dbg.story;
+      g.frozen = true;
+      g.override = N;
+      for (let i = 0; i < 200; i++) g.step(1 / 60);
+      const at = Object.fromEntries(s.loot.map((l) => [l.spot.id, l.at]));
+      let nap = null;
+      if (Math.hypot(g.hero.pos.x, g.hero.pos.z - 0.5) < 2 && !s.S.done) {
+        s.nap = 0;
+        for (let i = 0; i < 90; i++) g.step(1 / 60);
+        nap = g.hero.wide;
+      }
+      s.nap = -1;
+      s.save();
+      return {
+        at,
+        S: { ...s.S, map: 0 },
+        free: s.swamp.eggFree,
+        pal: s.friend.mode,
+        plan: s.plan(),
+        nap,
+        any: s.anyGiven,
+        v: JSON.parse(localStorage.getItem('sauropod.save')).v,
+        aside: localStorage.getItem('sauropod.save.aside'),
+      };
+    }, N);
+    ok(`${n}: loads, saved as version 4`, r.v === 4 && r.S.caught === s.caught && r.S.seconds >= s.seconds, r);
+    if (n === 'all children home') ok('  the egg lies ready', r.free && r.at.stone === 'place', r);
+    if (n === 'egg with the friend') ok('  he keeps it and helps', r.at.stone === 'dome' && r.pal === 'follow', r);
+    if (n === 'ear defenders on')
+      ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
+    if (n === 'drum home') ok('  stays finished', r.S.done && r.at.stone === 'gone' && r.at.drum === 'ground', r);
+    if (n === 'three foods without the bread') ok('  keeps the wig', r.S.hat === 'rug', r);
+    if (n === 'two foods, one was bread') ok('  the bread counts, one food is missing', r.at.loaf === 'rug' && r.any === 1, r);
+  }
+  ok('no console errors (saves)', !errors.length, errors);
+  await browser.close();
+};
+const rules = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 });
+  const r = await page.evaluate((N) => {
+    const g = dbg.game,
+      s = dbg.story,
+      m = s.swamp,
+      o = {},
+      go = (t) => {
+        for (let i = 0; i < t * 60; i++) g.step(1 / 60);
+      },
+      L = (id) => s.loot.find((l) => l.spot.id === id),
+      hold = (l) => {
+        l.at = 'mouth';
+        s.carry = l;
+      },
+      drop = () => {
+        const l = s.carry;
+        s.letGo(l);
+        go(1);
+        return l.at;
+      },
+      rug = () => dbg.teleport(-11.4, -19.6, 2.4);
+    g.frozen = true;
+    g.override = N;
+    s.noSave();
+    dbg.setTime(10);
+    const egg = L('stone'),
+      loaf = L('loaf');
+    dbg.teleport(45.6, -22.4, 3.1);
+    go(1);
+    o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
+    // one after the other, never two at once
+    m.h.state().tads = [1, 1, 1];
+    m.settle();
+    const homes = [];
+    let n = 0;
+    for (let i = 0; i < 60 * 9; i++) {
+      g.step(1 / 60);
+      const k = s.S.swamp.tads.filter((t) => t === 2).length;
+      if (k !== n) {
+        homes.push([k - n, +(i / 60).toFixed(1)]);
+        n = k;
+      }
+    }
+    o.homes = homes;
+    o.free = m.eggFree && s.reachable(egg) > 0;
+    hold(egg);
+    m.out = 0;
+    m.counts.netted++;
+    go(4);
+    o.netted = [egg.at, s.carry === null, m.eggFree];
+    hold(egg);
+    dbg.teleport(-14, -30, 0);
+    s.caught(s.men[1]);
+    go(4);
+    o.caught = egg.at;
+    // granny: the bread has a place of its own
+    s.work = null;
+    rug();
+    s.S.given = [];
+    s.S.hat = 'stall';
+    const give = (id) => {
+      s.grace = 99;
+      rug();
+      go(0.1);
+      hold(L(id));
+      return drop();
+    };
+    o.gives = [give('corn'), give('melon'), give('gourd')];
+    o.after3 = [s.S.given.length, s.S.hat];
+    o.bread = give('loaf');
+    o.wig = s.S.hat;
+    // bread eaten comes back to the window
+    s.S.given = [];
+    s.S.hat = 'stall';
+    loaf.home();
+    hold(loaf);
+    s.eat(loaf);
+    dbg.teleport(0, 0.5, 0);
+    go(1);
+    o.eaten = loaf.at;
+    go(25);
+    o.baked = loaf.at;
+    hold(loaf);
+    dbg.teleport(-14, -30, 0);
+    s.trip = -1;
+    s.caught(s.men[1]);
+    go(4);
+    o.breadCaught = loaf.at;
+    return o;
+  }, N);
+  ok('the egg cannot be had before the children are back', r.lockedBefore);
+  ok(
+    'children go home one by one',
+    r.homes.length === 3 && r.homes.every((h) => h[0] === 1) && r.homes[1][1] - r.homes[0][1] > 1.5,
+    r.homes,
+  );
+  ok('then it can', r.free);
+  ok('netted: the egg is back with her, and still his to take', r.netted.join() === 'place,true,true', r.netted);
+  ok('caught: the same', r.caught === 'place', r.caught);
+  ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,stall', r);
+  ok('and the bread, and then he gets the wig', r.bread === 'rug' || r.wig === 'rug', r);
+  ok('the wig is there', r.wig === 'rug', r.wig);
+  ok('bread eaten is baked again', r.eaten === 'gone' && r.baked === 'place', [r.eaten, r.baked]);
+  ok('caught with the bread: back in the window', r.breadCaught === 'place', r.breadCaught);
+  ok('no console errors (rules)', !errors.length, errors);
+  await browser.close();
+};
+await loads();
+await rules();
+/* one window after the other: several at once are too much for a small laptop */ console.log(
+  bad ? `${bad} BAD` : 'all as expected',
+);
+process.exitCode = bad ? 1 : 0;

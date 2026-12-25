@@ -1,34 +1,220 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import { atWindow, CAVES, COVERS, RIDGES, CRAGS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, FRIEND_NEST } from '../game/layout';
+import {
+  atWindow,
+  CAVES,
+  COVERS,
+  RIDGES,
+  CRAGS,
+  FURNITURE,
+  FORAGER,
+  RUG,
+  NEST,
+  FRUIT,
+  FIRE,
+  PITS,
+  FRIEND_NEST,
+} from '../game/layout';
 import { STALL, CAMP, GLADE, openness, edgeAt, noise2 } from './terrain';
-interface Item { dead?: boolean; s: string; x: number; z: number; k: number; yaw: number; tint: number }
+interface Item {
+  dead?: boolean;
+  s: string;
+  x: number;
+  z: number;
+  k: number;
+  yaw: number;
+  tint: number;
+}
 /** spots in the old clearing that were cleared for something */
-export const FURNISHED = [{ ...FORAGER, r: 2.4 }, { ...RUG, r: 2.6 }, { x: STALL.x, z: STALL.z, r: 3 }, { ...FRUIT, r: 1.4 }, { x: -5.0, z: -10.4, r: 2 }, { x: -17.2, z: -21.4, r: 2 }];
+export const FURNISHED = [
+  { ...FORAGER, r: 2.4 },
+  { ...RUG, r: 2.6 },
+  { x: STALL.x, z: STALL.z, r: 3 },
+  { ...FRUIT, r: 1.4 },
+  { x: -5.0, z: -10.4, r: 2 },
+  { x: -17.2, z: -21.4, r: 2 },
+];
 /** Caves, ridges, camp furniture and hiding places, from the numbers in layout.ts. */
 export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
-  const q = new Rng(77), put = (s: string, x: number, z: number, k = 1, yaw = 0, tint = 6) => { const g = gray || !SPECIES[s] ? `g_${s}` : s; if (gray && !SPECIES[g] && s !== 'slab' && s !== 'rack' && s !== 'fire' && s !== 'pit') return; items.push({ s: SPECIES[g] ? g : 'g_block', x, z, k, yaw, tint }); }, block = (x: number, z: number, r: number, h: number, cave?: number) => solid.push({ x, z, r, big: false, push: false, ...(h ? { h } : {}), ...(cave ? { cave } : {}) });
-  for (const c of CAVES) { put(c.id === 1 ? 'cave' : 'cave2', c.x, c.z, c.r, c.mouth); block(c.x, c.z, c.r, c.h, c.id); }
-  for (const id of [1, 2]) { const c = CAVES[id - 1]!, big = id === 2, o = atWindow(id, -2.4), b = atWindow(id, big ? 0.5 : 0.05); put(big ? 'kitchen' : 'window', o.x, o.z, 1, c.hole); block(b.x, b.z, big ? 1.4 : 0.85, c.h, c.id); }
-  for (const [deg, d, k] of CRAGS) { const a = (deg * Math.PI) / 180, x = CAMP.x + Math.sin(a) * d, z = CAMP.z + Math.cos(a) * d; put('crag', x, z, k, a + Math.PI); block(x, z, k * 0.8, k * 1.4); }
-  for (const [a, b] of RIDGES) { const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 1.45)), yaw = Math.atan2(-(b.z - a.z), b.x - a.x); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; put('ridge', a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, q.range(0.92, 1.08), yaw + (q.next() < 0.5 ? Math.PI : 0)); } const m = Math.ceil(L / 0.6); for (let i = 0; i <= m; i++) block(a.x + ((b.x - a.x) * i) / m, a.z + ((b.z - a.z) * i) / m, 0.36, 1.2); }
-  for (const [s, x, z, yaw, h, r] of FURNITURE) { put(s, x, z, 1, yaw); block(x, z, r, h); }
+  const q = new Rng(77),
+    put = (s: string, x: number, z: number, k = 1, yaw = 0, tint = 6) => {
+      const g = gray || !SPECIES[s] ? `g_${s}` : s;
+      if (gray && !SPECIES[g] && s !== 'slab' && s !== 'rack' && s !== 'fire' && s !== 'pit') return;
+      items.push({ s: SPECIES[g] ? g : 'g_block', x, z, k, yaw, tint });
+    },
+    block = (x: number, z: number, r: number, h: number, cave?: number) =>
+      solid.push({ x, z, r, big: false, push: false, ...(h ? { h } : {}), ...(cave ? { cave } : {}) });
+  for (const c of CAVES) {
+    put(c.id === 1 ? 'cave' : 'cave2', c.x, c.z, c.r, c.mouth);
+    block(c.x, c.z, c.r, c.h, c.id);
+  }
+  for (const id of [1, 2]) {
+    const c = CAVES[id - 1]!,
+      big = id === 2,
+      o = atWindow(id, -2.4),
+      b = atWindow(id, big ? 0.5 : 0.05);
+    put(big ? 'kitchen' : 'window', o.x, o.z, 1, c.hole);
+    block(b.x, b.z, big ? 1.4 : 0.85, c.h, c.id);
+  }
+  for (const [deg, d, k] of CRAGS) {
+    const a = (deg * Math.PI) / 180,
+      x = CAMP.x + Math.sin(a) * d,
+      z = CAMP.z + Math.cos(a) * d;
+    put('crag', x, z, k, a + Math.PI);
+    block(x, z, k * 0.8, k * 1.4);
+  }
+  for (const [a, b] of RIDGES) {
+    const L = Math.hypot(b.x - a.x, b.z - a.z),
+      n = Math.max(1, Math.round(L / 1.45)),
+      yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      put('ridge', a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, q.range(0.92, 1.08), yaw + (q.next() < 0.5 ? Math.PI : 0));
+    }
+    const m = Math.ceil(L / 0.6);
+    for (let i = 0; i <= m; i++) block(a.x + ((b.x - a.x) * i) / m, a.z + ((b.z - a.z) * i) / m, 0.36, 1.2);
+  }
+  for (const [s, x, z, yaw, h, r] of FURNITURE) {
+    put(s, x, z, 1, yaw);
+    block(x, z, r, h);
+  }
   // a hiding place is one thick clump that can be told from a mere fern at a glance: tall blades, seed heads, a skirt of ferns
-  for (const c of COVERS) if (gray) put('cover', c.x, c.z, c.r, 0, 1); else { const hue = q.pick([1, 8, 1]); for (let i = 0; i < 10; i++) { const a = (i / 9) * 6.283, d = i === 9 ? 0 : c.r * 0.58; put('reeds', c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, q.range(0.85, 1.05), q.range(0, 6.28), hue); } for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283 + 0.3; put('fern', c.x + Math.cos(a) * c.r * 0.98, c.z + Math.sin(a) * c.r * 0.98, q.range(0.6, 0.85), q.range(0, 6.28), hue === 1 ? 8 : 1); } }
-  put('rug', RUG.x, RUG.z, 1.1, 0.3); put('nest', NEST.x, NEST.z, 1.15, 0); if (gray) return;
-  put('flame', FIRE.x, FIRE.z, 1.15, 0, 5); for (const p of PITS) put('flame', p.x, p.z, 0.62, 1, 5); put('stand', STALL.x + 1.9, STALL.z - 0.2, 1, 0); block(STALL.x + 1.9, STALL.z - 0.2, 0.3, 0); put('flame', STALL.x + 1.9, STALL.z - 1.5, 0.5, 2, 5); put('pit', STALL.x + 1.9, STALL.z - 1.5, 0.8, 0); put('vine', FRUIT.x, FRUIT.z, 1, 0); put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2); put('hoard', FRIEND_NEST.x - 1.4, FRIEND_NEST.z - 0.6, 1.2, 0);
+  for (const c of COVERS)
+    if (gray) put('cover', c.x, c.z, c.r, 0, 1);
+    else {
+      const hue = q.pick([1, 8, 1]);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 9) * 6.283,
+          d = i === 9 ? 0 : c.r * 0.58;
+        put('reeds', c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, q.range(0.85, 1.05), q.range(0, 6.28), hue);
+      }
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * 6.283 + 0.3;
+        put(
+          'fern',
+          c.x + Math.cos(a) * c.r * 0.98,
+          c.z + Math.sin(a) * c.r * 0.98,
+          q.range(0.6, 0.85),
+          q.range(0, 6.28),
+          hue === 1 ? 8 : 1,
+        );
+      }
+    }
+  put('rug', RUG.x, RUG.z, 1.1, 0.3);
+  put('nest', NEST.x, NEST.z, 1.15, 0);
+  if (gray) return;
+  put('flame', FIRE.x, FIRE.z, 1.15, 0, 5);
+  for (const p of PITS) put('flame', p.x, p.z, 0.62, 1, 5);
+  put('stand', STALL.x + 1.9, STALL.z - 0.2, 1, 0);
+  block(STALL.x + 1.9, STALL.z - 0.2, 0.3, 0);
+  put('flame', STALL.x + 1.9, STALL.z - 1.5, 0.5, 2, 5);
+  put('pit', STALL.x + 1.9, STALL.z - 1.5, 0.8, 0);
+  put('vine', FRUIT.x, FRUIT.z, 1, 0);
+  put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2);
+  put('hoard', FRIEND_NEST.x - 1.4, FRIEND_NEST.z - 0.6, 1.2, 0);
 }
 /** The jungle around the lanes and the hollow. Same planting rules as the clearing: masses of one hue, shoulders of low things along the paths, rests between groups. */
 export function wilds(items: Item[], solid: Obstacle[], r: Rng) {
-  const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'], own = items.length, taken: Item[] = items.filter((i) => !i.dead), camp = (x: number, z: number) => Math.hypot(x - CAMP.x, z - CAMP.z);
-  const put = (s: string, x: number, z: number, k: number) => { const sp = SPECIES[s]!, t = sp.tints, it: Item = { s, x, z, k, yaw: r.range(0, 6.28), tint: LEAFY.includes(s) ? t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.13 + 3, z * 0.13 + 7) - 0.5) * 1.5 + 0.5) * t.length))]! : r.pick(t) }; items.push(it); taken.push(it); if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s)) solid.push({ x, z, r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1), big: false, push: !!sp.push, tall: s === 'bigtree', ...(s === 'bigtree' ? { h: 9 } : s === 'rock' ? { h: 0.85 * k } : {}) }); };
-  const free = (x: number, z: number, d: number, list: string[]) => taken.every((i) => !list.includes(i.s) || Math.abs(i.x - x) > d || Math.hypot(i.x - x, i.z - z) > d), BIG = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'], clear = (x: number, z: number) => FURNISHED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) && COVERS.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) && Math.hypot(GLADE.x + 4.2 - x, GLADE.z - 4.4 - z) > 1.2;
-  const sow = (s: string | string[], n: number, gap: number, k: [number, number], ok: (x: number, z: number, e: number, o: number) => number, group = [s].flat()) => { let c = 0; for (let i = 0; i < n * 40 && c < n; i++) { const x = r.range(-62, 12), z = r.range(-66, 30), e = edgeAt(x, z); if (e > 9 || Math.hypot(x, z) < 26.5 || !clear(x, z)) continue; const o = openness(x, z); if (r.next() > ok(x, z, e, o) || !free(x, z, gap, group)) continue; put(typeof s === 'string' ? s : r.pick(s), x, z, r.range(...k)); c++; } };
-  const wild = (o: number) => 1 - smooth(0.02, 0.4, o), clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
-  put('bigtree', GLADE.x + 6.2, GLADE.z - 6.6, 1.05); put('bigtree', -8.4, -27.6, 1.0); put('treefern', -4.6, -24.8, 1.0); put('bigtree', -49.6, -9, 1.1); put('treefern', -42.6, -20, 1);
-  sow(['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'treefern'], 120, 3.7, [0.8, 1.2], (x, z, e, o) => (o < 0.06 && e > -0.4 && camp(x, z) > 20.5 ? 1 : 0), BIG); sow('rock', 26, 4, [0.7, 1.5], (x, z, e, o) => (o < 0.12 && e > -1 && camp(x, z) > 20 ? 0.6 : 0), BIG);
-  sow('broadleaf', 46, 2.6, [0.9, 1.6], (x, z, e, o) => wild(o) * (e > -0.6 ? 1 : 0.2) * (camp(x, z) > 18.5 ? 1 : 0)); sow('fern', 90, 2.2, [1.2, 2.0], (x, z, e, o) => wild(o) * (e > -1 ? 1 : 0.25) * (camp(x, z) > 17.5 ? 1 : 0.1), ['fern', 'broadleaf']); sow('fern', 170, 1.1, [0.5, 1.0], (x, z, _e, o) => wild(o) * (0.08 + 0.92 * clump(x, z, 0.5)) * (camp(x, z) > 17 ? 1 : 0.25));
-  sow('grass', 230, 0.7, [0.7, 1.4], (x, z, _e, o) => smooth(0.1, 0.4, o) * (1 - smooth(0.6, 1, o)) + (camp(x, z) < 15 ? 0.05 : 0)); sow('flower', 46, 0.8, [0.8, 1.3], (x, z, _e, o) => 0.8 * smooth(0.15, 0.4, o) * clump(x + 5, z, 0.42) * (camp(x, z) < 16 ? 0.15 : 1) + (Math.hypot(x - GLADE.x, z - GLADE.z) < 7 ? 0.25 : 0)); sow('mushroom', 22, 1.5, [0.7, 1.2], (_x, _z, _e, o) => 0.4 * smooth(0.05, 0.4, wild(o)));
-  sow('pebble', 60, 0.8, [0.6, 2.4], (x, z, _e, o) => (camp(x, z) < 17 ? 0.8 : 0.35 * smooth(0.12, 0.4, o) * (1 - smooth(0.7, 0.97, o)))); sow('litter', 70, 0.7, [0.8, 1.7], (x, z, _e, o) => smooth(0.12, 0.4, o) * (1 - smooth(0.7, 1, o)) * clump(x + 9, z, 0.5)); void own;
+  const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'],
+    own = items.length,
+    taken: Item[] = items.filter((i) => !i.dead),
+    camp = (x: number, z: number) => Math.hypot(x - CAMP.x, z - CAMP.z);
+  const put = (s: string, x: number, z: number, k: number) => {
+    const sp = SPECIES[s]!,
+      t = sp.tints,
+      it: Item = {
+        s,
+        x,
+        z,
+        k,
+        yaw: r.range(0, 6.28),
+        tint: LEAFY.includes(s)
+          ? t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.13 + 3, z * 0.13 + 7) - 0.5) * 1.5 + 0.5) * t.length))]!
+          : r.pick(t),
+      };
+    items.push(it);
+    taken.push(it);
+    if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s))
+      solid.push({
+        x,
+        z,
+        r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1),
+        big: false,
+        push: !!sp.push,
+        tall: s === 'bigtree',
+        ...(s === 'bigtree' ? { h: 9 } : s === 'rock' ? { h: 0.85 * k } : {}),
+      });
+  };
+  const free = (x: number, z: number, d: number, list: string[]) =>
+      taken.every((i) => !list.includes(i.s) || Math.abs(i.x - x) > d || Math.hypot(i.x - x, i.z - z) > d),
+    BIG = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'],
+    clear = (x: number, z: number) =>
+      FURNISHED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
+      COVERS.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) &&
+      Math.hypot(GLADE.x + 4.2 - x, GLADE.z - 4.4 - z) > 1.2;
+  const sow = (
+    s: string | string[],
+    n: number,
+    gap: number,
+    k: [number, number],
+    ok: (x: number, z: number, e: number, o: number) => number,
+    group = [s].flat(),
+  ) => {
+    let c = 0;
+    for (let i = 0; i < n * 40 && c < n; i++) {
+      const x = r.range(-62, 12),
+        z = r.range(-66, 30),
+        e = edgeAt(x, z);
+      if (e > 9 || Math.hypot(x, z) < 26.5 || !clear(x, z)) continue;
+      const o = openness(x, z);
+      if (r.next() > ok(x, z, e, o) || !free(x, z, gap, group)) continue;
+      put(typeof s === 'string' ? s : r.pick(s), x, z, r.range(...k));
+      c++;
+    }
+  };
+  const wild = (o: number) => 1 - smooth(0.02, 0.4, o),
+    clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
+  put('bigtree', GLADE.x + 6.2, GLADE.z - 6.6, 1.05);
+  put('bigtree', -8.4, -27.6, 1.0);
+  put('treefern', -4.6, -24.8, 1.0);
+  put('bigtree', -49.6, -9, 1.1);
+  put('treefern', -42.6, -20, 1);
+  sow(
+    ['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'treefern'],
+    120,
+    3.7,
+    [0.8, 1.2],
+    (x, z, e, o) => (o < 0.06 && e > -0.4 && camp(x, z) > 20.5 ? 1 : 0),
+    BIG,
+  );
+  sow('rock', 26, 4, [0.7, 1.5], (x, z, e, o) => (o < 0.12 && e > -1 && camp(x, z) > 20 ? 0.6 : 0), BIG);
+  sow('broadleaf', 46, 2.6, [0.9, 1.6], (x, z, e, o) => wild(o) * (e > -0.6 ? 1 : 0.2) * (camp(x, z) > 18.5 ? 1 : 0));
+  sow('fern', 90, 2.2, [1.2, 2.0], (x, z, e, o) => wild(o) * (e > -1 ? 1 : 0.25) * (camp(x, z) > 17.5 ? 1 : 0.1), [
+    'fern',
+    'broadleaf',
+  ]);
+  sow('fern', 170, 1.1, [0.5, 1.0], (x, z, _e, o) => wild(o) * (0.08 + 0.92 * clump(x, z, 0.5)) * (camp(x, z) > 17 ? 1 : 0.25));
+  sow(
+    'grass',
+    230,
+    0.7,
+    [0.7, 1.4],
+    (x, z, _e, o) => smooth(0.1, 0.4, o) * (1 - smooth(0.6, 1, o)) + (camp(x, z) < 15 ? 0.05 : 0),
+  );
+  sow(
+    'flower',
+    46,
+    0.8,
+    [0.8, 1.3],
+    (x, z, _e, o) =>
+      0.8 * smooth(0.15, 0.4, o) * clump(x + 5, z, 0.42) * (camp(x, z) < 16 ? 0.15 : 1) +
+      (Math.hypot(x - GLADE.x, z - GLADE.z) < 7 ? 0.25 : 0),
+  );
+  sow('mushroom', 22, 1.5, [0.7, 1.2], (_x, _z, _e, o) => 0.4 * smooth(0.05, 0.4, wild(o)));
+  sow('pebble', 60, 0.8, [0.6, 2.4], (x, z, _e, o) =>
+    camp(x, z) < 17 ? 0.8 : 0.35 * smooth(0.12, 0.4, o) * (1 - smooth(0.7, 0.97, o)),
+  );
+  sow('litter', 70, 0.7, [0.8, 1.7], (x, z, _e, o) => smooth(0.12, 0.4, o) * (1 - smooth(0.7, 1, o)) * clump(x + 9, z, 0.5));
+  void own;
 }

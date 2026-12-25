@@ -1,25 +1,87 @@
 import * as THREE from 'three';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
 export function makeNoise() {
-  const N = 64, d = new Uint8Array(N * N * N * 4), lat = (p: number, seed: number) => { const a = new Float32Array(p * p * p); let s = seed; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s / 4294967296; } return a; };
+  const N = 64,
+    d = new Uint8Array(N * N * N * 4),
+    lat = (p: number, seed: number) => {
+      const a = new Float32Array(p * p * p);
+      let s = seed;
+      for (let i = 0; i < a.length; i++) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        a[i] = s / 4294967296;
+      }
+      return a;
+    };
   const oct = [4, 8, 16, 32, 64].map((p, i) => ({ p, a: lat(p, 77 + i * 991), b: lat(p, 5 + i * 773) }));
   const S = (a: Float32Array, p: number, x: number, y: number, z: number) => {
-    const f = p / N, X = x * f, Y = y * f, Z = z * f, i = X | 0, j = Y | 0, k = Z | 0; let u = X - i, v = Y - j, w = Z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
-    const i1 = (i + 1) % p, j1 = (j + 1) % p, k1 = (k + 1) % p, g = (q: number, r: number, t: number) => a[(t * p + r) * p + q]!;
-    const c0 = (g(i, j, k) * (1 - u) + g(i1, j, k) * u) * (1 - v) + (g(i, j1, k) * (1 - u) + g(i1, j1, k) * u) * v, c1 = (g(i, j, k1) * (1 - u) + g(i1, j, k1) * u) * (1 - v) + (g(i, j1, k1) * (1 - u) + g(i1, j1, k1) * u) * v; return c0 * (1 - w) + c1 * w;
+    const f = p / N,
+      X = x * f,
+      Y = y * f,
+      Z = z * f,
+      i = X | 0,
+      j = Y | 0,
+      k = Z | 0;
+    let u = X - i,
+      v = Y - j,
+      w = Z - k;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    w = w * w * (3 - 2 * w);
+    const i1 = (i + 1) % p,
+      j1 = (j + 1) % p,
+      k1 = (k + 1) % p,
+      g = (q: number, r: number, t: number) => a[(t * p + r) * p + q]!;
+    const c0 = (g(i, j, k) * (1 - u) + g(i1, j, k) * u) * (1 - v) + (g(i, j1, k) * (1 - u) + g(i1, j1, k) * u) * v,
+      c1 = (g(i, j, k1) * (1 - u) + g(i1, j, k1) * u) * (1 - v) + (g(i, j1, k1) * (1 - u) + g(i1, j1, k1) * u) * v;
+    return c0 * (1 - w) + c1 * w;
   };
-  let q = 0; for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const o = oct.map((c) => S(c.a, c.p, x, y, z)), e0 = S(oct[0]!.b, 4, x, y, z), e1 = S(oct[1]!.b, 8, x, y, z), st = (v: number) => Math.max(0, Math.min(255, v * 255));
-    d[q++] = st((o[0]! * 0.5 + o[1]! * 0.28 + o[2]! * 0.15 + o[3]! * 0.07 - 0.5) * 1.5 + 0.5); d[q++] = st(o[4]! * 0.6 + o[3]! * 0.4); d[q++] = st((e0 * 0.65 + e1 * 0.35 - 0.5) * 1.7 + 0.5); d[q++] = st((o[1]! * 0.55 + o[2]! * 0.45 - 0.5) * 1.6 + 0.5);
-  }
-  const t = new THREE.Data3DTexture(d, N, N, N); t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+  let q = 0;
+  for (let z = 0; z < N; z++)
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const o = oct.map((c) => S(c.a, c.p, x, y, z)),
+          e0 = S(oct[0]!.b, 4, x, y, z),
+          e1 = S(oct[1]!.b, 8, x, y, z),
+          st = (v: number) => Math.max(0, Math.min(255, v * 255));
+        d[q++] = st((o[0]! * 0.5 + o[1]! * 0.28 + o[2]! * 0.15 + o[3]! * 0.07 - 0.5) * 1.5 + 0.5);
+        d[q++] = st(o[4]! * 0.6 + o[3]! * 0.4);
+        d[q++] = st((e0 * 0.65 + e1 * 0.35 - 0.5) * 1.7 + 0.5);
+        d[q++] = st((o[1]! * 0.55 + o[2]! * 0.45 - 0.5) * 1.6 + 0.5);
+      }
+  const t = new THREE.Data3DTexture(d, N, N, N);
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
 }
 /** One set of uniform objects shared by every material. */
 export const U = {
-  uTime: { value: 0 }, uNoise: { value: null as THREE.Data3DTexture | null }, uReveal: { value: null as THREE.Texture | null }, uRevealSize: { value: 201.6 }, uRevealMid: { value: new THREE.Vector2(8.4, 8.4) }, uRevealAll: { value: 0 },
-  uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() }, uShadow: { value: null as THREE.Texture | null }, uShadowM: { value: new THREE.Matrix4() }, uShadowH: { value: null as THREE.Texture | null }, uShadowHM: { value: new THREE.Matrix4() },
-  uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uPx: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) },
-  uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uWind: { value: 1 }, /** middle of the swamp, how thick its mist is */ uSwamp: { value: new THREE.Vector3(46.5, -15.4, 1) }, /** where the water is wiped away: x, z, radius */ uLens: { value: new THREE.Vector4(0, 0, 0, 0) }, /** the fisherman's look: x, z, direction, strength; range, how sure he is */ uBeam: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeamR: { value: new THREE.Vector2(13, 0) }, /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) }, uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
+  uTime: { value: 0 },
+  uNoise: { value: null as THREE.Data3DTexture | null },
+  uReveal: { value: null as THREE.Texture | null },
+  uRevealSize: { value: 201.6 },
+  uRevealMid: { value: new THREE.Vector2(8.4, 8.4) },
+  uRevealAll: { value: 0 },
+  uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() },
+  uShadow: { value: null as THREE.Texture | null },
+  uShadowM: { value: new THREE.Matrix4() },
+  uShadowH: { value: null as THREE.Texture | null },
+  uShadowHM: { value: new THREE.Matrix4() },
+  uFocus: { value: new THREE.Vector3() },
+  uCam: { value: new THREE.Vector3() },
+  uPx: { value: 1 },
+  uRes: { value: new THREE.Vector2(1920, 1080) },
+  uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) },
+  uWind: { value: 1 },
+  /** middle of the swamp, how thick its mist is */ uSwamp: { value: new THREE.Vector3(46.5, -15.4, 1) },
+  /** where the water is wiped away: x, z, radius */ uLens: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** the fisherman's look: x, z, direction, strength; range, how sure he is */ uBeam: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uBeamR: { value: new THREE.Vector2(13, 0) },
+  /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
@@ -31,7 +93,9 @@ float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,(xz-uRevealMid)/uR
 /* px per world unit at a point: uPx is px per unit at distance 1 */
 float pxAt(vec3 w){return uPx/max(1.,distance(w,uCam));}
 `;
-export const FRAG = COMMON + /* glsl */ `
+export const FRAG =
+  COMMON +
+  /* glsl */ `
 layout(location=0) out highp vec4 oWash; layout(location=1) out highp vec4 oInk;
 /* the picture is spent on the hero's surroundings; far away only outline and a breath of wash remain */
 float farAt(vec3 w){vec2 d=w.xz-uFocus.xz; d.y*=d.y<0.?.82:1.15; return length(d);}
@@ -67,6 +131,44 @@ float washIn(float r,float n){float e=r*1.5-.25+(n-.5)*.62; float w=smoothstep(.
 void put(vec3 col,float dens,float ink,vec4 n,float hero){
   oWash=vec4(col,sat(dens*.5)); oInk=vec4(1.-sat(ink),n.a,n.r,hero);}
 `;
-type Opt = { vert: string; frag: string; defines?: Record<string, unknown>; side?: THREE.Side; uniforms?: Record<string, THREE.IUniform>; offset?: number; stroke?: boolean };
-export const mat = (o: Opt) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: COMMON + o.vert, fragmentShader: FRAG + o.frag, defines: o.defines ?? {}, side: o.side ?? THREE.FrontSide, uniforms: { ...U, ...o.uniforms }, ...(o.stroke ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MinEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor } : {}), polygonOffset: !!o.offset, polygonOffsetFactor: o.offset ?? 0, polygonOffsetUnits: o.offset ?? 0 });
-export const depthMat = (vert: string, defines: Record<string, unknown> = {}, uniforms: Record<string, THREE.IUniform> = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: COMMON + vert, fragmentShader: 'precision highp float; out vec4 c; void main(){c=vec4(1.);}', defines, uniforms: { ...U, ...uniforms }, side: THREE.DoubleSide, colorWrite: false });
+type Opt = {
+  vert: string;
+  frag: string;
+  defines?: Record<string, unknown>;
+  side?: THREE.Side;
+  uniforms?: Record<string, THREE.IUniform>;
+  offset?: number;
+  stroke?: boolean;
+};
+export const mat = (o: Opt) =>
+  new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: COMMON + o.vert,
+    fragmentShader: FRAG + o.frag,
+    defines: o.defines ?? {},
+    side: o.side ?? THREE.FrontSide,
+    uniforms: { ...U, ...o.uniforms },
+    ...(o.stroke
+      ? {
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.MinEquation,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneFactor,
+        }
+      : {}),
+    polygonOffset: !!o.offset,
+    polygonOffsetFactor: o.offset ?? 0,
+    polygonOffsetUnits: o.offset ?? 0,
+  });
+export const depthMat = (vert: string, defines: Record<string, unknown> = {}, uniforms: Record<string, THREE.IUniform> = {}) =>
+  new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: COMMON + vert,
+    fragmentShader: 'precision highp float; out vec4 c; void main(){c=vec4(1.);}',
+    defines,
+    uniforms: { ...U, ...uniforms },
+    side: THREE.DoubleSide,
+    colorWrite: false,
+  });
