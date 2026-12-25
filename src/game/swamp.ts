@@ -19,7 +19,7 @@ export const BOG = { breath: 11, gasp: 1.5, sight: 13, notice: 0.75, /** seconds
 export interface SwampState { entered: boolean; tads: number[]; asked: boolean; wool: boolean; slept: boolean; found: string[]; nets: number; dunks: number }
 export const freshSwamp = (): SwampState => ({ entered: false, tads: [0, 0, 0], asked: false, wool: false, slept: false, found: [], nets: 0, dunks: 0 });
 /** What the swamp needs from the rest of the game. */
-export interface Host { g: Game; page: Page; gaze: Gaze; senses: Senses; state: () => SwampState; think: (i: Icon[], t?: number) => void; step: (s: string) => void; loud: (x: number, z: number, r: number) => void; save: () => void; frogs: () => Frog[]; dropFish: (x: number, z: number) => void; mouthFull: () => boolean; /** a fish put down within his reach is taken */ fishNear: (x: number, z: number) => boolean; carries: () => string | null; quiet: () => boolean }
+export interface Host { g: Game; page: Page; gaze: Gaze; senses: Senses; state: () => SwampState; think: (i: Icon[], t?: number) => void; step: (s: string) => void; loud: (x: number, z: number, r: number) => void; save: () => void; frogs: () => Frog[]; dropFish: (x: number, z: number) => void; mouthFull: () => boolean; loseMouthful: () => void; /** a fish put down within his reach is taken */ fishNear: (x: number, z: number) => boolean; carries: () => string | null; quiet: () => boolean }
 export interface Frog { at: string; p: THREE.Vector3; home: () => void; hop: number; vanish: () => void }
 const MAN: Person = { id: 'fisher', kind: 'fisher', size: 1.2, hair: 'HairSides', beard: 'BeardLong', hairC: [0.62, 0.58, 0.50], hideC: [0.30, 0.45, 0.50], day: [], night: [] };
 type Mood = 'pole' | 'fish' | 'curious' | 'alarm' | 'hunt' | 'aim' | 'throw' | 'haul' | 'search' | 'shrug' | 'dunked' | 'wet';
@@ -129,7 +129,7 @@ export class Swamp {
   /** Pulled out, looked at, thrown back. */
   private scene(dt: number) {
     if (this.out < 0) return; this.out += dt; const t = this.out, at = (T: number) => t - dt < T && t >= T, { g, page } = this.h, h = g.hero; page.blank = t > 1.2 && t < 3.0 ? 1 : 0;
-    if (at(2.2)) { const b = BACK.reduce((a, q) => (Math.hypot(q.x - h.pos.x, q.z - h.pos.z) < Math.hypot(a.x - h.pos.x, a.z - h.pos.z) ? q : a)); h.teleport(b.x, b.z, -1.0); h.lie = h.lieS = 1; g.rig.snap(h); this.man.set('shrug'); this.man.sus = 0; const S = this.h.state(); this.tads.forEach((q, i) => { if (S.tads[i] === 1) { q.x = h.pos.x + 3 + i; q.z = h.pos.z + 1; } }); } if (t > 3.6) { h.lie = 0; h.sighNow(); this.out = -1; this.breath = 1; this.h.save(); }
+    if (at(2.2)) { this.h.loseMouthful(); const b = BACK.reduce((a, q) => (Math.hypot(q.x - h.pos.x, q.z - h.pos.z) < Math.hypot(a.x - h.pos.x, a.z - h.pos.z) ? q : a)); h.teleport(b.x, b.z, -1.0); h.lie = h.lieS = 1; g.rig.snap(h); this.man.set('shrug'); this.man.sus = 0; const S = this.h.state(); this.tads.forEach((q, i) => { if (S.tads[i] === 1) { q.x = h.pos.x + 3 + i; q.z = h.pos.z + 1; } }); } if (t > 3.6) { h.lie = 0; h.sighNow(); this.out = -1; this.breath = 1; this.h.save(); }
   }
   /** A mother, three children, and what she gives for them. */
   private family(dt: number, sp: number) {
