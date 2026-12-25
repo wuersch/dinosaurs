@@ -6,7 +6,7 @@
 
 Before that: stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
 
-Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). The dev server on port 5173 is usually the user's own: use it, don't stop it.
+Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). Keys 2 and 4 switch the anti-aliasing between 2x (default) and 4x until the next reload (dev only; `dbg.aa(2)` in the console does the same). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
@@ -34,15 +34,17 @@ Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every
 | `compare <out> <tagA> <tagB> <shot,shot>` | side-by-side sheet of two capture tags |
 
 No npm script, run with `node tools/<name>.mjs`:
+- `check`: **run this first, 3 s.** Everything that can be checked without playing, and the same game as in the stored trace. Changed the rules on purpose? Look at the differences, then `check --accept`. `--only=men` and so on runs one part.
+- `exact <name>` before and after a change that must not be seen, then `exact --cmp <name> <other>`: 19 pictures, to the pixel.
 - `roam 60`: held run key in 8 directions; seconds running on the spot, longest leg stretch. `--wander` picks a new direction whenever he stops, `--only=E,W` limits it.
 - `cases <tag> [names]`: staged problem spots (stuck, bump, legs, run, trees, faces, foliage). With `BASE=<url of an older build>` it prints before and after.
 - `heads <tag>`: his face from the game camera, 16 views. `prod`: serves `dist/` as plain files and plays it.
 - Also `smoke` (starts, prints console and state), `slide` (paper grain stays on the ground), `one` (one frame at any spot).
 All tools use `http://localhost:5173/`; set `URL` for another port.
 
-Run one tool at a time. On 2026-12-25 the MacBook Air went down while three playthroughs ran at once.
+Run one tool at a time; the tools themselves open one window at a time too (`roam --par=` is the exception, and off). On 2026-12-25 the MacBook Air went down while three playthroughs ran at once.
 
-Two `shots` runs of the same code are not pixel-identical: the game runs in real time before the first jump. Seen on unchanged code: up to about 4% of pixels off by more than 16/255, worst in `stage` and `portrait`. For an exact comparison, cap `requestAnimationFrame` to a few frames with fixed timestamps before the page loads; captures are then byte-identical.
+Two `shots` runs of the same code are not pixel-identical, because the game runs in real time before the first jump. For an exact comparison use `exact`.
 
 Added with the one story for camp and swamp:
 - `slice --first=swamp`: the whole game with the egg fetched before anything else. Together with plain `slice` it proves both orders. `tools/bog.mjs` holds what `slice` and `swamp` both do in the water.

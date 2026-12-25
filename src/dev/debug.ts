@@ -24,6 +24,22 @@ export const BOOKMARKS: Record<string, Mark> = {
   bog_dusk:   { hero: [46.4, -12.0, -1.3], reveal: 1, act: { neckY: 0.6 }, hour: 19, run: 1.6 },
   bog_night:  { hero: [44.0, -12.4, 1.2], reveal: 1, act: { neckY: 0.4 }, hour: 22, run: 1.6 },
 };
+type Loot = Game['slice']['loot'][number]; type Man = Game['slice']['men'][number];
+/** The story, for the tools. They ask here and nowhere else: when something moves, the type check fails in this one place and not a tool half way through its run. */
+function probe(sl: Game['slice']) {
+  return {
+    get S() { return sl.S; }, get men() { return sl.men; }, get loot() { return sl.loot; }, get friend() { return sl.friend; }, get senses() { return sl.senses; }, get page() { return sl.page; }, get counts() { return sl.counts; }, get steps() { return sl.steps; }, get busy() { return sl.busy; }, get anyGiven() { return sl['anyGiven']; },
+    get swamp() { return sl.marsh; }, get fisher() { return sl.marsh.man; },
+    get carry() { return sl.carry; }, set carry(v) { sl.carry = v; },
+    get walked() { return sl['walked']; }, set walked(v) { sl['walked'] = v; },
+    get idle() { return sl['idle']; }, set idle(v) { sl['idle'] = v; },
+    get nap() { return sl['nap']; }, set nap(v) { sl['nap'] = v; },
+    get trip() { return sl['trip']; }, set trip(v) { sl['trip'] = v; },
+    get grace() { return sl['grace']; }, set grace(v) { sl['grace'] = v; },
+    plan: () => sl['plan'](), reachable: (l: Loot) => sl['reachable'](l), eat: (l: Loot) => sl['eat'](l), letGo: (l: Loot) => sl['letGo'](l), caught: (m: Man) => sl['caught'](m), report: () => sl.report(), save: () => sl.save(),
+    /** nothing is written any more: a tool must not leave a save behind, or overwrite the one it has just planted */ noSave: () => { sl.save = () => {}; }, /** no intro, no scene, nobody about in the swamp */ mute: () => sl.mute(),
+  };
+}
 export function install(game: Game) {
   const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason))); const F = 1 / 60;
   const api = {
@@ -34,6 +50,7 @@ export function install(game: Game) {
       if (b.cam) { const c = game.rig.cam, h = game.hero.pos; game.rig.locked = true; c.position.set(h.x + b.cam[0], h.y + b.cam[1], h.z + b.cam[2]); c.fov = b.cam[3]; c.lookAt(h.x + 0.2, h.y + 1.9, h.z); game.rig.focus.set(h.x, h.y + 1.9, h.z); } c0(game).updateProjectionMatrix(); game.render();
     },
     /** anti-aliasing, 2 or 4 times; also on the number keys, to compare in motion */ aa: (n: number) => { if (game.pipe.samples === n) return; game.pipe.samples = n; game.pipe.resize(); },
+    story: probe(game.slice),
     trial: (x: number, z: number) => game.slice.trial(x, z),
     report: () => { const h = game.hero; return { x: h.pos.x, z: h.pos.z, yaw: h.yaw, gait: h.gait, speed: Math.hypot(h.vel.x, h.vel.z), blocked: h.blocked, neckY: h.neckY, head: h.headPos.toArray(), revealed: game.world.reveal.measure(), events: { ...game.bus.counts }, slice: game.slice.report(), errors: errors.slice(), calls: game.pipe.stats.calls, tris: game.pipe.stats.tris, geometries: game.r.info.memory.geometries, textures: game.r.info.memory.textures, firstFrame: game.firstFrame, renderScale: game.pipe.scale, clip: clipping(game) }; },
   };

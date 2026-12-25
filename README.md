@@ -44,6 +44,15 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Switch to directions on the screen and back | V | |
 | Pause | Esc (then hold N to start over) | |
 
+Only in the dev version (`npm run dev`):
+
+| Key | Does |
+|---|---|
+| 2 | Edge smoothing (anti-aliasing) 2x, the default |
+| 4 | Edge smoothing 4x: slightly smoother, about 1.6 ms more per frame |
+
+The choice lasts until the page is reloaded.
+
 ## How it is made
 
 TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants and terrain are generated in code. The characters are modelled and rigged by Blender scripts, `blender/build_*.py`.

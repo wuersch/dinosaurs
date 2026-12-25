@@ -14,7 +14,7 @@ Newest in `dev`. The user has played the fisherman and the concert, **not yet th
 
 ## Step 1: play and tidy up
 1. Done 2026-12-25: the user played the fisherman and the concert ("fine"). From it: with the heron on his head the fisherman now shows why he does nothing.
-2. `tools/triage/` holds three checks from the triage, roughly written: `trace` (fixed input, one hash per part of the game; the same rules give the same hashes), `bm <name>` and `bm --cmp A B` (bookmarks, byte-exact), `oldsave` (a save from commit 37d38ab still loads). Tidy them up as part of C5.
+2. Done 2026-12-25: the three rough checks from the triage are now `check` (trace), `exact` (pictures) and `story` (old saves); `tools/triage/` is gone.
 
 ## Step 2: one story instead of two (decided by the user)
 Built 2026-12-25, described in DESIGN. Proof: `slice` and `slice --first=swamp` both play to the end, `swamp`, `story` (old saves, lost things, granny's rule), `hints` and `room` are fine.
@@ -52,8 +52,12 @@ Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and wh
 - [x] P2: 2x instead of 4x anti-aliasing. Saves 1.5 to 1.7 ms in the camp. The user compared both in motion and saw no difference. Keys 2 and 4 still switch it in the dev version (`samples` in `pipeline.ts`).
 
 ## Step 5: code, before the next region, in this order
-- [ ] C5 automatic checks, with the trace from step 1. C8 a proper interface for the tools.
-- [ ] C7 one formatting-only commit (**approved by the user**, 2026-12-25). Directly before C4, C6 and C2, on its own, with nothing else in it. Proof: `tools/triage/trace.mjs` gives the same hashes before and after.
+- [x] C5: `node tools/check.mjs` checks rules, tables, saves, sight, walking and the cavemen, and plays a stored trace (`tools/trace.json`), 3 s. `node tools/exact.mjs` compares 19 pictures to the pixel, 20 s a set. It found three bugs, all fixed:
+  - People far away were updated by the number of pictures, not by time, and lived at half speed.
+  - Whoever lost him to a safe place (granny's rug) raised the alarm once more: 5 of the 15 alarms in the trace.
+  - A way round could end inside an obstacle, and he pushed against it for good.
+- [x] C8: the tools ask `dbg.story` (typed, in `src/dev/debug.ts`) instead of reaching into the game. When something moves, only that place changes, and the type check finds it.
+- [ ] C7 one formatting-only commit (**approved by the user**, 2026-12-25). Directly before C4, C6 and C2, on its own, with nothing else in it. Proof: `check` and `exact` find no difference.
 - [ ] C4 room for more than nine watchers. C6 shared code for the fisherman and the cavemen.
 - [ ] C2 one place where a region plugs in.
 

@@ -1,0 +1,2209 @@
+{
+ "start": {
+  "x": -22.877705472247673,
+  "z": -37.45850191181687,
+  "yaw": -2.0208201746117824,
+  "head": [
+   -24.815896282372314,
+   3.5538241356032865,
+   -37.78430358159398
+  ],
+  "events": {
+   "camp.drum": 2,
+   "footstep": 89,
+   "hero.gait": 2,
+   "region.color": 10,
+   "critter.flee": 3,
+   "foliage.rustle": 31,
+   "caveman.suspicious": 5,
+   "caveman.giveup": 1,
+   "caveman.alarm": 3,
+   "hero.blink": 1
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.9,
+     "z": -10.6,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 3.25
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 10,
+   "clock": 8.4,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 3,
+   "chases": 1,
+   "escapes": 0,
+   "caught": 0,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 5,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "curious",
+     "act": "peer",
+     "sus": 0.95,
+     "x": -23,
+     "z": -43.4,
+     "yaw": 0.12,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "alarm",
+     "act": "alarm",
+     "sus": 1,
+     "x": -24.6,
+     "z": -39.4,
+     "yaw": 0.76,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "chase",
+     "act": "run",
+     "sus": 1,
+     "x": -18.8,
+     "z": -34.7,
+     "yaw": -2.18,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "chase",
+     "act": "run",
+     "sus": 1,
+     "x": -18.2,
+     "z": -32,
+     "yaw": -2.47,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "adore",
+     "act": "run",
+     "sus": 0.8,
+     "x": -20.3,
+     "z": -34.5,
+     "yaw": -2.51,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "sniff",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -0.65,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "camp": {
+  "x": -20.162767678736294,
+  "z": -52.62343363649302,
+  "yaw": -2.9441971622084098,
+  "head": [
+   -21.320242792223308,
+   3.60580921667439,
+   -54.61483156901605
+  ],
+  "events": {
+   "camp.drum": 4,
+   "footstep": 176,
+   "hero.gait": 9,
+   "region.color": 21,
+   "critter.flee": 3,
+   "foliage.rustle": 60,
+   "caveman.suspicious": 7,
+   "caveman.giveup": 4,
+   "caveman.alarm": 5,
+   "hero.blink": 4,
+   "hero.caught": 1,
+   "sign.hammer": 7,
+   "hero.sigh": 1,
+   "toad.sing": 1
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.9,
+     "z": -10.6,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 3.25
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 22,
+   "clock": 10.4,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 5,
+   "chases": 2,
+   "escapes": 0,
+   "caught": 1,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 7,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "chase",
+     "act": "run",
+     "sus": 1,
+     "x": -20,
+     "z": -47.5,
+     "yaw": 2.56,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "chase",
+     "act": "run",
+     "sus": 1,
+     "x": -21.8,
+     "z": -45.3,
+     "yaw": 2.87,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "investigate",
+     "act": "stalk",
+     "sus": 0.76,
+     "x": -21.7,
+     "z": -36.7,
+     "yaw": -2.8,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -14.8,
+     "z": -26.8,
+     "yaw": -1.26,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0.6,
+     "x": -27.9,
+     "z": -36.7,
+     "yaw": -2.66,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "sniff",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -0.65,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "camp, back": {
+  "x": 1.6800005038236943,
+  "z": 1.1466177093639531,
+  "yaw": 0.6435011087083401,
+  "head": [
+   2.6850292148517076,
+   3.209688017734613,
+   2.371603057027308
+  ],
+  "events": {
+   "camp.drum": 4,
+   "footstep": 246,
+   "hero.gait": 15,
+   "region.color": 31,
+   "critter.flee": 5,
+   "foliage.rustle": 84,
+   "caveman.suspicious": 7,
+   "caveman.giveup": 6,
+   "caveman.alarm": 5,
+   "hero.blink": 6,
+   "hero.caught": 2,
+   "sign.hammer": 14,
+   "hero.sigh": 2,
+   "toad.sing": 1
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 55,
+     "z": -8.7,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 5.47
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 32,
+   "clock": 10.8,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 5,
+   "chases": 2,
+   "escapes": 0,
+   "caught": 2,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 7,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "stomp",
+     "act": "stomp",
+     "sus": 0,
+     "x": -10.6,
+     "z": -24.9,
+     "yaw": -2.55,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -17.8,
+     "z": -38.4,
+     "yaw": 1.48,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -23.5,
+     "z": -32.7,
+     "yaw": -1.54,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "look",
+     "sus": 0,
+     "x": -15,
+     "z": -26.3,
+     "yaw": 0.5,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -25.9,
+     "z": -41.1,
+     "yaw": 1.53,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -2.4,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "sneak": {
+  "x": -12.600109249517216,
+  "z": -18.599947166437826,
+  "yaw": -1.1095988661607523,
+  "head": [
+   -13.935179105995518,
+   1.281060696883995,
+   -16.590002566297944
+  ],
+  "events": {
+   "camp.drum": 5,
+   "footstep": 287,
+   "hero.gait": 19,
+   "region.color": 40,
+   "critter.flee": 5,
+   "foliage.rustle": 107,
+   "caveman.suspicious": 8,
+   "caveman.giveup": 6,
+   "caveman.alarm": 6,
+   "hero.blink": 9,
+   "hero.caught": 3,
+   "sign.hammer": 16,
+   "hero.sigh": 4,
+   "toad.sing": 2
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 55,
+     "z": -8.7,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 5.47
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 40,
+   "clock": 11.3,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "routine",
+     "act": "drum",
+     "sus": 0,
+     "x": -23,
+     "z": -43.4,
+     "yaw": 0,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "routine",
+     "act": "stand",
+     "sus": 0,
+     "x": -27.6,
+     "z": -34.4,
+     "yaw": -3.14,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "post",
+     "act": "hammer",
+     "sus": 0,
+     "x": -11.7,
+     "z": -25.9,
+     "yaw": 1.39,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "look",
+     "sus": 0,
+     "x": -12.6,
+     "z": -38.3,
+     "yaw": 1.57,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "play",
+     "sus": 0,
+     "x": -17.4,
+     "z": -40.7,
+     "yaw": -1.57,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -2.4,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sitwave",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.88,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "swamp": {
+  "x": 53.23215156407998,
+  "z": -15.024335383452781,
+  "yaw": 1.892546881191538,
+  "head": [
+   54.30276975153724,
+   2.7231717386658993,
+   -15.33192302295145
+  ],
+  "events": {
+   "camp.drum": 6,
+   "footstep": 363,
+   "hero.gait": 21,
+   "region.color": 48,
+   "critter.flee": 5,
+   "foliage.rustle": 129,
+   "caveman.suspicious": 8,
+   "caveman.giveup": 6,
+   "caveman.alarm": 6,
+   "hero.blink": 11,
+   "hero.caught": 3,
+   "sign.hammer": 21,
+   "hero.sigh": 4,
+   "toad.sing": 3,
+   "region.enter": 1,
+   "quest.step": 1,
+   "hero.under": 2,
+   "fisher.mood": 1
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": false,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "fish",
+     "sus": 0,
+     "x": 55.8,
+     "z": -7.4,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 6.82
+    },
+    "exposed": {
+     "body": 0,
+     "head": 1
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 48,
+   "clock": 10.3,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "routine",
+     "act": "drum",
+     "sus": 0,
+     "x": -23,
+     "z": -43.4,
+     "yaw": 0,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -24.6,
+     "z": -39.1,
+     "yaw": 3.06,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -15.8,
+     "z": -27.7,
+     "yaw": -1.9,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -15,
+     "z": -41.7,
+     "yaw": -2.35,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "play",
+     "sus": 0,
+     "x": -20.2,
+     "z": -34.5,
+     "yaw": 0,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "sniff",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -0.65,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "dive": {
+  "x": 58.548010473343375,
+  "z": -15.085176371351713,
+  "yaw": 1.5707963267949145,
+  "head": [
+   61.121458229145205,
+   1.0216745768205568,
+   -15.003194488224842
+  ],
+  "events": {
+   "camp.drum": 8,
+   "footstep": 425,
+   "hero.gait": 21,
+   "region.color": 55,
+   "critter.flee": 5,
+   "foliage.rustle": 141,
+   "caveman.suspicious": 8,
+   "caveman.giveup": 6,
+   "caveman.alarm": 6,
+   "hero.blink": 13,
+   "hero.caught": 3,
+   "sign.hammer": 21,
+   "hero.sigh": 4,
+   "toad.sing": 4,
+   "region.enter": 1,
+   "quest.step": 1,
+   "hero.under": 4,
+   "fisher.mood": 6
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": false,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "aim",
+     "sus": 1,
+     "x": 54.8,
+     "z": -10,
+     "look": 2.22,
+     "gx": 61.4,
+     "gz": -15,
+     "t": 1.1
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 55,
+   "clock": 10.6,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "routine",
+     "act": "drum",
+     "sus": 0,
+     "x": -23,
+     "z": -43.4,
+     "yaw": 0,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -24.6,
+     "z": -39.3,
+     "yaw": 1.57,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -24.3,
+     "z": -30.6,
+     "yaw": -1.9,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -17.3,
+     "z": -47.6,
+     "yaw": 3.08,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -24.3,
+     "z": -33.4,
+     "yaw": -1.37,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -2.4,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "up again": {
+  "x": 46.42144457520922,
+  "z": -29.873509160514153,
+  "yaw": -1.849859396954378,
+  "head": [
+   45.55754715710895,
+   4.900155094342021,
+   -30.22013800488682
+  ],
+  "events": {
+   "camp.drum": 10,
+   "footstep": 504,
+   "hero.gait": 23,
+   "region.color": 66,
+   "critter.flee": 5,
+   "foliage.rustle": 161,
+   "caveman.suspicious": 8,
+   "caveman.giveup": 6,
+   "caveman.alarm": 6,
+   "hero.blink": 16,
+   "hero.caught": 3,
+   "sign.hammer": 21,
+   "hero.sigh": 5,
+   "toad.sing": 5,
+   "region.enter": 1,
+   "quest.step": 2,
+   "hero.under": 4,
+   "fisher.mood": 14,
+   "fisher.net": 2
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 1,
+    "dodged": 1,
+    "netted": 1,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": true,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.2,
+     "z": -12,
+     "look": -2.45,
+     "gx": 52.6,
+     "gz": -17,
+     "t": 3.12
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 67,
+   "clock": 11,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "routine",
+     "act": "drum",
+     "sus": 0,
+     "x": -23,
+     "z": -43.4,
+     "yaw": 0,
+     "asleep": false
+    },
+    {
+     "id": "cook",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -19.9,
+     "z": -44.8,
+     "yaw": 2.11,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -29.7,
+     "z": -32.9,
+     "yaw": -3.09,
+     "asleep": false
+    },
+    {
+     "id": "guard",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -17.7,
+     "z": -44.5,
+     "yaw": -0.8,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -9.4,
+     "z": -11,
+     "yaw": -2.61,
+     "asleep": false
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "walk",
+     "sus": 0,
+     "x": -29.8,
+     "z": -40.2,
+     "yaw": -2.67,
+     "asleep": false
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -2.4,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.5,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ },
+ "night": {
+  "x": -17.67921044946278,
+  "z": -24.367573333613198,
+  "yaw": -1.6273717144600401,
+  "head": [
+   -19.22498102080934,
+   5.1171963845111215,
+   -24.026445086383013
+  ],
+  "events": {
+   "camp.drum": 12,
+   "footstep": 585,
+   "hero.gait": 28,
+   "region.color": 78,
+   "critter.flee": 10,
+   "foliage.rustle": 186,
+   "caveman.suspicious": 12,
+   "caveman.giveup": 8,
+   "caveman.alarm": 10,
+   "hero.blink": 18,
+   "hero.caught": 4,
+   "sign.hammer": 26,
+   "hero.sigh": 6,
+   "toad.sing": 6,
+   "region.enter": 2,
+   "quest.step": 2,
+   "hero.under": 4,
+   "fisher.mood": 14,
+   "fisher.net": 2,
+   "hero.bump": 1
+  },
+  "slice": {
+   "swamp": {
+    "heavy": 0,
+    "nets": 1,
+    "dodged": 1,
+    "netted": 1,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": true,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.2,
+     "z": -12,
+     "look": -2.45,
+     "gx": 52.6,
+     "gz": -17,
+     "t": 3.12
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 78,
+   "clock": 22.7,
+   "foods": [],
+   "hat": "stall",
+   "pal": "none",
+   "palMode": "away",
+   "rope": true,
+   "done": false,
+   "carry": null,
+   "detections": 10,
+   "chases": 4,
+   "escapes": 0,
+   "caught": 4,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 12,
+   "men": [
+    {
+     "id": "chief",
+     "mode": "routine",
+     "act": "sleep",
+     "sus": 0,
+     "x": -23.9,
+     "z": -42.7,
+     "yaw": 0,
+     "asleep": true
+    },
+    {
+     "id": "cook",
+     "mode": "post",
+     "act": "hammer",
+     "sus": 0,
+     "x": -13.4,
+     "z": -26.5,
+     "yaw": 1.39,
+     "asleep": false
+    },
+    {
+     "id": "sweeper",
+     "mode": "routine",
+     "act": "sleep",
+     "sus": 0,
+     "x": -20.4,
+     "z": -38.7,
+     "yaw": -1.57,
+     "asleep": true
+    },
+    {
+     "id": "guard",
+     "mode": "curious",
+     "act": "peer",
+     "sus": 0.4,
+     "x": -15.4,
+     "z": -27.1,
+     "yaw": 0.17,
+     "asleep": false
+    },
+    {
+     "id": "forager",
+     "mode": "routine",
+     "act": "sleep",
+     "sus": 0,
+     "x": -26.4,
+     "z": -36.8,
+     "yaw": 0.6,
+     "asleep": true
+    },
+    {
+     "id": "kid",
+     "mode": "routine",
+     "act": "sleep",
+     "sus": 0,
+     "x": -27.4,
+     "z": -38.3,
+     "yaw": 0,
+     "asleep": true
+    },
+    {
+     "id": "girl",
+     "mode": "routine",
+     "act": "stir",
+     "sus": 0,
+     "x": -35.3,
+     "z": -40.4,
+     "yaw": -2.4,
+     "asleep": false
+    },
+    {
+     "id": "granny",
+     "mode": "routine",
+     "act": "sit",
+     "sus": 0,
+     "x": -8.1,
+     "z": -22.2,
+     "yaw": -0.58,
+     "asleep": false
+    }
+   ]
+  },
+  "loot": [
+   [
+    "fruit",
+    "place",
+    -7.4,
+    -6
+   ],
+   [
+    "fruit2",
+    "place",
+    -32.8,
+    10.9
+   ],
+   [
+    "lunch",
+    "place",
+    -8.450000000000001,
+    -10.45
+   ],
+   [
+    "corn",
+    "place",
+    -15.6,
+    -37.7
+   ],
+   [
+    "slab",
+    "place",
+    -28.6,
+    -35.300000000000004
+   ],
+   [
+    "berries",
+    "place",
+    -32.6,
+    -29.500000000000004
+   ],
+   [
+    "melon",
+    "place",
+    -19.2,
+    -46.300000000000004
+   ],
+   [
+    "gourd",
+    "place",
+    -13.799999999999999,
+    -45
+   ],
+   [
+    "sill",
+    "place",
+    -20.951510753545435,
+    -49.65447666853869
+   ],
+   [
+    "loaf",
+    "place",
+    -36.66878224278891,
+    -40.219882720036644
+   ],
+   [
+    "stone",
+    "place",
+    46.300000000000004,
+    -25.65
+   ],
+   [
+    "drum",
+    "place",
+    -23,
+    -42.400000000000006
+   ],
+   [
+    "fish",
+    "place",
+    64.8,
+    -12.8
+   ],
+   [
+    "fish2",
+    "gone",
+    59.1,
+    -13
+   ],
+   [
+    "frog1",
+    "place",
+    32.9,
+    -11.8
+   ],
+   [
+    "frog2",
+    "place",
+    50.9,
+    -25.200000000000003
+   ]
+  ],
+  "friend": [
+   "away",
+   -37.6,
+   13.700000000000001
+  ]
+ }
+}

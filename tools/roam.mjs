@@ -1,7 +1,7 @@
 // Holds real keys for a long time in each of 8 directions from the start and watches every step for galloping on the spot and stretched legs.
-// usage: roam [seconds=60] [out.json] [--only=E,W] [--walk] [--par=8] [--wander: a new direction each time he has stood still for a second]
+// usage: roam [seconds=60] [out.json] [--only=E,W] [--walk] [--par=1: windows at once, more than one can bring a laptop down] [--wander: a new direction each time he has stood still for a second]
 import { open, writeFileSync } from './lib.mjs';
-const opt = (k) => process.argv.find((a) => a.startsWith(`--${k}`))?.split('=')[1], pos = process.argv.slice(2).filter((a) => !a.startsWith('--')), secs = +(pos[0] ?? 60), par = +(opt('par') ?? 8), run = !process.argv.includes('--walk');
+const opt = (k) => process.argv.find((a) => a.startsWith(`--${k}`))?.split('=')[1], pos = process.argv.slice(2).filter((a) => !a.startsWith('--')), secs = +(pos[0] ?? 60), par = +(opt('par') ?? 1), run = !process.argv.includes('--walk');
 const DIRS = { E: ['d'], W: ['a'], N: ['w'], S: ['s'], NE: ['w', 'd'], NW: ['w', 'a'], SE: ['s', 'd'], SW: ['s', 'a'] }, names = opt('only')?.split(',') ?? Object.keys(DIRS), res = {};
 async function one(name) {
   const { browser, page, errors } = await open({ w: 640, h: 360 }); await page.mouse.move(320, 180); const keys = [...DIRS[name], ...(run ? ['Shift'] : [])];

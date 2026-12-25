@@ -1,6 +1,6 @@
 // Eight ways to play against the fisherman, four times 45 s each, fixed steps. Staying put should end in the net, swimming off should not. usage: fisher [metres from the raft = 5]
 import { open } from './lib.mjs'; const { browser, page, errors } = await open({ query: `?skip&new&steer=screen&dd=${process.argv[2] ?? 5}`, w: 640, h: 360 });
-console.log(await page.evaluate(()=>{ const g=dbg.game,s=g.slice,m=s.marsh,f=m.man; g.frozen=true; const N={moveX:0,moveY:0,neckX:0,neckY:0,run:false,sneak:false,camX:0,act:false,own:false};
+console.log(await page.evaluate(()=>{ const g=dbg.game,s=dbg.story,m=s.swamp,f=m.man; g.frozen=true; const N={moveX:0,moveY:0,neckX:0,neckY:0,run:false,sneak:false,camX:0,act:false,own:false};
  const P={ // each gets time, under, breath; returns intent
   'peeks 0.8 s, dives 3 s, stays':(t)=>({neckY:t%3.8<.8?.9:-1}), 'peeks 0.8 s, dives 6 s, stays':(t)=>({neckY:t%6.8<.8?.9:-1}), 'peeks 2 s, dives 3 s, stays':(t)=>({neckY:t%5<2?.9:-1}),
   'dives when the net is raised, stays':(t)=>({neckY:(['aim','throw','lurk'].includes(f.mood)&&m.breath>.1)?-1:.9}),
