@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../main';
 import type { Intent } from '../core/input';
+import { flag, num, words, type Part } from '../core/read';
 import { DUSK, isNight } from '../core/clock';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/rng';
 import { U } from '../render/glsl';
@@ -50,7 +51,20 @@ export interface SwampState {
   nets: number;
   dunks: number;
 }
-export const freshSwamp = (): SwampState => ({ entered: false, tads: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 });
+export const SWAMP_PART: Part<SwampState> = {
+  fresh: () => ({ entered: false, tads: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 }),
+  read(s) {
+    const tads = Array.isArray(s.tads) ? s.tads : [];
+    return {
+      entered: flag(s.entered, false),
+      tads: TRAPS.map((_, i) => (tads[i] === 1 || tads[i] === 2 ? tads[i] : 0)),
+      asked: flag(s.asked, false),
+      found: words(s.found),
+      nets: num(s.nets, 0),
+      dunks: num(s.dunks, 0),
+    };
+  },
+};
 /** What the swamp needs from the rest of the game. */
 const MAN: Person = {
   id: 'fisher',
@@ -463,7 +477,7 @@ export class Swamp implements Region {
     return this.h.thing('stone').at === 'place';
   }
   /** he has met the one it belongs to */ private get known() {
-    return this.h.S.pal !== 'none';
+    return this.h.S.jungle.pal !== 'none';
   }
   guards(l: Loot) {
     return l.kind === 'stone' && l.at === 'place' && !this.eggFree;

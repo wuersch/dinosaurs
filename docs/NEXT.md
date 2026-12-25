@@ -60,7 +60,8 @@ Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and wh
 - [x] C7: formatting only, commit `ae865cb`. The build was the same to the byte. Run it again after changes: see PROGRESS.
 - [x] C4: `Gaze` hands out fans as they are asked for, the six lamps go to the nearest lights, and a missing chief, guard or forager is named when the game loads.
 - [x] C6: `watch.ts` (suspicion, marks, fans), `thrownout.ts` (caught and put down elsewhere) and `core/clock.ts` (night) are shared by the cavemen and the fisherman. The camp still turns in at 20.2 and the swamp at 19.6, now written down side by side.
-- [ ] C2 one place where a region plugs in.
+- [x] C2: camp and swamp are both a `Region`; how to add one is in DESIGN, "Regions". Nothing was built ahead for the next one: it has to show whether the cut is right.
+- [ ] Found on the way, not fixed: after his first meal the cavemen do not hear his steps for as long as the game had been running before it (`ate()` in `jungle.ts` sets `stepT` back to 0 but not `beatT`). The fix makes the camp a little harder after the first meal, so ask the user first.
 
 ## Later
 - Look of the camp (deferred by the user) and the bigger camp (needs step 4 first). Touch controls, once the game is feature complete. C3, P5, P9.

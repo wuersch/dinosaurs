@@ -32,6 +32,15 @@ He cannot sleep because the camp drums, so he steals the drum. One story for cam
 - **Fairness:** a catch costs what he carried and nothing else, with 12 s of grace after it. Granny's fire is a safe place. The forager goes home once his lunch is gone.
 - **Saving:** every few seconds and at each step, never in a chase, in `localStorage` under `sauropod.save`.
 
+## Regions
+What is true everywhere is in `src/game/session.ts`: the day, the save, his mouth and what is in it, thoughts, lamps, the sheet on top. What belongs to one place is in its region: `jungle.ts` (clearing, camp, friend, wig, drum, ending) and `swamp.ts`. To add one:
+1. Its land: a `Ground` (`src/world/ground.ts`) like `MARSH` in `marsh.ts`, added to `GROUNDS` in `terrain.ts`. If it reaches past the present sheet, `buildTerrain` and `Reveal` must grow too.
+2. Its rules and people: a class that implements `Region` (`src/game/region.ts`), added to the list in `regions.ts`. Methods it does not need are left out.
+3. What it remembers: a `Part` with `fresh` and `read`, under its own name in `State` (`save.ts`). `MIGRATE` is not needed for a new part, only when an old field changes its meaning.
+4. Its things in `LOOT`, its people in a table of its own, and its planting, called from `clearing.ts` as `bog.ts` is.
+
+Watchers share `watch.ts`, being caught `thrownout.ts`, the hours of night `src/core/clock.ts`.
+
 ## The swamp: only his neck
 East of the clearing past the pond; open from the first minute. Places in `src/world/marsh.ts`, planting in `src/world/bog.ts`, rules in `src/game/swamp.ts` (`BOG`), saved under `swamp` in the same save.
 

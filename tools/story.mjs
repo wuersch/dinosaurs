@@ -62,7 +62,7 @@ const loads = async () => {
       for (let i = 0; i < 200; i++) g.step(1 / 60);
       const at = Object.fromEntries(s.loot.map((l) => [l.spot.id, l.at]));
       let nap = null;
-      if (Math.hypot(g.hero.pos.x, g.hero.pos.z - 0.5) < 2 && !s.S.done) {
+      if (Math.hypot(g.hero.pos.x, g.hero.pos.z - 0.5) < 2 && !s.S.jungle.done) {
         s.nap = 0;
         for (let i = 0; i < 90; i++) g.step(1 / 60);
         nap = g.hero.wide;
@@ -81,13 +81,13 @@ const loads = async () => {
         aside: localStorage.getItem('sauropod.save.aside'),
       };
     }, N);
-    ok(`${n}: loads, saved as version 4`, r.v === 4 && r.S.caught === s.caught && r.S.seconds >= s.seconds, r);
+    ok(`${n}: loads, saved as version 5`, r.v === 5 && r.S.jungle.caught === s.caught && r.S.seconds >= s.seconds, r);
     if (n === 'all children home') ok('  the egg lies ready', r.free && r.at.stone === 'place', r);
     if (n === 'egg with the friend') ok('  he keeps it and helps', r.at.stone === 'dome' && r.pal === 'follow', r);
     if (n === 'ear defenders on')
       ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
-    if (n === 'drum home') ok('  stays finished', r.S.done && r.at.stone === 'gone' && r.at.drum === 'ground', r);
-    if (n === 'three foods without the bread') ok('  keeps the wig', r.S.hat === 'rug', r);
+    if (n === 'drum home') ok('  stays finished', r.S.jungle.done && r.at.stone === 'gone' && r.at.drum === 'ground', r);
+    if (n === 'three foods without the bread') ok('  keeps the wig', r.S.jungle.hat === 'rug', r);
     if (n === 'two foods, one was bread') ok('  the bread counts, one food is missing', r.at.loaf === 'rug' && r.any === 1, r);
   }
   ok('no console errors (saves)', !errors.length, errors);
@@ -152,8 +152,8 @@ const rules = async () => {
     // granny: the bread has a place of its own
     s.work = null;
     rug();
-    s.S.given = [];
-    s.S.hat = 'stall';
+    s.S.jungle.given = [];
+    s.S.jungle.hat = 'stall';
     const give = (id) => {
       s.grace = 99;
       rug();
@@ -162,12 +162,12 @@ const rules = async () => {
       return drop();
     };
     o.gives = [give('corn'), give('melon'), give('gourd')];
-    o.after3 = [s.S.given.length, s.S.hat];
+    o.after3 = [s.S.jungle.given.length, s.S.jungle.hat];
     o.bread = give('loaf');
-    o.wig = s.S.hat;
+    o.wig = s.S.jungle.hat;
     // bread eaten comes back to the window
-    s.S.given = [];
-    s.S.hat = 'stall';
+    s.S.jungle.given = [];
+    s.S.jungle.hat = 'stall';
     loaf.home();
     hold(loaf);
     s.eat(loaf);

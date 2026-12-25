@@ -529,7 +529,6 @@ export class Session {
     this.shown = false;
     this.walked = 9;
     this.S.learn = ['move', 'neck', 'act', 'sneak', 'run', 'eat', 'bonk'];
-    this.S.naps = 1;
     this.page.blank = 0;
   }
   /** Gray room: everybody back to his place, counts to zero, him at a spot. */

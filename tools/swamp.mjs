@@ -91,7 +91,7 @@ if (FROM) {
         ...S,
         hero: from === 'home' ? [0, 0.5, 1.2] : [28.9, -9.8, 1.4],
         clock: 10,
-        ate: true,
+        jungle: { ...S.jungle, ate: true },
         swamp: { ...S.swamp, entered: true, asked: true, tads: [2, 2, 2] },
       };
     dbg.story.noSave();

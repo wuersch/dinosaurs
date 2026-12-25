@@ -28,7 +28,8 @@ const steps = async () => {
   loot = () => page.evaluate(() => dbg.story.loot.map((l) => ({ id: l.spot.id, kind: l.kind, at: l.at, x: l.p.x, z: l.p.z }))),
   S = () =>
     page.evaluate(() => {
-      const { map, ...s } = dbg.story.S;
+      const { map, jungle, ...s } = dbg.story.S;
+      Object.assign(s, jungle); // the camp's part, without its name
       return s;
     });
 const say = async (m) => {
@@ -179,9 +180,12 @@ if (FROM) {
       ...dbg.story.S,
       hero: [-12.4, -18.6, 2.4],
       clock: 11,
-      ate: true,
-      given: from === 'bread' ? ['melon', 'fruit'] : ['melon', 'fruit', 'bread'],
-      ...(from === 'bread' ? {} : { hat: 'worn', pal: from === 'stone' ? 'met' : 'ally' }),
+      jungle: {
+        ...dbg.story.S.jungle,
+        ate: true,
+        given: from === 'bread' ? ['melon', 'fruit'] : ['melon', 'fruit', 'bread'],
+        ...(from === 'bread' ? {} : { hat: 'worn', pal: from === 'stone' ? 'met' : 'ally' }),
+      },
       learn: ['move', 'neck', 'act', 'eat', 'sneak', 'give', 'hat'],
       swamp: { ...dbg.story.S.swamp, ...(from === 'bread' ? {} : { entered: true, asked: true, tads: [2, 2, 2] }) },
       loot: [

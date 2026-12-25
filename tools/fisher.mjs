@@ -50,7 +50,7 @@ console.log(
           first = [];
         for (let k = 0; k < 4; k++) {
           dbg.setTime(10);
-          s.S.ate = true;
+          s.S.jungle.ate = true;
           m.mute();
           m.heron.t = -999;
           f.x = 52.5 + k * 0.4;

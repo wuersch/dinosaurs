@@ -25,7 +25,7 @@ const cdp = await cx.newCDPSession(page),
         neckY: +r.neckY.toFixed(2),
         neckX: +dbg.game.hero.neckX.toFixed(2),
         carry: s.report().carry,
-        ate: s.S.ate,
+        ate: s.S.jungle.ate,
         scroll: scrollY,
         zoom: visualViewport.scale,
       };

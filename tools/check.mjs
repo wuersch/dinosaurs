@@ -175,15 +175,25 @@ const all = {
         },
         whole = (q) =>
           !!q?.state &&
-          Object.keys(f).every((k) => q.state[k] !== undefined && !Number.isNaN(q.state[k])) &&
+          [
+            [f, q.state],
+            [f.jungle, q.state.jungle],
+            [f.swamp, q.state.swamp],
+          ].every(([a, b]) => Object.keys(a).every((k) => b[k] !== undefined && !Number.isNaN(b[k]))) &&
           q.state.swamp.tads.length === f.swamp.tads.length;
       const full = {
           ...f,
           clock: 21.5,
-          given: ['corn', 'fruit'],
-          hat: 'worn',
-          hatAt: [3, 4],
-          pal: 'met',
+          jungle: {
+            ...f.jungle,
+            given: ['corn', 'fruit'],
+            hat: 'worn',
+            hatAt: [3, 4],
+            pal: 'met',
+            rope: false,
+            caught: 7,
+            naps: 2,
+          },
           learn: ['neck'],
           loot: [['corn', 'rug', 1, 2]],
           seconds: 99,
@@ -193,6 +203,14 @@ const all = {
       out['comes back exactly as it was written'] =
         JSON.stringify(Object.entries(read(full).state).sort()) === JSON.stringify(Object.entries(full).sort());
       for (const k of Object.keys(f)) if (k !== 'v') out['playable without ' + k] = whole(read(without(k)));
+      /* version 4 had the camp's fields at the top */ const { jungle, ...rest } = full;
+      out['version 4 is carried over whole'] =
+        JSON.stringify(Object.entries(read({ ...rest, ...jungle, v: 4 }).state).sort()) ===
+        JSON.stringify(Object.entries(full).sort());
+      for (const part of ['jungle', 'swamp'])
+        out['playable with nonsense in ' + part] = whole(
+          read({ ...f, [part]: Object.fromEntries(Object.keys(f[part]).map((k) => [k, '?'])) }),
+        );
       out['playable with nonsense in every field'] = whole(
         read(Object.fromEntries(Object.keys(f).map((k) => [k, k === 'v' ? f.v : '?']))),
       );

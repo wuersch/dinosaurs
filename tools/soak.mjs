@@ -69,7 +69,7 @@ for (let m = 1; m <= MIN; m++) {
       heapMB: +(performance.memory.usedJSHeapSize / 1e6).toFixed(1),
       clock: +(v.clock ?? 0).toFixed(1),
       at: v.hero?.slice(0, 2).map((q) => Math.round(q)),
-      caught: v.caught,
+      caught: v.jungle?.caught,
     };
   });
   rows.push(r);
