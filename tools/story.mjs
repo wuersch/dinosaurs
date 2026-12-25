@@ -125,7 +125,7 @@ const rules = async () => {
     go(1);
     o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
     // one after the other, never two at once
-    m.h.state().tads = [1, 1, 1];
+    s.S.swamp.tads = [1, 1, 1];
     m.settle();
     const homes = [];
     let n = 0;

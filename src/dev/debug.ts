@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { Game } from '../main';
 import type { Intent } from '../core/input';
 import { Rng } from '../core/rng';
+import { Jungle } from '../game/jungle';
+import { Swamp } from '../game/swamp';
+import { CAMP } from '../world/terrain';
 /** Named views used by every capture. Keep names stable: before/after comparisons depend on them. */
 interface Mark {
   hero: [number, number, number];
@@ -34,95 +37,97 @@ export const BOOKMARKS: Record<string, Mark> = {
   bog_dusk: { hero: [46.4, -12.0, -1.3], reveal: 1, act: { neckY: 0.6 }, hour: 19, run: 1.6 },
   bog_night: { hero: [44.0, -12.4, 1.2], reveal: 1, act: { neckY: 0.4 }, hour: 22, run: 1.6 },
 };
-type Loot = Game['slice']['loot'][number];
-type Man = Game['slice']['men'][number];
+type Loot = Game['session']['loot'][number];
+type Man = Jungle['men'][number];
 /** The story, for the tools. They ask here and nowhere else: when something moves, the type check fails in this one place and not a tool half way through its run. */
-function probe(sl: Game['slice']) {
+function probe(s: Game['session']) {
+  const jungle = s.regions.find((r) => r instanceof Jungle)!,
+    swamp = s.regions.find((r) => r instanceof Swamp)!;
   return {
     get S() {
-      return sl.S;
+      return s.S;
     },
     get men() {
-      return sl.men;
+      return jungle.men;
     },
     get loot() {
-      return sl.loot;
+      return s.loot;
     },
     get friend() {
-      return sl.friend;
+      return jungle.friend;
     },
     get senses() {
-      return sl.senses;
+      return s.senses;
     },
     get page() {
-      return sl.page;
+      return s.page;
     },
     get counts() {
-      return sl.counts;
+      return s.counts;
     },
     get steps() {
-      return sl.steps;
+      return s.steps;
     },
     get busy() {
-      return sl.busy;
+      return s.busy;
     },
     get anyGiven() {
-      return sl['anyGiven'];
+      return jungle['anyGiven'];
     },
     get swamp() {
-      return sl.marsh;
+      return swamp;
     },
     get fisher() {
-      return sl.marsh.man;
+      return swamp.man;
     },
     get carry() {
-      return sl.carry;
+      return s.carry;
     },
     set carry(v) {
-      sl.carry = v;
+      s.carry = v;
     },
     get walked() {
-      return sl['walked'];
+      return s.walked;
     },
     set walked(v) {
-      sl['walked'] = v;
+      s.walked = v;
     },
     get idle() {
-      return sl['idle'];
+      return s.idle;
     },
     set idle(v) {
-      sl['idle'] = v;
+      s.idle = v;
     },
     get nap() {
-      return sl['nap'];
+      return jungle['nap'];
     },
     set nap(v) {
-      sl['nap'] = v;
+      jungle['nap'] = v;
     },
     get trip() {
-      return sl['trip'].t;
+      return jungle['trip'].t;
     },
     set trip(v) {
-      sl['trip'].t = v;
+      jungle['trip'].t = v;
     },
     get grace() {
-      return sl['grace'];
+      return jungle['grace'];
     },
     set grace(v) {
-      sl['grace'] = v;
+      jungle['grace'] = v;
     },
-    plan: () => sl['plan'](),
-    reachable: (l: Loot) => sl['reachable'](l),
-    eat: (l: Loot) => sl['eat'](l),
-    letGo: (l: Loot) => sl['letGo'](l),
-    caught: (m: Man) => sl['caught'](m),
-    report: () => sl.report(),
-    save: () => sl.save(),
+    plan: () => jungle.plan(),
+    reachable: (l: Loot) => s['reachable'](l),
+    eat: (l: Loot) => s['eat'](l),
+    letGo: (l: Loot) => s['letGo'](l),
+    caught: (m: Man) => jungle['caught'](m),
+    report: () => s.report(),
+    save: () => s.save(),
     /** nothing is written any more: a tool must not leave a save behind, or overwrite the one it has just planted */ noSave:
       () => {
-        sl.save = () => {};
+        s.save = () => {};
       },
-    /** no intro, no scene, nobody about in the swamp */ mute: () => sl.mute(),
+    /** no intro, no scene, nobody about in the swamp */ mute: () => s.mute(),
   };
 }
 export function install(game: Game) {
@@ -168,7 +173,7 @@ export function install(game: Game) {
     },
     jump(name: string) {
       const b = BOOKMARKS[name]!;
-      game.slice.mute();
+      game.session.mute();
       game.frozen = true;
       game.rig.locked = false;
       game.hero['rng'] = new Rng(5);
@@ -208,8 +213,8 @@ export function install(game: Game) {
       game.pipe.samples = n;
       game.pipe.resize();
     },
-    story: probe(game.slice),
-    trial: (x: number, z: number) => game.slice.trial(x, z),
+    story: probe(game.session),
+    trial: (x: number, z: number) => game.session.trial(x, z, Math.atan2(CAMP.x - x, CAMP.z - z)),
     report: () => {
       const h = game.hero;
       return {
@@ -223,7 +228,7 @@ export function install(game: Game) {
         head: h.headPos.toArray(),
         revealed: game.world.reveal.measure(),
         events: { ...game.bus.counts },
-        slice: game.slice.report(),
+        slice: story(game.session.report()),
         errors: errors.slice(),
         calls: game.pipe.stats.calls,
         tris: game.pipe.stats.tris,
@@ -241,6 +246,10 @@ export function install(game: Game) {
   });
   (window as unknown as { dbg: typeof api }).dbg = api;
 }
+/** the tools read the camp's part without its name */ const story = ({ jungle, ...r }: Record<string, unknown>) => ({
+  ...(jungle as object),
+  ...r,
+});
 const c0 = (g: Game) => g.rig.cam as THREE.PerspectiveCamera;
 function clipping(g: Game) {
   let n = 0;

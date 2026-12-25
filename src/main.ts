@@ -11,7 +11,7 @@ import { Clearing } from './world/clearing';
 import { Critters } from './world/critters';
 import { Hero } from './hero/hero';
 import { Rig } from './camera';
-import { Slice } from './game/slice';
+import { Session } from './game/session';
 const t0 = performance.now(),
   params = new URLSearchParams(location.search);
 export class Game {
@@ -22,7 +22,7 @@ export class Game {
   hero!: Hero;
   world!: Clearing;
   critters!: Critters;
-  slice!: Slice;
+  session!: Session;
   input: Input;
   readonly gray = params.has('gray');
   time = 0;
@@ -98,13 +98,13 @@ export class Game {
     this.hero.teleport(0, 0.5, 1.25);
     this.rig.snap(this.hero);
     this.pipe.setTime(this.clock);
-    this.slice = new Slice(this, this.gray);
-    await this.slice.load();
+    this.session = new Session(this, this.gray);
+    await this.session.load();
     this.pipe.setTime(this.clock);
   }
   step(dt: number) {
-    const it = this.slice.control({ ...this.input.read(dt), ...(this.override ?? {}) }, dt);
-    if (this.slice.paused) return;
+    const it = this.session.control({ ...this.input.read(dt), ...(this.override ?? {}) }, dt);
+    if (this.session.paused) return;
     this.time += dt;
     U.uTime.value = this.time;
     this.hero.eyeTo.copy(this.rig.cam.position);
@@ -114,14 +114,14 @@ export class Game {
     const sp = Math.hypot(h.vel.x, h.vel.z);
     this.world.update(dt, h.spheres, h.vel.x, h.vel.z, this.time);
     this.critters.update(dt, this.time, h.pos.x, h.pos.z, sp, it.sneak);
-    this.slice.update(dt, it);
+    this.session.update(dt, it);
     this.rig.update(dt, h, it.camX);
   }
   private drawn = 0;
   render() {
     this.world.cull(this.rig.cam, this.rig.focus);
     this.pipe.render(this.rig.cam, this.rig.focus);
-    this.slice.draw(Math.max(0, this.time - this.drawn));
+    this.session.draw(Math.max(0, this.time - this.drawn));
     this.drawn = this.time;
     this.frames++;
     if (!this.firstFrame) this.firstFrame = performance.now() - t0;

@@ -1,6 +1,11 @@
 // Eight ways to play against the fisherman, four times 45 s each, fixed steps. Staying put should end in the net, swimming off should not. usage: fisher [metres from the raft = 5]
 import { open } from './lib.mjs';
-const { browser, page, errors } = await open({ query: `?skip&new&steer=screen&dd=${process.argv[2] ?? 5}`, w: 640, h: 360 });
+const { browser, page, errors } = await open({
+  query: `?skip&new&steer=screen&dd=${process.argv[2] ?? 5}`,
+  w: 640,
+  h: 360,
+  steady: true,
+});
 console.log(
   await page.evaluate(() => {
     const g = dbg.game,

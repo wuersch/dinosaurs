@@ -4,16 +4,16 @@ import type { Intent } from '../core/input';
 import { DUSK, isNight } from '../core/clock';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/rng';
 import { U } from '../render/glsl';
-import type { Page } from '../ui/page';
 import type { Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
 import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, TOAD, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
-import type { Gaze } from './gaze';
 import type { Person } from './layout';
 import { Prop } from './props';
-import type { Senses } from './senses';
+import type { Loot } from './loot';
+import type { PutLamp, Region } from './region';
+import type { Session } from './session';
 import { ThrownOut } from './thrownout';
 import { Watcher, drawSignal, fanStrength, type Signal } from './watch';
 /** Every number that decides how the swamp plays. */
@@ -52,37 +52,6 @@ export interface SwampState {
 }
 export const freshSwamp = (): SwampState => ({ entered: false, tads: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 });
 /** What the swamp needs from the rest of the game. */
-/** a light at night: its own flicker, where, how far it reaches, how bright */
-export type PutLamp = (seed: number, x: number, y: number, z: number, r: number, w: number) => void;
-export interface Host {
-  g: Game;
-  page: Page;
-  gaze: Gaze;
-  senses: Senses;
-  state: () => SwampState;
-  think: (i: Icon[], t?: number) => void;
-  step: (s: string) => void;
-  loud: (x: number, z: number, r: number) => void;
-  save: () => void;
-  frogs: () => Frog[];
-  dropFish: (x: number, z: number) => void;
-  mouthFull: () => boolean;
-  loseMouthful: () => void;
-  /** a fish put down within his reach is taken */ fishNear: (x: number, z: number) => boolean;
-  carries: () => string | null;
-  quiet: () => boolean;
-  /** the egg is still with the toad mother */ eggHere: () => boolean;
-  /** he has met the one it belongs to */ known: () => boolean;
-  /** what the player has already done once */ knows: (k: string) => boolean;
-  learn: (k: string) => void;
-}
-export interface Frog {
-  at: string;
-  p: THREE.Vector3;
-  home: () => void;
-  hop: number;
-  vanish: () => void;
-}
 const MAN: Person = {
   id: 'fisher',
   kind: 'fisher',
@@ -346,7 +315,8 @@ class Fisher extends Watcher {
   }
 }
 /** Deep water hides everything but the neck. Whoever lives here is in this file; what stands here is in world/bog.ts, where it is in world/marsh.ts. */
-export class Swamp {
+export class Swamp implements Region {
+  readonly name = 'swamp';
   readonly man: Fisher;
   private body!: Body;
   private toad!: Body;
@@ -412,7 +382,7 @@ export class Swamp {
   private teach = 0;
   counts = { heavy: 0, nets: 0, dodged: 0, netted: 0, dunks: 0, tads: 0, secrets: 0, gasps: 0, landings: 0 };
   constructor(
-    private h: Host,
+    private h: Session,
     round: { x: number; z: number }[],
   ) {
     this.man = new Fisher(round, h.g.bus);
@@ -424,7 +394,7 @@ export class Swamp {
         this.man.set('shrug');
         this.man.sus = 0;
         this.tads.forEach((q, i) => {
-          if (h.state().tads[i] !== 1) return;
+          if (h.S.swamp.tads[i] !== 1) return;
           q.x = b.x + 3 + i;
           q.z = b.z + 1;
         });
@@ -459,11 +429,11 @@ export class Swamp {
       w.shadow = false;
       this.wisps.push(w);
     }
-    this.settle();
+    /* until the fisherman loses it */ this.h.thing('fish2').vanish();
   }
   /** after loading a save: everybody where the state says */
   settle() {
-    const S = this.h.state(),
+    const S = this.h.S.swamp,
       h = this.h.g.hero.pos;
     this.eggT = this.all ? 9 : 0;
     this.tads.forEach((t, i) => {
@@ -480,14 +450,46 @@ export class Swamp {
   get busy() {
     return this.out.on;
   }
+  get midway() {
+    return this.out.on;
+  }
+  get room() {
+    return 3.5 * this.inside;
+  }
+  /** nothing else going on that he should attend to */ private get quiet() {
+    return !this.h.chased && !this.h.busy && !this.h.gray;
+  }
+  /** the egg is still with the toad mother */ private get eggHere() {
+    return this.h.thing('stone').at === 'place';
+  }
+  /** he has met the one it belongs to */ private get known() {
+    return this.h.S.pal !== 'none';
+  }
+  guards(l: Loot) {
+    return l.kind === 'stone' && l.at === 'place' && !this.eggFree;
+  }
+  /** a fish put down within his reach is taken */ private fishNear(x: number, z: number) {
+    const l = this.h.loot.find(
+      (q) => q.kind === 'fish' && q.at === 'ground' && q.spot.id === 'fish' && Math.hypot(q.p.x - x, q.p.z - z) < 4.2,
+    );
+    l?.vanish();
+    return !!l;
+  }
+  private dropFish(x: number, z: number) {
+    const l = this.h.thing('fish2');
+    if (l.at !== 'gone') return;
+    l.at = 'ground';
+    l.p.set(x, 1.4, z);
+    l.fall = 0;
+  }
   private get all() {
-    return this.h.state().tads.every((t) => t === 2);
+    return this.h.S.swamp.tads.every((t) => t === 2);
   }
   /** she has given it up: it lies in front of her */ get eggFree() {
     return this.all && this.eggT > 2;
   }
   /** Where the egg is while it is hers: peeping out from under her, then rolling to him. Returns how far it has turned. */
-  layEgg(p: THREE.Vector3) {
+  private layEgg(p: THREE.Vector3) {
     const k = smooth(0.8, 2, this.eggT),
       x = TOAD.x - 0.8,
       z = TOAD.z + 1.35;
@@ -499,7 +501,7 @@ export class Swamp {
     return this.inside > 0.5 && !this.man.blind && this.man.dist(this.h.g.hero.pos.x, this.h.g.hero.pos.z) < 17;
   }
   private find(id: string) {
-    const S = this.h.state();
+    const S = this.h.S.swamp;
     if (S.found.includes(id)) return;
     S.found.push(id);
     this.counts.secrets++;
@@ -523,12 +525,12 @@ export class Swamp {
   /** The mouth, under water. True when it had something to do here. */
   press() {
     const i = this.near();
-    if (i < 0 || !this.under || this.h.mouthFull()) return false;
+    if (i < 0 || !this.under || !!this.h.carry) return false;
     this.bite = { i, t: 0 };
     return true;
   }
   private near() {
-    const S = this.h.state(),
+    const S = this.h.S.swamp,
       q = this.h.g.hero.spheres[5]!,
       b = this.h.g.hero.pos;
     let best = -1,
@@ -544,9 +546,15 @@ export class Swamp {
     return best;
   }
   // ---------------------------------------------------------------- every frame
-  update(dt: number, it: Intent, safe: boolean) {
+  update(dt: number, it: Intent) {
+    const egg = this.h.thing('stone');
+    if (egg.at === 'place') egg.yaw = this.layEgg(egg.p);
+    this.live(dt, it, this.h.taken);
+    this.frogs(dt);
+  }
+  private live(dt: number, it: Intent, safe: boolean) {
     const { g, page } = this.h,
-      S = this.h.state(),
+      S = this.h.S.swamp,
       h = g.hero,
       p = h.pos,
       sp = Math.hypot(h.vel.x, h.vel.z),
@@ -681,11 +689,11 @@ export class Swamp {
   /** She sings now and then. From the clearing it is a picture at the margin, on the side the swamp is on. */
   private call(dt: number, near: boolean) {
     const { g, page } = this.h,
-      S = this.h.state(),
+      S = this.h.S.swamp,
       p = g.hero.pos,
       d = Math.hypot(p.x - TOAD.x, p.z - TOAD.z);
     this.callT -= dt;
-    if (this.callT < 0 && this.h.quiet()) {
+    if (this.callT < 0 && this.quiet) {
       this.callT = d < 20 ? 9 : S.entered ? 45 : 24;
       if (d < 66 || near) {
         this.singT = 0;
@@ -764,7 +772,7 @@ export class Swamp {
       { g, page } = this.h,
       h = g.hero,
       e = h.headPos,
-      S = this.h.state();
+      S = this.h.S.swamp;
     if (f.mood === 'throw') {
       const t = f.t / BOG.flight;
       if (t >= 1) {
@@ -789,7 +797,7 @@ export class Swamp {
       }
     }
     // a fish of his own, given back: for a while the monster can be anything it likes
-    if (!f.blind && this.h.fishNear(f.x, f.z)) {
+    if (!f.blind && this.fishNear(f.x, f.z)) {
       f.sus = 0;
       f.calm(50);
       f.set('shrug');
@@ -823,13 +831,13 @@ export class Swamp {
       }
       page.puff('boom', V(f.x, 1, f.z), 0.7);
       const a = Math.atan2(h.pos.x - f.x, h.pos.z - f.z);
-      this.h.dropFish(f.x + Math.sin(a) * 2, f.z + Math.cos(a) * 2);
+      this.dropFish(f.x + Math.sin(a) * 2, f.z + Math.cos(a) * 2);
       this.h.save();
     }
   }
   /** A mother, three children, and what she sat on for want of them. */
   private family(dt: number, sp: number) {
-    const S = this.h.state(),
+    const S = this.h.S.swamp,
       { g, page } = this.h,
       h = g.hero,
       p = h.pos;
@@ -930,10 +938,10 @@ export class Swamp {
     if (this.all) {
       const was = this.eggFree;
       this.eggT += dt;
-      if (!was && this.eggFree && this.h.eggHere()) {
+      if (!was && this.eggFree && this.eggHere) {
         this.h.step('egg free');
         page.puff('star', V(EGG.x, 0.9, EGG.z), 1.4);
-        this.h.think(this.h.known() ? ['stone', 'arrow', 'pal'] : ['stone', 'ask'], 7);
+        this.h.think(this.known ? ['stone', 'arrow', 'pal'] : ['stone', 'ask'], 7);
         this.h.save();
       }
     }
@@ -941,7 +949,7 @@ export class Swamp {
   /** Three things nobody tells him about, and a fourth on the wall. */
   private oldOnes(dt: number, sp: number, wet: boolean) {
     const { g, page } = this.h,
-      S = this.h.state(),
+      S = this.h.S.swamp,
       h = g.hero,
       e = h.headPos,
       p = h.pos;
@@ -1011,9 +1019,10 @@ export class Swamp {
     } else this.galT = 0;
   }
   /** Frogs out of the swamp: in the mouth they complain, on the ground they sing until somebody comes to look, then they go home. */
-  frogs(dt: number, inMouth: (l: Frog) => boolean) {
+  private frogs(dt: number) {
     const { g, page } = this.h;
-    for (const l of this.h.frogs()) {
+    for (const l of this.h.loot) {
+      if (l.kind !== 'frog') continue;
       const st = this.frogState.get(l) ?? { t: 3, n: 0, away: 0 };
       this.frogState.set(l, st);
       l.hop = Math.max(0, l.hop - dt * 2.4);
@@ -1030,7 +1039,7 @@ export class Swamp {
         st.n = 0;
         continue;
       }
-      const held = inMouth(l);
+      const held = l === this.h.carry;
       st.t -= dt;
       if (st.t > 0) continue;
       const x = held ? g.hero.headPos.x : l.p.x,
@@ -1048,7 +1057,7 @@ export class Swamp {
       }
     }
   }
-  private frogState = new Map<Frog, { t: number; n: number; away: number }>();
+  private frogState = new Map<Loot, { t: number; n: number; away: number }>();
   // ---------------------------------------------------------------- bodies
   private hide() {
     for (const b of [this.body, this.toad, this.bird, this.old]) b.show(false, false);
@@ -1069,7 +1078,7 @@ export class Swamp {
   }
   private pose(dt: number) {
     const { g } = this.h,
-      S = this.h.state(),
+      S = this.h.S.swamp,
       h = g.hero,
       p = h.pos,
       f = this.man,
@@ -1253,14 +1262,17 @@ export class Swamp {
     }
   }
   // ---------------------------------------------------------------- the sheet on top
-  draw(dt: number, above: THREE.Vector3, free: boolean, thinking = false) {
+  marks(dt: number) {
     const { g, page: pg } = this.h,
-      S = this.h.state(),
+      S = this.h.S.swamp,
       h = g.hero,
       p = h.pos,
       f = this.man,
       d = f.dist(p.x, p.z),
-      aim: Icon = g.input.touch ? 'hand' : 'mouse';
+      aim: Icon = g.input.touch ? 'hand' : 'mouse',
+      above = this.h.above,
+      free = !this.h.busy && !this.h.chased && !this.h.paused,
+      thinking = !!this.h.thought;
     this.h.gaze.set(
       'fisher',
       f.x,
@@ -1303,7 +1315,7 @@ export class Swamp {
         pg.bubble('fipost', top, ['perched', 'tick'], dt, true, 60);
       else if (f.sus > 0.1) drawSignal(pg, 'fi', top, f, dt);
       else if (this.gift > 0) pg.mark('fi', top, 'heart', dt, 1, 66);
-      else if (this.h.carries() === 'fish' && d < 15) pg.bubble('fiwant', top, ['fish', 'ask'], dt, true, 48);
+      else if (this.h.carry?.kind === 'fish' && d < 15) pg.bubble('fiwant', top, ['fish', 'ask'], dt, true, 48);
       else if (f.mood === 'fish' && d < 15) pg.bubble('fimon', top, ['me', 'ask'], dt, true, 44);
     }
     if (['alarm', 'hunt', 'lurk', 'aim', 'throw'].includes(f.mood))
@@ -1369,7 +1381,7 @@ export class Swamp {
       tt = V(TOAD.x, 2.75, TOAD.z);
     if (td < 11) {
       const n = S.tads.filter((t) => t === 2).length,
-        egg = this.h.eggHere();
+        egg = this.eggHere;
       /* what she wants, a tick for each that is back, and what it is worth */ if (n < 3 || egg)
         pg.bubble(
           'toad' + n,
@@ -1423,7 +1435,7 @@ export class Swamp {
   }
   report() {
     const f = this.man,
-      S = this.h.state();
+      S = this.h.S.swamp;
     return {
       ...this.counts,
       ...S,

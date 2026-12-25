@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
-export async function open({ w = 1920, h = 1080, query = '', url = URL_ } = {}) {
+export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false } = {}) {
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: false,
@@ -21,11 +21,20 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_ } = {}) 
     if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text().slice(0, 1500));
   });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  /* the first pictures, before a tool takes over, come at exactly 60 a second and stop after the fourth: the same start every time */ if (
+    steady
+  )
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      let n = 0;
+      /* only the game's own loop, not whoever else waits for a picture */ window.requestAnimationFrame = (f) =>
+        f.name !== 'loop' ? raf(f) : n < 4 ? raf(() => f(1000 + (n++ * 1000) / 60)) : 0;
+    });
   /* the bots think in directions on the screen */ if (!/steer=/.test(query))
     query += (query.includes('?') ? '&' : '?') + 'steer=screen';
   await page.goto(url + query);
   await page
-    .waitForFunction(() => window.dbg?.game.frames > 2, null, { timeout: 20000 })
+    .waitForFunction((n) => window.dbg?.game.frames > n, steady ? 3 : 2, { timeout: 20000 })
     .catch(() => errors.push('never started'));
   return { browser, page, errors };
 }
