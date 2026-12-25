@@ -5,16 +5,15 @@ Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRI
 | Branch | Contents | State |
 |---|---|---|
 | `main` | First clearing only | Live. Every push goes live |
-| `triage-now` | Camp, swamp, the "now" group of the triage | Done and checked. Not pushed |
-| `swamp-feedback` | `triage-now` plus four commits from the user's first play of the swamp | Checked, **not yet played by the user**. Not pushed, not merged |
+| `dev` | Everything else: camp, swamp, the "now" group of the triage, and the changes from the user's first play of the swamp | The one working branch. Not pushed |
 
-`swamp-feedback` contains:
+Newest in `dev`, checked but **not yet played by the user**:
 - **Fisherman:** follows bubbles, waits over them with the net up; the second net sinks. Check: `node tools/fisher.mjs` (at 5 m, staying put ends in the net, swimming off never does). At 8 m, very short peeks still go unpunished.
 - **Frog concert:** call and response. The bubble shows the notes so far and the next move.
 - **Pamir:** the toad's gift is a pair of olive ear defenders instead of wool plugs. Step 2 takes the gift out of the swamp again; the model and the icon stay.
 
-## Step 1: bring the branches together
-1. Ask the user to play the fisherman and the concert, then merge `swamp-feedback` into `triage-now`. Changing `src` reloads a running game, so ask first.
+## Step 1: play and tidy up
+1. Ask the user to play the fisherman and the concert, and take in what they say. Changing `src` reloads a running game, so ask first.
 2. `tools/triage/` holds three checks from the triage, roughly written: `trace` (fixed input, one hash per part of the game; the same rules give the same hashes), `bm <name>` and `bm --cmp A B` (bookmarks, byte-exact), `oldsave` (a save from commit 37d38ab still loads). Tidy them up as part of C5.
 
 ## Step 2: one story instead of two (decided by the user)

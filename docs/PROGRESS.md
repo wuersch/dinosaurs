@@ -2,7 +2,7 @@
 
 **Next session: start with `docs/NEXT.md`** (open changes, decisions, order).
 
-**Now:** three reviews were triaged and the "now" group is done, on branch `triage-now` (from `slice`, local, never pushed). Results, before and after, decisions and what comes next: `docs/reviews/TRIAGE.md`. Waiting for the user's review.
+**Now:** three reviews were triaged and the "now" group is done. All work is on one branch, `dev` (local, never pushed); the older branches named below (`slice`, `triage-now`) were merged into it. Results, before and after, decisions and what comes next: `docs/reviews/TRIAGE.md`. Waiting for the user's review.
 
 Before that: stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
 
