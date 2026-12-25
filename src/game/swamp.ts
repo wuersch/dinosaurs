@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../main';
 import type { Intent } from '../core/input';
+import { DUSK, isNight } from '../core/clock';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/rng';
 import { U } from '../render/glsl';
 import type { Page } from '../ui/page';
@@ -13,6 +14,8 @@ import type { Gaze } from './gaze';
 import type { Person } from './layout';
 import { Prop } from './props';
 import type { Senses } from './senses';
+import { ThrownOut } from './thrownout';
+import { Watcher, drawSignal, fanStrength, type Signal } from './watch';
 /** Every number that decides how the swamp plays. */
 export const BOG = {
   breath: 11,
@@ -49,6 +52,8 @@ export interface SwampState {
 }
 export const freshSwamp = (): SwampState => ({ entered: false, tads: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 });
 /** What the swamp needs from the rest of the game. */
+/** a light at night: its own flicker, where, how far it reaches, how bright */
+export type PutLamp = (seed: number, x: number, y: number, z: number, r: number, w: number) => void;
 export interface Host {
   g: Game;
   page: Page;
@@ -103,7 +108,7 @@ const ROUND_STOPS = [1, 3, 4, 6]; // legs after which he drops his line for a wh
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** The man on the raft. He is after the monster. He has drawn it. */
-class Fisher {
+class Fisher extends Watcher {
   x: number;
   z: number;
   yaw = 0;
@@ -111,13 +116,10 @@ class Fisher {
   speed = 0;
   mood: Mood = 'pole';
   t = 0;
-  sus = 0;
   leg = 0;
   tries = 0;
-  unseen = 9;
   roll = 0;
   head = 0;
-  readonly last = { x: 0, z: 0 };
   readonly goal = V();
   act = 'sweep';
   private bob = 0;
@@ -128,6 +130,7 @@ class Fisher {
     private round: { x: number; z: number }[],
     private bus: Game['bus'],
   ) {
+    super();
     this.x = round[0]!.x;
     this.z = round[0]!.z;
     this.look = this.yaw = 1;
@@ -166,6 +169,10 @@ class Fisher {
   }
   get y() {
     return SWAMP.level + 0.04 + 0.03 * Math.sin(this.bob * 1.4);
+  }
+  get signal(): Signal {
+    if (this.mood === 'alarm' || this.mood === 'hunt') return this.mood;
+    return this.mood === 'curious' || this.mood === 'search' ? 'doubt' : this.mood === 'shrug' ? 'giveup' : 'calm';
   }
   get blind() {
     return this.mood === 'dunked' || this.mood === 'wet';
@@ -210,24 +217,17 @@ class Fisher {
   ) {
     const near = bubbles && !this.blind && this.dist(prey.x, prey.z) < BOG.hears;
     this.quiet = near ? 0 : this.quiet + dt;
-    if (near && (this.hunting || this.mood === 'curious')) {
-      this.last.x = prey.x;
-      this.last.z = prey.z;
-    }
+    if (near && (this.hunting || this.mood === 'curious')) this.noted(prey);
     this.t += dt;
     this.bob += dt;
     this.unseen = seen > 0.04 ? 0 : this.unseen + dt;
     this.had = seen > 0.04 ? this.had + dt : 0;
     if (!this.blind) {
-      if (seen > 0.04) {
-        this.last.x = prey.x;
-        this.last.z = prey.z;
-      }
+      if (seen > 0.04) this.noted(prey);
       if (!this.hunting) {
         this.rest = Math.max(0, this.rest - dt);
-        this.sus = clamp(
-          this.sus + (this.rest > 0 ? -BOG.forget : seen > 0.02 ? seen * BOG.notice : this.unseen > 1.5 ? -BOG.forget : 0) * dt,
-        );
+        const resting = this.rest > 0; // he does not believe his eyes for a while
+        this.weigh(!resting && seen > 0.02 ? seen * BOG.notice : 0, BOG.forget, resting ? -1 : 1.5, dt);
         if (this.sus >= 1 && !safe) {
           this.tries = 0;
           this.set('alarm');
@@ -368,7 +368,7 @@ export class Swamp {
   /** the fisherman is near and takes him for a post */ private get fooled() {
     const f = this.man,
       p = this.h.g.hero.pos;
-    return this.crowned && this.out < 0 && (f.mood === 'pole' || f.mood === 'fish') && f.dist(p.x, p.z) < 13;
+    return this.crowned && !this.out.on && (f.mood === 'pole' || f.mood === 'fish') && f.dist(p.x, p.z) < 13;
   }
   /** 0..1, how much of him is in the swamp */ inside = 0;
   under = false;
@@ -383,7 +383,7 @@ export class Swamp {
   private singT = -1;
   private joy = 0;
   private bite: { i: number; t: number } | null = null;
-  /** pulled out: the scene */ private out = -1;
+  /** pulled out, looked at, thrown back */ private out: ThrownOut;
   /** seconds since the last child came home: the egg rolls out */ private eggT = 0;
   /** one after the other: until the next may be handed over */ private handT = 0;
   private cheer = 0;
@@ -416,6 +416,26 @@ export class Swamp {
     round: { x: number; z: number }[],
   ) {
     this.man = new Fisher(round, h.g.bus);
+    const put = () => {
+        const p = h.g.hero.pos,
+          far = (q: { x: number; z: number }) => Math.hypot(q.x - p.x, q.z - p.z),
+          b = BACK.reduce((a, q) => (far(q) < far(a) ? q : a));
+        h.loseMouthful();
+        this.man.set('shrug');
+        this.man.sus = 0;
+        this.tads.forEach((q, i) => {
+          if (h.state().tads[i] !== 1) return;
+          q.x = b.x + 3 + i;
+          q.z = b.z + 1;
+        });
+        return { ...b, yaw: -1.0 };
+      },
+      up = () => {
+        this.breath = 1;
+        h.save();
+      };
+    /* he is no fish */ const plate = { icons: ['net', 'me', 'arrow', 'nofish'] as Icon[], from: 1.7, to: 2.9 };
+    this.out = new ThrownOut(h.g, h.page, { blank: [1.2, 3.0], put: 2.2, up: 3.6, plate }, put, up);
   }
   load(cast: Cast) {
     const p = this.h.g.pipe,
@@ -458,7 +478,7 @@ export class Swamp {
     });
   }
   get busy() {
-    return this.out >= 0;
+    return this.out.on;
   }
   private get all() {
     return this.h.state().tads.every((t) => t === 2);
@@ -492,7 +512,7 @@ export class Swamp {
   }
   // ---------------------------------------------------------------- his hands on the keys
   steer(it: Intent, dt: number): Intent {
-    if (this.out >= 0) return { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: 0 };
+    if (this.out.on) return { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: 0 };
     if (this.gasp > 0) {
       this.gasp -= dt;
       return { ...it, neckY: 0.55 };
@@ -624,7 +644,7 @@ export class Swamp {
     }
     const f = this.man,
       seen =
-        f.blind || this.out >= 0 || safe
+        f.blind || this.out.on || safe
           ? { body: 0, head: 0 }
           : this.h.senses.see(
               { x: f.x, y: 1.6, z: f.z },
@@ -637,7 +657,7 @@ export class Swamp {
       dt,
       { x: eye.x, z: eye.z, vx: h.vel.x, vz: h.vel.z },
       seen.body * 0.7 + seen.head * 0.9,
-      safe || this.out >= 0 || k < 0.4,
+      safe || this.out.on || k < 0.4,
       wet,
     );
     /* a post with a heron on it is worth a look, and no more */ this.glance = damp(this.glance, this.fooled ? 1 : 0, 4, dt);
@@ -645,14 +665,13 @@ export class Swamp {
     this.raftwork(dt, it, wet);
     this.family(dt, sp);
     this.oldOnes(dt, sp, wet);
-    this.scene(dt);
+    this.out.update(dt);
     this.pose(dt);
     this.teach += deep ? dt : 0;
     this.won4 = Math.max(0, this.won4 - dt);
   }
   night() {
-    const c = this.h.g.clock;
-    return c > 19.6 || c < 5.2;
+    return isNight(this.h.g.clock, DUSK.swamp);
   }
   private rip = 0;
   /** ring on the water */ private splash(x: number, z: number, w: number) {
@@ -705,7 +724,7 @@ export class Swamp {
       }
       return d < 0.16;
     };
-    const ok = deep && !wet && this.out < 0 && eyeUp(h) && !this.man.hunting && this.gasp <= 0;
+    const ok = deep && !wet && !this.out.on && eyeUp(h) && !this.man.hunting && this.gasp <= 0;
     if (b.mode === 'perch') {
       if (ok && this.stillT > BOG.still && b.t > 4) {
         b.mode = 'come';
@@ -728,7 +747,7 @@ export class Swamp {
       b.y = top.y - 0.02;
       b.z = top.z;
       b.yaw = wrapAngle(b.yaw + wrapAngle(h.yaw + 0.5 - b.yaw) * (1 - Math.exp(-3 * dt)));
-      if (!deep || wet || sp > BOG.heronBears || this.out >= 0) {
+      if (!deep || wet || sp > BOG.heronBears || this.out.on) {
         b.mode = 'go';
         b.t = 0;
         g.bus.emit('heron.leave', {});
@@ -750,13 +769,13 @@ export class Swamp {
       const t = f.t / BOG.flight;
       if (t >= 1) {
         const hit =
-          (f.heavy || (!this.under && e.y > -0.1)) && Math.hypot(e.x - f.goal.x, e.z - f.goal.z) < BOG.net && this.out < 0;
+          (f.heavy || (!this.under && e.y > -0.1)) && Math.hypot(e.x - f.goal.x, e.z - f.goal.z) < BOG.net && !this.out.on;
         this.counts.nets++;
         g.bus.emit('fisher.net', { hit });
         this.splash(f.goal.x, f.goal.z, 1);
         this.splash(f.goal.x + 0.4, f.goal.z, 0.8);
         if (hit) {
-          this.out = 0;
+          this.out.start();
           this.counts.netted++;
           S.nets++;
           f.set('haul');
@@ -792,7 +811,7 @@ export class Swamp {
         f.shove((dx / l) * (1.9 - l) * 4 * dt, (dz / l) * (1.9 - l) * 4 * dt);
     }
     // he comes up under it
-    if (!f.blind && this.out < 0 && f.dist(e.x, e.z) < 1.55 && (wet || this.wasUnder < 0.7) && it.neckY > 0.15) {
+    if (!f.blind && !this.out.on && f.dist(e.x, e.z) < 1.55 && (wet || this.wasUnder < 0.7) && it.neckY > 0.15) {
       f.set('dunked');
       this.counts.dunks++;
       S.dunks++;
@@ -805,41 +824,6 @@ export class Swamp {
       page.puff('boom', V(f.x, 1, f.z), 0.7);
       const a = Math.atan2(h.pos.x - f.x, h.pos.z - f.z);
       this.h.dropFish(f.x + Math.sin(a) * 2, f.z + Math.cos(a) * 2);
-      this.h.save();
-    }
-  }
-  /** Pulled out, looked at, thrown back. */
-  private scene(dt: number) {
-    if (this.out < 0) return;
-    this.out += dt;
-    const t = this.out,
-      at = (T: number) => t - dt < T && t >= T,
-      { g, page } = this.h,
-      h = g.hero;
-    page.blank = t > 1.2 && t < 3.0 ? 1 : 0;
-    if (at(2.2)) {
-      this.h.loseMouthful();
-      const b = BACK.reduce((a, q) =>
-        Math.hypot(q.x - h.pos.x, q.z - h.pos.z) < Math.hypot(a.x - h.pos.x, a.z - h.pos.z) ? q : a,
-      );
-      h.teleport(b.x, b.z, -1.0);
-      h.lie = h.lieS = 1;
-      g.rig.snap(h);
-      this.man.set('shrug');
-      this.man.sus = 0;
-      const S = this.h.state();
-      this.tads.forEach((q, i) => {
-        if (S.tads[i] === 1) {
-          q.x = h.pos.x + 3 + i;
-          q.z = h.pos.z + 1;
-        }
-      });
-    }
-    if (t > 3.6) {
-      h.lie = 0;
-      h.sighNow();
-      this.out = -1;
-      this.breath = 1;
       this.h.save();
     }
   }
@@ -1126,9 +1110,9 @@ export class Swamp {
         this.body.puppet.at('hand_R', this.m4.makeRotationX(0.45).setPosition(0, -0.05, 0.05), new THREE.Matrix4()),
       );
     const thrown = f.mood === 'throw' || (f.mood === 'haul' && f.t < 1.6);
-    this.net.visible = on && (thrown || f.mood === 'aim' || f.mood === 'lurk' || (this.out >= 0 && this.out < 2.1));
+    this.net.visible = on && (thrown || f.mood === 'aim' || f.mood === 'lurk' || (this.out.on && this.out.t < 2.1));
     if (this.net.visible) {
-      if (this.out >= 0) this.net.place(h.headPos.x, h.headPos.y - 0.25, h.headPos.z, T * 0.3, 0.1 * Math.sin(T * 20), 0.85);
+      if (this.out.on) this.net.place(h.headPos.x, h.headPos.y - 0.25, h.headPos.z, T * 0.3, 0.1 * Math.sin(T * 20), 0.85);
       else if (f.mood === 'aim' || f.mood === 'lurk') {
         const m = this.body.puppet.at('hand_R', this.m4.identity(), new THREE.Matrix4()),
           q = V().setFromMatrixPosition(m);
@@ -1256,8 +1240,8 @@ export class Swamp {
       c = i < 4 ? PADS[i]! : i === 4 ? TOAD : i === 5 ? TURTLE : GATE;
     return V(c.x + Math.sin(a * 2) * 1.6, 0.9 + 0.5 * Math.sin(a * 3 + i), c.z + 1 + Math.cos(a * 1.7) * 1.3);
   }
-  /** Lights on the water at night: his lantern, his fire, and what dances over the pads. Six lamps are all the page has. */
-  lamps(put: (i: number, x: number, y: number, z: number, r: number, w: number) => void, n: number) {
+  /** Lights on the water at night: his lantern, his fire, and what dances over the pads. */
+  lamps(put: PutLamp, n: number) {
     if (this.inside < 0.3) return;
     const f = this.man,
       T = this.h.g.time;
@@ -1278,19 +1262,18 @@ export class Swamp {
       d = f.dist(p.x, p.z),
       aim: Icon = g.input.touch ? 'hand' : 'mouse';
     this.h.gaze.set(
-      8,
+      'fisher',
       f.x,
-      SWAMP.level,
       f.z,
       f.look + f.head * 0.7,
       BOG.sight * (this.night() ? 0.62 : 1),
-      this.inside > 0.4 && d < 21 && !f.blind && !f.hunting && this.out < 0 ? 0.55 + 0.45 * smooth(0.3, 0.9, f.sus) : 0,
+      this.inside > 0.4 && d < 21 && !f.blind && !f.hunting && !this.out.on ? fanStrength(f.sus) : 0,
       dt,
       this.h.senses,
     );
     {
       const on =
-          this.inside > 0.4 && d < 24 && !f.blind && this.out < 0 && !['throw', 'haul', 'shrug'].includes(f.mood)
+          this.inside > 0.4 && d < 24 && !f.blind && !this.out.on && !['throw', 'haul', 'shrug'].includes(f.mood)
             ? f.hunting
               ? 1
               : 0.62 + 0.38 * f.sus
@@ -1300,18 +1283,16 @@ export class Swamp {
       U.uBeamR.value.set(f.hunting ? BOG.reach : BOG.sight * (this.night() ? 0.62 : 1), f.hunting ? 1 : smooth(0.3, 1, f.sus));
     }
     if (this.inside < 0.05) return;
-    if (this.out >= 0) return;
+    if (this.out.on) return;
     const top = V(f.x, f.y + 2.25, f.z);
     if (d < 32) {
-      if (f.mood === 'alarm' || f.mood === 'hunt') pg.mark('fi', top, 'bang', dt, 1, f.mood === 'alarm' ? 92 : 62);
-      else if (f.mood === 'aim') {
+      if (f.mood === 'aim') {
         pg.mark('fi', top, 'net', dt, 1, 66);
         pg.target(f.goal, BOG.net, clamp(f.t / f.windup));
       } else if (f.mood === 'lurk') pg.bubble('lurk', top, ['bubble', 'eyeOpen', 'net'], dt, false, 60);
       else if (f.mood === 'throw') pg.target(f.goal, BOG.net, 1);
       else if (f.mood === 'haul') pg.mark('fi', top, 'ask', dt, 1, 58);
-      else if (f.mood === 'curious' || f.mood === 'search') pg.mark('fi', top, 'ask', dt, clamp(0.25 + f.sus * 0.8), 68);
-      else if (f.mood === 'shrug') pg.mark('fi', top, 'dots', dt, 1, 52);
+      else if (f.signal !== 'calm') drawSignal(pg, 'fi', top, f, dt);
       else if (f.mood === 'wet') pg.mark('fi', top, 'sweat', dt, 1, 50);
       else if (
         this.fooled &&
@@ -1320,7 +1301,7 @@ export class Swamp {
         ) < 0.96
       )
         pg.bubble('fipost', top, ['perched', 'tick'], dt, true, 60);
-      else if (f.sus > 0.1) pg.mark('fi', top, 'ask', dt, clamp(f.sus), 54);
+      else if (f.sus > 0.1) drawSignal(pg, 'fi', top, f, dt);
       else if (this.gift > 0) pg.mark('fi', top, 'heart', dt, 1, 66);
       else if (this.h.carries() === 'fish' && d < 15) pg.bubble('fiwant', top, ['fish', 'ask'], dt, true, 48);
       else if (f.mood === 'fish' && d < 15) pg.bubble('fimon', top, ['me', 'ask'], dt, true, 44);
@@ -1425,11 +1406,11 @@ export class Swamp {
   }
   /** on the bare page, after everything else: he is no fish */
   plate() {
-    if (this.out > 1.7 && this.out < 2.9) this.h.page.plate(['net', 'me', 'arrow', 'nofish']);
+    this.out.plate();
   }
   /** Captures and trials: nothing running, nothing to say. */
   mute() {
-    this.out = -1;
+    this.out.stop();
     this.handT = this.cheer = 0;
     this.callT = 999;
     this.bite = null;
@@ -1451,7 +1432,7 @@ export class Swamp {
       breath: +this.breath.toFixed(2),
       heron: this.heron.mode,
       still: +this.stillT.toFixed(1),
-      out: this.out,
+      out: this.out.t,
       fisher: {
         mood: f.mood,
         sus: +f.sus.toFixed(2),

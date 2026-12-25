@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../main';
 import type { Intent } from '../core/input';
+import { DUSK, darkness, isNight } from '../core/clock';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
 import { CAMP, STALL, heightAt, edgeAt } from '../world/terrain';
@@ -13,7 +14,9 @@ import { Gaze } from './gaze';
 import { Prop, type PropKind } from './props';
 import { Senses } from './senses';
 import { KEY, fresh, readSave, setAside, type State, type Where } from './save';
-import { Swamp, type Frog } from './swamp';
+import { Swamp, type Frog, type PutLamp } from './swamp';
+import { ThrownOut } from './thrownout';
+import { drawSignal, fanStrength } from './watch';
 import { DIP, ROUND, SHORE, SWAMP, marshMask } from '../world/marsh';
 import {
   atWindow,
@@ -92,7 +95,10 @@ export class Slice {
   private down = 0;
   private wasAct = false;
   private pep = 0;
-  private trip = -1;
+  private trip!: ThrownOut;
+  private chief!: Caveman;
+  private guard!: Caveman;
+  private eater!: Caveman;
   private nap = -1;
   private intro = -1;
   private fin = -1;
@@ -138,7 +144,16 @@ export class Slice {
       const t = p.tool;
       if (t) this.tools.push({ p: new Prop(pipe, t), man: i, flame: false });
     });
-    this.tools.push({ p: new Prop(pipe, 'torch'), man: PEOPLE.findIndex((p) => p.id === 'guard'), flame: true });
+    const who = (id: string) => {
+      const m = this.men.find((q) => q.p.id === id);
+      if (!m) throw new Error(`the story needs somebody called "${id}" in PEOPLE`);
+      return m;
+    };
+    this.chief = who('chief');
+    this.guard = who('guard');
+    this.eater = who('forager');
+    this.trip = this.tripOut();
+    this.tools.push({ p: new Prop(pipe, 'torch'), man: this.men.indexOf(this.guard), flame: true });
     this.friend = new Friend(world.obstacles, bus);
     this.pal = cast.friend(pipe);
     this.loot = LOOT.map((s) => new Loot(s, new Prop(pipe, s.kind)));
@@ -276,7 +291,7 @@ export class Slice {
     }
   }
   save() {
-    if (this.gray || this.marsh?.busy || this.intro >= 0 || this.trip >= 0 || this.fin >= 0 || !this.shown) return;
+    if (this.gray || this.marsh?.busy || this.intro >= 0 || this.trip.on || this.fin >= 0 || !this.shown) return;
     const h = this.g.hero;
     this.S.hero = [h.pos.x, h.pos.z, h.yaw];
     this.S.clock = this.g.clock;
@@ -375,7 +390,7 @@ export class Slice {
       this.down = 0;
       return it;
     }
-    if (this.intro >= 0 || this.trip >= 0 || this.nap >= 0 || this.fin >= 0) {
+    if (this.intro >= 0 || this.trip.on || this.nap >= 0 || this.fin >= 0) {
       this.down = 0;
       return { ...still, neckX: it.neckX * 0.3, neckY: 0 };
     }
@@ -452,7 +467,7 @@ export class Slice {
     }
     if (n?.ok) {
       if (n.l.kind === 'drum') {
-        const chief = this.men[0]!;
+        const chief = this.chief;
         if (S.rope) {
           S.tugged = true;
           this.grab = { l: n.l, t: 0, got: false };
@@ -605,8 +620,7 @@ export class Slice {
     for (const m of this.men) m.hear(x, z, r, true);
   }
   night() {
-    const c = this.g.clock;
-    return Math.max(smooth(18.6, 20.6, c), 1 - smooth(4.8, 6.4, c));
+    return darkness(this.g.clock);
   }
   // ---------------------------------------------------------------- every frame
   update(dt: number, it: Intent) {
@@ -625,7 +639,7 @@ export class Slice {
     this.shakeT = Math.max(0, this.shakeT - dt);
     this.shown = true;
     // the day goes round in about nine minutes, the night faster
-    const dark = g.clock > 20.2 || g.clock < 5.2;
+    const dark = isNight(g.clock, DUSK.camp);
     if (this.intro < 0 && this.fin < 0) {
       const was = g.clock;
       g.clock = (g.clock + dt * (dark ? 0.062 : 0.038)) % 24;
@@ -638,7 +652,7 @@ export class Slice {
     if (it.run && sp > 3) this.learn('run');
     const hunted = this.men.some((m) => m.hunting && m.prey === 'hero');
     if (hunted && !this.chased) this.counts.chases++;
-    if (this.chased && !hunted && this.trip < 0 && this.men.every((m) => m.mode !== 'search')) {
+    if (this.chased && !hunted && !this.trip.on && this.men.every((m) => m.mode !== 'search')) {
       this.counts.escapes++;
       g.bus.emit('hero.escaped', {});
       this.chased = false;
@@ -654,7 +668,7 @@ export class Slice {
           : 1,
       far = Math.hypot(p.x - CAMP.x, p.z - CAMP.z),
       safe =
-        this.trip >= 0 ||
+        this.trip.on ||
         (this.grace > 0 && far > 17 && !busy && !this.grab) ||
         /* a guest at granny's fire is nobody's business */ Math.hypot(p.x - RUG.x, p.z - RUG.z) < 4.6 ||
         this.fin >= 0 ||
@@ -664,7 +678,7 @@ export class Slice {
     // what gives the wig away right now; it sits the more crooked for it
     const near = this.men.some((m) => !m.aside && m.p.kind !== 'kid' && !m.asleep && !m.posting && m.w.dist(p.x, p.z) < m.close);
     this.slipWhy =
-      S.hat !== 'worn' || this.trip >= 0
+      S.hat !== 'worn' || this.trip.on
         ? null
         : busy
           ? (c!.kind as Icon)
@@ -679,7 +693,7 @@ export class Slice {
                   : null;
     this.slip = damp(this.slip, S.hat === 'worn' && (this.slipWhy || hunted) ? 1 : 0, 7, dt);
     const nightK = this.night(),
-      guard = this.men.find((m) => m.p.id === 'guard')!,
+      guard = this.guard,
       light = (x: number, z: number) =>
         clamp(
           1 -
@@ -716,7 +730,7 @@ export class Slice {
       },
     };
     {
-      const eater = this.men.find((m) => m.p.id === 'forager')!;
+      const eater = this.eater;
       if (!eater.robbed && eater.calm && this.loot.find((l) => l.spot.id === 'lunch')!.at !== 'place' && (this.robT += dt) > 9) {
         eater.robbed = true;
         eater.set('puzzled');
@@ -731,7 +745,7 @@ export class Slice {
       m.update(m.owed, ctx);
       m.owed = 0;
     }
-    const chief = this.men[0]!,
+    const chief = this.chief,
       drums = chief.act === 'drum' && chief.mode === 'routine' && this.drum.at === 'place';
     if (this.drum.at !== 'place') {
       if (chief.act === 'drum') chief.act = 'scratch';
@@ -767,7 +781,7 @@ export class Slice {
     h.speedK = (c?.kind === 'drum' ? 0.86 : 1) * (this.pep > 0 ? 1.12 : 1);
     h.chew += this.chewT > 0 ? dt * 12 : 0;
     this.chewT = Math.max(0, this.chewT - dt);
-    h.shut = damp(h.shut, this.trip >= 0 && this.trip < 2.4 ? 0.75 : 0, 9, dt);
+    h.shut = damp(h.shut, this.trip.on && this.trip.t < 2.4 ? 0.75 : 0, 9, dt);
     g.rig.room = hunted ? 4 : far < 19 ? 2.6 : 3.5 * this.marsh.inside;
     this.pose(dt, p);
   }
@@ -802,8 +816,8 @@ export class Slice {
     for (const l of this.loot) if (isFood(l.kind) && l !== this.carry && l.at !== 'rug') l.home();
   }
   private caught(m: Caveman) {
-    if (this.trip >= 0) return;
-    this.trip = 0;
+    if (this.trip.on) return;
+    this.trip.start();
     this.catcher = m;
     this.counts.caught++;
     this.S.caught++;
@@ -812,6 +826,39 @@ export class Slice {
     for (let i = 0; i < 3; i++)
       this.page.puff('star', this.tv.copy(this.g.hero.headPos).add(new THREE.Vector3(0, 0.2 * i, 0)), 1 + i * 0.3);
     if (this.S.hat === 'worn') this.g.bus.emit('hero.disguise', { on: false });
+  }
+  /** Carried out of the camp, and a sign put up behind him. */
+  private tripOut() {
+    const put = () => {
+      const S = this.S,
+        f = this.friend,
+        /* faces away from the signs, so that they can be seen over his back */ to = { x: -12.6, z: -18.6, yaw: -1.15 };
+      this.loseMouthful();
+      this.grace = 12;
+      if (S.hat === 'worn') {
+        S.hat = 'ground';
+        S.hatAt = [to.x + 1.7, to.z + 1.4];
+      }
+      for (const m of this.men) m.reset();
+      this.chased = false;
+      this.hammerIn(Math.min(S.caught, SIGNS.length) - 1);
+      if (f.ready || f.mode === 'decoy' || f.mode === 'fetch') {
+        f.w.x = to.x - 2.5;
+        f.w.z = to.z - 1;
+        if (S.pal === 'ally') {
+          f.stoneDown = false;
+          f.set('follow');
+        } else f.set('lead');
+      }
+      return to;
+    };
+    const when = {
+      blank: [1.1, 2.6] as [number, number],
+      put: 1.9,
+      up: 3.1,
+      plate: { icons: ['sign'] as Icon[], from: 1.5, to: 2.6 },
+    };
+    return new ThrownOut(this.g, this.page, when, put, () => this.save());
   }
   /** out: 1 = only just stuck in the ground, 0 = all the way in */
   private plantSign(i: number, out = 0, shake = 0) {
@@ -936,41 +983,7 @@ export class Slice {
         this.save();
       }
     }
-    if (this.trip >= 0) {
-      this.trip += dt;
-      const t = this.trip;
-      pg.blank = t > 1.1 && t < 2.6 ? 1 : 0;
-      if (at(t, 1.9)) {
-        this.loseMouthful();
-        this.grace = 12;
-        const x = -12.6,
-          z = -18.6;
-        h.teleport(x, z, -1.15);
-        /* faces away from the signs, so that they can be seen over his back */ h.lie = h.lieS = 1;
-        g.rig.snap(h);
-        if (S.hat === 'worn') {
-          S.hat = 'ground';
-          S.hatAt = [x + 1.7, z + 1.4];
-        }
-        for (const m of this.men) m.reset();
-        this.chased = false;
-        this.hammerIn(Math.min(S.caught, SIGNS.length) - 1);
-        if (this.friend.ready || this.friend.mode === 'decoy' || this.friend.mode === 'fetch') {
-          this.friend.w.x = x - 2.5;
-          this.friend.w.z = z - 1;
-          if (S.pal === 'ally') {
-            this.friend.stoneDown = false;
-            this.friend.set('follow');
-          } else this.friend.set('lead');
-        }
-      }
-      if (t > 3.1) {
-        h.lie = 0;
-        h.sighNow();
-        this.trip = -1;
-        this.save();
-      }
-    }
+    this.trip.update(dt);
     if (this.fin >= 0) this.finale(dt, at);
     if (this.thought && (this.thought.t -= dt) < 0) this.thought = null;
     if (this.work) {
@@ -1380,30 +1393,40 @@ export class Slice {
     }
     this.lamps();
   }
-  /** Fires in the dark lift the night off the paper around them. */
+  /** Fires in the dark lift the night off the paper around them. The page has room for a few: the nearest get them. */
   private lamps() {
     const n = this.night(),
       cam = this.g.rig.cam,
-      L = this.g.pipe.lamps,
       R = U.uRes.value,
-      guard = this.men.find((m) => m.p.id === 'guard')!,
-      put = (i: number, x: number, y: number, z: number, r: number, w: number) => {
-        const d = cam.position.distanceTo(this.tv.set(x, y, z)),
-          v = this.tv.project(cam);
-        if (v.z > 1 || w < 0.02) {
-          L[i]!.w = 0;
-          return;
-        }
-        const fl = 1 + 0.03 * Math.sin(this.g.time * 9 + i) + 0.02 * Math.sin(this.g.time * 23 + i * 2);
-        L[i]!.set((v.x * 0.5 + 0.5) * R.x, (v.y * 0.5 + 0.5) * R.y, (r * U.uPx.value * fl) / d, w);
-      };
+      me = this.g.hero.pos,
+      guard = this.guard,
+      lit: { d: number; x: number; y: number; r: number; w: number }[] = [];
+    const put: PutLamp = (seed, x, y, z, r, w) => {
+      if (w < 0.02) return;
+      const far = cam.position.distanceTo(this.tv.set(x, y, z)),
+        v = this.tv.project(cam);
+      if (v.z > 1) return;
+      const flicker = 1 + 0.03 * Math.sin(this.g.time * 9 + seed) + 0.02 * Math.sin(this.g.time * 23 + seed * 2);
+      lit.push({
+        d: Math.hypot(x - me.x, z - me.z),
+        x: (v.x * 0.5 + 0.5) * R.x,
+        y: (v.y * 0.5 + 0.5) * R.y,
+        r: (r * U.uPx.value * flicker) / far,
+        w,
+      });
+    };
     put(0, FIRE.x, heightAt(FIRE.x, FIRE.z) + 0.5, FIRE.z, 7.4, n);
-    const g = guard.asleep ? 0 : n;
-    put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, g);
+    put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, guard.asleep ? 0 : n);
     put(2, STALL.x + 1.9, heightAt(STALL.x, STALL.z) + 0.8, STALL.z - 0.9, 4.0, n);
     PITS.forEach((q, i) => put(3 + i, q.x, heightAt(q.x, q.z) + 0.4, q.z, 4.4, n));
     put(5, STOVE.x, this.floor + 1.8, STOVE.z, 2.6, n);
     this.marsh.lamps(put, n);
+    lit.sort((a, b) => a.d - b.d);
+    this.g.pipe.lamps.forEach((l, i) => {
+      const q = lit[i];
+      if (q) l.set(q.x, q.y, q.r, q.w);
+      else l.w = 0;
+    });
   }
   // ---------------------------------------------------------------- the sheet on top
   draw(dt: number) {
@@ -1424,34 +1447,30 @@ export class Slice {
         id = 'm' + i,
         top = V(w.x, w.y + 1.78 * m.p.size + (m.act === 'alarm' ? 0.35 : 0), w.z);
       this.gaze.set(
-        i,
+        id,
         w.x,
-        w.y,
         w.z,
         w.yaw + m.headYaw * 0.7,
         Math.max(1, m.range),
-        granny || m.asleep || m.posting || m.p.kind === 'kid' || m.hunting || this.trip >= 0 || S.done
+        granny || m.asleep || m.posting || m.p.kind === 'kid' || m.hunting || this.trip.on || S.done
           ? 0
           : d < 21 && (sneaky || m.sus > 0.1 || d < 15)
-            ? 0.55 + 0.45 * smooth(0.3, 0.9, m.sus)
+            ? fanStrength(m.sus)
             : 0,
         dt,
         this.senses,
       );
       if (d > 32 || granny) return;
-      if (m.hunting) pg.mark(id, top, 'bang', dt, 1, m.mode === 'alarm' ? 92 : 62);
-      else if (m.mode === 'search' || m.mode === 'curious' || m.mode === 'investigate')
-        pg.mark(id, top, 'ask', dt, clamp(0.25 + m.sus * 0.8), 68);
+      if (m.signal !== 'calm') drawSignal(pg, id, top, m, dt);
       else if (m.mode === 'puzzled') pg.mark(id, top, 'ask', dt, 1, 50);
       else if (m.mode === 'puff') pg.mark(id, top, 'sweat', dt, 1, 46);
-      else if (m.mode === 'shrug') pg.mark(id, top, 'dots', dt, 1, 52);
       else if (m.mode === 'adore') pg.mark(id, top, 'heart', dt, 1, 50);
       else if (m.mode === 'greet') {
         if (m.t < WONDER) pg.mark(id, top, 'ask', dt, 0.5, 54);
         else pg.bubble(id + 'ok', top, ['man', 'heart'], dt, false, 46);
-      } else if (m.sus > 0.1 && !m.asleep) pg.mark(id, top, 'ask', dt, clamp(m.sus), 54);
+      } else if (!m.asleep) drawSignal(pg, id, top, m, dt);
     });
-    const busy = this.marsh.busy || this.intro >= 0 || this.trip >= 0 || this.nap >= 0 || this.fin >= 0,
+    const busy = this.marsh.busy || this.intro >= 0 || this.trip.on || this.nap >= 0 || this.fin >= 0,
       above = head
         .copy(h.headPos)
         .add(V(0, 0.62 + (S.hat === 'worn' ? 0.35 : 0), 0))
@@ -1580,7 +1599,7 @@ export class Slice {
             this.down > 0.05 && !this.justGot ? clamp(this.down / 0.6) : !this.knows('eat') ? (g.time * 0.7) % 1 : 0,
           );
       }
-      const lunch = this.men.find((m) => m.p.id === 'forager')!,
+      const lunch = this.eater,
         ld = lunch.w.dist(h.pos.x, h.pos.z);
       if (!this.knows('sneak') && this.knows('act') && (ld < 12 || watch) && !this.chased)
         pg.hint('sneak', mid, ['keySpace', 'eyeShut'], dt, 74);
@@ -1606,14 +1625,15 @@ export class Slice {
     if (this.nap > 0.9 && this.drum.at === 'place') pg.wait(g.clock, this.beat);
     else if (this.nap > 2 && this.nap < 4.2) pg.plate(['moon', 'sleep']);
     this.marsh.plate();
-    if (this.trip > 1.5 && this.trip < 2.6) pg.plate(['sign']);
+    this.trip.plate();
     if (this.fin > 18.6 && this.fin < 21.2) pg.plate(['me', 'heart', 'pal', 'drum', 'awake']);
     if (this.paused) pg.help(g.input.touch, this.restart / START_OVER, g.input.own);
   }
   /** Captures of the first clearing: no scene running, nobody thinking, nothing learnt or waiting to be taught. */
   mute() {
     this.marsh.mute();
-    this.intro = this.nap = this.trip = this.fin = -1;
+    this.intro = this.nap = this.fin = -1;
+    this.trip.stop();
     const h = this.g.hero;
     h.lie = h.lieS = h.shut = h.reachK = h.wide = 0;
     this.thought = null;
@@ -1626,12 +1646,12 @@ export class Slice {
     this.ringT = 99;
   }
   get busy() {
-    return (this.marsh?.busy ?? false) || this.intro >= 0 || this.trip >= 0 || this.nap >= 0 || this.fin >= 0;
+    return (this.marsh?.busy ?? false) || this.intro >= 0 || this.trip.on || this.nap >= 0 || this.fin >= 0;
   }
   /** Gray room: everybody back to his place, counts to zero, him at a spot. */
   trial(x: number, z: number) {
     this.S = { ...fresh(), learn: ['move'] };
-    this.trip = -1;
+    this.trip.stop();
     this.chased = false;
     this.page.blank = 0;
     for (const l of this.loot) l.home();

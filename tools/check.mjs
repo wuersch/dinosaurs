@@ -121,7 +121,14 @@ const all = {
       });
       out.icons = Object.keys(I.ICONS);
       out.kinds = [...new Set(L.LOOT.map((l) => l.kind))];
-      out.people = L.PEOPLE.length;
+      const G = await import('/src/game/gaze.ts');
+      let sheet = null;
+      const gaze = new G.Gaze({ add: (m) => (sheet = m) });
+      for (let i = 0; i < 20; i++) gaze.set('w' + i, i * 3, 0, 0, 8, 1, 1, { blocks: [] });
+      /* the third number is how strongly a corner is drawn: a fan is there if its first corner is */ const f =
+        sheet.geometry.attributes.aFan.array;
+      const each = 13 * 8 * 3;
+      out.fans = Array.from({ length: 20 }, (_, i) => f[i * each + 2] > 0.9).filter(Boolean).length;
       return out;
     });
     const union = [
@@ -148,7 +155,7 @@ const all = {
     ok('every kind of loot has an icon', !none.length, none);
     const mute = events.filter((e) => !doc.includes(e));
     ok(`all ${events.length} events are in AUDIO_EVENTS.md`, events.length > 30 && !mute.length, mute);
-    ok('a fan for every pair of eyes', +src('src/game/gaze.ts').match(/N = (\d+)/)[1] > r.people, r.people);
+    ok('a fan for every pair of eyes, however many there are', r.fans === 20, r.fans);
   },
   async saves() {
     const r = await page.evaluate(async () => {

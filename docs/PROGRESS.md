@@ -42,6 +42,8 @@ No npm script, run with `node tools/<name>.mjs`:
 - Also `smoke` (starts, prints console and state), `slide` (paper grain stays on the ground), `one` (one frame at any spot).
 All tools use `http://localhost:5173/`; set `URL` for another port.
 
+Format before a commit, without adding a dependency: `npx prettier@3.10.3 --print-width 130 --single-quote --no-config --write "src/**/*.ts" "tools/*.mjs"`. `git config blame.ignoreRevsFile .git-blame-ignore-revs` lets `git blame` look past the commit that did it to everything.
+
 Run one tool at a time; the tools themselves open one window at a time too (`roam --par=` is the exception, and off). On 2026-12-25 the MacBook Air went down while three playthroughs ran at once.
 
 Two `shots` runs of the same code are not pixel-identical, because the game runs in real time before the first jump. For an exact comparison use `exact`.

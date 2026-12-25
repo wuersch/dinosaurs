@@ -140,7 +140,7 @@ const rules = async () => {
     o.homes = homes;
     o.free = m.eggFree && s.reachable(egg) > 0;
     hold(egg);
-    m.out = 0;
+    m.out.start();
     m.counts.netted++;
     go(4);
     o.netted = [egg.at, s.carry === null, m.eggFree];

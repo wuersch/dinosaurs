@@ -5,6 +5,7 @@ import { CAMP } from '../world/terrain';
 import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
+import { Watcher, type Signal } from './watch';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
 export const RULES = {
   range: 14,
@@ -67,20 +68,17 @@ export interface Ctx {
   safe: boolean;
   /** the bread is gone from the window */ robbed: boolean;
 }
-export class Caveman {
+export class Caveman extends Watcher {
   readonly w: Walker;
   mode: Mode = 'routine';
   t = 0;
-  sus = 0;
   /** seconds he has not lived through yet */ owed = 0;
   wary = 0;
   seen: Sight = { body: 0, head: 0 };
   act: string;
   stop = 0;
   private stopT = 0;
-  private unseen = 9;
   private chaseT = 0;
-  readonly last = { x: 0, z: 0 };
   prey: 'hero' | 'friend' = 'hero';
   headYaw = 0;
   private plan: Stop[];
@@ -98,6 +96,7 @@ export class Caveman {
     private bus: Bus,
     private rng: Rng,
   ) {
+    super();
     this.plan = p.day;
     const s = p.day[0]!;
     this.w = new Walker(s.x, s.z, 0.32 * p.size, solid);
@@ -123,6 +122,12 @@ export class Caveman {
   get hunting() {
     return this.mode === 'alarm' || this.mode === 'chase' || this.mode === 'lunge';
   }
+  get signal(): Signal {
+    if (this.mode === 'alarm') return 'alarm';
+    if (this.hunting) return 'hunt';
+    if (this.mode === 'search' || this.mode === 'curious' || this.mode === 'investigate') return 'doubt';
+    return this.mode === 'shrug' ? 'giveup' : 'calm';
+  }
   set(m: Mode) {
     if (m === this.mode) return;
     const was = this.mode;
@@ -132,8 +137,8 @@ export class Caveman {
     if (m === 'alarm') this.bus.emit('caveman.alarm', { id: this.p.id, x: this.w.x, z: this.w.z });
     if (m === 'shrug' && was !== 'routine') this.bus.emit('caveman.giveup', { id: this.p.id });
     if (m === 'chase') this.chaseT = 0;
-    if (m === 'shrug') this.sus = Math.min(this.sus, 0.1);
-    /* or he raises the alarm once more */ if (m === 'routine') {
+    if (m === 'shrug') this.sus = Math.min(this.sus, 0.1); // or he raises the alarm once more
+    if (m === 'routine') {
       this.prey = 'hero';
       this.stopT = 0;
     }
@@ -157,16 +162,14 @@ export class Caveman {
       R = this.asleep ? r * RULES.wake[loud ? 0 : r > 7 ? 1 : 2] : r;
     if (d > R) return;
     if (loud) {
-      this.last.x = x;
-      this.last.z = z;
+      this.noted({ x, z });
       this.sus = Math.max(this.sus, 0.5);
       this.set('investigate');
       return;
     }
     this.sus = Math.min(0.92, this.sus + 0.2 * (1 - d / R) + 0.05);
     if (this.sus > RULES.curious && this.calm) {
-      this.last.x = x;
-      this.last.z = z;
+      this.noted({ x, z });
       this.set('curious');
     }
   }
@@ -242,11 +245,8 @@ export class Caveman {
         (this.wary > 0 ? 1.5 : 1) *
         (this.p.kind === 'forager' ? 0.42 : 1) *
         R.notice;
-      this.sus = clamp(this.sus + (gain > 0.02 ? gain : this.unseen > 0.8 ? -R.forget : 0) * dt);
-      if (sees) {
-        this.last.x = h.pos.x;
-        this.last.z = h.pos.z;
-      }
+      this.weigh(gain > 0.02 ? gain : 0, R.forget, 0.8, dt);
+      if (sees) this.noted(h.pos);
     }
     if (this.p.kind === 'kid') {
       if (this.sus >= 0.8 && this.cool < 0) {
@@ -254,8 +254,7 @@ export class Caveman {
         this.cool = 26;
         for (const m of c.men)
           if (m !== this && m.calm && !m.asleep && m.w.dist(w.x, w.z) < 7) {
-            m.last.x = w.x;
-            m.last.z = w.z;
+            m.noted(w);
             m.set('curious');
           }
       }
@@ -398,8 +397,7 @@ export class Caveman {
       for (const m of c.men)
         if (m !== this && !m.hunting && !m.aside && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) {
           m.prey = this.prey;
-          m.last.x = q.x;
-          m.last.z = q.z;
+          m.noted(q);
           m.sus = Math.max(m.sus, 0.7);
           m.set('investigate');
         }
@@ -420,8 +418,7 @@ export class Caveman {
     }
     const p = c.hero.pos;
     if (this.unseen < 0.3 || (this.chaseT < 1.2 && c.ex.body > 0)) {
-      this.last.x = p.x;
-      this.last.z = p.z;
+      this.noted(p);
     }
     const d = w.dist(p.x, p.z);
     if (c.safe) return this.set('shrug');

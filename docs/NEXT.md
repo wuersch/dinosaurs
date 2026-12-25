@@ -57,8 +57,9 @@ Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and wh
   - Whoever lost him to a safe place (granny's rug) raised the alarm once more: 5 of the 15 alarms in the trace.
   - A way round could end inside an obstacle, and he pushed against it for good.
 - [x] C8: the tools ask `dbg.story` (typed, in `src/dev/debug.ts`) instead of reaching into the game. When something moves, only that place changes, and the type check finds it.
-- [ ] C7 one formatting-only commit (**approved by the user**, 2026-12-25). Directly before C4, C6 and C2, on its own, with nothing else in it. Proof: `check` and `exact` find no difference.
-- [ ] C4 room for more than nine watchers. C6 shared code for the fisherman and the cavemen.
+- [x] C7: formatting only, commit `ae865cb`. The build was the same to the byte. Run it again after changes: see PROGRESS.
+- [x] C4: `Gaze` hands out fans as they are asked for, the six lamps go to the nearest lights, and a missing chief, guard or forager is named when the game loads.
+- [x] C6: `watch.ts` (suspicion, marks, fans), `thrownout.ts` (caught and put down elsewhere) and `core/clock.ts` (night) are shared by the cavemen and the fisherman. The camp still turns in at 20.2 and the swamp at 19.6, now written down side by side.
 - [ ] C2 one place where a region plugs in.
 
 ## Later

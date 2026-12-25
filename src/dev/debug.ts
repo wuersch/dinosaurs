@@ -100,10 +100,10 @@ function probe(sl: Game['slice']) {
       sl['nap'] = v;
     },
     get trip() {
-      return sl['trip'];
+      return sl['trip'].t;
     },
     set trip(v) {
-      sl['trip'] = v;
+      sl['trip'].t = v;
     },
     get grace() {
       return sl['grace'];
