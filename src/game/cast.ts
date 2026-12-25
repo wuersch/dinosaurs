@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from '../core/model';
 import { castMaterials } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import type { Person } from './layout';
@@ -10,7 +10,7 @@ const own = (n: string) => n.replace(/_\d+$/, '');
 export class Cast {
   private mesh = new Map<string, THREE.SkinnedMesh>(); private rest = new Map<string, Map<string, THREE.Matrix4>>(); private up = new Map<string, Map<string, string | null>>();
   async load() {
-    for (const g of (await Promise.all(['cast', 'swamp'].map((f) => new GLTFLoader().loadAsync(`/assets/${f}.glb`)))).map((f) => f.scene)) { g.updateMatrixWorld(true);
+    for (const g of (await Promise.all(['cast', 'swamp'].map(loadModel))).map((f) => f.scene)) { g.updateMatrixWorld(true);
     g.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const a = m.geometry.attributes; if (!a._tint) m.geometry.setAttribute('_tint', a._TINT!); this.mesh.set(m.name, m); const rig = m.name.split('_')[0]!; if (!this.rest.has(rig)) { const r = new Map<string, THREE.Matrix4>(), u = new Map<string, string | null>(); for (const b of m.skeleton.bones) { const n = own(b.name); r.set(n, b.matrixWorld.clone()); u.set(n, (b.parent as THREE.Bone | null)?.isBone ? own(b.parent!.name) : null); } this.rest.set(rig, r); this.up.set(rig, u); } }); }
   }
   person(p: Person, pipe: Pipeline, seed: number) { const parts = ['Body', 'Face', 'Brow', p.hair, ...(p.beard ? [p.beard] : []), ...(p.kind === 'chief' ? ['Crown'] : [])]; return new Body(this, 'Man', parts.map((n) => 'Man_' + n), pipe, p.size, seed, { hair: p.hairC, hide: p.hideC }); }

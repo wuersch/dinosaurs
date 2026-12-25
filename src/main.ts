@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Rng } from './core/rng'; import { Bus, NoopAudio } from './core/events'; import { Input, type Intent } from './core/input';
+import { Rng } from './core/rng'; import { loadModel } from './core/model'; import { Bus, NoopAudio } from './core/events'; import { Input, type Intent } from './core/input';
 import { Pipeline } from './render/pipeline'; import { Sheet } from './render/sheet'; import { U, makeNoise } from './render/glsl'; import { heroMaterials } from './render/materials';
 import { Clearing } from './world/clearing'; import { Critters } from './world/critters'; import { Hero } from './hero/hero'; import { Rig } from './camera'; import { Slice } from './game/slice';
 const t0 = performance.now(), params = new URLSearchParams(location.search);
@@ -13,7 +12,7 @@ export class Game {
   }
   private fit(re: boolean) { const target = Math.min(devicePixelRatio, Math.max(1, 1200 / innerHeight)); this.r.setPixelRatio(target); this.r.setSize(innerWidth, innerHeight); this.rig.cam.aspect = innerWidth / innerHeight; this.rig.cam.updateProjectionMatrix(); if (re) this.pipe.resize(); }
   async load() {
-    U.uNoise.value = makeNoise(); const g = await new GLTFLoader().loadAsync('/assets/hero.glb'), rng = new Rng(this.seed); this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1)); const extra: THREE.SkinnedMesh[] = [];
+    U.uNoise.value = makeNoise(); const g = await loadModel('hero'), rng = new Rng(this.seed); this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1)); const extra: THREE.SkinnedMesh[] = [];
     g.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; let n: THREE.Object3D = m; while (!/^(Body|Ink|Eyes|Pupils|Nails|Lids)/.test(n.name) && n.parent) n = n.parent; const q = heroMaterials(n.name), dup = (mat: THREE.Material) => { const c = new THREE.SkinnedMesh(m.geometry, mat); c.bind(m.skeleton, m.bindMatrix); c.frustumCulled = false; c.matrixAutoUpdate = false; extra.push(c); return c; }; for (const a of ['_side', '_nrm']) { const up = m.geometry.attributes[a.toUpperCase()]; if (m.geometry.attributes[a] === undefined && up) m.geometry.setAttribute(a, up); } m.visible = false; this.pipe.scene.add(dup(q.main)); if (q.hull) this.pipe.scene.add(dup(q.hull)); if (!/Ink|Pupils/.test(n.name)) this.pipe.heroShadow.add(dup(q.depth)); });
     this.world = new Clearing(this.pipe, this.bus, this.seed, this.gray); this.critters = new Critters(this.pipe.scene, this.bus, rng); this.hero.obstacles = this.world.obstacles; this.hero.onStep = (x, z, y, w, landing) => this.world.print(x, z, y, w, landing); this.hero.teleport(0, 0.5, 1.25); this.rig.snap(this.hero); this.pipe.setTime(this.clock); this.slice = new Slice(this, this.gray); await this.slice.load(); this.pipe.setTime(this.clock);
   }
