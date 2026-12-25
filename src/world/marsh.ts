@@ -15,6 +15,8 @@ export const MOUNDS: [number, number, number, number][] = [[0.6, -12.4, 3.6, 0.3
 export const TOAD = at(0.6, -11.6), MOOR = at(17.4, 1.2), GATE = at(-17.6, 5.6), PERCH = at(-4.6, -9.6), TURTLE = at(12.4, 11.4), BONES = at(12.6, -8.8), GALLERY = at(17.0, -1.6);
 export const TRAPS = [at(-7.2, 10.4), at(5.4, 0.6), at(9.2, -6.0)];
 export const PADS = [at(-13.0, -9.0), at(-11.5, -9.9), at(-9.6, -10.0), at(-8.1, -9.0)];
+/** where the toad mother puts the egg once her three are back; where the friend waits, who cannot swim; and where he tries it all the same: from the shallows to where it gets deep */
+export const EGG = at(-1.0, -8.9), SHORE = at(-18.4, 4.6), WADE = at(-14.3, -2.6), DIP = at(-13.0, -3.4);
 /** the round of the raft; every leg stays in deep water */
 export const ROUND = [at(6, 2.6), at(9.6, 8.4), at(6, 2.6), at(-2.6, 3.6), at(-1, -3), at(4.6, -2.4), at(10, -6.4), at(4.6, -2.4)];
 const segD = (x: number, z: number, a: P2, b: P2) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };

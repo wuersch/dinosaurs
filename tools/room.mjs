@@ -1,9 +1,9 @@
 // The stealth loop in the gray room, played four ways with real input. A good loop punishes barging in, rewards patience, and lets a careless player get away. 
-// Each way plays in its own small window at the same time, at double speed. usage: room [runs] [--way=sneak] [--trace]
+// Each way plays in its own small window, one after the other, at double speed. usage: room [runs] [--way=sneak] [--trace]
 import { player } from './bot.mjs'; import { spawn } from 'node:child_process';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1], ONLY = arg('way'), TRACE = process.argv.includes('--trace');
-if (!ONLY) { // two windows at a time: with more the machine falls behind, the bot steers late and the numbers lie
-  const one = (w) => new Promise((ok) => spawn('node', ['tools/room.mjs', ...process.argv.slice(2), `--way=${w}`], { stdio: 'inherit' }).on('close', ok)); for (const pair of [['flee', 'stroll'], ['sneak', 'hide']]) await Promise.all(pair.map(one)); process.exit(); }
+if (!ONLY) { // one window at a time: with more the machine falls behind, the bot steers late and the numbers lie, and a small laptop went down over three
+  const one = (w) => new Promise((ok) => spawn('node', ['tools/room.mjs', ...process.argv.slice(2), `--way=${w}`], { stdio: 'inherit' }).on('close', ok)); for (const way of ['flee', 'stroll', 'sneak', 'hide']) await one(way); process.exit(); }
 const RATE = 2, N = Number(process.argv[2]) || 3, C = { x: -23.2, z: -39.7 }, P = (x, z) => [C.x + x, C.z + z], tally = {};
 const b = await player(`?gray&skip&rate=${RATE}`, { w: 960, h: 540 }); const { page, neck } = b, wait = (ms) => b.wait(ms / RATE), tap = () => b.tap('e', 60), stop = b.stop; let log = '', tick = 0;
 const see = async () => { const s = await b.see(); if (TRACE && ++tick % 6 === 0) { const l = `${s.t.toFixed(1)} me ${(s.x - C.x).toFixed(1)},${(s.z - C.z).toFixed(1)} body ${s.exposed.body.toFixed(1)} head ${s.exposed.head.toFixed(1)} ${s.s.carry ?? ''} | ` + s.s.men.filter((m) => m.mode !== 'routine' || m.sus > 0.05).map((m) => `${m.id}:${m.mode} ${m.sus} @${(m.x - C.x).toFixed(1)},${(m.z - C.z).toFixed(1)}`).join('  '); if (l.split('|')[1] !== log) console.log(l); log = l.split('|')[1]; } return s; };

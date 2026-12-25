@@ -7,42 +7,24 @@ Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRI
 | `main` | First clearing only | Live. Every push goes live |
 | `dev` | Everything else: camp, swamp, the "now" group of the triage, and the changes from the user's first play of the swamp | The one working branch. Not pushed |
 
-Newest in `dev`, checked but **not yet played by the user**:
+Newest in `dev`. The user has played the fisherman and the concert, **not yet the one story**:
 - **Fisherman:** follows bubbles, waits over them with the net up; the second net sinks. Check: `node tools/fisher.mjs` (at 5 m, staying put ends in the net, swimming off never does). At 8 m, very short peeks still go unpunished.
 - **Frog concert:** call and response. The bubble shows the notes so far and the next move.
-- **Pamir:** the toad's gift is a pair of olive ear defenders instead of wool plugs. Step 2 takes the gift out of the swamp again; the model and the icon stay.
+- **One story for camp and swamp** (step 2): egg at the toad mother, bread in the kitchen window, the friend at the water.
 
 ## Step 1: play and tidy up
-1. Ask the user to play the fisherman and the concert, and take in what they say. Changing `src` reloads a running game, so ask first.
+1. Done 2026-12-25: the user played the fisherman and the concert ("fine"). From it: with the heron on his head the fisherman now shows why he does nothing.
 2. `tools/triage/` holds three checks from the triage, roughly written: `trace` (fixed input, one hash per part of the game; the same rules give the same hashes), `bm <name>` and `bm --cmp A B` (bookmarks, byte-exact), `oldsave` (a save from commit 37d38ab still loads). Tidy them up as part of C5.
 
 ## Step 2: one story instead of two (decided by the user)
-**Problem:** the swamp's gift lets him sleep although the drum is still there. Whoever goes there first has already solved what the camp is about, and nothing says so. Whoever goes there last does not need the gift.
+Built 2026-12-25, described in DESIGN. Proof: `slice` and `slice --first=swamp` both play to the end, `swamp`, `story` (old saves, lost things, granny's rule), `hints` and `room` are fine.
 
-**New chain:** friend wants their egg -> the toad mother has it -> bring her three tadpoles -> egg to the friend -> friend knocks the drum loose -> carry it home -> sleep.
+**Chain:** friend wants their egg -> the toad mother sits on it -> bring her three tadpoles -> egg to the friend -> friend knocks the drum loose -> carry it home -> sleep.
 
-| Thing | Today | New |
-|---|---|---|
-| Egg (`stone`) | Kitchen sill, cave 2 | With the toad mother. She sits on it because her own three are missing, and gives it up when they are back |
-| Kitchen sill | Egg | Bread, one of the foods for granny's rug at the front of the camp |
-| The girl's bubble | Egg -> fried egg | Something about the bread. **The fried egg must go** |
-| Toad's gift | Pamir, he sleeps with it | The egg |
-| Pamir | Swamp | Put away, see "Ideas" |
-
-Why it holds together: the friend already cannot swim and waits where the water begins, so only the hero can fetch the egg.
-
-**To build**
-- [ ] Egg at the toad; she hands it over after the third tadpole. Her bubble: three tadpoles for the egg.
-- [ ] The friend's request shows where the egg is: egg, toad, water, "I can't swim". This is the biggest risk: the player must understand it without words. Today he jumps for the kitchen window and rams the rock (`TRY` in `layout.ts`); that scene needs a new place or goes.
-- [ ] Bread on the kitchen sill, new bubble and new acting for the girl. Another loaf (`pie`) already lies on the sill of cave 1; keep the two apart in looks or move one.
-- [ ] Granny insists on the bread: two foods of any kind plus the bread from the kitchen window. Her bubble shows the bread as its own slot from the start. Decide what the loaf on cave 1 (`pie`, also of kind `bread`) and the old bread in the yard become, so that only the one from the window counts. If the bread is eaten, lost or he is caught with it, it must come back to the window. Old saves with three foods already given keep their wig.
-- [ ] No sleeping despite the drum any more: remove what depends on `swamp.wool` and `swamp.slept` in `slice.ts`, `swamp.ts`, `save.ts`.
-- [ ] What happens to the egg when he is netted or caught: it goes back to the toad. Never lost.
-- [ ] Old saves: raise `VERSION` in `save.ts` and write the first `MIGRATE` step. Cases: all tadpoles home already, egg already with the friend, wool already worn, drum already home.
-- [ ] Thought bubbles (`plan()` in `slice.ts`) follow the new chain, also for a player who goes to the swamp first.
-- [ ] "Fruit -> mouth" means "I am hungry", the first step of the camp story, and does not say what for. Eating also makes the friend appear, which nobody can know. Show the purpose, or drop the bubble and the condition once he has shown that he can eat.
-- [ ] Bringing the tadpoles is too quiet: they are handed over 9.5 m away from her, and the heart covers the missing tadpole in her bubble. Hand over close to her, one after the other, a visible reaction and a tick for each, then point to the one still missing.
-- [ ] Update DESIGN, `tools/slice.mjs`, `tools/swamp.mjs`, `tools/hints.mjs`.
+Still open:
+- The wig and the kitchen window can be skipped by going to the swamp first. Left as it is on purpose, see "Open threads".
+- [ ] The bread has to be fetched without the wig, the egg used to be fetched with it on. By day the script is caught 4 to 7 times on the way. Does it feel too hard? The user plays it.
+- [ ] A person who does not know the game finds the egg.
 
 **Done when:** a new save plays to the end in both orders (camp first, swamp first), saves from before the change load in all four cases, and a person who does not know the game finds the egg.
 
@@ -69,6 +51,14 @@ Why it holds together: the friend already cannot swim and waits where the water 
 ## Later
 - Look of the camp (deferred by the user) and the bigger camp (needs step 4 first). Touch controls, once the game is feature complete. C3, P5, P9.
 
+## Open threads
+- **What the wig and the bread are for** (user, 2026-12-25: too early to decide, more areas have to be built and connected first).
+  - **Today:** two foods and the bread buy the wig. The wig is optional: whoever goes to the swamp first can steal the drum at night and never meets granny, the wig or the kitchen window. The script does it in about 3 minutes of game time. The bread is fetched without the wig, which is hard by day.
+  - **The user's direction:** corn and fish buy the wig, the wig helps to get the bread, and the bread is needed for something else, perhaps in another area.
+  - **Rejected by the user:** the friend insists on the wig. A dinosaur has no reason to ask for one.
+  - **Until then:** granny keeps asking for the bread. Take this up again when the next area is planned.
+
 ## Ideas, not to be forgotten
 - **The Pamir as ear warmers in a wintery area** (user's idea, 2026-12-25). Model `wool` in `props.ts` and icon `wool` in `icons.ts` are finished and look good, also together with the wig. Such an area is not in the brief yet.
 - **Every area removes one disturbance of his sleep:** first the drum, later something in the caves and at the volcano. He sleeps properly only at the very end. Proposed by Claude, not decided.
+- **The frogs help** (deferred by the user, 2026-12-25): the concert earns only a star. Once they know the song they could croak when he raises and lowers his neck near them, and the fisherman poles over to look there.

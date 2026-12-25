@@ -40,9 +40,13 @@ No npm script, run with `node tools/<name>.mjs`:
 - Also `smoke` (starts, prints console and state), `slide` (paper grain stays on the ground), `one` (one frame at any spot).
 All tools use `http://localhost:5173/`; set `URL` for another port.
 
-`shots` and `strips` can run together; run `perf`, `throughput` and `play` alone.
+Run one tool at a time. On 2026-12-25 the MacBook Air went down while three playthroughs ran at once.
 
 Two `shots` runs of the same code are not pixel-identical: the game runs in real time before the first jump. Seen on unchanged code: up to about 4% of pixels off by more than 16/255, worst in `stage` and `portrait`. For an exact comparison, cap `requestAnimationFrame` to a few frames with fixed timestamps before the page loads; captures are then byte-identical.
+
+Added with the one story for camp and swamp:
+- `slice --first=swamp`: the whole game with the egg fetched before anything else. Together with plain `slice` it proves both orders. `tools/bog.mjs` holds what `slice` and `swamp` both do in the water.
+- `story`: old saves (version 3) in six states, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
 
 Added with the swamp:
 - `swamp`: the swamp from a new save with real keys and mouse, about 110 s. `--from=secrets|home|gift` runs one part alone (24-45 s). `bogstrips <dir>`: strips of heron, net, catch, dunk, swim.
@@ -53,7 +57,7 @@ Added with the swamp:
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
 - Models: the build stores them packed as `.glb.gz` (`vite.config.js`), `src/core/model.ts` unpacks them.
 - Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `clearing.ts` therefore only changes how they are drawn.
-- `node tools/hints.mjs`: prompts at his feet never cover each other, six situations at three window sizes. `page.hint` moves a prompt down past the ones already drawn (`Page.free`).
+- `node tools/hints.mjs`: prompts at his feet never cover each other, five situations at three window sizes. `page.hint` moves a prompt down past the ones already drawn (`Page.free`).
 - To compare with an old build: `git worktree` plus `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 
 ## Review rounds (fresh reviewer each time, same rubric)

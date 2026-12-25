@@ -17,7 +17,7 @@ export type Mode = 'routine' | 'curious' | 'investigate' | 'alarm' | 'chase' | '
 /** What the camp knows this frame. */
 export interface Ctx {
   time: number; night: boolean; hero: Hero; ex: Sight; speed: number; senses: Senses; light: (x: number, z: number) => number;
-  /** 1 = plainly a dinosaur, 0 = plainly one of us */ odd: number; busy: boolean; men: Caveman[]; decoy: { x: number; z: number } | null; missing: (m: Caveman) => boolean; caught: (m: Caveman) => void; safe: boolean; /** the egg is gone from the window */ robbed: boolean;
+  /** 1 = plainly a dinosaur, 0 = plainly one of us */ odd: number; busy: boolean; men: Caveman[]; decoy: { x: number; z: number } | null; missing: (m: Caveman) => boolean; caught: (m: Caveman) => void; safe: boolean; /** the bread is gone from the window */ robbed: boolean;
 }
 export class Caveman {
   readonly w: Walker; mode: Mode = 'routine'; t = 0; sus = 0; wary = 0; seen: Sight = { body: 0, head: 0 }; act: string; stop = 0; private stopT = 0; private unseen = 9; private chaseT = 0; readonly last = { x: 0, z: 0 }; prey: 'hero' | 'friend' = 'hero'; headYaw = 0; private plan: Stop[]; private pokes: { x: number; z: number }[] = []; private cool = 0; private friendly = 0; range = 0; private n = 0; beat = 0; frozen = false; /** nothing left to stay out for: he goes home */ robbed = false;
@@ -62,7 +62,7 @@ export class Caveman {
     const w = this.w, h = c.hero.pos, win = this.p.day[0]!.yaw!, s = this.t % 11, out = s > 7.8, away = Math.atan2(h.x - w.x, h.z - w.z), there = !c.safe && w.dist(h.x, h.z) < 9 && Math.cos(away - win) > 0.4;
     if (this.hid > 0) { this.hid -= dt; this.act = 'alarm'; w.turn(away, dt, 9); this.duck = damp(this.duck, this.hid < 3.4 && this.hid > 0.5 ? 1 : 0, 11, dt); if (this.hid <= 0) this.t = 0; return; }
     this.duck = damp(this.duck, 0, 6, dt); w.turn(out ? (there ? away : win) : Math.atan2(STOVE.x - w.x, STOVE.z - w.z), dt, 5); this.headYaw = out && !there ? 0.5 * Math.sin(this.t * 2) : 0;
-    this.act = out ? 'look' : c.robbed && s > 4 ? 'scratch' : 'stir'; if (out && there && s > 8.4) { if (c.odd < 0.3) this.act = 'wave'; else this.hid = 4.1; }
+    this.act = out ? (there || c.robbed ? 'look' : 'sniff') : c.robbed && s > 4 ? 'scratch' : 'stir'; if (out && there && s > 8.4) { if (c.odd < 0.3) this.act = 'wave'; else this.hid = 4.1; }
   }
   private gaze(c: Ctx) { const w = this.w, to = (x: number, z: number) => clamp(wrapAngle(Math.atan2(x - w.x, z - w.z) - w.yaw), -1.1, 1.1); if (this.mode === 'curious' || this.mode === 'investigate') return to(this.last.x, this.last.z) * (this.mode === 'curious' ? 1 : 0.5) + (this.mode === 'investigate' ? 0.5 * Math.sin(this.t * 2) : 0); if (this.hunting || this.mode === 'greet' || this.mode === 'adore') return to(c.hero.pos.x, c.hero.pos.z); if (this.act === 'look' || this.mode === 'search') return 0.85 * Math.sin(c.time * 1.1 + this.n * 0); if (this.sus > 0.12) return to(this.last.x, this.last.z) * 0.6; return 0; }
   private routine(dt: number, c: Ctx) {
