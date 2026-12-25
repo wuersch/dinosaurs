@@ -20,6 +20,8 @@ interface Foot { home: THREE.Vector3; pos: THREE.Vector3; from: THREE.Vector3; y
 export interface Obstacle { x: number; z: number; r: number; big: boolean; push: boolean; tall?: boolean; /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number; /** cave number, so its owner may walk in */ cave?: number }
 const REPLANT = 0.66, REACH = 1.1; // how far a planted foot may trail its hip, and how far a leg may stretch
 const BODY = 0.88;
+/** how near the middle of a large thing he must be heading for it to stop him, as a share of its width with his; anywhere further out he walks round it */
+const HEAD_ON = 0.25;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
 export class Hero {
   readonly root = new THREE.Group(); readonly pos = V(0, 0, 0); readonly vel = V(); yaw = 0; yawRate = 0;
@@ -209,7 +211,7 @@ export class Hero {
     for (const c of this.obstacles) { if (c.push) continue; const rx = c.x - this.pos.x, rz = c.z - this.pos.z, t = rx * dx + rz * dz, R = c.r + BODY; if (t <= 0 || t > max + R) continue; const b = rx * dz - rz * dx; if (Math.abs(b) >= R) continue; const d = Math.max(0, t - Math.sqrt(R * R - b * b) - (c.tall && Math.abs(b) < R * 0.5 ? 1.0 : 0) /* room for the head */); if (d < room) { room = d; big = c.big; off = Math.abs(b) / R; } }
     return { room, big, off };
   }
-  /** Finds the way: small things are walked around, the middle of a large thing stops him, and he never presses on without getting anywhere. */
+  /** Finds the way: small things are walked around, a large thing met head-on stops him, and he never presses on without getting anywhere. */
   private steer(wish: number, on: boolean, dt: number) {
     if (!on || (this.halted && Math.abs(wrapAngle(wish - this.haltAt)) > 0.45)) { this.halted = false; this.markT = 0; this.mark.copy(this.pos); }
     if (!on) return { a: wish, stop: false, room: 9 }; if (this.halted) return { a: this.haltAt, stop: true, room: 0 };
@@ -217,7 +219,7 @@ export class Hero {
     let base = wish; const R = edgeAt(this.pos.x, this.pos.z), look = 1.0 + Math.max(0, this.fwd) * 0.30;
     if (R > -1.4) { const out = edgeOut(this.pos.x, this.pos.z), o = wrapAngle(wish - out); if (Math.abs(o) < 0.75) return { a: wish, stop: true, room: Math.max(0, -R - 0.03) }; if (Math.abs(o) < 1.75) base = wrapAngle(out + Math.sign(o) * (1.35 + 0.4 * smooth(-1.4, -0.2, R))); }
     const r0 = this.ray(base, look); this.sideT -= dt; if (r0.room >= look) return { a: base, stop: false, room: look };
-    if (!(r0.big && r0.off < 0.5)) { if (this.sideT < 0) { const l = this.ray(base - 0.5, look).room, r = this.ray(base + 0.5, look).room; if (l !== r) this.side = r > l ? 1 : -1; }
+    if (!(r0.big && r0.off < HEAD_ON)) { if (this.sideT < 0) { const l = this.ray(base - 0.5, look).room, r = this.ray(base + 0.5, look).room; if (l !== r) this.side = r > l ? 1 : -1; }
       for (let k = 1; k <= 11; k++) for (const s of [this.side, -this.side]) { const a = base + s * k * 0.16; if (this.ray(a, look).room >= look) { this.side = s; this.sideT = 0.7; return { a: wrapAngle(a), stop: false, room: look }; } } }
     return { a: base, stop: true, room: r0.room };
   }
