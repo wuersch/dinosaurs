@@ -1,0 +1,13 @@
+import { open } from './lib.mjs'; import { readFileSync } from 'node:fs';
+const { browser, page, errors } = await open(); await page.waitForTimeout(1000); await page.evaluate(readFileSync(new URL('./bench.js', import.meta.url), 'utf8'));
+await page.evaluate(() => { const g = B.g, gl = B.gl, ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  // real vsync pacing: the page's own rAF loop, scene frozen, k extra full renders per frame
+  B.paced = (k = 0, n = 300) => new Promise((ok) => { g.frozen = true; const F = [], G = [], open = []; let i = 0; g.onFrame = (ms) => { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); for (let j = 0; j <= k; j++) g.render(); gl.endQuery(ext.TIME_ELAPSED_EXT); open.push(q); while (open.length && gl.getQueryParameter(open[0], gl.QUERY_RESULT_AVAILABLE)) { const o = open.shift(); G.push(gl.getQueryParameter(o, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(o); } if (i++ > 30) F.push(ms); if (F.length >= n) { g.onFrame = undefined; const s = F.slice().sort((a, b) => a - b), gs = G.slice(10).sort((a, b) => a - b), p = (a, q) => +a[Math.min(a.length - 1, Math.floor(a.length * q))].toFixed(1); ok({ k, fps: +(1000 / (F.reduce((a, b) => a + b, 0) / F.length)).toFixed(1), p50: p(s, 0.5), p95: p(s, 0.95), max: p(s, 1), over20: F.filter((x) => x > 20).length, gpuQ50: gs.length ? p(gs, 0.5) : null, gpuQ95: gs.length ? p(gs, 0.95) : null }); } }; }); });
+const SPOTS = { nest: [0, 0.5], camp: [-24, -26], campMid: [-24, -32], swamp: [48, -14], back: [-42, -8], stall: [-12, -20] };
+for (const [name, [x, z]] of Object.entries(SPOTS)) for (const neck of [1]) {
+  const a = await page.evaluate(([x, z, neck]) => { B.place(x, z, { neck }); return [B.cost(40, 15), B.cost(40, 5)]; }, [x, z, neck]); console.log(name, 'neck', neck, 'back-to-back', JSON.stringify(a.map((r) => [r.ms, r.p90, r.gpuWait, r.calls, r.tris])));
+  for (const k of [0, 1, 2, 3]) console.log('   paced', JSON.stringify(await page.evaluate((k) => B.paced(k), k)));
+  for (const sc of [1.25, 1.5, 2]) { const r = await page.evaluate(async (sc) => { B.g.pipe.scale = sc; B.g.pipe.resize(); const c = B.cost(30, 10, false); const r = await B.paced(0, 240); B.g.pipe.scale = 1; B.g.pipe.resize(); return { sc, backToBack: c.ms, ...r }; }, sc); console.log('   scale', JSON.stringify(r)); }
+}
+const floor = await page.evaluate(() => { B.place(0, 0.5, {}); B.g.pipe.scale = 0.1; B.g.pipe.resize(); const c = B.cost(40, 10, false); B.g.pipe.scale = 1; B.g.pipe.resize(); return c; }); console.log('floor at 10% scale (vertex + CPU + sync overhead)', JSON.stringify(floor));
+console.log('errors', errors.length); await browser.close();
