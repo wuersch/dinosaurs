@@ -15,7 +15,7 @@ Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRI
 
 ## Step 1: bring the branches together
 1. Ask the user to play the fisherman and the concert, then merge `swamp-feedback` into `triage-now`. Changing `src` reloads a running game, so ask first.
-2. Move the throwaway checks that proved useful into `tools/`: a fixed-input trace of the game (same input, same result; needed for C5), byte-exact bookmarks (clock stopped before the page loads), and "an old save still loads". They lived in a temporary folder and may be gone; TRIAGE.md says what each one showed.
+2. `tools/triage/` holds three checks from the triage, roughly written: `trace` (fixed input, one hash per part of the game; the same rules give the same hashes), `bm <name>` and `bm --cmp A B` (bookmarks, byte-exact), `oldsave` (a save from commit 37d38ab still loads). Tidy them up as part of C5.
 
 ## Step 2: one story instead of two (decided by the user)
 **Problem:** the swamp's gift lets him sleep although the drum is still there. Whoever goes there first has already solved what the camp is about, and nothing says so. Whoever goes there last does not need the gift.
