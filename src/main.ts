@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Rng } from './core/rng'; import { Bus, NoopAudio } from './core/events'; import { Input, type Intent } from './core/input';
-import { Pipeline } from './render/pipeline'; import { U, makeNoise } from './render/glsl'; import { heroMaterials } from './render/materials';
+import { Pipeline } from './render/pipeline'; import { Sheet } from './render/sheet'; import { U, makeNoise } from './render/glsl'; import { heroMaterials } from './render/materials';
 import { Clearing } from './world/clearing'; import { Critters } from './world/critters'; import { Hero } from './hero/hero'; import { Rig } from './camera'; import { Slice } from './game/slice';
 const t0 = performance.now(), params = new URLSearchParams(location.search);
 export class Game {
   readonly bus = new Bus(); readonly r: THREE.WebGLRenderer; readonly pipe: Pipeline; readonly rig = new Rig(); hero!: Hero; world!: Clearing; critters!: Critters; slice!: Slice; input: Input; readonly gray = params.has('gray');
-  time = 0; /** tuning runs play faster than real time */ rate = import.meta.env.DEV ? Number(params.get('rate') ?? 1) : 1; clock = 9.5; frozen = false; override: Partial<Intent> | null = null; slow = 0; frames = 0; firstFrame = 0; onFrame?: (ms: number) => void; private last = 0;
+  time = 0; /** tuning runs play faster than real time */ rate = import.meta.env.DEV ? Number(params.get('rate') ?? 1) : 1; clock = 9.5; frozen = false; override: Partial<Intent> | null = null; frames = 0; firstFrame = 0; onFrame?: (ms: number) => void; private last = 0;
   constructor(readonly canvas: HTMLCanvasElement, readonly seed: number) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.input = new Input(canvas); new NoopAudio(this.bus);
     this.fit(false); this.pipe = new Pipeline(this.r); addEventListener('resize', () => this.fit(true)); this.fit(false);
@@ -23,8 +23,8 @@ export class Game {
   }
   private drawn = 0;
   render() { this.world.cull(this.rig.cam, this.rig.focus); this.pipe.render(this.rig.cam, this.rig.focus); this.slice.draw(Math.max(0, this.time - this.drawn)); this.drawn = this.time; this.frames++; if (!this.firstFrame) this.firstFrame = performance.now() - t0; }
-  /** Weak GPU: paint on a slightly smaller sheet rather than drop frames. Never goes back up, so it cannot oscillate. */
-  private adapt(ms: number) { if (this.frames < 90 || document.hidden || ms > 200) return; this.slow = ms > 20 ? this.slow + 1 : Math.max(0, this.slow - 0.25); if (this.slow > 45 && this.pipe.scale > 0.65) { this.slow = 0; this.pipe.scale = Math.max(0.65, this.pipe.scale - 0.12); this.pipe.resize(); } }
+  private readonly sheet = new Sheet();
+  private adapt(ms: number) { if (this.frames < 90 || document.hidden || ms > 200) return; if (this.sheet.frame(ms)) { this.pipe.scale = this.sheet.scale; this.pipe.resize(); } }
   start() { const loop = (t: number) => { requestAnimationFrame(loop); const ms = this.last ? t - this.last : 16.7; this.last = t; if (!this.frozen) { let dt = Math.min(ms / 1000, 0.1) * this.rate; while (dt > 1e-5) { const s = Math.min(dt, 1 / 60); this.step(s); dt -= s; } this.render(); this.adapt(ms); } this.onFrame?.(ms); }; requestAnimationFrame(loop); }
 }
 const game = new Game(document.querySelector('canvas')!, Number(params.get('seed') ?? 11));
