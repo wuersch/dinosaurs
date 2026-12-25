@@ -15,7 +15,7 @@ import { Senses } from './senses';
 import { KEY, fresh, readSave, setAside, type State, type Where } from './save';
 import { Swamp, type Frog } from './swamp';
 import { ROUND, SWAMP, marshMask, at as bogAt } from '../world/marsh';
-import { atWindow, STOVE, SIGNS, TRY, COVERS, DRUM, FIRE, FORAGER, CAVES, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind, type LootSpot } from './layout';
+import { atWindow, STOVE, SIGNS, TRY, COVERS, DRUM, FIRE, CAVES, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind, type LootSpot } from './layout';
 /** seconds N must be held on the pause page */
 const START_OVER = 3;
 const FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'], isFood = (k: LootKind) => FOOD.includes(k);
@@ -48,7 +48,7 @@ export class Slice {
   save() { if (this.gray || this.marsh?.busy || this.intro >= 0 || this.trip >= 0 || this.fin >= 0 || !this.shown) return; const h = this.g.hero; this.S.hero = [h.pos.x, h.pos.z, h.yaw]; this.S.clock = this.g.clock; this.S.loot = this.loot.map((l) => [l.spot.id, l.at === 'mouth' ? (isFood(l.kind) || l.kind === 'stone' || l.kind === 'drum' || l.kind === 'frog' ? 'ground' : l.at) : l.at, l.at === 'mouth' ? h.pos.x : l.p.x, l.at === 'mouth' ? h.pos.z : l.p.z]); try { localStorage.setItem(KEY, JSON.stringify({ ...this.S, map: this.g.world.reveal.pack() })); } catch { /* private window: play on without saving */ } }
   private restore(s: State, map: string | null) {
     this.S = s; const g = this.g; g.clock = s.clock; if (map) try { g.world.reveal.unpack(map); } catch { /* the colours are lost, the game is not */ } let [x, z] = s.hero; if (!s.done && Math.hypot(x - CAMP.x, z - CAMP.z) < 14) [x, z] = [STALL.x - 3.4, STALL.z + 2.4]; g.hero.teleport(x, z, s.hero[2]); g.rig.snap(g.hero);
-    for (const [id, at, lx, lz] of s.loot) { const l = this.loot.find((q) => q.spot.id === id); if (!l) continue; l.at = at; if (at === 'ground') l.p.set(lx, floorAt(lx, lz) + 0.25, lz); if (at === 'rug') this.onRug(l, 0); } if (s.pal === 'ally') { this.friend.w.x = x - 2; this.friend.w.z = z + 2; this.friend.set('follow'); } else if (s.pal === 'met') { this.friend.w.x = x - 3; this.friend.w.z = z + 1; this.friend.set('lead'); }
+    let laid = 0; for (const [id, at, lx, lz] of s.loot) { const l = this.loot.find((q) => q.spot.id === id); if (!l) continue; l.at = at; if (at === 'ground') l.p.set(lx, floorAt(lx, lz) + 0.25, lz); if (at === 'rug') this.onRug(l, laid++); } if (s.pal === 'ally') { this.friend.w.x = x - 2; this.friend.w.z = z + 2; this.friend.set('follow'); } else if (s.pal === 'met') { this.friend.w.x = x - 3; this.friend.w.z = z + 1; this.friend.set('lead'); }
     if (s.done) { this.chick.visible = this.shell.visible = true; } for (let i = 0; i < Math.min(SIGNS.length, s.caught); i++) this.plantSign(i); this.marsh.settle();
   }
   private wipeSave() { this.save(); setAside(localStorage.getItem(KEY)); localStorage.removeItem(KEY); this.shown = false; const u = new URL(location.href); u.searchParams.set('new', '1'); location.href = u.href; }
@@ -222,4 +222,3 @@ export class Slice {
   trial(x: number, z: number) { this.S = { ...fresh(), learn: ['move'] }; this.trip = -1; this.chased = false; this.page.blank = 0; for (const l of this.loot) l.home(); this.carry = null; this.grab = this.give = null; for (const m of this.men) { m.stop = 0; m.reset(); m.wary = 0; } for (const k in this.counts) this.counts[k as keyof typeof this.counts] = 0; this.g.clock = 9; const h = this.g.hero; h.lie = h.lieS = h.reachK = 0; h.teleport(x, z, Math.atan2(CAMP.x - x, CAMP.z - z)); this.g.rig.snap(h); }
   report() { const S = this.S; return { swamp: this.marsh.report(), steps: this.steps, seconds: Math.round(S.seconds), clock: +this.g.clock.toFixed(1), foods: S.given, hat: S.hat, pal: S.pal, palMode: this.friend.mode, rope: S.rope, done: S.done, carry: this.carry?.spot.id ?? null, ...this.counts, men: this.men.map((m) => ({ id: m.p.id, mode: m.mode, act: m.act, sus: +m.sus.toFixed(2), x: +m.w.x.toFixed(1), z: +m.w.z.toFixed(1), yaw: +m.w.yaw.toFixed(2), asleep: m.asleep })) }; }
 }
-export { FORAGER };
