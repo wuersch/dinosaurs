@@ -6,6 +6,12 @@ Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, 
 
 Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`).
 
+## Where the user plays
+- MacBook Air, with the touchpad **and** with a mouse. All frame times in this file were measured on a MacBook Air M4 (Mac16,12), in Chrome.
+- iPad.
+- Later: a desktop PC with CachyOS (Linux). Nothing has been tested there. To check then: Firefox as well as Chrome, screens faster than 60 Hz, another GPU and driver. Known trap: left Ctrl also sneaks, and Ctrl+W closes the tab on Linux; the game itself only teaches Space.
+- Not tested yet: a real touchpad. The tools move a mouse pointer. A two-finger swipe may make the browser go back a page.
+
 ## Publishing
 Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every push to `main` goes live**, through the workflow in `.github/workflows/`. Do unfinished work on a branch; a pull request gets its own public preview.
 - Azure runs `npm run build` and publishes `dist/`. It takes the Node version from `engines` in `package.json`.
@@ -39,6 +45,7 @@ Added with the swamp:
 - `spot <out> "x,z,yaw,neckY,hour;..."`: a sheet of any places; a leading `s` means relative to the middle of the swamp. The fisherman stands still there.
 - `perf --at=x,z`: frame times at any spot, without the soak. `shots` now also has nine `bog_*` bookmarks.
 - The slice bot sometimes prints STUCK in the camp: its 10 s limit while sneaking, nobody and nothing in his way. Same on the build before the swamp. How often it is caught varies from 1 to 6 on the same code.
+- `node tools/hints.mjs`: prompts at his feet never cover each other, six situations at three window sizes. `page.hint` moves a prompt down past the ones already drawn (`Page.free`).
 - To compare with an old build: `git worktree` plus `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 
 ## Review rounds (fresh reviewer each time, same rubric)
@@ -130,6 +137,6 @@ Round 3 judged commit 8d0400d. After it, and not judged by anybody new: cattails
 
 Open from round 3: the underwater view looks like a dry pit with an abrupt edge; dusk in the swamp is too close to day; little white paper; the dunk needs more in-betweens; what the four stars are for is unclear; the fisherman's face is still small.
 
-Not shown: performance in the camp at night, the real-time soak, a real iPad, anybody finding the swamp without being told.
+Not shown: performance in the camp at night, the real-time soak, a real iPad, a real touchpad, Linux, anybody finding the swamp without being told.
 
 Known: a tadpole can lie on dry sand after a catch. GPU p95 is 23 ms at a clean 60 Hz.
