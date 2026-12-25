@@ -25,5 +25,5 @@ export function readSave(raw: string | null): { state: State; map: string | null
     rope: flag(s.rope, d.rope), tugged: flag(s.tugged, d.tugged), done: flag(s.done, d.done), caught: num(s.caught, 0), naps: num(s.naps, 0), eaten: num(s.eaten, 0), learn: words(s.learn), loot, seconds: num(s.seconds, 0),
     swamp: { entered: flag(w.entered, D.entered), tads: TRAPS.map((_, i) => (tads[i] === 1 || tads[i] === 2 ? tads[i] : 0)), asked: flag(w.asked, D.asked), wool: flag(w.wool, D.wool), slept: flag(w.slept, D.slept), found: words(w.found), nets: num(w.nets, 0), dunks: num(w.dunks, 0) } } };
 }
-/** Before a save is replaced or given up it goes here. */
-export function setAside(raw: string | null) { if (raw) try { localStorage.setItem(ASIDE, raw); } catch { /* no room: the save itself matters more */ } }
+/** Before a save is replaced or given up it goes here. A game of under a minute never pushes out one that is there already. */
+export function setAside(raw: string | null) { if (raw) try { if (localStorage.getItem(ASIDE) && num((JSON.parse(raw) as State).seconds, 0) < 60) return; } catch { /* not even readable: keep it, it may be a cut-off one */ } if (raw) try { localStorage.setItem(ASIDE, raw); } catch { /* no room: the save itself matters more */ } }

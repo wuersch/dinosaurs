@@ -16,6 +16,8 @@ import { KEY, fresh, readSave, setAside, type State, type Where } from './save';
 import { Swamp, type Frog } from './swamp';
 import { ROUND, SWAMP, marshMask, at as bogAt } from '../world/marsh';
 import { atWindow, STOVE, SIGNS, TRY, COVERS, DRUM, FIRE, FORAGER, CAVES, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind, type LootSpot } from './layout';
+/** seconds N must be held on the pause page */
+const START_OVER = 3;
 const FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'], isFood = (k: LootKind) => FOOD.includes(k);
 /** where a thing dropped here comes to rest: on the ground, or on the swamp's water */
 const floorAt = (x: number, z: number) => (marshMask(x, z) > 0.5 ? Math.max(SWAMP.level - 0.16, heightAt(x, z)) : heightAt(x, z));
@@ -55,7 +57,7 @@ export class Slice {
   private think(icons: Icon[], t = 5) { this.thought = { icons, t }; }
   // ---------------------------------------------------------------- what the player may do right now
   control(it: Intent, dt: number): Intent {
-    const h = this.g.hero, still = { ...it, moveX: 0, moveY: 0, run: false, sneak: false }; if (this.paused) { const n = this.g.input.down('KeyN'); this.restart = n ? this.restart + dt : 0; if (this.restart > 1.4) this.wipeSave(); return still; }
+    const h = this.g.hero, still = { ...it, moveX: 0, moveY: 0, run: false, sneak: false }; if (this.paused) { const n = this.g.input.down('KeyN'); this.restart = n ? this.restart + dt : 0; if (this.restart > START_OVER) this.wipeSave(); return still; }
     const press = it.act && !this.wasAct, lift = !it.act && this.wasAct; this.wasAct = it.act; if (it.act) this.down += dt; it = this.marsh.steer(it, dt); if (this.marsh.busy) { this.down = 0; return it; }
     if (this.intro >= 0 || this.trip >= 0 || this.nap >= 0 || this.fin >= 0) { this.down = 0; return { ...still, neckX: it.neckX * 0.3, neckY: 0 }; }
     if (this.grab || this.give) return { ...it, moveX: it.moveX * 0.35, moveY: it.moveY * 0.35 }; const c = this.carry;
@@ -209,7 +211,7 @@ export class Slice {
       if (f.ready && S.pal === 'ally' && !this.carry && fd < 8 && !n && !this.hatNear()) { const t = this.bonkTarget(); if (t && (!this.knows('bonk') || (S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1))) { pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), ['keyE', 'bonk'], dt); pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44); } }
       if ((S.naps === 0 && S.ate || S.swamp.wool && !S.swamp.slept) && !this.carry && !n && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3 && (this.idle > 1 || S.swamp.wool)) pg.hint('nap', mid, ['keyE', this.drum.at === 'place' && !S.swamp.wool ? 'clock' : 'sleep'], dt, 70);
     }
-    pg.end(dt, h.pos); if (this.nap > 0.9 && this.drum.at === 'place' && !S.swamp.wool) pg.wait(g.clock, this.beat); else if (this.nap > 2 && this.nap < 4.2) pg.plate(S.swamp.wool && this.drum.at === 'place' ? ['drum', 'wool', 'sleep'] : ['moon', 'sleep']); this.marsh.plate(); if (this.trip > 1.5 && this.trip < 2.6) pg.plate(['sign']); if (this.fin > 18.6 && this.fin < 21.2) pg.plate(['me', 'heart', 'pal', 'drum', 'awake']); if (this.paused) pg.help(g.input.touch, this.restart / 1.4, g.input.own);
+    pg.end(dt, h.pos); if (this.nap > 0.9 && this.drum.at === 'place' && !S.swamp.wool) pg.wait(g.clock, this.beat); else if (this.nap > 2 && this.nap < 4.2) pg.plate(S.swamp.wool && this.drum.at === 'place' ? ['drum', 'wool', 'sleep'] : ['moon', 'sleep']); this.marsh.plate(); if (this.trip > 1.5 && this.trip < 2.6) pg.plate(['sign']); if (this.fin > 18.6 && this.fin < 21.2) pg.plate(['me', 'heart', 'pal', 'drum', 'awake']); if (this.paused) pg.help(g.input.touch, this.restart / START_OVER, g.input.own);
   }
   /** Captures of the first clearing: no scene running, nobody thinking, nothing learnt or waiting to be taught. */
   mute() { this.marsh.mute(); this.intro = this.nap = this.trip = this.fin = -1; const h = this.g.hero; h.lie = h.lieS = h.shut = h.reachK = h.wide = 0; this.thought = null; this.idle = -60; this.shown = false; this.walked = 9; this.S.learn = ['move', 'neck', 'act', 'sneak', 'run', 'eat', 'bonk']; this.S.naps = 1; this.page.blank = 0; this.ringT = 99; }
