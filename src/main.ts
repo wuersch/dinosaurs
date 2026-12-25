@@ -25,7 +25,7 @@ export class Game {
   render() { this.world.cull(this.rig.cam, this.rig.focus); this.pipe.render(this.rig.cam, this.rig.focus); this.slice.draw(Math.max(0, this.time - this.drawn)); this.drawn = this.time; this.frames++; if (!this.firstFrame) this.firstFrame = performance.now() - t0; }
   private readonly sheet = new Sheet();
   private adapt(ms: number) { if (this.frames < 90 || document.hidden || ms > 200) return; if (this.sheet.frame(ms)) { this.pipe.scale = this.sheet.scale; this.pipe.resize(); } }
-  start() { const loop = (t: number) => { requestAnimationFrame(loop); const ms = this.last ? t - this.last : 16.7; this.last = t; if (!this.frozen) { let dt = Math.min(ms / 1000, 0.1) * this.rate; while (dt > 1e-5) { const s = Math.min(dt, 1 / 60); this.step(s); dt -= s; } this.render(); this.adapt(ms); } this.onFrame?.(ms); }; requestAnimationFrame(loop); }
+  start() { const loop = (t: number) => { requestAnimationFrame(loop); const ms = this.last ? t - this.last : 16.7; this.last = t; if (!this.frozen) { const dt = Math.min(ms / 1000, 0.1) * this.rate, n = Math.max(1, Math.ceil(dt * 60 - 0.15)); /* equal parts of about 1/60 s; the slack keeps a 60 Hz display, which is never quite on time, at one */ for (let i = 0; i < n && dt > 0; i++) this.step(dt / n); this.render(); this.adapt(ms); } this.onFrame?.(ms); }; requestAnimationFrame(loop); }
 }
 const game = new Game(document.querySelector('canvas')!, Number(params.get('seed') ?? 11));
 await game.load(); if (import.meta.env.DEV) (await import('./dev/debug')).install(game); game.start();
