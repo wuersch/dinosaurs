@@ -182,6 +182,31 @@ const rules = async () => {
     s.caught(s.men[1]);
     go(4);
     o.breadCaught = loaf.at;
+    // his steps are heard, before his first meal and right after it
+    go(8);
+    s.S.jungle.ate = false;
+    s.S.jungle.hat = 'stall';
+    s.grace = 0;
+    const m0 = s.men[0],
+      hear = m0.hear;
+    let heard = 0;
+    m0.hear = function (...q) {
+      heard++;
+      return hear.apply(this, q);
+    };
+    const run = () => {
+      heard = 0;
+      dbg.teleport(-3, 2, 1.5);
+      g.override = { ...N, moveX: 1, run: true };
+      go(2);
+      g.override = N;
+      return heard;
+    };
+    const before = run();
+    hold(loaf);
+    s.eat(loaf);
+    o.steps = [before, run()];
+    delete m0.hear;
     return o;
   }, N);
   ok('the egg cannot be had before the children are back', r.lockedBefore);
@@ -198,6 +223,7 @@ const rules = async () => {
   ok('the wig is there', r.wig === 'rug', r.wig);
   ok('bread eaten is baked again', r.eaten === 'gone' && r.baked === 'place', [r.eaten, r.baked]);
   ok('caught with the bread: back in the window', r.breadCaught === 'place', r.breadCaught);
+  ok('his steps are heard before and after his first meal', r.steps[0] > 1 && r.steps[1] > 1, r.steps);
   ok('no console errors (rules)', !errors.length, errors);
   await browser.close();
 };

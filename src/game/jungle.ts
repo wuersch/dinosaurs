@@ -294,7 +294,6 @@ export class Jungle implements Region {
   ate() {
     if (this.S.ate) return;
     this.S.ate = true;
-    this.stepT = 0;
     this.s.step('ate');
     this.s.think(['drum', 'arrow', 'awake'], 7);
   }
