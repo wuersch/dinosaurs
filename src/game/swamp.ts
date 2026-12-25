@@ -46,8 +46,9 @@ class Fisher {
     const nx = this.x + Math.sin(a) * this.speed * dt, nz = this.z + Math.cos(a) * this.speed * dt; if (depthAt(nx + Math.sin(a) * 1.1, nz + Math.cos(a) * 1.1) < 0.7) { this.speed = 0; return true; } this.x = nx; this.z = nz; return false;
   }
   update(dt: number, prey: { x: number; z: number; vx: number; vz: number }, seen: number, safe: boolean) {
-    this.t += dt; this.bob += dt; this.unseen = seen > 0.04 ? 0 : this.unseen + dt; this.had = seen > 0.04 ? this.had + dt : 0; const t = this.t;
+    this.t += dt; this.bob += dt; this.unseen = seen > 0.04 ? 0 : this.unseen + dt; this.had = seen > 0.04 ? this.had + dt : 0;
     if (!this.blind) { if (seen > 0.04) { this.last.x = prey.x; this.last.z = prey.z; } if (!this.hunting) { this.rest = Math.max(0, this.rest - dt); this.sus = clamp(this.sus + (this.rest > 0 ? -BOG.forget : seen > 0.02 ? seen * BOG.notice : this.unseen > 0.7 ? -BOG.forget : 0) * dt); if (this.sus >= 1 && !safe) { this.tries = 0; this.set('alarm'); } else if (this.sus > BOG.curious && (this.mood === 'pole' || this.mood === 'fish')) this.set('curious'); } }
+    const t = this.t; // read only now: a mood that has just begun starts at nought
     this.roll = damp(this.roll, this.mood === 'dunked' && t < 3.6 ? Math.PI : 0, 7, dt); this.head = 0;
     switch (this.mood) {
       case 'pole': { this.act = 'sweep'; const p = this.round[this.leg]!; this.face(p.x, p.z, dt, 2.5); this.head = 0.5 * Math.sin(t * 0.9); if (this.sail(p.x, p.z, BOG.pole, 0.5, dt)) { const stop = ROUND_STOPS.includes(this.leg); this.leg = (this.leg + 1) % this.round.length; if (stop) this.set('fish'); } return; }
