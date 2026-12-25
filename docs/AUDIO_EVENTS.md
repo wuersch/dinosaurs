@@ -9,7 +9,7 @@ Emitted on one bus (`src/core/events.ts`), consumed by a no-op audio service.
 | `hero.blink`, `hero.sigh` | | |
 | `sign.hammer` | x, z | one blow on the post of a new sign |
 | `critter.flee` | kind, x, z | a bird takes off |
-| `region.color` | fraction 0-1 | twice a second, share of the clearing painted |
+| `region.color` | fraction 0-1 | once a second, share of the walkable ground painted |
 | `hero.bump` | speed, x, z | he walks into something large |
 | `caveman.suspicious`, `caveman.alarm`, `caveman.giveup` | id, x, z (`giveup`: id) | a caveman wonders, shouts, stops looking |
 | `camp.drum` | x, z | a beat of the drum |
