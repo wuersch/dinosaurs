@@ -12,8 +12,8 @@ import { Friend } from './friend';
 import { Gaze } from './gaze';
 import { Prop, type PropKind } from './props';
 import { Senses } from './senses';
-import { KEY, fresh, type State, type Where } from './save';
-import { Swamp, freshSwamp, type Frog } from './swamp';
+import { KEY, fresh, readSave, setAside, type State, type Where } from './save';
+import { Swamp, type Frog } from './swamp';
 import { ROUND, SWAMP, marshMask, at as bogAt } from '../world/marsh';
 import { atWindow, STOVE, SIGNS, TRY, COVERS, DRUM, FIRE, FORAGER, CAVES, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind, type LootSpot } from './layout';
 const FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'], isFood = (k: LootKind) => FOOD.includes(k);
@@ -37,19 +37,19 @@ export class Slice {
     bus.on('footstep', (e) => { this.noise = Math.max(this.noise, e.weight < 0.3 ? 0.9 : e.weight > 0.9 ? 8.5 : 3.6); }); bus.on('foliage.rustle', (e) => { if (e.strength > 0.45) this.noise = Math.max(this.noise, 5); }); bus.on('hero.bump', () => { this.noise = 8; });
     bus.on('caveman.alarm', () => { this.counts.detections++; }); bus.on('caveman.suspicious', () => { this.counts.suspicions++; }); this.g.input.onPause = () => { this.paused = !this.paused; };
     this.loot.find((l) => l.spot.id === 'fish2')!.at = 'gone'; this.marsh = new Swamp({ g: this.g, page: this.page, gaze: this.gaze, senses: this.senses, state: () => this.S.swamp, think: (i, t) => this.think(i, t), step: (s) => this.step(s), loud: (x, z, r) => this.loud(x, z, r), save: () => this.save(), frogs: () => this.loot.filter((l) => l.kind === 'frog') as Frog[], mouthFull: () => !!this.carry, carries: () => this.carry?.kind ?? null, fishNear: (x, z) => { const l = this.loot.find((q) => q.kind === 'fish' && q.at === 'ground' && q.spot.id === 'fish' && Math.hypot(q.p.x - x, q.p.z - z) < 4.2); if (l) l.at = 'gone'; return !!l; }, quiet: () => !this.chased && !this.busy && !this.gray, dropFish: (x, z) => { const l = this.loot.find((q) => q.spot.id === 'fish2')!; if (l.at === 'gone') { l.at = 'ground'; l.p.set(x, 1.4, z); l.fall = 0; } } }, ROUND); this.marsh.load(cast);
-    const q = new URLSearchParams(location.search), raw = q.has('new') ? null : localStorage.getItem(KEY); let s: State | null = null; try { s = raw ? (JSON.parse(raw) as State & { map?: string }) : null; } catch { s = null; } if (s?.v === 3) this.restore(s as State & { map?: string }); else this.begin(!this.gray && !q.has('skip')); if (q.has('new')) { q.delete('new'); history.replaceState(null, '', `${location.pathname}${q.size ? '?' + q : ''}`); }
+    const q = new URLSearchParams(location.search), old = localStorage.getItem(KEY), raw = q.has('new') ? null : old, s = readSave(raw), begin = () => this.begin(!this.gray && !q.has('skip')); if (!s) { setAside(old); begin(); } else try { this.restore(s.state, s.map); } catch (e) { console.warn('save not usable', e); setAside(raw); for (const l of this.loot) l.home(); begin(); } if (q.has('new')) { q.delete('new'); history.replaceState(null, '', `${location.pathname}${q.size ? '?' + q : ''}`); }
     for (const p of [FIRE, ...PITS, { x: STALL.x + 1.9, z: STALL.z - 1.5 }]) world.reveal.splash(p.x, p.z, 2.6, 1.4, 1); // a fire can be seen for what it is from anywhere
     addEventListener('pagehide', () => this.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
   }
   // ---------------------------------------------------------------- beginning, saving
   private begin(sleep: boolean) { this.S = fresh(); this.g.clock = this.S.clock; this.g.hero.teleport(...this.S.hero); this.g.rig.snap(this.g.hero); if (sleep) { this.intro = 0; this.g.hero.lie = this.g.hero.lieS = 1; } }
   save() { if (this.gray || this.marsh?.busy || this.intro >= 0 || this.trip >= 0 || this.fin >= 0 || !this.shown) return; const h = this.g.hero; this.S.hero = [h.pos.x, h.pos.z, h.yaw]; this.S.clock = this.g.clock; this.S.loot = this.loot.map((l) => [l.spot.id, l.at === 'mouth' ? (isFood(l.kind) || l.kind === 'stone' || l.kind === 'drum' || l.kind === 'frog' ? 'ground' : l.at) : l.at, l.at === 'mouth' ? h.pos.x : l.p.x, l.at === 'mouth' ? h.pos.z : l.p.z]); try { localStorage.setItem(KEY, JSON.stringify({ ...this.S, map: this.g.world.reveal.pack() })); } catch { /* private window: play on without saving */ } }
-  private restore(s: State & { map?: string }) {
-    this.S = { ...fresh(), ...s, swamp: { ...freshSwamp(), ...s.swamp } }; const g = this.g; g.clock = s.clock; if (s.map) g.world.reveal.unpack(s.map); let [x, z] = s.hero; if (!s.done && Math.hypot(x - CAMP.x, z - CAMP.z) < 14) [x, z] = [STALL.x - 3.4, STALL.z + 2.4]; g.hero.teleport(x, z, s.hero[2]); g.rig.snap(g.hero);
+  private restore(s: State, map: string | null) {
+    this.S = s; const g = this.g; g.clock = s.clock; if (map) try { g.world.reveal.unpack(map); } catch { /* the colours are lost, the game is not */ } let [x, z] = s.hero; if (!s.done && Math.hypot(x - CAMP.x, z - CAMP.z) < 14) [x, z] = [STALL.x - 3.4, STALL.z + 2.4]; g.hero.teleport(x, z, s.hero[2]); g.rig.snap(g.hero);
     for (const [id, at, lx, lz] of s.loot) { const l = this.loot.find((q) => q.spot.id === id); if (!l) continue; l.at = at; if (at === 'ground') l.p.set(lx, floorAt(lx, lz) + 0.25, lz); if (at === 'rug') this.onRug(l, 0); } if (s.pal === 'ally') { this.friend.w.x = x - 2; this.friend.w.z = z + 2; this.friend.set('follow'); } else if (s.pal === 'met') { this.friend.w.x = x - 3; this.friend.w.z = z + 1; this.friend.set('lead'); }
     if (s.done) { this.chick.visible = this.shell.visible = true; } for (let i = 0; i < Math.min(SIGNS.length, s.caught); i++) this.plantSign(i); this.marsh.settle();
   }
-  private wipeSave() { localStorage.removeItem(KEY); this.shown = false; const u = new URL(location.href); u.searchParams.set('new', '1'); location.href = u.href; }
+  private wipeSave() { this.save(); setAside(localStorage.getItem(KEY)); localStorage.removeItem(KEY); this.shown = false; const u = new URL(location.href); u.searchParams.set('new', '1'); location.href = u.href; }
   private step(name: string) { this.g.bus.emit('quest.step', { step: name }); if (!this.steps.includes(name)) this.steps.push(name); } readonly steps: string[] = [];
   private knows(k: string) { return this.S.learn.includes(k); } private learn(k: string) { if (!this.knows(k)) this.S.learn.push(k); }
   private think(icons: Icon[], t = 5) { this.thought = { icons, t }; }
