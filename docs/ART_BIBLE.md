@@ -38,3 +38,15 @@ Chosen after a spike of two approaches (`captures/spike_A_vs_B.png`):
 | Night 0 | cool grey | slate blue, 62% |
 
 Plants: sap, fern and blue green, olive. Ground: ochre on bare paper. Accents, sparingly: rust, yellow.
+
+## Colour script, swamp
+Laid over the hour by `Pipeline.bog`, following the place the camera looks at, so the page changes tone on the way in.
+| Time | Paper | Glaze |
+|---|---|---|
+| Day | greenish cream | sulphur, 24%, darks pulled to bottle green |
+| Dawn | same | most mist |
+| Dusk, night | the jungle's own | fades out; lantern, fire and wisps are the only warm spots |
+
+Plants: sulphur, beard moss, bottle green, peat, a little rust, wool white for the accents. Orange stays with mushrooms and the floats. Silhouette: flared cypress feet, bare boles, flat ragged tiers, hanging moss; reeds as upright blocks; everything else lies flat. Water is dark with long strokes of bare paper, duckweed with crumbling edges, trunks and his neck mirrored as strokes that never hold still.
+- Nothing tall stands on the viewer's side of deep water (`fore` in `bog.ts`).
+- Lily pads drift aside from where the water is wiped away.

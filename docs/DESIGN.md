@@ -29,3 +29,14 @@ He cannot sleep because the camp drums, so he steals the drum. Wake, eat the han
 - **Cavemen** (`caveman.ts`, numbers in `RULES`): suspicion fills, then alarm, chase, lunge, search, shrug. They start fast and tire, so a chase can be won by distance or by breaking the line of sight.
 - **Fairness:** a catch costs what he carried and nothing else, with 12 s of grace after it. Granny's fire is a safe place. The forager goes home once his lunch is gone.
 - **Saving:** every few seconds and at each step, never in a chase, in `localStorage` under `sauropod.save`.
+
+## The swamp: only his neck
+East of the clearing past the pond; open from the first minute. Places in `src/world/marsh.ts`, planting in `src/world/bog.ts`, rules in `src/game/swamp.ts` (`BOG`), saved under `swamp` in the same save.
+
+- **Mechanic, only possible here:** deep water swallows the body, so the neck is all there is of him. Up: a periscope that sees far and is seen from far. Level or low: hard to see. Down: under, on one breath (11 s, five bubbles), and the water is wiped off the page round him so that the bottom shows. Out of breath he pops up. Rejected: a living island to ride (B: a vehicle, says nothing about the neck) and marsh gas (C: needs a new verb).
+- **The heron:** hold still in deep water and it takes him for a post. With a heron on his head nobody looks twice. Walking keeps it, running or ducking scares it off.
+- **The toad mother** misses three children. Bubble: three tadpoles for wool. They sit in sunk wicker traps marked by red gourd floats; duck and bite. They swim behind him in a row and hop over land.
+- **The fisherman** poles his raft round, is after the monster and has drawn it. Suspicion, alarm, a ring on the water where the net will land, throw. Duck and he hauls it in empty. Caught: a bare page, "not a fish", and he lies at the gate; the only cost is what he carried in his mouth. Come up under the raft and the man goes in the water, stays wet for 15 s and loses a fish.
+- **Secrets (4, counted in stars):** a drowned relative, still standing; four frogs that sing to his neck, up and down seven times; the island that looks back, a staring match; the fisherman's three portraits, each bigger than the last.
+- **What changes elsewhere:** bulrush wool in his ears: he sleeps although the drum is in the camp, which was impossible before. Frogs can be carried off; put down in the camp one croaks and somebody goes to look, then it hops home. The fish is a fourth kind of food for granny's rug. Her call shows as a toad at the margin, on the side the swamp is on.
+- The friend does not swim. He waits where the water begins.

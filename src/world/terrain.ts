@@ -62,7 +62,7 @@ export function buildTerrain() {
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 2)); g.computeVertexNormals(); return g;
 }
 /** The sheet of water over the swamp, with its depth at every corner. */
-export function buildBog() { const n = 130, L = 52, g = new THREE.PlaneGeometry(L, L, n, n); g.rotateX(-Math.PI / 2); g.translate(SWAMP.x, SWAMP.level, SWAMP.z); const p = g.attributes.position as THREE.BufferAttribute, d = new Float32Array(p.count); for (let i = 0; i < p.count; i++) d[i] = SWAMP.level - heightAt(p.getX(i), p.getZ(i)); g.setAttribute('aDepth', new THREE.BufferAttribute(d, 1)); return g; }
+export function buildBog() { const n = 208, L = 52, g = new THREE.PlaneGeometry(L, L, n, n); g.rotateX(-Math.PI / 2); g.translate(SWAMP.x, SWAMP.level, SWAMP.z); const p = g.attributes.position as THREE.BufferAttribute, d = new Float32Array(p.count); for (let i = 0; i < p.count; i++) d[i] = SWAMP.level - heightAt(p.getX(i), p.getZ(i)); g.setAttribute('aDepth', new THREE.BufferAttribute(d, 1)); return g; }
 /** Where colour has washed in. One byte per cell: paper (0) .. wet front .. dry paint (1). */
 export class Reveal {
   static N = 384; static SIZE = 201.6; /** middle of the sheet; its first corner and the size of its cells are what they always were */ static X = 8.4; static Z = 8.4;
