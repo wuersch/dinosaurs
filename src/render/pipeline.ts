@@ -10,7 +10,7 @@ export const MOODS: [number, Mood][] = [
 /** The swamp's own light, laid over the hour: greener paper, a sulphur glaze by day, bottle green in the darks. */
 const BOG = { paper: new THREE.Color('#f1f3dc').convertLinearToSRGB(), glaze: new THREE.Color('#d9dc9a').convertLinearToSRGB(), deep: new THREE.Color('#4a7f78').convertLinearToSRGB(), night: new THREE.Color('#40607c').convertLinearToSRGB(), dusk: new THREE.Color('#e8b45c').convertLinearToSRGB(), duskPaper: new THREE.Color('#ffe9b8').convertLinearToSRGB() };
 export class Pipeline {
-  /** 0 anywhere else .. 1 in the swamp */ bog = 0;
+  /** 0 anywhere else .. 1 in the swamp */ bog = 0; /** anti-aliasing; resize() after a change */ samples = 2;
   readonly scene = new THREE.Scene(); readonly shadowScene = new THREE.Scene(); readonly sunCam = new THREE.OrthographicCamera(-23, 23, 23, -23, 1, 90);
   private g!: THREE.WebGLRenderTarget; private h1!: THREE.WebGLRenderTarget; private h2!: THREE.WebGLRenderTarget; private sh: THREE.WebGLRenderTarget; private shH: THREE.WebGLRenderTarget; readonly heroShadow = new THREE.Scene(); private heroSun = new THREE.OrthographicCamera(-7.5, 7.5, 7.5, -7.5, 1, 50); private shAge = 99; private shAt = new THREE.Vector3(1e6, 0, 0); private shSun = new THREE.Vector3();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene();
@@ -51,7 +51,7 @@ export class Pipeline {
   resize() {
     const w = Math.round(innerWidth * this.r.getPixelRatio() * this.scale), h = Math.round(innerHeight * this.r.getPixelRatio() * this.scale);
     for (const x of [this.g, this.h1, this.h2]) x?.dispose();
-    this.g = new THREE.WebGLRenderTarget(w, h, { count: 2, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.g = new THREE.WebGLRenderTarget(w, h, { count: 2, samples: this.samples, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const half = () => new THREE.WebGLRenderTarget(w >> 1, h >> 1, { type: THREE.HalfFloatType, depthBuffer: false }); this.h1 = half(); this.h2 = half(); U.uRes.value.set(w, h);
   }
   setTime(h: number) {

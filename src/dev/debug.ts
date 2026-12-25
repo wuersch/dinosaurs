@@ -33,9 +33,11 @@ export function install(game: Game) {
       const b = BOOKMARKS[name]!; game.slice.mute(); game.frozen = true; game.rig.locked = false; game.hero['rng'] = new Rng(5); Object.assign(game.hero, { blink: -9, blinkT: game.hero['time'] + 20 }); /* no bookmark catches him mid-blink; the blink case in tools/cases.mjs sets its own */ game.override = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, own: false }; api.setTime(b.hour ?? 9.5); game.world.reveal.fill(b.reveal ?? 0); api.teleport(...b.hero); for (let i = 0; i < 40; i++) game.step(F); Object.assign(game.override, b.act ?? {}); if (b.reveal !== undefined) game.world.reveal.fill(b.reveal); for (let i = 0; i < (b.run ?? 1) * 60; i++) game.step(F); if (b.reveal !== undefined) game.world.reveal.fill(b.reveal);
       if (b.cam) { const c = game.rig.cam, h = game.hero.pos; game.rig.locked = true; c.position.set(h.x + b.cam[0], h.y + b.cam[1], h.z + b.cam[2]); c.fov = b.cam[3]; c.lookAt(h.x + 0.2, h.y + 1.9, h.z); game.rig.focus.set(h.x, h.y + 1.9, h.z); } c0(game).updateProjectionMatrix(); game.render();
     },
+    /** anti-aliasing, 2 or 4 times; also on the number keys, to compare in motion */ aa: (n: number) => { if (game.pipe.samples === n) return; game.pipe.samples = n; game.pipe.resize(); },
     trial: (x: number, z: number) => game.slice.trial(x, z),
     report: () => { const h = game.hero; return { x: h.pos.x, z: h.pos.z, yaw: h.yaw, gait: h.gait, speed: Math.hypot(h.vel.x, h.vel.z), blocked: h.blocked, neckY: h.neckY, head: h.headPos.toArray(), revealed: game.world.reveal.measure(), events: { ...game.bus.counts }, slice: game.slice.report(), errors: errors.slice(), calls: game.pipe.stats.calls, tris: game.pipe.stats.tris, geometries: game.r.info.memory.geometries, textures: game.r.info.memory.textures, firstFrame: game.firstFrame, renderScale: game.pipe.scale, clip: clipping(game) }; },
   };
+  addEventListener('keydown', (e) => { if (e.code === 'Digit2') api.aa(2); if (e.code === 'Digit4') api.aa(4); });
   (window as unknown as { dbg: typeof api }).dbg = api;
 }
 const c0 = (g: Game) => g.rig.cam as THREE.PerspectiveCamera;

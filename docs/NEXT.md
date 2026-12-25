@@ -39,9 +39,17 @@ Built 2026-12-25, not yet played by the user. Numbers: `node tools/feel.mjs`.
 - [ ] Neck in the camp: option A (reeds stay up) is in. If the neck still feels thin after playing, option B, head height counts in the open.
 
 ## Step 4: frame time
-- [ ] P1: `perf` shows how much reserve is left.
-- [ ] P3: draw plants to 26 m instead of 36, with a fade. Saves about 2 ms in the middle of the camp.
-- [ ] P2: 2x instead of 4x anti-aliasing. Saves 2 to 3 ms there. The user judges it in motion.
+Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and what is left of the 16.7 ms at five spots; `--compare` lets the variants below take turns (42 s, or less with `--at=camp`).
+
+| ms left | Home | Mere | Stall | Camp edge | Camp middle |
+|---|---|---|---|---|---|
+| Before | 6.5 | 4.4 | 5.0 | 3.1 | 3.4 |
+| Brush to 26 m | 7.0 | 4.4 | 5.0 | 3.6 | 3.8 |
+| Brush to 26 m and 2x (now) | 8.1 | 6.3 | 6.7 | 5.2 | 5.5 |
+
+- [x] P1: the reserve is measured (`reserve`, a tool of its own beside `perf`).
+- [x] P3: soft plants end at 26 m, leaf by leaf over the last 4. Trees, rocks and houses stay to 36, they are landmarks. Saves about 0.5 ms in the camp, not the 2 ms of the triage; ending everything at 26 m would save 0.2 to 0.5 ms more.
+- [x] P2: 2x instead of 4x anti-aliasing. Saves 1.5 to 1.7 ms in the camp. The user compared both in motion and saw no difference. Keys 2 and 4 still switch it in the dev version (`samples` in `pipeline.ts`).
 
 ## Step 5: code, before the next region, in this order
 - [ ] C5 automatic checks, with the trace from step 1. C8 a proper interface for the tools.
