@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** stage 2, the vertical slice, on branch `slice` (local, never pushed). It plays from start to end but the bar is not met, see "Stage 2" below. The user has played it ("already pretty fun to play"); their first observations are worked in (see "After the user's play") and wait for their verdict. Then the list under Stage 2. Stage 1 (the look test) is approved and live on `main`; `captures/final/` shows it before its last fixes.
+**Now:** stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -33,6 +33,13 @@ All tools use `http://localhost:5173/`; set `URL` for another port.
 `shots` and `strips` can run together; run `perf`, `throughput` and `play` alone.
 
 Two `shots` runs of the same code are not pixel-identical: the game runs in real time before the first jump. Seen on unchanged code: up to about 4% of pixels off by more than 16/255, worst in `stage` and `portrait`. For an exact comparison, cap `requestAnimationFrame` to a few frames with fixed timestamps before the page loads; captures are then byte-identical.
+
+Added with the swamp:
+- `swamp`: the swamp from a new save with real keys and mouse, about 110 s. `--from=secrets|home|gift` runs one part alone (24-45 s). `bogstrips <dir>`: strips of heron, net, catch, dunk, swim.
+- `spot <out> "x,z,yaw,neckY,hour;..."`: a sheet of any places; a leading `s` means relative to the middle of the swamp. The fisherman stands still there.
+- `perf --at=x,z`: frame times at any spot, without the soak. `shots` now also has nine `bog_*` bookmarks.
+- The slice bot sometimes prints STUCK in the camp: its 10 s limit while sneaking, nobody and nothing in his way. Same on the build before the swamp. How often it is caught varies from 1 to 6 on the same code.
+- To compare with an old build: `git worktree` plus `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 
 ## Review rounds (fresh reviewer each time, same rubric)
 | Round | Build | Hero | Painterly | Composition | Animation | Movement | Performance |
@@ -105,3 +112,24 @@ Learned: run at most two game windows at once when measuring, more makes the bot
 - Soft ferns can still cross his chest for a moment in dense planting.
 - Striped ink-only fronds among coloured ones look like missing colour.
 - GPU time at the 95th percentile varies between 13 and 18 ms from run to run; no frame was dropped on the test machine, but the reserve is thin.
+
+## Stage 3, the swamp (branch `slice`, 2026-12-25)
+What it is: `docs/DESIGN.md`, "The swamp". Look: `docs/ART_BIBLE.md`, "Colour script, swamp".
+
+Shown on the final code: `swamp` completes from a new save (all goals, 4 of 4 secrets, wool, frog decoy); `slice` completes from a new save with every step; `room` sneaking gets the food 3 of 3, strolling, fleeing and hiding all raise the alarm and get none; everything reachable; 60 fps in the swamp, worst frame 18.7 ms there and in the clearing; 0 console errors; `camp` still reports a child spinning for 2 s; ten old bookmarks held against `base3`, with two intended differences (reflections in the pond; the tree right of the pond is gone, it stood in the way to the swamp).
+
+Two fresh playtests. The first was netted 5 times and got stuck at invisible trees; the second finished everything in 6.5 minutes. Fixed since the second, not played again by anybody new: the nest shows its key, the skeleton and the signs no longer vanish, no net near the toad mother, the fish can be given back, easier first frog, wider way in.
+
+| Round | Hero | Painterly | Composition | Animation | Movement (from strips) | Stealth | Density | Humor | Performance |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 8.5 | 7.5 | 6.5 | 7 | 6.5 | 6.5 | 8 | 8.5 | 9 |
+| 2 | 8.5 | 8 | 6.5 | 7 | 7 | 7.5 | 8.5 | 8.5 | 9 |
+| 3 | 8.5 | 8 | 7 | 7 | 7 | 8 | 8.5 | 8.5 | 9 |
+
+Round 3 judged commit 8d0400d. After it, and not judged by anybody new: cattails redrawn (fewer, pointed blades, inked heads), plainer skin on people seen from afar, darker raft, smoke moved off the largest sign.
+
+Open from round 3: the underwater view looks like a dry pit with an abrupt edge; dusk in the swamp is too close to day; little white paper; the dunk needs more in-betweens; what the four stars are for is unclear; the fisherman's face is still small.
+
+Not shown: performance in the camp at night, the real-time soak, a real iPad, anybody finding the swamp without being told.
+
+Known: a tadpole can lie on dry sand after a catch. GPU p95 is 23 ms at a clean 60 Hz.
