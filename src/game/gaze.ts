@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { gazeMaterial } from '../render/materials';
-import { heightAt } from '../world/terrain';
-import { SWAMP, marshMask } from '../world/marsh';
+import { heightAt, waterAt } from '../world/terrain';
 import type { Senses } from './senses';
 const RAYS = 12,
   STEPS = 7,
@@ -86,7 +85,7 @@ export class Gaze {
           this.pos[o] = px;
           {
             const g = heightAt(px, pz);
-            this.pos[o + 1] = (g < SWAMP.level && marshMask(px, pz) > 0.5 ? SWAMP.level : g) + 0.05;
+            this.pos[o + 1] = Math.max(g, waterAt(px, pz)) + 0.05;
           }
           this.pos[o + 2] = pz;
         } else this.pos[o + 1] = -99;

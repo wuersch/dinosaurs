@@ -4,7 +4,7 @@ import type { Intent } from '../core/input';
 import { DUSK, darkness, isNight } from '../core/clock';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
-import { CAMP, STALL, heightAt, edgeAt } from '../world/terrain';
+import { CAMP, STALL, heightAt, edgeAt, waterAt } from '../world/terrain';
 import { Page } from '../ui/page';
 import type { Icon } from '../ui/icons';
 import { Cast, type Body } from './cast';
@@ -17,7 +17,7 @@ import { KEY, fresh, readSave, setAside, type State, type Where } from './save';
 import { Swamp, type Frog, type PutLamp } from './swamp';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
-import { DIP, ROUND, SHORE, SWAMP, marshMask } from '../world/marsh';
+import { DIP, ROUND, SHORE, SWAMP } from '../world/marsh';
 import {
   atWindow,
   STOVE,
@@ -41,7 +41,7 @@ const START_OVER = 3;
 const FOOD: LootKind[] = ['fruit', 'melon', 'corn', 'bread', 'berries', 'gourd', 'fish'],
   isFood = (k: LootKind) => FOOD.includes(k);
 /** where a thing dropped here comes to rest: on the ground, or on the swamp's water */
-const floorAt = (x: number, z: number) => (marshMask(x, z) > 0.5 ? Math.max(SWAMP.level - 0.16, heightAt(x, z)) : heightAt(x, z));
+const floorAt = (x: number, z: number) => Math.max(waterAt(x, z) - 0.16, heightAt(x, z));
 class Loot {
   hop = 0;
   vanish() {
@@ -1211,12 +1211,12 @@ export class Slice {
         [-5, 13],
         [0, -13],
       ] as const)
-        if (edgeAt(h.pos.x + a, h.pos.z + b) < -0.5 && marshMask(h.pos.x + a, h.pos.z + b) < 0.5) {
+        if (edgeAt(h.pos.x + a, h.pos.z + b) < -0.5 && waterAt(h.pos.x + a, h.pos.z + b) === -Infinity) {
           x = h.pos.x + a;
           z = h.pos.z + b;
           break;
         }
-      if (edgeAt(x, z) < 0 && marshMask(x, z) < 0.5) {
+      if (edgeAt(x, z) < 0 && waterAt(x, z) === -Infinity) {
         f.w.x = x;
         f.w.z = z;
         f.set('arrive');
@@ -1284,9 +1284,7 @@ export class Slice {
       this.pal.puppet.pal(
         dt,
         f.w.x,
-        /* his head stays out, whatever he runs into */ marshMask(f.w.x, f.w.z) > 0.5
-          ? Math.max(f.w.y, SWAMP.level - 0.65)
-          : f.w.y,
+        /* his head stays out, whatever he runs into */ Math.max(f.w.y, waterAt(f.w.x, f.w.z) - 0.65),
         f.w.z,
         f.w.yaw,
         f.act,

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
-import { SWAMP, marshHeight, marshMask } from './marsh';
+import { HOME as O, noise2, seg, type Ground, type P2 } from './ground';
+import { MARSH, SWAMP } from './marsh';
+export { noise2 };
+/** Every region with land of its own. A new one is added here, and only here, to be walked on. */
+const GROUNDS: Ground[] = [MARSH];
 export const WORLD = 27; // playable radius
 export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
 /** Trails leaving the clearing: angle, half width. North is -z, away from the camera. */
@@ -10,7 +14,6 @@ export const TRAILS = [
   { a: -2.1, w: 1.7 },
   { a: 0.13, w: 1.5 },
 ];
-type P2 = { x: number; z: number };
 /** The caveman camp north-west, the friend's glade west, the old woman's rug on the way, and the overgrown path from the glade to the back of the camp. */
 export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },
@@ -21,24 +24,6 @@ export const CAMP = { x: -23.2, z: -39.7, r: 17 },
     { x: -46.5, z: -24 },
     { x: -37, z: -38 },
   ];
-const O: P2 = { x: 0, z: 0 };
-const seg = (x: number, z: number, a: P2, b: P2) => {
-  const dx = b.x - a.x,
-    dz = b.z - a.z,
-    t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
-  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
-};
-const h2 = (x: number, y: number) => {
-  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-export function noise2(x: number, y: number) {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    u = smooth(0, 1, x - i),
-    v = smooth(0, 1, y - j);
-  return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v;
-}
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,
@@ -58,11 +43,22 @@ export function heightAt(x: number, z: number) {
   }
   const p = pondDist(x, z);
   h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
-  const m = marshMask(x, z);
-  return m > 0 ? lerp(h, marshHeight(x, z), m) : h;
+  for (const g of GROUNDS) {
+    const k = g.mask(x, z);
+    if (k > 0) h = lerp(h, g.height(x, z), k);
+  }
+  return h;
 }
-/** Metres of swamp water over the ground, 0 on dry land. The pond at home is only a puddle and does not count. */
-export const depthAt = (x: number, z: number) => (marshMask(x, z) > 0 ? Math.max(0, SWAMP.level - heightAt(x, z)) : 0);
+/** Surface of the water where a region has some, -Infinity elsewhere. The pond at home is only a puddle and does not count. */
+export function waterAt(x: number, z: number, rim = 0.5) {
+  for (const g of GROUNDS) if (g.mask(x, z) > rim) return g.level;
+  return -Infinity;
+}
+/** Metres of water over the ground, 0 on dry land. */
+export const depthAt = (x: number, z: number) => {
+  const w = waterAt(x, z, 0);
+  return w > -Infinity ? Math.max(0, w - heightAt(x, z)) : 0;
+};
 /** The first clearing alone, as it was planted. Its layout must not change when the world around it grows. */
 export function openHome(x: number, z: number) {
   const r = Math.hypot(x, z),
@@ -96,9 +92,7 @@ export function openness(x: number, z: number) {
   }
   const wob = Math.sin((x + z) * 0.35) * 0.8;
   for (let i = 0; i < BACK.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, BACK[i]!, BACK[i + 1]!)));
-  const m = marshMask(x, z);
-  if (m > 0 || (x > 15 && x < 46))
-    o = Math.max(o, m * (0.42 + 0.58 * noise2(x * 0.3, z * 0.3 + 9)), 1 - smooth(1.7, 3.0, seg(x + wob * 0.6, z, O, SWAMP)));
+  for (const g of GROUNDS) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
@@ -111,10 +105,9 @@ export function edgeAt(x: number, z: number) {
     Math.hypot(x - STALL.x, z - STALL.z) - 4.2,
     seg(x, z, O, CAMP) - 3.6,
     seg(x, z, O, GLADE) - 3.4,
-    seg(x, z, O, SWAMP) - 3.2 - (x > 13 ? 2.4 * Math.min(1, (x - 13) / 4) : 0),
-    Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7),
   );
   for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0);
+  for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
 /** Heading that leads straight out over the edge. */

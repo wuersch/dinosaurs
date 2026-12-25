@@ -1,11 +1,7 @@
-import { clamp, lerp, smooth } from '../core/rng';
-import { noise2 } from './terrain';
+import { lerp, smooth } from '../core/rng';
+import { HOME, noise2, seg, type Ground, type P2 } from './ground';
 /** The swamp, east of the clearing. Shape only, no drawing and no rules: hero, planting, water and game all read these numbers. Positions in POOLS and below are relative to its middle; +z is towards the viewer. */
 export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 };
-export interface P2 {
-  x: number;
-  z: number;
-}
 export const at = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
 interface Pool {
   x: number;
@@ -55,14 +51,9 @@ export const ROUND = [
   at(10, -6.4),
   at(4.6, -2.4),
 ];
-const segD = (x: number, z: number, a: P2, b: P2) => {
-  const dx = b.x - a.x,
-    dz = b.z - a.z,
-    t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
-  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
-};
 /** 1 in the swamp, 0 outside, a few metres of both between them */
-export const marshMask = (x: number, z: number) => 1 - smooth(20, 25.5, Math.hypot(x - SWAMP.x, z - SWAMP.z));
+export const RIM = [20, 25.5] as const;
+export const marshMask = (x: number, z: number) => 1 - smooth(...RIM, Math.hypot(x - SWAMP.x, z - SWAMP.z));
 /** height of the ground: hummocks and puddles, with deep pools cut into them */
 export function marshHeight(X: number, Z: number) {
   const x = X - SWAMP.x,
@@ -86,7 +77,7 @@ export function marshHeight(X: number, Z: number) {
     }
   }
   for (const [a, b] of LANES) {
-    const t = smooth(3.0, 1.6, segD(x + 0.5 * Math.sin(z * 0.8), z, a, b));
+    const t = smooth(3.0, 1.6, seg(x + 0.5 * Math.sin(z * 0.8), z, a, b));
     if (t > deep) {
       deep = t;
       to = 1.95;
@@ -94,3 +85,18 @@ export function marshHeight(X: number, Z: number) {
   }
   return lerp(h, -to + (f - 0.5) * 0.14, deep);
 }
+export const MARSH: Ground = {
+  mask: marshMask,
+  height: marshHeight,
+  level: SWAMP.level,
+  open(x, z, k) {
+    if (k <= 0 && (x <= 15 || x >= 46)) return 0;
+    const wob = Math.sin((x + z) * 0.35) * 0.8;
+    return Math.max(k * (0.42 + 0.58 * noise2(x * 0.3, z * 0.3 + 9)), 1 - smooth(1.7, 3.0, seg(x + wob * 0.6, z, HOME, SWAMP)));
+  },
+  edge: (x, z) =>
+    Math.min(
+      seg(x, z, HOME, SWAMP) - 3.2 - (x > 13 ? 2.4 * Math.min(1, (x - 13) / 4) : 0),
+      Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7),
+    ),
+};

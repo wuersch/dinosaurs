@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIM, SWAMP } from '../world/marsh';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
 export function makeNoise() {
   const N = 64,
@@ -76,7 +77,7 @@ export const U = {
   uRes: { value: new THREE.Vector2(1920, 1080) },
   uSph: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uWind: { value: 1 },
-  /** middle of the swamp, how thick its mist is */ uSwamp: { value: new THREE.Vector3(46.5, -15.4, 1) },
+  /** middle of the swamp, how thick its mist is */ uSwamp: { value: new THREE.Vector3(SWAMP.x, SWAMP.z, 1) },
   /** where the water is wiped away: x, z, radius */ uLens: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** the fisherman's look: x, z, direction, strength; range, how sure he is */ uBeam: { value: new THREE.Vector4(0, 0, 0, 0) },
   uBeamR: { value: new THREE.Vector2(13, 0) },
@@ -99,7 +100,7 @@ export const FRAG =
 layout(location=0) out highp vec4 oWash; layout(location=1) out highp vec4 oInk;
 /* the picture is spent on the hero's surroundings; far away only outline and a breath of wash remain */
 float farAt(vec3 w){vec2 d=w.xz-uFocus.xz; d.y*=d.y<0.?.82:1.15; return length(d);}
-float marsh(vec2 p){return 1.-smoothstep(20.,25.5,distance(p,uSwamp.xy));}
+float marsh(vec2 p){return 1.-smoothstep(${RIM[0].toFixed(1)},${RIM[1].toFixed(1)},distance(p,uSwamp.xy));}
 /* mist over the swamp is bare paper: banks that lie low, drift, and leave him alone */
 float mist(vec3 w){float k=marsh(w.xz)*uSwamp.z; if(k<=0.)return 0.; float b=texture(uNoise,vec3(w.x*.021+uTime*.0035,.37+uTime*.002,w.z*.062)).b, e=texture(uNoise,vec3(w.x*.09-uTime*.004,.6,w.y*.16+w.z*.12)).a; return min(k,1.)*smoothstep(.44,.60,b+(e-.5)*.24+(k-1.)*.2)*smoothstep(7.,13.,farAt(w))*(1.-smoothstep(1.4,3.6,w.y+(e-.5)*2.));}
 float washFade(vec3 w,float n){return (1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
