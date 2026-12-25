@@ -165,6 +165,7 @@ class Fisher extends Watcher {
   }
   /** seconds from raising the net to throwing it */ windup = BOG.aim;
   private quiet = 0;
+  /** a light on the shore: he sails there and has eyes for nothing else */ lured: { x: number; z: number } | null = null;
   /** he has missed once: the next net has stones in its hem and sinks. Ducking is not enough, the ring has to be left */ get heavy() {
     return this.tries > 0;
   }
@@ -198,6 +199,17 @@ class Fisher extends Watcher {
     safe: boolean,
     /** he is under water: his bubbles */ bubbles: boolean,
   ) {
+    if (this.lured && !this.hunting && !this.blind && this.mood !== 'shrug') {
+      this.sus = 0;
+      this.unseen = 9;
+      this.act = 'peer';
+      this.head = 0;
+      this.bob += dt;
+      if (this.mood !== 'pole') this.set('pole');
+      this.sail(this.lured.x, this.lured.z, BOG.pole * 1.3, 2.2, dt);
+      this.face(this.lured.x, this.lured.z, dt, 4);
+      return;
+    }
     const near = bubbles && !this.blind && this.dist(prey.x, prey.z) < BOG.hears;
     this.quiet = near ? 0 : this.quiet + dt;
     if (near && (this.hunting || this.mood === 'curious')) this.noted(prey);
@@ -666,7 +678,7 @@ export class Swamp implements Region {
     }
     const f = this.man,
       seen =
-        f.blind || this.out.on || safe
+        f.blind || f.lured || this.out.on || safe
           ? { body: 0, head: 0 }
           : this.h.senses.see(
               { x: f.x, y: 1.6, z: f.z },
@@ -1293,13 +1305,13 @@ export class Swamp implements Region {
       f.z,
       f.look + f.head * 0.7,
       BOG.sight * (this.night() ? 0.62 : 1),
-      this.inside > 0.4 && d < 21 && !f.blind && !f.hunting && !this.out.on ? fanStrength(f.sus) : 0,
+      this.inside > 0.4 && d < 21 && !f.blind && !f.lured && !f.hunting && !this.out.on ? fanStrength(f.sus) : 0,
       dt,
       this.h.senses,
     );
     {
       const on =
-          this.inside > 0.4 && d < 24 && !f.blind && !this.out.on && !['throw', 'haul', 'shrug'].includes(f.mood)
+          this.inside > 0.4 && d < 24 && !f.blind && !f.lured && !this.out.on && !['throw', 'haul', 'shrug'].includes(f.mood)
             ? f.hunting
               ? 1
               : 0.62 + 0.38 * f.sus
@@ -1312,7 +1324,8 @@ export class Swamp implements Region {
     if (this.out.on) return;
     const top = V(f.x, f.y + 2.25, f.z);
     if (d < 32) {
-      if (f.mood === 'aim') {
+      if (f.lured && f.sus === 0) pg.bubble('figlow', top, ['glowcap', 'heart'], dt, true, 46);
+      else if (f.mood === 'aim') {
         pg.mark('fi', top, 'net', dt, 1, 66);
         pg.target(f.goal, BOG.net, clamp(f.t / f.windup));
       } else if (f.mood === 'lurk') pg.bubble('lurk', top, ['bubble', 'eyeOpen', 'net'], dt, false, 60);

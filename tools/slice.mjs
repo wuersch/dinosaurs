@@ -1,7 +1,8 @@
-// Plays the whole slice from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--first=swamp] [--from=bread|stone|drum]
-// --from starts a section from a prepared save, for working on it alone; only the runs without it count as the proof: one as it is, and one with --first=swamp, which fetches the egg before anything else.
+// Plays the whole slice from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--first=swamp] [--caves] [--from=bread|den|night|stone|drum]
+// --from starts a section from a prepared save, for working on it alone; only the runs without it count as the proof: one as it is, one with --first=swamp, which fetches the egg before anything else, and one with --caves, which buys the wig, fetches the bread and goes to the caves with it.
 import { player } from './bot.mjs';
 import { GATE, dodger, egg, tadpoles } from './bog.mjs';
+import { bath, caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
@@ -9,6 +10,7 @@ const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
 mkdirSync('captures/slice', { recursive: true });
 const FIRST = arg('first'),
   FROM = arg('from'),
+  /* the caves' own run ends with them */ CAVES = process.argv.includes('--caves') || ['den', 'night', 'bread'].includes(FROM),
   b = await player(`?new&rate=${RATE}`, { w: 1280, h: 720 }),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
@@ -155,6 +157,7 @@ const finish = async (why) => {
   done = true;
   await b.stop();
   await say(why);
+  if (CAVES) console.log('caves', JSON.stringify((await see()).s.caves));
   if (!SHOTS) await page.screenshot({ path: 'captures/slice/end.png' });
   console.log(
     JSON.stringify({
@@ -178,19 +181,27 @@ if (FROM) {
   await page.evaluate((from) => {
     const s = {
       ...dbg.story.S,
-      hero: [-12.4, -18.6, 2.4],
-      clock: 11,
+      hero: from === 'den' ? [15, -66, 3] : from === 'night' ? [52, -98.6, -1.5] : [-12.4, -18.6, 2.4],
+      clock: from === 'night' ? 19.8 : from === 'den' ? 15.5 : 11,
       jungle: {
         ...dbg.story.S.jungle,
         ate: true,
-        given: from === 'bread' ? ['melon', 'fruit'] : ['melon', 'fruit', 'bread'],
-        ...(from === 'bread' ? {} : { hat: 'worn', pal: from === 'stone' ? 'met' : 'ally' }),
+        given: ['melon', 'fruit'],
+        hat: 'worn',
+        ...(['stone', 'drum'].includes(from) ? { pal: from === 'stone' ? 'met' : 'ally' } : {}),
       },
       learn: ['move', 'neck', 'act', 'eat', 'sneak', 'give', 'hat'],
-      swamp: { ...dbg.story.S.swamp, ...(from === 'bread' ? {} : { entered: true, asked: true, tads: [2, 2, 2] }) },
+      swamp: {
+        ...dbg.story.S.swamp,
+        ...(['bread', 'den', 'night'].includes(from) ? {} : { entered: true, asked: true, tads: [2, 2, 2] }),
+      },
+      caves: {
+        ...dbg.story.S.caves,
+        ...(from === 'night' ? { met: true, fed: true, entered: true, lit: true, cat: true, poses: 3, seen: true } : {}),
+      },
       loot: [
         ['lunch', 'gone', 0, 0],
-        ...(from === 'bread' ? [] : [['loaf', 'gone', 0, 0]]),
+        ...(from === 'den' ? [['loaf', 'ground', 15.4, -69]] : from === 'night' ? [['loaf', 'gone', 0, 0]] : []),
         ['fruit2', 'gone', 0, 0],
         ...(from === 'drum' ? [['stone', 'dome', 0, 0]] : []),
       ],
@@ -239,7 +250,7 @@ if (FIRST === 'swamp') {
   await tadpoles(bog);
   await egg(bog);
   await wait(5000);
-} else if (!FROM || FROM === 'bread') {
+} else if (!FROM) {
   if (!FROM) {
     await until(() => has('awake'), 20, 'waking');
     await say('awake');
@@ -252,7 +263,7 @@ if (FIRST === 'swamp') {
       await say('ate');
     }
   }
-  // 2. the forager's lunch, from behind, on tiptoe; then two more foods; each goes to the rug
+  // 2. the forager's lunch, from behind, on tiptoe; then one more food; each goes to the rug
   const give = async () => {
     if ((await see()).x > -20) await way([TRAIL, [-9.6, -16.4]]);
     else await slip();
@@ -277,18 +288,6 @@ if (FIRST === 'swamp') {
       await way([HOME, [-20, 9]]);
       return take('fruit2', [l.x + 1.3, l.z + 1.2], 1);
     },
-    loaf: async () => {
-      for (let i = 0; i < 4; i++) {
-        const l = (await loot()).find((q) => q.id === 'loaf');
-        await go(...RUGAT, { near: 1 });
-        await slip();
-        if ((await way([C(-0.5, 17.4), SW, WEST])) === 'caught') continue;
-        await go(...C(-15.0, 1.8), { near: 0.6 });
-        await quiet(l.x, l.z, 4, 25);
-        if ((await take('loaf', C(-14.4, 0.9), -0.55)) && (await way([WEST, SW], { sneak: true })) !== 'caught') return true;
-      }
-      return false;
-    },
     fruit: async () => {
       const l = (await loot()).find((q) => q.id === 'fruit');
       if (l.at !== 'place' && l.at !== 'ground') return false;
@@ -296,9 +295,9 @@ if (FIRST === 'swamp') {
       return take('fruit', [l.x + 1.4, l.z + 0.9], 1);
     },
   };
-  for (let round = 0; round < 6 && (await S()).given.length < 3; round++)
+  for (let round = 0; round < 6 && (await S()).given.length < 2; round++)
     for (const [id, get] of Object.entries(foods)) {
-      if ((await S()).given.length >= 3) break;
+      if ((await S()).given.length >= 2) break;
       const l = (await loot()).find((q) => q.id === id);
       if (!l || l.at === 'rug' || l.at === 'gone') continue;
       if (await get()) {
@@ -306,7 +305,6 @@ if (FIRST === 'swamp') {
         await give();
       }
     }
-  if (FROM === 'bread') await finish((await S()).given.length >= 3 ? 'COMPLETE' : 'INCOMPLETE');
   // 3. the disguise
   for (let i = 0; i < 4 && !(await has('disguise')); i++) {
     await go(-10.6 - i * 0.5, -20.2, { near: 0.8 });
@@ -316,6 +314,73 @@ if (FIRST === 'swamp') {
     await wait(900);
   }
   await say((await has('disguise')) ? 'disguised' : 'NO disguise');
+}
+if (CAVES) {
+  // the bread, from the kitchen window, with the wig on; then a long walk north
+  const k = {
+    go: (x, z, q = {}) => go(x, z, { max: 40, ...q }),
+    neck,
+    tap,
+    wait,
+    say,
+    see,
+    has,
+    until: async (f, secs, what) => (what === null ? quietly(f, secs) : until(f, secs, what)),
+    thing: async (id) => (await loot()).find((q) => q.id === id),
+  };
+  const quietly = async (f, secs) => {
+    for (let i = 0; i < (secs * 10) / RATE; i++) {
+      if (await f()) return true;
+      await b.wait(100);
+    }
+    return false;
+  };
+  if (!FROM || FROM === 'bread') {
+    for (let i = 0; i < 6 && (await carrying()) !== 'loaf'; i++) {
+      const l = await k.thing('loaf');
+      await go(...RUGAT, { near: 1 });
+      await slip();
+      if ((await way([C(-0.5, 17.4), SW, WEST])) === 'caught') continue;
+      await go(...C(-15.0, 1.8), { near: 0.6 });
+      await quiet(l.x, l.z, 4, 25);
+      if (!(await take('loaf', C(-14.4, 0.9), -0.55))) continue;
+      await say('has the bread');
+      await way([WEST, SW, C(-0.5, 17.4), RUGAT], { sneak: true });
+    }
+    await way([TRAIL, HOME, [3, -19], [9, -31], [14, -44], [7, -57]]);
+    await say('on the way north');
+  }
+  if (FROM !== 'night') {
+    if (FROM === 'den') await take('loaf', [15.9, -67.6], -0.8);
+    else await k.go(15, -66);
+    await caves(k);
+  }
+  // what the light does elsewhere: carried to the camp at night
+  const g = await k.thing('glow3');
+  for (let i = 0; i < 3 && !(await carrying()); i++) await take('glow3', [g.x + (i ? -1.5 : 1.5), g.z + 1.2], -0.75);
+  await say(String(await carrying()).startsWith('glow') ? 'has another light' : 'NO second light');
+  await k.go(42, -98, { max: 50 });
+  await k.go(20, -92, { max: 50 });
+  await k.go(16, -80, { max: 40 });
+  /* daylight goes by itself; if it is early he sits in his bath */ if (FROM !== 'night') await bath(k);
+  await way([[7, -57], [14, -44], [9, -31], [3, -19], TRAIL, [-9.6, -16.4]]);
+  await until(
+    async () => {
+      const c = (await see()).clock;
+      return c > 21 || c < 3;
+    },
+    260,
+    'night',
+  );
+  await k.go(...C(8.4, 15.6), { max: 30 });
+  await neck(0, -0.5);
+  await tap();
+  await say('put the light down');
+  await go(-9.6, -16.4);
+  await until(() => has('lure'), 25, 'somebody to come and look');
+  await say((await has('lure')) ? 'they cannot look away' : 'NOBODY came');
+  const f = (await see()).s.caves;
+  await finish(f.seen && f.found.length === 4 && f.poses === 3 && f.cat && (await has('lure')) ? 'COMPLETE' : 'INCOMPLETE');
 }
 // 4. the friend, the swamp, and the egg
 const wet = dodger(neck),

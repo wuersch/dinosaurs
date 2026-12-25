@@ -1,0 +1,964 @@
+import * as THREE from 'three';
+import type { Intent } from '../core/input';
+import { flag, num, words, type Part } from '../core/read';
+import { clamp, damp, smooth, wrapAngle } from '../core/rng';
+import { PICTURES, U_SEEN } from '../render/materials';
+import { U } from '../render/glsl';
+import type { Icon } from '../ui/icons';
+import {
+  BED,
+  BLOW,
+  FIRES,
+  FLAME,
+  FLOOR,
+  GEYSERS,
+  HEARTH,
+  SEAT,
+  HERD,
+  PLUG,
+  PRINTS,
+  ROOST,
+  SPRINGS,
+  STEPS,
+  TOY,
+  VIEW,
+  WALL,
+  blowing,
+  darkAt,
+} from '../world/stone';
+import { heightAt } from '../world/terrain';
+import type { Body, Cast } from './cast';
+import type { Jungle } from './jungle';
+import type { Person } from './layout';
+import { isFood, type Loot } from './loot';
+import { Mural, type Shape } from './mural';
+import poses from './poses.json';
+import { Prop } from './props';
+import type { HintFor, PutLamp, Region, Taker } from './region';
+import type { Session } from './session';
+import type { Swamp } from './swamp';
+/** Every number that decides how the caves play. Nobody hunts him here. */
+export const DEN = {
+  /** from how near a fire throws his shadow */ near: 10.8,
+  /** how far off the outline he may be, m on the wall; how long he has to hold it */ fit: 1.0,
+  hold: 1.1,
+  /** the kitten: how far along the wall it hunts, how often it has to catch him to be his friend */ hunts: 13,
+  catches: 4,
+  /** nearer than this it sits on its toy */ mine: 2.3,
+  /** a head this high on the wall is a monster */ monster: 7.6,
+  /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
+  lure: 17,
+  secrets: 4,
+};
+export interface CavesState {
+  /** the hungry one at the mouth has been seen; has had his bread */ met: boolean;
+  fed: boolean;
+  entered: boolean;
+  /** pictures finished, 0..3 */ poses: number;
+  /** who lies in the way has his light */ lit: boolean;
+  /** the kitten likes him */ cat: boolean;
+  seen: boolean;
+  found: string[];
+}
+export const CAVES_PART: Part<CavesState> = {
+  fresh: () => ({ met: false, fed: false, entered: false, poses: 0, lit: false, cat: false, seen: false, found: [] }),
+  read: (s) => ({
+    met: flag(s.met, false),
+    fed: flag(s.fed, false),
+    entered: flag(s.entered, false),
+    poses: clamp(Math.floor(num(s.poses, 0)), 0, 3),
+    lit: flag(s.lit, false),
+    cat: flag(s.cat, false),
+    seen: flag(s.seen, false),
+    found: words(s.found),
+  }),
+};
+const POSES = poses as Shape[];
+/** He paints what he sees, and he sees very little. */
+const PAINTER: Person = {
+  id: 'painter',
+  kind: 'painter',
+  size: 1.02,
+  hair: 'HairMop',
+  beard: 'BeardLong',
+  hairC: [0.88, 0.86, 0.8],
+  hideC: [0.72, 0.36, 0.24],
+  day: [],
+  night: [],
+};
+/** He is not on guard. He is hungry, and he has sat down where the way is narrow. */
+const HUNGRY: Person = {
+  id: 'hungry',
+  kind: 'hungry',
+  size: 1.16,
+  hair: 'HairMop',
+  beard: 'BeardLong',
+  hairC: [0.36, 0.25, 0.2],
+  hideC: [0.86, 0.68, 0.34],
+  day: [],
+  night: [],
+};
+const POSTED = { x: 20.2, z: -86.0 };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
+  /** where the kitten sits: behind its toy, not in it */ LAIR = { x: TOY.x + 0.15, z: TOY.z - 1.15 },
+  BATS = 7;
+type CatMode = 'sit' | 'stalk' | 'pounce' | 'back' | 'nap';
+export class Caves implements Region {
+  readonly name = 'caves';
+  private body!: Body;
+  private man!: Body;
+  private ank!: Body;
+  private kit!: Body;
+  private bats: { b: Body; x: number; y: number; z: number; yaw: number }[] = [];
+  private specs!: Prop;
+  private brush!: Prop;
+  private wall!: Mural;
+  /** 0..1, how much of him is in the hall */ dark = 0;
+  /** his shadow, in numbers: where the head is on the wall, and how much larger than life */ shade = {
+    on: false,
+    x: 0,
+    y: 0,
+    v: 0,
+    size: 1,
+  };
+  private fire = -1;
+  private fireW = 0;
+  private hold = 0;
+  /** how well he fits the outline, 0..1 */ fit = 0;
+  private fin = -1;
+  private paintT = 9;
+  private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick' };
+  private cat = { x: LAIR.x, z: LAIR.z, y: 0, yaw: 0.5, mode: 'sit' as CatMode, t: 0, n: 0, lost: 9 };
+  private plug = { x: PLUG.x, z: PLUG.z, yaw: -1.15, k: 0, fear: 0 };
+  private host = { ...POSTED, yaw: 0, act: 'stand', t: 0, belly: 5 };
+  private door = { x: POSTED.x, z: POSTED.z, r: 2.6, big: true, push: false };
+  private block = { x: PLUG.x, z: PLUG.z, r: 2.5, big: true, push: false };
+  private side = [
+    { x: PLUG.x + 0.3, z: PLUG.z + 2.9, r: 1.5, big: true, push: false },
+    { x: PLUG.x + 0.3, z: PLUG.z - 2.9, r: 1.5, big: true, push: false },
+  ];
+  private roost = { t: 9, awake: 0, on: 0, still: 0 };
+  private soak = 0;
+  private runT = 0;
+  private won = 0;
+  private callT = 14;
+  private look = 0;
+  private heat = [false, false, false, false];
+  private glowT = new Map<Loot, { t: number; away: number }>();
+  private dab = -1;
+  counts = { pounces: 0, poses: 0, secrets: 0, blows: 0, lures: 0 };
+  constructor(
+    private h: Session,
+    private jungle: Jungle,
+    private swamp: Swamp,
+  ) {}
+  private get S() {
+    return this.h.S.caves;
+  }
+  load(cast: Cast) {
+    const p = this.h.g.pipe;
+    this.body = cast.person(PAINTER, p, 33);
+    this.man = cast.person(HUNGRY, p, 34);
+    this.ank = cast.anky(p);
+    this.kit = cast.kitten(p);
+    for (let i = 0; i < BATS; i++) this.bats.push({ b: cast.bat(p, i), ...this.perch(i), yaw: 0 });
+    this.specs = new Prop(p, 'specs');
+    this.brush = new Prop(p, 'brush');
+    this.wall = new Mural();
+    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side);
+  }
+  private perch(i: number) {
+    const u = (i - (BATS - 1) / 2) * 0.46;
+    return { x: ROOST.x + 0.3 + u * 1.15, y: ROOST.y - 0.04 * u * u, z: ROOST.z + 0.12 * Math.sin(i * 2.3) };
+  }
+  settle() {
+    this.redraw();
+    Object.assign(this.host, this.S.fed ? { ...SEAT, t: 99 } : { ...POSTED, t: 0 });
+    this.door.x = this.S.fed ? -500 : POSTED.x;
+    this.plug.k = this.S.lit ? 1 : 0;
+    this.movePlug();
+    if (this.S.lit) this.bedLight();
+    const h = this.h.g.hero.pos;
+    this.dark = darkAt(h.x, h.z);
+    U_SEEN.value = this.S.seen ? 1 : 0;
+    this.cat.mode = this.S.cat ? 'nap' : 'sit';
+  }
+  private redraw() {
+    const n = this.S.poses;
+    this.wall.paint(POSES.slice(0, n), POSES[n] ?? null, this.S.found.includes('prints'));
+  }
+  private movePlug() {
+    const q = this.plug,
+      k = smooth(0, 1, q.k);
+    q.x = PLUG.x + (BED.x - PLUG.x) * k;
+    q.z = PLUG.z + (BED.z - PLUG.z) * k;
+    q.yaw = -1.15 + 0.75 * k;
+    this.block.x = q.x;
+    this.block.z = q.z;
+    this.block.r = 2.5 - 0.3 * k;
+    for (const s of this.side) s.x = k > 0.3 ? -500 : PLUG.x + 0.3;
+  }
+  private bedLight() {
+    const l = this.h.thing('glow');
+    l.at = 'rug';
+    l.p.set(BED.x - 1.0, FLOOR + 0.05, BED.z + 2.3);
+  }
+  readonly busy = false;
+  readonly midway = false;
+  get room() {
+    return 3.2 * this.dark + 5 * this.look;
+  }
+  get tilt() {
+    return 7 * this.dark + 17 * this.look;
+  }
+  get speaking() {
+    return this.won > 0;
+  }
+  steer(it: Intent) {
+    return this.dab >= 0 ? { ...it, moveX: 0, moveY: 0 } : it;
+  }
+  /** the kitten's toy, as long as the kitten is on it */
+  guards(l: Loot) {
+    return l.spot.id === 'glow' && l.at === 'place' && this.catHas;
+  }
+  private get catHas() {
+    return !this.S.cat && Math.hypot(this.cat.x - TOY.x, this.cat.z - TOY.z) < DEN.mine;
+  }
+  press() {
+    const p = this.h.g.hero.pos;
+    if (this.S.found.includes('prints') || Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) > 4.2 || this.h.carry) return false;
+    this.dab = 0;
+    return true;
+  }
+  wants(l: Loot): Taker | null {
+    const p = this.h.g.hero.pos,
+      q = this.host;
+    if (!this.S.fed && Math.hypot(p.x - q.x, p.z - q.z) < 5.4 && isFood(l.kind)) {
+      if (l.kind !== 'bread') {
+        /* melon? he has had melon for three weeks */ this.h.page.puff('bread', V(q.x, FLOOR + 2.6, q.z), 1.8);
+        return null;
+      }
+      return {
+        to: 'hungry',
+        at: V(q.x, FLOOR + 1.35, q.z + 0.5),
+        as: 'gone',
+        done: () => {
+          this.S.fed = true;
+          this.S.met = true;
+          q.t = 0;
+          this.h.step('bread');
+          for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(q.x + (i - 1) * 0.5, FLOOR + 2.4, q.z), 1.4 + 0.3 * i);
+        },
+      };
+    }
+    if (l.kind !== 'glowcap' || this.S.lit || Math.hypot(p.x - PLUG.x, p.z - PLUG.z) > 6) return null;
+    return {
+      to: 'anky',
+      at: V(PLUG.x - 2.6, FLOOR + 0.1, PLUG.z + 1.6),
+      as: 'gone',
+      done: () => {
+        this.S.lit = true;
+        this.bedLight();
+        this.h.step('light');
+        const m = V(this.plug.x - 1, 2.6, this.plug.z + 0.5);
+        for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(m.x + i * 0.5, m.y, m.z), 1.4 + 0.3 * i);
+      },
+    };
+  }
+  private find(id: string) {
+    if (this.S.found.includes(id)) return;
+    this.S.found.push(id);
+    this.counts.secrets++;
+    this.won = 6;
+    this.h.g.bus.emit('secret.found', { id });
+    this.h.step('secret ' + id);
+    const p = this.h.g.hero.headPos;
+    for (let i = 0; i < 4; i++) this.h.page.puff('star', V(p.x + (i - 1.5) * 0.4, p.y + 0.3, p.z), 1 + i * 0.25);
+    this.h.save();
+  }
+  private get near() {
+    const p = this.h.g.hero.pos;
+    return p.z < -48 && p.x > -6;
+  }
+  // ---------------------------------------------------------------- every step
+  update(dt: number) {
+    const { g } = this.h,
+      h = g.hero,
+      p = h.pos,
+      sp = Math.hypot(h.vel.x, h.vel.z),
+      was = this.dark;
+    this.dark = darkAt(p.x, p.z);
+    const f = g.rig.focus;
+    U.uCave.value = smooth(0.1, 0.9, darkAt(f.x, f.z));
+    if (this.dark > 0.5 !== was > 0.5) g.bus.emit('region.enter', { region: this.dark > 0.5 ? 'caves' : 'steps' });
+    if (this.dark > 0.5 && !this.S.entered) {
+      this.S.entered = true;
+      this.h.step('caves');
+      this.h.save();
+    }
+    this.won = Math.max(0, this.won - dt);
+    this.light(dt);
+    this.glow(dt);
+    if (!this.S.entered) this.call(dt);
+    if (!this.near) return this.hide();
+    this.steam();
+    this.shadow(dt);
+    this.pose(dt);
+    this.hungry(dt);
+    this.kitten(dt);
+    this.gate(dt);
+    this.hang(dt, sp);
+    this.quiet(dt, sp);
+    this.draw_(dt);
+  }
+  /** Without bread he stays where he is; with it he goes and sits by his fire, and everything is all right. */
+  private hungry(dt: number) {
+    const q = this.host,
+      p = this.h.g.hero.pos,
+      d = Math.hypot(p.x - q.x, p.z - q.z);
+    q.t += dt;
+    const turn = (to: number, k: number) => (q.yaw = wrapAngle(q.yaw + wrapAngle(to - q.yaw) * (1 - Math.exp(-k * dt))));
+    if (!this.S.fed) {
+      if (d < 9 && !this.S.met) {
+        this.S.met = true;
+        this.h.step('hungry');
+        this.h.save();
+      }
+      turn(d < 11 ? clamp(Math.atan2(p.x - q.x, p.z - q.z), -1.2, 1.2) : 0.15, 4);
+      q.belly -= dt;
+      if (q.belly < 0) {
+        q.belly = 6.5;
+        if (d < 14) this.h.g.bus.emit('belly.rumble', { x: q.x, z: q.z });
+      }
+      q.act =
+        this.h.carry?.kind === 'bread' && d < 9
+          ? 'hop'
+          : q.belly > 5
+            ? 'scratch'
+            : d < 6
+              ? 'shrug'
+              : q.belly < 2
+                ? 'sniff'
+                : 'stand';
+      return;
+    }
+    this.door.x = -500;
+    if (q.t < 1.6) {
+      q.act = 'hop';
+      return;
+    }
+    const via = q.z < -84.4 && q.x > 13 ? { x: 16.5, z: -83.4 } : SEAT,
+      dx = via.x - q.x,
+      dz = via.z - q.z,
+      D = Math.hypot(dx, dz);
+    if (via === SEAT && D < 0.1) {
+      turn(0.95, 5);
+      q.act = q.t < 22 ? 'eat' : d < 6 ? 'sitwave' : 'sit';
+      return;
+    }
+    const v = Math.min(D, 2.1 * dt);
+    q.x += (dx / D) * v;
+    q.z += (dz / D) * v;
+    turn(Math.atan2(dx, dz), 8);
+    q.act = 'walk';
+  }
+  /** A geyser is heard at home. */
+  private call(dt: number) {
+    const p = this.h.g.hero.pos;
+    this.callT -= dt;
+    if (this.callT > 0 || this.h.chased || this.h.busy || this.h.gray) return;
+    this.callT = 31;
+    if (Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 62) this.h.page.ring(STEPS.x, 1.6, STEPS.z, 'geyser');
+  }
+  private steam() {
+    const T = this.h.g.time,
+      p = this.h.g.hero.pos;
+    GEYSERS.forEach((q, i) => {
+      const t = blowing(i, T),
+        on = t < BLOW;
+      U.uBlow.value[i] = on ? t : 99;
+      if (on && !this.heat[i]) {
+        this.counts.blows++;
+        this.h.g.bus.emit('geyser.blow', { x: q.x, z: q.z });
+        if (Math.hypot(q.x - p.x, q.z - p.z) < 3 && !SPRINGS.some((s, k) => k === 0 && Math.hypot(s.x - p.x, s.z - p.z) < s.r))
+          this.h.g.hero.sighNow();
+      }
+      this.heat[i] = on;
+    });
+  }
+  /** The nearest fire throws his shadow. One at a time: it goes out before the next takes over. */
+  private light(dt: number) {
+    const { g } = this.h,
+      p = g.hero.pos,
+      d = FIRES.map((q) => Math.hypot(q.x - p.x, q.z - p.z)),
+      best = d.indexOf(Math.min(...d)),
+      want = this.dark > 0.4 && d[best]! < DEN.near ? best : -1;
+    if (this.fire < 0 || this.fireW < 0.03) this.fire = want;
+    const stay = this.fire >= 0 && want >= 0 && d[this.fire]! < d[best]! + 0.9 && d[this.fire]! < DEN.near;
+    this.fireW = damp(this.fireW, stay ? 1 : 0, stay ? 5 : 9, dt);
+    if (this.fire < 0) {
+      U.uFire.value.w = 0;
+      g.pipe.fire = null;
+      return;
+    }
+    const q = FIRES[this.fire]!,
+      T = g.time;
+    (g.pipe.fire ??= V()).set(
+      q.x + 0.018 * Math.sin(T * 11) + 0.012 * Math.sin(T * 17.3),
+      FLOOR + FLAME + 0.02 * Math.sin(T * 13.1),
+      q.z,
+    );
+    U.uFire.value.set(g.pipe.fire.x, g.pipe.fire.y, g.pipe.fire.z, this.fireW);
+  }
+  /** where a point of him falls on the painted wall; null when it falls elsewhere */
+  cast(x: number, y: number, z: number) {
+    const q = FIRES[this.fire];
+    if (!q || z > q.z - 0.6) return null;
+    const k = (WALL - q.z) / (z - q.z),
+      Y = FLOOR + FLAME;
+    return { x: q.x + (x - q.x) * k, y: Y + (y - Y) * k - FLOOR, k };
+  }
+  private shadow(dt: number) {
+    const e = this.h.g.hero.headPos,
+      c = this.fireW > 0.5 ? this.cast(e.x, e.y, e.z) : null,
+      s = this.shade;
+    if (!c || c.x < 2 || c.x > 42) {
+      s.on = false;
+      s.v = 0;
+      return;
+    }
+    s.v = s.on ? damp(s.v, Math.hypot(c.x - s.x, c.y - s.y) / Math.max(dt, 1e-3), 6, dt) : 0;
+    s.on = true;
+    s.x = c.x;
+    s.y = c.y;
+    s.size = c.k;
+  }
+  /** his whole shadow as discs on the wall: for measuring outlines, and for comparing with them */
+  outline(): Shape | null {
+    const h = this.h.g.hero,
+      s = h.spheres,
+      out: Shape = [];
+    for (const i of [11, 6, 0, 1, 2, 4, 5]) {
+      const q = s[i]!,
+        c = this.cast(q.x, q.y, q.z);
+      if (!c) return null;
+      out.push([c.x, c.y, ({ 11: 0.12, 6: 0.3, 0: 0.72, 1: 0.8, 2: 0.7, 4: 0.33, 5: 0.36 } as Record<number, number>)[i]! * c.k]);
+    }
+    const m = V().setFromMatrixPosition(h.mouth),
+      n = this.cast(m.x, m.y + 0.08, m.z);
+    if (!n) return null;
+    out.push([n.x, n.y, 0.22 * n.k]);
+    for (const i of [7, 8, 9, 10]) {
+      const c = this.cast(s[i]!.x, s[i]!.y, s[i]!.z);
+      if (!c) return null;
+      out.push([c.x, c.y, 0.27 * c.k]);
+    }
+    return out;
+  }
+  /** He holds the pose, the old man paints. */
+  private pose(dt: number) {
+    const want = POSES[this.S.poses];
+    this.paintT += dt;
+    if (this.fin >= 0) {
+      this.fin += dt;
+      PICTURES.uRun.value += dt * 8;
+      if (this.fin > 8) this.fin = -1;
+    }
+    const a = this.artist;
+    if (!want) {
+      a.act = this.fin >= 0 ? 'hop' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'peer';
+      a.yaw = this.fin >= 0 ? 0 : Math.PI - 0.5;
+      this.fit = 0;
+      return;
+    }
+    const me = this.shade.on ? this.outline() : null;
+    let k = 0;
+    if (me) {
+      const off = (i: number) => Math.hypot(me[i]![0] - want[i]![0], me[i]![1] - want[i]![1]);
+      k = clamp(1.6 - (0.45 * off(6) + 0.35 * off(3) + 0.2 * off(5)) / DEN.fit);
+    }
+    this.fit = damp(this.fit, k, 7, dt);
+    this.hold = k >= 0.6 ? this.hold + dt : Math.max(0, this.hold - dt * 0.8);
+    /* beside the outline, never in front of it */ const x = Math.max(...want.map((q) => q[0])) + 1.7;
+    if (Math.abs(a.x - x) > 0.1) {
+      a.x += Math.sign(x - a.x) * Math.min(1.3 * dt, Math.abs(x - a.x));
+      a.yaw = Math.PI / 2;
+      a.act = 'walk';
+    } else {
+      a.yaw = Math.PI + (this.shade.on ? 0.55 : 0.25);
+      a.act = this.hold > 0 ? 'pick' : this.paintT < 3 ? 'hop' : this.shade.on ? 'peer' : 'look';
+    }
+    if (this.hold < DEN.hold) return;
+    this.hold = 0;
+    this.paintT = 0;
+    this.S.poses++;
+    this.counts.poses++;
+    this.h.g.bus.emit('mural.pose', { n: this.S.poses });
+    this.h.step(`pose ${this.S.poses}`);
+    for (let i = 0; i < 3; i++) this.h.page.puff(i % 2 ? 'star' : 'heart', V(a.x + i * 0.4, 2.6, a.z), 1.5);
+    this.redraw();
+    if (this.S.poses === 3) {
+      this.fin = 0;
+      this.h.step('great picture');
+    }
+    this.h.save();
+  }
+  /** A shadow that moves is prey. */
+  private kitten(dt: number) {
+    const c = this.cat,
+      s = this.shade,
+      p = this.h.g.hero.pos;
+    c.t += dt;
+    const prey = s.on && s.y > 0 && Math.abs(s.x - TOY.x) < DEN.hunts;
+    c.lost = prey && s.v > 0.35 ? 0 : c.lost + dt;
+    const go = (x: number, z: number, v: number) => {
+      const dx = x - c.x,
+        dz = z - c.z,
+        d = Math.hypot(dx, dz);
+      if (d < 0.12) return true;
+      const q = Math.min(d, v * dt);
+      c.x += (dx / d) * q;
+      c.z += (dz / d) * q;
+      c.yaw = wrapAngle(c.yaw + wrapAngle(Math.atan2(dx, dz) - c.yaw) * (1 - Math.exp(-9 * dt)));
+      return false;
+    };
+    const set = (m: CatMode) => {
+        c.mode = m;
+        c.t = 0;
+      },
+      foot = WALL + 1.0;
+    c.y = 0;
+    switch (c.mode) {
+      case 'nap':
+      case 'sit':
+        if (c.lost < 0.1 && c.t > (c.mode === 'nap' ? 3 : 0.8)) set('stalk');
+        else if (this.S.cat && this.dark > 0.5 && Math.hypot(p.x - c.x, p.z - c.z) > 5 && c.t > 6) set('back');
+        else c.yaw = wrapAngle(c.yaw + wrapAngle(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw) * (1 - Math.exp(-2 * dt)));
+        break;
+      case 'stalk':
+        if (c.lost > 3.2) return set('back');
+        if (
+          go(s.x, foot, 5.2 - 3.2 * smooth(2.4, 0.8, Math.abs(s.x - c.x))) ||
+          (Math.abs(s.x - c.x) < 0.5 && Math.abs(c.z - foot) < 0.3)
+        ) {
+          c.yaw = wrapAngle(c.yaw + wrapAngle(Math.PI - c.yaw) * (1 - Math.exp(-8 * dt)));
+          if (c.t > 1.1 && s.on) set('pounce');
+        }
+        break;
+      case 'pounce': {
+        const k = clamp((c.t - 0.35) / 0.75);
+        c.yaw = Math.PI;
+        c.y = Math.sin(k * Math.PI) * Math.min(2.5, 0.6 + 0.35 * s.y);
+        c.z = foot - 0.45 * Math.sin(k * Math.PI);
+        if (c.t > 1.5) {
+          c.n++;
+          this.counts.pounces++;
+          this.h.g.bus.emit('kitten.pounce', { n: c.n });
+          this.h.page.puff(c.n % 2 ? 'star' : 'ask', V(c.x, 1.5, c.z), 1);
+          if (c.n >= DEN.catches && !this.S.cat) {
+            this.S.cat = true;
+            this.h.step('kitten');
+            for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(c.x + (i - 1) * 0.4, 1.4, c.z), 1.3 + 0.3 * i);
+            this.h.save();
+          }
+          set('stalk');
+        }
+        break;
+      }
+      case 'back': {
+        if (c.lost < 0.1) return set('stalk');
+        /* home to its toy; later to him */ const h = this.S.cat
+          ? { x: p.x - 1.9 * Math.cos(this.h.g.hero.yaw), z: p.z + 1.9 * Math.sin(this.h.g.hero.yaw) + 0.5 }
+          : LAIR;
+        const to = darkAt(h.x, h.z) > 0.5 ? h : LAIR;
+        if (go(to.x, to.z, 2.9) || c.t > 14) set(this.S.cat ? 'nap' : 'sit');
+        break;
+      }
+    }
+  }
+  /** He lies in the way, wide awake. With a light he sleeps, and turns over. */
+  private gate(dt: number) {
+    const q = this.plug,
+      s = this.shade;
+    q.fear = damp(q.fear, !this.S.lit && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
+    if (this.S.lit && q.k < 1) {
+      q.k = Math.min(1, q.k + dt / 4.5);
+      this.movePlug();
+      const h = this.h.g.hero.pos,
+        d = Math.hypot(h.x - q.x, h.z - q.z);
+      /* gently, but he is coming through */ if (d < 3.6 && d > 0.01) {
+        h.x += ((h.x - q.x) / d) * Math.min(3 * dt, 3.6 - d);
+        h.z += ((h.z - q.z) / d) * Math.min(3 * dt, 3.6 - d);
+      }
+      if (q.k === 1) this.h.step('way on');
+    }
+  }
+  /** Seven bats and a neck that looks like a good place. */
+  private hang(dt: number, sp: number) {
+    const r = this.roost,
+      h = this.h.g.hero,
+      e = h.headPos,
+      d = Math.hypot(e.x - ROOST.x, e.z - ROOST.z);
+    r.t += dt;
+    if (d < 8 && sp > 3 && r.awake <= 0) {
+      r.awake = 7;
+      r.on = 0;
+      this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
+    }
+    r.awake = Math.max(0, r.awake - dt);
+    const ok = d < 2.1 && e.y > ROOST.y - 2.1 && sp < 0.3 && r.awake <= 0;
+    r.still = ok ? r.still + dt : 0;
+    if (r.still > 2.4 && !r.on) {
+      r.on = 1;
+      r.t = 0;
+      this.find('bats');
+    }
+    if (r.on && (this.dark < 0.25 || sp > 3.4)) r.on = 0;
+  }
+  /** Things nobody tells him about: his nose among the hands, a herd that runs by the light in his mouth, a bath that is just right, the mountain. */
+  private quiet(dt: number, sp: number) {
+    const h = this.h.g.hero,
+      p = h.pos,
+      bath = SPRINGS[0]!;
+    if (this.dab >= 0) {
+      this.dab += dt;
+      h.reach.set(PRINTS.x + 1.35, FLOOR + 1.6, WALL + 0.35);
+      h.reachK = this.dab < 0.7 ? smooth(0, 0.5, this.dab) : 1 - smooth(0.9, 1.3, this.dab);
+      if (this.dab > 0.65 && !this.S.found.includes('prints')) {
+        this.find('prints');
+        this.redraw();
+      }
+      if (this.dab > 1.3) {
+        this.dab = -1;
+        h.reachK = 0;
+      }
+    }
+    const mid = (HERD.x0 + HERD.x1) / 2,
+      by = this.h.carry?.kind === 'glowcap' && Math.hypot(p.x - mid, p.z - WALL) < 8.5;
+    if (by || this.fin >= 0) {
+      if (by) PICTURES.uRun.value += dt * 8;
+      this.runT += dt;
+      if (by && this.runT > 1.6) this.find('herd');
+    } else this.runT = 0;
+    if (Math.hypot(p.x - bath.x, p.z - bath.z) < bath.r && sp < 0.15) {
+      this.soak += dt;
+      if (this.soak > 4 && !this.S.found.includes('bath')) {
+        this.find('bath');
+        h.sighNow();
+        this.h.page.puff('heart', V(p.x, 3.4, p.z), 1.8);
+      }
+    } else this.soak = 0;
+    const o = Math.hypot(p.x - VIEW.x, p.z - VIEW.z);
+    this.look = damp(this.look, this.S.lit && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0, 1.4, dt);
+    U_SEEN.value = clamp(U_SEEN.value + (this.look > 0.35 ? dt * 0.28 : 0));
+    if (this.look > 0.8 && U_SEEN.value > 0.9 && !this.S.seen) {
+      this.S.seen = true;
+      this.h.step('volcano');
+      this.h.think(['volcano', 'ask'], 6);
+      h.sighNow();
+      this.h.save();
+    }
+  }
+  /** Out in the world a glowcap glows for a while. In the dark nobody can take his eyes off it: not the guard, not the fisherman. */
+  private glow(dt: number) {
+    let lamp: Loot | null = null;
+    for (const l of this.h.loot) {
+      if (l.kind !== 'glowcap' || l.at === 'rug') continue;
+      const q = this.glowT.get(l) ?? { t: 0, away: 0 };
+      this.glowT.set(l, q);
+      if (l.at === 'gone') {
+        if (l.spot.id === 'glow' && this.S.lit) continue;
+        if ((q.away += dt) > 20) {
+          q.away = q.t = 0;
+          l.home();
+        }
+        continue;
+      }
+      if (l.at !== 'ground') continue;
+      if (darkAt(l.p.x, l.p.z) > 0.5) {
+        /* the kitten fetches its toy back */ if (l.spot.id === 'glow' && !this.S.lit && (q.t += dt) > 25) l.vanish();
+        continue;
+      }
+      if ((q.t += dt) > DEN.glow) {
+        l.vanish();
+        this.h.page.puff('star', V(l.p.x, l.p.y + 0.5, l.p.z), 0.9);
+      } else if (this.h.night() > 0.5) lamp = l;
+    }
+    const at = lamp ? { x: lamp.p.x, z: lamp.p.z } : null;
+    let n = 0;
+    for (const m of this.jungle.men) if (m.charm(at && m.w.dist(at.x, at.z) < DEN.lure ? at : null)) n++;
+    this.swamp.man.lured = at && this.swamp.man.dist(at.x, at.z) < DEN.lure + 5 ? at : null;
+    if (n && this.counts.lures < 1) this.h.step('lure');
+    this.counts.lures = Math.max(this.counts.lures, n);
+  }
+  // ---------------------------------------------------------------- bodies
+  private shown = true;
+  private hide() {
+    if (!this.shown) return;
+    this.shown = false;
+    for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b)]) b.show(false, false);
+    this.specs.visible = this.brush.visible = false;
+    this.shade.on = false;
+  }
+  private draw_(dt: number) {
+    this.shown = true;
+    const p = this.h.g.hero.pos,
+      T = this.h.g.time,
+      d = (q: { x: number; z: number }) => Math.hypot(q.x - p.x, q.z - p.z),
+      a = this.artist,
+      da = d(a),
+      m4 = new THREE.Matrix4();
+    this.body.show(da < 34, da < 14);
+    this.specs.visible = this.brush.visible = da < 34;
+    if (da < 34) {
+      this.body.puppet.man(dt, a.x, FLOOR + 0.02, a.z, a.yaw, a.act, a.act === 'walk' ? 1.3 : 0, 0.25 * Math.sin(T * 0.8), 0);
+      this.specs.follow(this.body.puppet.at('head', m4.makeTranslation(0, 0.21, 0.27), new THREE.Matrix4()));
+      this.brush.follow(this.body.puppet.at('hand_R', new THREE.Matrix4().makeRotationX(1.1), new THREE.Matrix4()));
+    }
+    const w = this.host,
+      dw = d(w);
+    this.man.show(dw < 36, dw < 14);
+    if (dw < 36) {
+      const sits = ['sit', 'eat', 'sitwave'].includes(w.act);
+      this.man.puppet.man(
+        dt,
+        w.x,
+        heightAt(w.x, w.z) + (sits ? 0.02 : 0.02),
+        w.z,
+        w.yaw,
+        w.act,
+        w.act === 'walk' ? 2.1 : 0,
+        sits ? 0 : clamp(wrapAngle(Math.atan2(p.x - w.x, p.z - w.z) - w.yaw), -0.7, 0.7),
+        0,
+      );
+    }
+    const q = this.plug,
+      dq = d(q);
+    this.ank.show(dq < 36, dq < 12);
+    if (dq < 36)
+      this.ank.puppet.anky(
+        dt,
+        q.x,
+        FLOOR - 0.02,
+        q.z,
+        q.yaw,
+        this.S.lit ? (q.k < 1 ? 'shuffle' : 'sleep') : 'awake',
+        q.fear,
+        clamp(wrapAngle(Math.atan2(p.x - q.x, p.z - q.z) - q.yaw), -1, 1),
+      );
+    const c = this.cat,
+      dc = d(c);
+    this.kit.show(dc < 34, dc < 14);
+    if (dc < 34)
+      this.kit.puppet.cat(
+        dt,
+        c.x,
+        heightAt(c.x, c.z) + c.y,
+        c.z,
+        c.yaw,
+        c.mode === 'pounce'
+          ? c.t < 0.35
+            ? 'crouch'
+            : c.t < 1.1
+              ? 'leap'
+              : 'sit'
+          : c.mode === 'stalk'
+            ? c.t > 0.25
+              ? 'run'
+              : 'crouch'
+            : c.mode === 'back'
+              ? 'run'
+              : c.mode === 'nap' && c.t > 4
+                ? 'nap'
+                : 'sit',
+        c.mode === 'stalk' ? 4 : c.mode === 'back' ? 2.6 : 0,
+        clamp(wrapAngle(Math.atan2(this.h.g.hero.headPos.x - c.x, this.h.g.hero.headPos.z - c.z) - c.yaw), -0.9, 0.9),
+      );
+    this.bats.forEach((b, i) => {
+      const db = d(b) < 32,
+        home = this.perch(i),
+        mine = i === 3 && this.roost.on > 0,
+        fly = this.roost.awake > 0.01;
+      b.b.show(db, db && d(b) < 12);
+      if (!db) return;
+      let to = home,
+        act = 'hang';
+      if (fly) {
+        const u = T * (1.7 + 0.13 * i) + i * 0.9,
+          R = 3.4 + 1.5 * Math.sin(i * 1.7 + T * 0.4);
+        to = { x: ROOST.x + 3.2 + Math.cos(u) * R, y: 4 + 1.1 * Math.sin(u * 1.7 + i), z: ROOST.z + Math.sin(u) * R };
+        act = 'fly';
+      } else if (mine) {
+        const m = V().setFromMatrixPosition(this.h.g.hero.mouth);
+        to = { x: m.x, y: m.y - 0.02, z: m.z };
+      }
+      const D = Math.hypot(to.x - b.x, to.y - b.y, to.z - b.z);
+      if (D > 0.35 && !(mine && this.roost.t > 1.4)) {
+        act = 'fly';
+        const v = Math.min(1, (6.5 * dt) / D);
+        b.yaw = Math.atan2(to.x - b.x, to.z - b.z);
+        b.x += (to.x - b.x) * v;
+        b.y += (to.y - b.y) * v;
+        b.z += (to.z - b.z) * v;
+      } else {
+        b.x = to.x;
+        b.y = to.y;
+        b.z = to.z;
+        b.yaw = mine ? this.h.g.hero.yaw : 0.2 + 0.4 * Math.sin(i * 2.1);
+      }
+      const stir =
+        !fly && Math.hypot(this.h.g.hero.headPos.x - b.x, this.h.g.hero.headPos.z - b.z) < 3.2 && this.h.g.hero.neckY > 0.2;
+      b.b.puppet.bat(dt, b.x, b.y, b.z, b.yaw, act, stir || (mine && this.roost.t < 4) ? 1 : 0);
+    });
+  }
+  /** fires, and whatever glows */
+  lamps(put: PutLamp, n: number) {
+    const k = this.dark;
+    if (k > 0.02) {
+      const flare = this.fin >= 0 ? 1 + 0.25 * Math.sin(this.h.g.time * 9) : 1;
+      FIRES.forEach((q, i) => put(10 + i, q.x, FLOOR + 2.6, q.z - 2.2, 8.6 * flare, k));
+    }
+    /* what grows under the roost gives it a little light of its own */ if (k > 0.02)
+      put(15, ROOST.x + 0.9, ROOST.y - 1.6, ROOST.z + 0.6, 3.7, 0.8 * k, true);
+    if (n > 0.05) put(14, HEARTH.x, FLOOR + 1.2, HEARTH.z, 6.2, n);
+    for (const l of this.h.loot) {
+      if (l.kind !== 'glowcap' || !l.prop.visible) continue;
+      const w = Math.max(k, n);
+      put(20, l.p.x, l.p.y + 0.5, l.p.z, l.at === 'rug' ? 3.6 : l.at === 'mouth' ? 3.9 : 2.3, w, true);
+    }
+  }
+  // ---------------------------------------------------------------- the sheet on top
+  marks(dt: number) {
+    const { page: pg, g } = this.h,
+      p = g.hero.pos,
+      S = this.S;
+    if (this.won > 0)
+      pg.bubble(
+        'found-c',
+        this.h.above,
+        Array.from({ length: DEN.secrets }, (_, q) => (q < S.found.length ? 'star' : 'slot') as Icon),
+        dt,
+        true,
+        40,
+      );
+    if (this.h.paused) return;
+    if (this.h.carry?.kind === 'bread' && S.met && !S.fed && !this.h.chased)
+      pg.point(V(this.host.x, p.y, this.host.z), 'cave', p);
+    if (!this.near) return;
+    const w = this.host,
+      dw = Math.hypot(p.x - w.x, p.z - w.z),
+      hw = V(w.x, FLOOR + (S.fed && w.act !== 'walk' ? 2.0 : 2.75), w.z);
+    if (dw < 15 && this.dark < 0.5) {
+      if (!S.fed) {
+        if (w.belly > 5.2) pg.mark('hun', hw, 'sweat', dt, 1, 56);
+        else pg.bubble('hun', hw, ['bread', 'arrow', 'cave'], dt, false, 56);
+      } else if (w.act === 'eat') pg.mark('hune', hw, 'heart', dt, 1, 50);
+    }
+    // people under a spell
+    const aim: Icon = g.input.touch ? 'hand' : 'mouse',
+      a = this.artist,
+      at = V(a.x, FLOOR + 2.15, a.z),
+      da = Math.hypot(p.x - a.x, p.z - a.z);
+    if (this.dark > 0.5 && da < 16) {
+      if (this.fin >= 0) pg.mark('art', at, 'heart', dt, 1, 66);
+      else if (S.poses < 3) {
+        if (this.paintT < 3) pg.mark('art', at, 'heart', dt, 1, 60);
+        else if (this.hold > 0.02) pg.mark('art', at, 'brush', dt, clamp(this.hold / DEN.hold), 74);
+        else if (!this.shade.on || da > 12) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
+        else pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
+        /* over his head: what is still wrong, one thing at a time */ const want = POSES[S.poses],
+          me =
+            this.shade.on && da < 12 && this.hold <= 0.02 && this.paintT > 3 && !this.h.thought && this.won <= 0
+              ? this.outline()
+              : null;
+        if (want && me) {
+          const dx = want[3]![0] - me[3]![0],
+            dy = want[6]![1] - me[6]![1] - (want[3]![1] - me[3]![1]);
+          if (Math.abs(dx) < 3.4 && Math.abs(dy) > 0.7)
+            pg.bubble('fit' + (dy > 0), this.h.above, [aim, dy > 0 ? 'up' : 'down'], dt, false, 46);
+        }
+      }
+    }
+    const q = this.plug,
+      dq = Math.hypot(p.x - q.x, p.z - q.z),
+      top = V(q.x - 1.2, FLOOR + 2.7, q.z + 0.6);
+    if (dq < 15) {
+      if (!S.lit)
+        if (q.fear > 0.4) pg.mark('ank', top, 'sweat', dt, 1, 62);
+        else pg.bubble('ank', top, ['nosleep', 'arrow', 'glowcap'], dt, false, 54);
+      else if (q.k >= 1) pg.mark('ankz', top, 'sleep', dt, 1, 50);
+    }
+    const c = this.cat,
+      dc = Math.hypot(p.x - c.x, p.z - c.z),
+      tc = V(c.x, FLOOR + 1.35 + c.y, c.z);
+    if (this.dark > 0.5 && dc < 8.5) {
+      if (!S.cat && c.mode === 'sit' && this.h.thing('glow').at === 'place')
+        pg.bubble('cat', tc, ['glowcap', 'heart'], dt, false, 46);
+      else if (c.mode === 'stalk') pg.mark('catm', tc, 'eyeOpen', dt, 1, 42);
+      else if (c.mode === 'nap') pg.mark('catz', tc, 'heart', dt, 1, 34);
+    }
+  }
+  plan(): Icon[] {
+    const S = this.S,
+      c = this.h.carry?.kind;
+    if (!S.fed && S.met) return ['bread', 'arrow', 'cave'];
+    if (c === 'glowcap')
+      return S.lit
+        ? this.h.night() > 0.5
+          ? ['glowcap', 'arrow', 'man']
+          : ['glowcap', 'plus', 'moon']
+        : ['glowcap', 'arrow', 'anky'];
+    if (this.dark < 0.5) return [];
+    if (!S.lit) return this.catHas ? ['shadow', 'arrow', 'cat'] : ['glowcap', 'arrow', 'anky'];
+    if (S.poses < 3) return ['shadow', 'arrow', 'brush'];
+    return [];
+  }
+  hint(dt: number, about: HintFor, l: Loot | null) {
+    const { page: pg, g } = this.h,
+      p = g.hero.pos;
+    if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 5.4) {
+      pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), ['keyE'], dt);
+      return true;
+    }
+    if (about === 'mouth' && l?.kind === 'glowcap' && !this.S.lit && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 6) {
+      pg.hint('light', V(PLUG.x - 2.6, FLOOR + 1.2, PLUG.z + 1.6), ['keyE'], dt);
+      return true;
+    }
+    if (
+      about === 'else' &&
+      !this.S.found.includes('prints') &&
+      !this.h.carry &&
+      Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) < 4.2 &&
+      this.dab < 0
+    )
+      pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), ['keyE'], dt);
+    return false;
+  }
+  /** for bookmarks: everybody where he would be once all is done, or not */ stage(o: Partial<CavesState>) {
+    Object.assign(this.S, o);
+    this.settle();
+  }
+  mute() {
+    this.callT = 999;
+    this.won = 0;
+    this.fin = this.dab = -1;
+    this.hold = 0;
+    this.roost.on = this.roost.awake = 0;
+    Object.assign(this.cat, { x: LAIR.x, z: LAIR.z, y: 0, yaw: 0.5, mode: 'sit', t: 0, lost: 9 });
+  }
+  report() {
+    return {
+      ...this.counts,
+      ...this.S,
+      dark: +this.dark.toFixed(2),
+      shade: { on: this.shade.on, x: +this.shade.x.toFixed(2), y: +this.shade.y.toFixed(2), size: +this.shade.size.toFixed(2) },
+      fit: +this.fit.toFixed(2),
+      cat: this.S.cat,
+      kitten: { mode: this.cat.mode, x: +this.cat.x.toFixed(1), z: +this.cat.z.toFixed(1), n: this.cat.n },
+      plug: +this.plug.k.toFixed(2),
+      bat: this.roost.on,
+      seen: this.S.seen,
+      look: +this.look.toFixed(2),
+    };
+  }
+}

@@ -20,7 +20,7 @@ export class Loot {
     readonly spot: LootSpot,
     readonly prop: Prop,
   ) {
-    this.rest = spot.kind === 'drum' ? 0 : spot.kind === 'frog' ? 0.02 : 0.26;
+    this.rest = spot.kind === 'drum' ? 0 : spot.kind === 'frog' || spot.kind === 'glowcap' ? 0.02 : 0.26;
     this.home();
   }
   get kind() {

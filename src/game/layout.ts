@@ -1,5 +1,6 @@
 import { CAMP, GLADE, STALL } from '../world/terrain';
 import { EGG, MOOR, at as bog } from '../world/marsh';
+import { TOY } from '../world/stone';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot {
@@ -63,7 +64,7 @@ export const RIDGES: [Spot, Spot][] = [
   [C(14.0, 7.4), C(14.4, 4.0)],
 ];
 export type FoodKind = 'fruit' | 'melon' | 'corn' | 'bread' | 'berries' | 'gourd' | 'fish';
-export type LootKind = FoodKind | 'stone' | 'hat' | 'drum' | 'frog';
+export type LootKind = FoodKind | 'stone' | 'hat' | 'drum' | 'frog' | 'glowcap';
 export interface LootSpot extends Spot {
   id: string;
   kind: LootKind;
@@ -81,7 +82,7 @@ export const LOOT: LootSpot[] = [
   { id: 'melon', kind: 'melon', ...C(4.0, -6.6), y: 0.3, camp: true },
   { id: 'gourd', kind: 'gourd', ...C(9.4, -5.3), y: 2.95, camp: true },
   { id: 'sill', kind: 'berries', ...atWindow(1, 0.55), y: SILL + 0.2, cave: 1, camp: true },
-  /* the only bread there is; granny insists on it */ {
+  /* the only bread there is; somebody at the caves has dreamt of it for days */ {
     id: 'loaf',
     kind: 'bread',
     ...atWindow(2, 1.75, -0.7),
@@ -101,8 +102,17 @@ export const LOOT: LootSpot[] = [
   { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false },
   { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false },
   { id: 'frog2', kind: 'frog', ...bog(4.4, -9.8), y: 0.16, camp: false },
+  /* the kitten's toy, and two more behind whoever lies in the way */ {
+    id: 'glow',
+    kind: 'glowcap',
+    ...TOY,
+    y: 0.04,
+    camp: false,
+  },
+  { id: 'glow2', kind: 'glowcap', x: 51.6, z: -96.2, y: 0.04, camp: false },
+  { id: 'glow3', kind: 'glowcap', x: 53.4, z: -99.0, y: 0.04, camp: false },
 ];
-export const PRICE = 3;
+export const PRICE = 2;
 /** the rim of the hollow: [heading in degrees, distance, size] */
 export const CRAGS: [number, number, number][] = [
   [74, 18.6, 1.9],
@@ -158,7 +168,7 @@ const at = (x: number, z: number, act: Act, t: number, yaw?: number): Stop => ({
 });
 export interface Person {
   id: string;
-  kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl' | 'fisher';
+  kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl' | 'fisher' | 'painter' | 'hungry';
   /** stands that much above the ground */ lift?: number;
   size: number;
   hair: string;

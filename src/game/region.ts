@@ -5,7 +5,7 @@ import type { Loot } from './loot';
 import type { Where } from './save';
 import type * as THREE from 'three';
 /** a light at night: its own flicker, where, how far it reaches, how bright */
-export type PutLamp = (seed: number, x: number, y: number, z: number, r: number, w: number) => void;
+export type PutLamp = (seed: number, x: number, y: number, z: number, r: number, w: number, cold?: boolean) => void;
 /** Somebody or something that takes what he puts down here: how it is called, where the thing goes, what becomes of it, and what follows. */
 export interface Taker {
   to: string;
@@ -32,6 +32,7 @@ export interface Region {
   /** the day stands still */ readonly timeless?: boolean;
   /** has something over his head that no thought may cover */ readonly speaking?: boolean;
   /** how far the camera steps back, 0 = as usual */ readonly room?: number;
+  /** by how many degrees it looks up */ readonly tilt?: number;
 
   /** the player's wishes, changed where he is not free to follow them */ steer(it: Intent, dt: number): Intent;
   /** the action key, mouth empty. True when it was for this region, before anything is picked up */ press(): boolean;

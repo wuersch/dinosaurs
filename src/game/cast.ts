@@ -12,7 +12,7 @@ export class Cast {
   private rest = new Map<string, Map<string, THREE.Matrix4>>();
   private up = new Map<string, Map<string, string | null>>();
   async load() {
-    for (const g of (await Promise.all(['cast', 'swamp'].map(loadModel))).map((f) => f.scene)) {
+    for (const g of (await Promise.all(['cast', 'swamp', 'caves'].map(loadModel))).map((f) => f.scene)) {
       g.updateMatrixWorld(true);
       g.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
@@ -55,6 +55,15 @@ export class Cast {
   }
   turtle(pipe: Pipeline) {
     return new Body(this, 'Turtle', ['Turtle_Body'], pipe, 1.35, 6, {});
+  }
+  anky(pipe: Pipeline) {
+    return new Body(this, 'Anky', ['Anky_Body', 'Anky_Head', 'Anky_Face'], pipe, 1.22, 8, {});
+  }
+  kitten(pipe: Pipeline) {
+    return new Body(this, 'Kitten', ['Kitten_Body', 'Kitten_Head', 'Kitten_Face'], pipe, 1.3, 9, {});
+  }
+  bat(pipe: Pipeline, i: number) {
+    return new Body(this, 'Bat', ['Bat_Body'], pipe, 0.95 + 0.06 * (i % 3), 10 + i, {});
   }
   friend(pipe: Pipeline) {
     return new Body(this, 'Pal', ['Pal_Body', 'Pal_Dome', 'Pal_Face'], pipe, 1.02, 7, {});

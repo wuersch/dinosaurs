@@ -4,6 +4,7 @@ import type { Intent } from '../core/input';
 import { Rng } from '../core/rng';
 import { Jungle } from '../game/jungle';
 import { Swamp } from '../game/swamp';
+import { Caves } from '../game/caves';
 import { CAMP } from '../world/terrain';
 /** Named views used by every capture. Keep names stable: before/after comparisons depend on them. */
 interface Mark {
@@ -14,6 +15,7 @@ interface Mark {
   run?: number;
   hour?: number;
   cam?: [number, number, number, number];
+  /** how far the caves' story has come */ den?: Parameters<Caves['stage']>[0];
 }
 export const BOOKMARKS: Record<string, Mark> = {
   portrait: { hero: [0, 0.5, 1.25], reveal: 1, run: 1.2, cam: [2.0, 2.3, 8.6, 27] },
@@ -35,6 +37,19 @@ export const BOOKMARKS: Record<string, Mark> = {
   bog_toad: { hero: [49.4, -20.4, -2.6], reveal: 1, run: 1.4 },
   bog_moor: { hero: [62.6, -13.4, 2.6], reveal: 1, run: 1.2 },
   bog_dusk: { hero: [46.4, -12.0, -1.3], reveal: 1, act: { neckY: 0.6 }, hour: 19, run: 1.6 },
+  // the caves: steps at 16, -75, hall round 22, -98, outlook at 61, -97
+  den_path: { hero: [13.4, -43.0, -2.6], reveal: 1, act: { moveX: 0.3, moveY: 0.8 }, run: 1.2 },
+  den_steps: { hero: [15.6, -73, 1.2], reveal: 1, run: 7.4 },
+  den_mouth: { hero: [19.4, -82.2, 2.7], reveal: 1, run: 1.4 },
+  den_hall: { hero: [20.0, -101.2, 1.35], reveal: 1, run: 1.6 },
+  den_giant: { hero: [30.6, -98.6, -1.4], reveal: 1, act: { neckY: 0.55 }, run: 1.8 },
+  den_kitten: { hero: [23.2, -100, 1.2], reveal: 1, run: 1.4 },
+  den_plug: { hero: [40.4, -98.2, 1.5], reveal: 1, run: 1.6 },
+  den_bats: { hero: [3.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
+  den_view: { hero: [61, -100.6, 2.6], reveal: 1, run: 9, den: { lit: true } },
+  den_gate: { hero: [18.6, -80.4, 2.6], reveal: 1, run: 2.6 },
+  den_hearth: { hero: [12.8, -79.4, -2.4], reveal: 1, run: 1.6, den: { fed: true } },
+  den_wall: { hero: [22, -93.2, 1.3], reveal: 1, run: 1.6, den: { poses: 3 } },
   bog_night: { hero: [44.0, -12.4, 1.2], reveal: 1, act: { neckY: 0.4 }, hour: 22, run: 1.6 },
 };
 type Loot = Game['session']['loot'][number];
@@ -42,7 +57,8 @@ type Man = Jungle['men'][number];
 /** The story, for the tools. They ask here and nowhere else: when something moves, the type check fails in this one place and not a tool half way through its run. */
 function probe(s: Game['session']) {
   const jungle = s.regions.find((r) => r instanceof Jungle)!,
-    swamp = s.regions.find((r) => r instanceof Swamp)!;
+    swamp = s.regions.find((r) => r instanceof Swamp)!,
+    caves = s.regions.find((r) => r instanceof Caves)!;
   return {
     get S() {
       return s.S;
@@ -76,6 +92,9 @@ function probe(s: Game['session']) {
     },
     get swamp() {
       return swamp;
+    },
+    get caves() {
+      return caves;
     },
     get fisher() {
       return swamp.man;
@@ -193,6 +212,10 @@ export function install(game: Game) {
       api.teleport(...b.hero);
       for (let i = 0; i < 40; i++) game.step(F);
       Object.assign(game.override, b.act ?? {});
+      if (name.startsWith('den_'))
+        game.session.regions
+          .find((r) => r instanceof Caves)!
+          .stage({ fed: !['den_gate', 'den_steps'].includes(name), lit: false, seen: false, cat: false, poses: 0, ...b.den });
       if (b.reveal !== undefined) game.world.reveal.fill(b.reveal);
       for (let i = 0; i < (b.run ?? 1) * 60; i++) game.step(F);
       if (b.reveal !== undefined) game.world.reveal.fill(b.reveal);

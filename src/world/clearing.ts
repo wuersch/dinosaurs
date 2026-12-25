@@ -23,8 +23,10 @@ import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
 import { furnish, wilds, FURNISHED } from './dressing';
 import { swampland } from './bog';
+import { cavern, caveRock } from './cavern';
 import { SWAMP, MOOR } from './marsh';
 import { addSmoke } from './smoke';
+import { FIRES, HEARTH, SPRINGS } from './stone';
 import { FIRE, PITS } from '../game/layout';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
@@ -100,6 +102,9 @@ export class Clearing {
       ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })),
       { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
+      ...FIRES.map((p) => ({ ...p, size: 0.4, rise: 5, n: 6 })),
+      { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
+      ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
     ]);
     // footprints
     const pg = new THREE.InstancedBufferGeometry(),
@@ -280,6 +285,8 @@ export class Clearing {
     furnish(items, this.obstacles, false);
     wilds(items, this.obstacles, new Rng(seed + 500));
     swampland(items, this.obstacles, new Rng(seed + 900));
+    cavern(items, this.obstacles, new Rng(seed + 1300));
+    caveRock(pipe.scene);
     this.plant(items, seed);
   }
   private plant(items: Item[], seed: number) {

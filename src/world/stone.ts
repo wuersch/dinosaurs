@@ -1,0 +1,107 @@
+import { clamp, lerp, smooth } from '../core/rng';
+import { noise2, seg, type Ground, type P2 } from './ground';
+/** The caves and the bare rock around them, north of the clearing. Three places in a row: geyser steps in the open, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only. */
+export const STEPS = { x: 16, z: -75, r: 9.2 },
+  /** the hall: everything within r of this line */ HALL = { a: { x: 8, z: -98 }, b: { x: 36, z: -98 }, r: 9.4 },
+  OUTLOOK = { x: 61, z: -97, r: 10.5 },
+  FLOOR = 0.3,
+  /** the painted wall is flat and stands here; pictures lie between these two x and are this high */ WALL = -107.5,
+  MURAL = { x0: 8, x1: 36, h: 7 };
+/* a long way, on purpose: the forest thins out, stone comes through, nobody lives there */ const WAY: P2[] = [
+    { x: 3, z: -19 },
+    { x: 9, z: -31 },
+    { x: 14, z: -44 },
+    { x: 7, z: -57 },
+    STEPS,
+  ],
+  way = (x: number, z: number) => Math.min(...WAY.slice(1).map((b, i) => seg(x, z, WAY[i]!, b))),
+  INN: P2 = { x: 20, z: -91 };
+export const MOUTH = { x: 20, z: -87 },
+  FIRES = [
+    { x: 11, z: -95.5 },
+    { x: 20.5, z: -94.5 },
+    { x: 31, z: -95.5 },
+  ],
+  /** height of a flame over the floor */ FLAME = 1.15,
+  /** the way on, and who lies in it; where he sleeps later */ PLUG = { x: 46.6, z: -98 },
+  BED = { x: 41.8, z: -103.2 },
+  TOY = { x: 25.4, z: -101.6 },
+  ROOST = { x: 1.6, z: -98.6, y: 4.75 },
+  PRINTS = { x: 10.2, z: WALL + 0.2 },
+  HERD = { x0: 29.4, x1: 35.9, y0: 0.7, y1: 3.3 },
+  /** a fire outside the mouth, and the place beside it */ HEARTH = { x: 10.4, z: -81.4 },
+  SEAT = { x: 8.5, z: -82.2 },
+  /** where he stands to look at the volcano */ VIEW = { x: 61, z: -101 };
+/** hot springs: x, z, radius. The first is just right */
+export const SPRINGS = [
+  { x: 11.6, z: -72.2, r: 2.3 },
+  { x: 21.6, z: -78, r: 1.7 },
+  { x: 67, z: -92.4, r: 2.7 },
+  { x: 54.6, z: -103.4, r: 1.8 },
+];
+/** each blows once in `every` seconds, `up` metres high */
+export const GEYSERS = [
+  { x: 8.6, z: -76.4, every: 13, off: 3, up: 4.6 },
+  { x: 21.6, z: -78, every: 17, off: 9, up: 6.4 },
+  { x: 67, z: -92.4, every: 16, off: 12, up: 8 },
+  { x: 54.6, z: -103.4, every: 11, off: 5, up: 5 },
+];
+/** seconds one lasts, and since the last one began */
+export const BLOW = 4.2;
+export const blowing = (i: number, time: number) => (time + GEYSERS[i]!.off) % GEYSERS[i]!.every;
+/** 1 in the hall, 0 in daylight */
+export const darkAt = (x: number, z: number) => 1 - smooth(7.6, 11.4, seg(x, z, HALL.a, HALL.b));
+/** out on the bare rock, where the camp's affairs are far away */
+export const upNorth = (p: P2) => p.z < -58 && p.x > -4;
+export const rockEdge = (x: number, z: number) =>
+  Math.min(
+    Math.hypot(x - STEPS.x, z - STEPS.z) - STEPS.r + 0.5 * Math.sin(Math.atan2(z - STEPS.z, x - STEPS.x) * 5),
+    way(x, z) - 3.1 - 1.6 * smooth(-46, -58, z),
+    seg(x, z, STEPS, INN) - 2.7,
+    seg(x, z, HALL.a, HALL.b) - HALL.r + 0.7,
+    seg(x, z, HALL.b, OUTLOOK) - 2.7,
+    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - OUTLOOK.r + 0.5,
+  );
+/** 1 where the forest floor has given way to stone. The way there changes slowly from one to the other. */
+export const rockMask = (x: number, z: number) => {
+  const bare = Math.min(
+    /* first patches, then more and more of it */ way(x, z) - 9 * smooth(-36, -62, z) + 5.5 * (1 - smooth(-34, -46, z)),
+    Math.hypot(x - STEPS.x, z - STEPS.z) - 11,
+    seg(x, z, STEPS, INN) - 6,
+    seg(x, z, HALL.a, HALL.b) - 13,
+    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - 15,
+    seg(x, z, HALL.b, OUTLOOK) - 8,
+    /* and all the way to the mountain */ Math.max(z + 104, 42 - x),
+  );
+  return 1 - smooth(0, 5.5, bare);
+};
+export function rockHeight(x: number, z: number) {
+  const n = noise2(x * 0.19 + 31, z * 0.19 + 7),
+    /* sheets of granite, one laid over the edge of the other */ q = n * 4,
+    step = Math.floor(q) + smooth(0.62, 0.95, q - Math.floor(q));
+  let h = 0.35 + step * 0.17 + 0.05 * noise2(x * 0.9, z * 0.9);
+  h = lerp(h, FLOOR + 0.05 * noise2(x * 0.8, z * 0.8 + 3), 1 - smooth(9.5, 12, seg(x, z, HALL.a, HALL.b)));
+  for (const s of SPRINGS) {
+    const d = Math.hypot(x - s.x, z - s.z) / s.r;
+    h = lerp(h, 0.42 + 0.16 * smooth(0.85, 1.05, d) * (1 - smooth(1.15, 1.5, d)), 1 - smooth(1.2, 1.75, d));
+  }
+  return h;
+}
+export const ROCK: Ground = {
+  mask: rockMask,
+  height: rockHeight,
+  level: -Infinity,
+  open(x, z, k) {
+    const wob = Math.sin((x + z) * 0.35) * 0.7;
+    return Math.max(k, 1 - smooth(1.6, 2.9, way(x + wob, z)));
+  },
+  edge: rockEdge,
+};
+/** stones with a red hand on them, along the way: somebody lives there */
+export const WAYMARKS = [
+  { x: 1.6, z: -21.6, yaw: 0.35 },
+  { x: 9.4, z: -27.2, yaw: -0.4 },
+  { x: 17.2, z: -45.6, yaw: -0.35 },
+  { x: 3.6, z: -59.4, yaw: 0.5 },
+];
+export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));

@@ -550,6 +550,130 @@ export class Puppet {
       7,
     );
   }
+  /** Armour all round and frightened of the dark. fear 0..1 pulls the head in; asleep he snores with his whole back. */
+  anky(dt: number, x: number, y: number, z: number, yaw: number, act: string, fear: number, look: number) {
+    const { c, t } = this.timing(act, dt, 0, 1),
+      S = Math.sin,
+      sleep = act === 'sleep',
+      go = act === 'shuffle',
+      shiver = fear * 0.02 * S(c * 46),
+      br = S(c * (sleep ? 1.1 : 2.3)),
+      blink = !sleep && S(c * 0.7) > 0.98 ? 1 : 0;
+    this.apply(
+      dt,
+      x + shiver,
+      y,
+      z,
+      yaw,
+      {
+        y: go ? 0.09 * Math.abs(S(t * 6)) : 0,
+        roll: go ? 0.05 * S(t * 6) : 0,
+        squash: 1 + (sleep ? 0.045 : 0.012) * br - 0.12 * fear,
+      },
+      {
+        head: [
+          sleep ? 0.2 : 0.35 * fear + 0.04 * S(c * 1.1),
+          sleep ? 0.1 : look * 0.42 * (1 - fear),
+          sleep ? 0.12 : 0.03 * S(c * 0.9),
+        ],
+        eyes: [0, sleep ? 0 : 0.22 * S(c * 1.9) + look * 0.2, 0],
+        lids: [sleep || go ? 0.95 : Math.max(blink, 0.75 * fear) * 0.95 - 0.12, 0, 0],
+        paw_L: [go ? 0.3 * S(t * 6) : -0.25 * fear, 0, 0],
+        paw_R: [go ? -0.3 * S(t * 6) : -0.25 * fear, 0, 0],
+        tail: [0, -0.1 * fear, 0],
+      },
+      { eyes: [1, 1 - 0.35 * fear, 1 - 0.35 * fear] },
+      fear > 0.2 ? 16 : 8,
+    );
+  }
+  /** The kitten: all of it takes part in everything. */
+  cat(dt: number, x: number, y: number, z: number, yaw: number, act: string, speed: number, look: number) {
+    const { t, c, w } = this.timing(act, dt, speed, 0.62),
+      S = Math.sin,
+      P: Record<string, E3> = {},
+      o: { y?: number; pitch?: number; roll?: number; squash?: number } = {};
+    P.tail1 = [0.25 * S(c * 2.1), 0.4 * S(c * 1.6), 0];
+    P.tail2 = [0.3 * S(c * 2.1 + 1), 0.4 * S(c * 1.6 + 1), 0];
+    P.head = [0.04 * S(c * 1.5), look * 0.7, 0.08 * S(c * 0.8)];
+    P.ear_L = [0, 0, S(c * 1.3) > 0.93 ? 0.5 : 0];
+    P.ear_R = [0, 0, S(c * 1.1 + 2) > 0.93 ? -0.5 : 0];
+    P.lids = [S(c * 0.8) > 0.97 ? 0.9 : 0, 0, 0];
+    let rate = 14;
+    const legs = (a: number, b: number) => {
+      P.fore_L = [a, 0, 0];
+      P.fore_R = [a, 0, 0];
+      P.hind_L = [b, 0, 0];
+      P.hind_R = [b, 0, 0];
+    };
+    if (act === 'run') {
+      const s = S(w * 1.0);
+      P.fore_L = [-0.9 * s, 0, 0];
+      P.fore_R = [-0.9 * S(w + 0.5), 0, 0];
+      P.hind_L = [0.9 * s, 0, 0];
+      P.hind_R = [0.9 * S(w + 0.5), 0, 0];
+      o.pitch = 0.12 * S(w + 0.8);
+      o.y = 0.07 * Math.abs(s);
+      P.head = [-0.1 * S(w + 0.8), 0, 0];
+      rate = 26;
+    } else if (act === 'crouch') {
+      legs(-0.5, 0.55);
+      o.y = -0.12;
+      o.pitch = 0.14;
+      o.roll = 0.09 * S(t * 22);
+      P.head = [-0.2, 0, 0];
+      P.tail1 = [0.2, 0.8 * S(t * 16), 0];
+      rate = 20;
+    } else if (act === 'leap') {
+      legs(-1.7, 1.0);
+      P.fore_L = [-1.7 + 0.5 * S(t * 24), 0, 0.2];
+      P.fore_R = [-1.7 - 0.5 * S(t * 24), 0, -0.2];
+      o.pitch = -0.95;
+      P.head = [-0.35, 0, 0];
+      P.ear_L = [-0.4, 0, 0];
+      P.ear_R = [-0.4, 0, 0];
+      rate = 24;
+    } else if (act === 'sit') {
+      o.pitch = -0.5;
+      o.y = -0.09;
+      legs(0.5, -0.95);
+      P.head = [0.42 + 0.04 * S(c * 1.5), look * 0.7, 0.1 * S(c * 0.8)];
+    } else if (act === 'nap') {
+      o.y = -0.2;
+      legs(-1.3, 1.3);
+      o.squash = 1 + 0.035 * S(c * 1.7);
+      P.head = [0.25, 0.4, 0.2];
+      P.lids = [0.92, 0, 0];
+      P.tail1 = [0.9, 0.9, 0];
+      P.tail2 = [0, 0.9, 0];
+      rate = 6;
+    }
+    this.apply(dt, x, y, z, yaw, o, P, {}, rate);
+  }
+  /** (x, y, z) is where its feet hold on, or its middle in the air. */
+  bat(dt: number, x: number, y: number, z: number, yaw: number, act: string, awake: number) {
+    const { c } = this.timing(act, dt, 0, 1),
+      S = Math.sin,
+      fly = act === 'fly',
+      f = S(c * 21);
+    this.apply(
+      dt,
+      x,
+      fly ? y - 0.25 : y,
+      z,
+      yaw,
+      { roll: fly ? 0 : Math.PI + 0.05 * S(c * 1.3), y: fly ? 0.06 * f : 0 },
+      {
+        /* folded: round itself like a blanket */ wing_L: fly ? [0, 0, -0.75 * f] : [0, -1.25, -0.9],
+        wing_R: fly ? [0, 0, 0.75 * f] : [0, 1.25, 0.9],
+        tip_L: fly ? [0, 0, -0.5 * S(c * 21 - 0.9)] : [0, -1.3, 0],
+        tip_R: fly ? [0, 0, 0.5 * S(c * 21 - 0.9)] : [0, 1.3, 0],
+        head: [awake ? 0.25 : 0.05, awake ? 0.4 * S(c * 1.7) : 0, 0],
+        lids: [fly || awake ? 0 : 0.95, 0, 0],
+      },
+      {},
+      fly ? 30 : 9,
+    );
+  }
   /** The friend: bounces, leads with his head, never stands still for long. */
   pal(dt: number, x: number, y: number, z: number, yaw: number, act: string, speed: number, look: number) {
     const { t, c, w } = this.timing(act, dt, speed, 1.15),

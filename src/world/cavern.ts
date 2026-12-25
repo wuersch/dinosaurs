@@ -1,0 +1,644 @@
+import * as THREE from 'three';
+import type { Obstacle } from '../hero/hero';
+import { Rng, clamp, smooth } from '../core/rng';
+import { cliffMaterial, geyserMaterial, volcanoMaterial } from '../render/materials';
+import { SPECIES, type Species } from './plants';
+import { seg } from './ground';
+import { edgeAt, heightAt, noise2 } from './terrain';
+import {
+  FIRES,
+  FLOOR,
+  GEYSERS,
+  HALL,
+  HEARTH,
+  SEAT,
+  MOUTH,
+  OUTLOOK,
+  PLUG,
+  ROOST,
+  SPRINGS,
+  TOY,
+  VIEW,
+  WALL,
+  WAYMARKS,
+  rockEdge,
+  rockMask,
+} from './stone';
+type P3 = [number, number, number];
+interface Item {
+  dead?: boolean;
+  s: string;
+  x: number;
+  z: number;
+  k: number;
+  yaw: number;
+  tint: number;
+}
+const G = 20,
+  B = 21,
+  GLOW = 22,
+  RED = 24,
+  stone = (tall: number, hull = 1.15) => ({ stiff: 1, tall, veins: 0, hull, lean: -1 });
+const KIND: Record<string, Species> = {
+  // half a dome, as if somebody had cut the mountain with a wire
+  dome: {
+    look: stone(5.5, 1.5),
+    variants: 3,
+    radius: 2.6,
+    tints: [G],
+    build: (P, r) => {
+      const at = P.p.length;
+      P.blob([0, 0.2, 0], [2.9, 5.2, 2.5], r, 0.07, G, -0.6, 14);
+      const cut = r.range(0.7, 1.3);
+      for (let i = at; i < P.p.length; i += 3)
+        if (P.p[i + 2]! > cut) {
+          P.p[i + 2] = cut + (P.p[i + 2]! - cut) * 0.12;
+          P.n[i] = P.n[i]! * 0.3;
+          P.n[i + 1] = 0.12;
+          P.n[i + 2] = 0.95;
+        }
+      for (let k = 0; k < 5; k++)
+        P.blob([r.range(-2.6, 2.6), 0.1, r.range(1.0, 2.0)], [r.range(0.4, 0.9), r.range(0.3, 0.7), 0.45], r, 0.1, G, -0.5, 6, 7);
+    },
+  },
+  block: {
+    look: stone(0.9),
+    variants: 4,
+    radius: 0.8,
+    tints: [G],
+    build: (P, r) => {
+      P.blob([0, 0.3, 0], [0.95, r.range(0.45, 0.8), 0.75], r, 0.08, G, -0.4, 7, 9);
+      P.blob([r.range(0.6, 0.9), 0.1, r.range(-0.3, 0.5)], [0.4, 0.28, 0.36], r, 0.1, G, -0.3, 5, 6);
+    },
+  },
+  spike: {
+    look: stone(2.4, 1),
+    variants: 4,
+    radius: 0.5,
+    tints: [B],
+    build: (P, r) => {
+      for (let k = 0; k < 3; k++) {
+        const x = k ? r.range(-0.55, 0.55) : 0,
+          z = k ? r.range(-0.35, 0.35) : 0,
+          h = k ? r.range(0.5, 1.2) : r.range(1.7, 2.6),
+          w = h * 0.17 + 0.07;
+        P.tube(
+          [
+            [x, -0.3, z],
+            [x, 0.05, z],
+            [x + 0.03, h * 0.35, z],
+            [x, h * 0.7, z],
+            [x + 0.02, h * 0.95, z],
+            [x + 0.02, h, z],
+          ],
+          [w * 1.8, w * 1.45, w, w * 0.62, w * 0.3, 0.02],
+          11,
+          k === 1 ? 23 : B,
+          1,
+          r.next(),
+          0.12,
+        );
+      }
+    },
+  },
+  // from the roof, which is up in the dark: three to a bunch, the longest nearly down to him
+  dripstone: {
+    look: stone(10, 1),
+    variants: 5,
+    radius: 0,
+    tints: [B],
+    build: (P, r) => {
+      for (let k = 0; k < 4; k++) {
+        const x = k ? r.range(-1.1, 1.1) : 0,
+          z = k ? r.range(-0.5, 0.5) : 0,
+          tip = k ? r.range(5.6, 7.6) : r.range(4.3, 5.7),
+          w = (11 - tip) * 0.115,
+          at = (t: number): P3 => [x + 0.05 * Math.sin(t * 7 + k), tip + (11.5 - tip) * t, z];
+        P.tube(
+          [at(0), at(0.05), at(0.2), at(0.42), at(0.7), at(1)],
+          [0.015, w * 0.2, w * 0.42, w * 0.7, w * 1.05, w * 1.7],
+          11,
+          k === 2 ? 23 : k % 2 ? G : B,
+          1,
+          r.next(),
+          0.14,
+        );
+      }
+    },
+  },
+  // where one has met the other, long before anybody was there to see it
+  column: {
+    look: stone(9, 1.2),
+    variants: 2,
+    radius: 0.75,
+    tints: [B],
+    build: (P, r) => {
+      const c: P3[] = [-0.4, 0.2, 1.4, 3.2, 4.4, 6.2, 8.4, 11.5].map((y, i) => [0.08 * Math.sin(i * 2.1), y, 0]);
+      P.tube(c, [1.15, 0.95, 0.62, 0.36, 0.3, 0.42, 0.75, 1.3], 15, B, 1, r.next(), 0.13);
+      for (let k = 0; k < 4; k++) {
+        const a = r.range(0, 6.28),
+          h = r.range(0.7, 1.9);
+        P.tube(
+          [
+            [Math.cos(a) * 1.05, -0.2, Math.sin(a) * 0.8],
+            [Math.cos(a) * 1.05, h * 0.5, Math.sin(a) * 0.8],
+            [Math.cos(a) * 1.03, h, Math.sin(a) * 0.8],
+          ],
+          [h * 0.26, h * 0.14, 0.02],
+          9,
+          k % 2 ? 23 : G,
+          1,
+          r.next(),
+          0.12,
+        );
+      }
+    },
+  },
+  bowl: {
+    look: stone(0.9),
+    variants: 1,
+    radius: 0.6,
+    tints: [B],
+    build: (P, r) => {
+      P.tube(
+        [
+          [0, -0.2, 0],
+          [0, 0.08, 0],
+          [0, 0.16, 0],
+          [0, 0.27, 0],
+          [0, 0.38, 0],
+          [0, 0.4, 0],
+          [0, 0.24, 0],
+        ],
+        [0.42, 0.28, 0.3, 0.56, 0.72, 0.62, 0.05],
+        16,
+        B,
+        1,
+        0.4,
+        0.04,
+      );
+      for (let k = 0; k < 6; k++)
+        P.blob([Math.cos(k * 1.05) * 0.72, 0.03, Math.sin(k * 1.05) * 0.62], [0.2, 0.16, 0.17], r, 0.12, G, -0.3, 4, 5);
+    },
+  },
+  // a rib of rock across the dark end, with room for seven to hang
+  roost: {
+    look: stone(5.6, 1.2),
+    variants: 1,
+    radius: 0,
+    tints: [B],
+    build: (P, r) => {
+      const y = ROOST.y - FLOOR + 0.36;
+      P.tube(
+        [
+          [-2.59, -0.4, 0.6],
+          [-2.38, 1.4, 0.5],
+          [-2.02, 3.4, 0.3],
+          [-1.15, y - 0.1, 0],
+          [0, y + 0.12, 0.05],
+          [1.5, y, 0],
+          [2.1, y - 0.12, 0.1],
+          [2.4, y - 0.3, 0.15],
+        ],
+        [1.1, 0.8, 0.6, 0.45, 0.4, 0.38, 0.24, 0.04],
+        12,
+        B,
+        1,
+        r.next(),
+        0.12,
+      );
+    },
+  },
+  glowcaps: {
+    look: { stiff: 0.8, tall: 0.5, veins: 0, hull: 0.6 },
+    variants: 3,
+    radius: 0,
+    tints: [GLOW],
+    build: (P, r) => {
+      for (let k = 0; k < 5; k++) {
+        const x = r.range(-0.4, 0.4),
+          z = r.range(-0.3, 0.3),
+          h = r.range(0.12, 0.42),
+          R = h * 0.55;
+        P.tube(
+          [
+            [x, 0, z],
+            [x + 0.03, h * 0.9, z],
+          ],
+          [h * 0.13, h * 0.1],
+          7,
+          17,
+        );
+        P.tube(
+          [
+            [x + 0.03, h * 0.8, z],
+            [x + 0.03, h * 0.84, z],
+            [x + 0.03, h * 1.1, z],
+            [x + 0.03, h * 1.36, z],
+            [x + 0.03, h * 1.42, z],
+          ],
+          [R * 0.3, R, R * 0.8, R * 0.36, 0.002],
+          12,
+          GLOW,
+        );
+      }
+    },
+  },
+  // the only tree up here has had a hard life and leans on it
+  juniper: {
+    look: { stiff: 0.9, tall: 4, veins: 0, hull: 1.1, lean: -1 },
+    variants: 2,
+    radius: 0.45,
+    tints: [16],
+    build: (P, r) => {
+      const s = r.next() < 0.5 ? -1 : 1,
+        c: P3[] = [
+          [0, -0.4, 0],
+          [0.1 * s, 0.4, 0],
+          [0.5 * s, 1.2, 0.1],
+          [0.35 * s, 2.0, 0],
+          [0.9 * s, 2.8, -0.1],
+          [1.7 * s, 3.2, 0],
+        ];
+      P.tube(c, [0.5, 0.34, 0.25, 0.2, 0.13, 0.03], 11, 16, 2, r.next(), 0.3);
+      P.tube(
+        [
+          [0.45 * s, 1.4, 0.05],
+          [-0.3 * s, 2.0, 0.1],
+          [-0.9 * s, 2.1, 0.1],
+        ],
+        [0.13, 0.08, 0.02],
+        7,
+        16,
+        2,
+        r.next(),
+      );
+      for (const [x, y, R] of [
+        [1.7 * s, 3.3, 0.8],
+        [0.9 * s, 3.2, 0.65],
+        [-0.95 * s, 2.3, 0.55],
+        [2.4 * s, 3.0, 0.5],
+      ] as const)
+        for (let k = 0; k < 16; k++) {
+          const a = k * 2.4,
+            d = R * Math.sqrt(k / 16);
+          P.blade(
+            [
+              [x + Math.cos(a) * d * 0.4, y - 0.1, Math.sin(a) * d * 0.4],
+              [x + Math.cos(a) * d * 0.9, y + 0.2, Math.sin(a) * d * 0.8],
+              [x + Math.cos(a) * (d + 0.25), y + 0.12, Math.sin(a) * (d + 0.2)],
+            ],
+            [0.05, 0.17, 0.01],
+            [-Math.sin(a), 0, Math.cos(a)],
+            r.next(),
+            { pal: k % 3 ? 18 : 15, fold: 0.3 },
+          );
+        }
+    },
+  },
+  waymark: {
+    look: stone(1.2),
+    variants: 1,
+    radius: 0.55,
+    tints: [G],
+    build: (P, r) => {
+      P.blob([0, 0.5, 0], [0.62, 0.95, 0.36], r, 0.05, G, -0.4, 8, 5);
+      const z = 0.345;
+      P.blob([0, 0.62, z - 0.02], [0.17, 0.17, 0.06], r, 0.02, RED, -9, 4);
+      for (let k = 0; k < 5; k++) {
+        const a = -0.95 + k * 0.45 + (k === 0 ? -0.35 : 0),
+          L = k === 0 ? 0.27 : 0.36;
+        P.tube(
+          [
+            [Math.sin(a) * 0.12, 0.62 + Math.cos(a) * 0.12, z],
+            [Math.sin(a) * L, 0.62 + Math.cos(a) * L, z - 0.015],
+          ],
+          [0.05, 0.042],
+          6,
+          RED,
+        );
+      }
+    },
+  },
+  scaffold: {
+    look: stone(0.9, 0.8),
+    variants: 1,
+    radius: 0,
+    tints: [4],
+    build: (P, r) => {
+      for (const [x, z] of [
+        [-0.75, -0.3],
+        [0.75, -0.3],
+        [-0.75, 0.35],
+        [0.75, 0.35],
+      ] as const)
+        P.tube(
+          [
+            [x * 1.1, -0.2, z * 1.1],
+            [x, 0.86, z],
+          ],
+          [0.06, 0.05],
+          7,
+          4,
+          2,
+          r.next(),
+        );
+      for (let k = 0; k < 3; k++)
+        P.tube(
+          [
+            [-0.98, 0.84, -0.27 + k * 0.29],
+            [0, 0.86, -0.25 + k * 0.29],
+            [0.98, 0.83, -0.27 + k * 0.29],
+          ],
+          [0.11, 0.12, 0.11],
+          7,
+          k === 1 ? 10 : 4,
+          2,
+          r.next(),
+        );
+    },
+  },
+};
+Object.assign(SPECIES, KIND);
+/** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
+export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
+  /* what stood here when all of this was forest */ const away = (x: number, z: number, d: number) =>
+    Math.hypot(x, z) > 18 && (rockMask(x, z) > 0.12 || rockEdge(x, z) < d);
+  for (const i of items) if (away(i.x, i.z, ['pebble', 'litter', 'grass', 'flower'].includes(i.s) ? -1.6 : 0.4)) i.dead = true;
+  for (let i = solid.length - 1; i >= 0; i--) if (away(solid[i]!.x, solid[i]!.z, 0.4)) solid.splice(i, 1);
+  const mine: Item[] = [],
+    put = (
+      s: string,
+      x: number,
+      z: number,
+      k = 1,
+      yaw = r.range(0, 6.28),
+      tint = SPECIES[s]!.tints[0]!,
+      hard = SPECIES[s]!.radius,
+    ) => {
+      const it = { s, x, z, k, yaw, tint };
+      items.push(it);
+      mine.push(it);
+      if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
+    };
+  for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
+  for (const f of FIRES) {
+    put('bowl', f.x, f.z, 1);
+    put('flame', f.x, f.z, 0.8, f.x, 5, 0);
+    put('flame', f.x + 0.1, f.z, 0.6, f.x + 2, 7, 0);
+  }
+  put('pit', HEARTH.x, HEARTH.z, 0.9);
+  put('flame', HEARTH.x, HEARTH.z, 0.7, 2, 5, 0);
+  put('stool', SEAT.x, SEAT.z, 1, 0, undefined, 0);
+  solid.push({ x: HEARTH.x, z: HEARTH.z, r: 0.9, big: false, push: false });
+  put('roost', ROOST.x, ROOST.z, 1, 0);
+  solid.push({ x: ROOST.x - 2.5, z: ROOST.z + 0.5, r: 1.1, big: true, push: false });
+  // the roof hangs down round the edges; over the pictures it keeps its distance
+  for (const [x, z, k, y] of [
+    [5.4, -105.4, 1.0, 0.3],
+    [9.2, -106.2, 1.12, 1.2],
+    [13.8, -106.6, 1.2, 2.2],
+    [18.0, -106.4, 1.16, 0.7],
+    [23.6, -106.6, 1.22, 2.9],
+    [28.2, -106.4, 1.15, 1.7],
+    [32.8, -106.6, 1.2, 0.1],
+    [37.0, -105.8, 1.08, 2.4],
+    [40.8, -104.6, 0.98, 1.1],
+    [44.4, -102.6, 0.94, 0.5],
+  ] as const)
+    put('dripstone', x, z, k, y);
+  put('glowcaps', ROOST.x + 0.7, ROOST.z - 1.7, 1.3);
+  put('glowcaps', ROOST.x - 1.4, ROOST.z + 1.2, 1.0);
+  put('column', 4.4, -104.4, 1.0, 0.4);
+  put('column', 38.6, -105.0, 1.08, 2.0);
+  for (const [x, z, k] of [
+    [6.6, -105.2, 1.25],
+    [2.6, -103.2, 1.0],
+    [36.4, -105.8, 1.2],
+    [40.9, -106.0, 0.95],
+    [0.6, -94.2, 1.15],
+    [3.4, -91.4, 0.9],
+    [39.8, -91.6, 1.1],
+  ] as const)
+    put('spike', x, z, k);
+  // the steps: domes behind and at the sides, low things in front
+  for (const [x, z, k, y] of [
+    [2.6, -82, 1.25, 0.25],
+    [32.4, -81.2, 1.35, -0.3],
+    [29.4, -73.2, 0.8, -0.6],
+    [2.4, -73.6, 0.72, 0.6],
+    [72.6, -104.4, 1.0, -0.4],
+    [73.8, -94, 1.15, -0.7],
+    [50.4, -107.6, 0.9, 0.35],
+  ] as const)
+    put('dome', x, z, k, y);
+  // three alone on the way there, each a landmark for the next
+  put('dome', 22.6, -52.5, 0.95, -0.5);
+  put('dome', -1.6, -66.5, 0.8, 0.7);
+  put('juniper', 1.4, -52.6, 1.05, 1.2);
+  put('juniper', 26.8, -78.4, 1.1, 0.2);
+  put('juniper', 5.4, -40.6, 0.85, 2.6);
+  put('juniper', 50.6, -90.2, 1.0, 0.4);
+  const near = (x: number, z: number) =>
+    [...SPRINGS, ...GEYSERS, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, ...FIRES].some((q) => Math.hypot(q.x - x, q.z - z) < 3.4);
+  const sow = (
+    s: string,
+    n: number,
+    gap: number,
+    k: [number, number],
+    ok: (x: number, z: number, e: number, hall: number) => number,
+    hard?: number,
+  ) => {
+    let c = 0;
+    for (let i = 0; i < n * 60 && c < n; i++) {
+      const x = r.range(-6, 78),
+        z = r.range(-118, -44),
+        e = edgeAt(x, z);
+      if (e > 9 || rockMask(x, z) < 0.3 || near(x, z) || r.next() > ok(x, z, e, seg(x, z, HALL.a, HALL.b))) continue;
+      if (mine.some((i) => Math.hypot(i.x - x, i.z - z) < gap + (i.s === 'dome' ? 2 * i.k : 0))) continue;
+      put(s, x, z, r.range(...k), undefined, undefined, hard ?? (e < 1.5 ? SPECIES[s]!.radius : 0));
+      c++;
+    }
+  };
+  const inHall = (h: number) => h < 12.5;
+  sow('block', 34, 1.7, [0.7, 1.7], (_x, _z, e, h) => (!inHall(h) && e > -0.5 && e < 5 ? 0.8 : 0));
+  sow('block', 12, 2.4, [0.5, 0.8], (_x, z, e, h) =>
+    inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 42 || _x < 1) ? 1 : 0,
+  );
+  sow('spike', 22, 1.5, [0.6, 1.15], (x, z, e, h) =>
+    inHall(h) && e > -1.2 && e < 0.9 && z > WALL + 3.2 && !(x > 12 && x < 28 && z > -92) ? 1 : 0,
+  );
+  sow(
+    'glowcaps',
+    10,
+    2.4,
+    [0.7, 1.2],
+    (x, z, e, h) => (inHall(h) && e > -1.6 && e < 0.4 && (x < 4 || x > 38) && z < -90 ? 1 : 0),
+    0,
+  );
+  sow('glowcaps', 5, 1.6, [0.7, 1.0], (x, z) => (Math.hypot(x - 51, z + 99.6) < 3.4 ? 1 : 0), 0);
+  sow('grass', 26, 1.3, [0.6, 1.0], (x, z, e, h) => (!inHall(h) && e > -4 && noise2(x * 0.3, z * 0.3) > 0.55 ? 0.5 : 0), 0);
+  sow('flower', 7, 2.5, [0.7, 0.9], (_x, _z, e, h) => (!inHall(h) && e > -3 && e < 0.5 ? 0.4 : 0), 0);
+  sow('pebble', 60, 0.9, [0.8, 2.6], (_x, _z, e) => (e > -5 ? 0.7 : 0.2), 0);
+}
+/** A sheet of rock along a line. h = height, foot = where it begins above the ground (over the mouth it is an arch). */
+function sheet(
+  pts: [number, number][],
+  h: (s: number, x: number) => number,
+  foot: (x: number) => number,
+  kind: number,
+  flat: (x: number, z: number) => number,
+) {
+  const c = new THREE.CatmullRomCurve3(
+      pts.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+      false,
+      'centripetal',
+    ),
+    L = c.getLength(),
+    n = Math.round(L / 0.42),
+    m = 26,
+    pos: number[] = [],
+    nor: number[] = [],
+    inf: number[] = [],
+    idx: number[] = [],
+    P = (i: number, j: number) => {
+      const t = clamp(i / n),
+        q = c.getPointAt(t),
+        d = c.getTangentAt(t),
+        ox = -d.z,
+        oz = d.x,
+        H = h(t * L, q.x),
+        f = foot(q.x),
+        v = j / m,
+        y = f + (H - f) * v,
+        s = t * L,
+        calm = flat(q.x, q.z) * (1 - smooth(6.6, 8, y)),
+        /* pillars side by side, shells split off, a brow at the top */ bulge =
+          0.75 * Math.pow(Math.abs(Math.sin(s * 0.62 + 1.3 * noise2(s * 0.2, 3))), 0.6) +
+          1.1 * (noise2(s * 0.28 + kind * 9, y * 0.16) - 0.5) +
+          0.35 * (noise2(s * 0.8, y * 0.5 + 4) - 0.5),
+        o = bulge * (1 - 0.94 * calm) - 0.5 * smooth(0.72, 1, v) * (1 - calm) + (1 - smooth(0, 0.12, v)) * 0.35 * (1 - calm);
+      return [q.x + ox * o, y, q.z + oz * o] as P3;
+    };
+  for (let i = 0; i <= n; i++)
+    for (let j = 0; j <= m; j++) {
+      const p = P(i, j),
+        a = P(Math.min(n, i + 1), j),
+        b = P(Math.max(0, i - 1), j),
+        u = P(i, Math.min(m, j + 1)),
+        w = P(i, Math.max(0, j - 1)),
+        k = new THREE.Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+          .cross(new THREE.Vector3(u[0] - w[0], u[1] - w[1], u[2] - w[2]))
+          .normalize();
+      pos.push(...p);
+      nor.push(k.x, k.y, k.z);
+      inf.push(h((i / n) * L, p[0]), j / m, kind);
+      if (i < n && j < m) {
+        const q = i * (m + 1) + j;
+        idx.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2);
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('aRock', new THREE.Float32BufferAttribute(inf, 3));
+  g.setIndex(idx);
+  return g;
+}
+/** Everything here that is not planted: the walls, the cliff with the mouth in it, geysers, and the mountain at the end of the world. */
+export function caveRock(scene: THREE.Scene) {
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, order = 0) => {
+      const q = new THREE.Mesh(g, m);
+      q.frustumCulled = false;
+      q.renderOrder = order;
+      scene.add(q);
+      return q;
+    },
+    m = cliffMaterial(),
+    top = (s: number) => 10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)),
+    flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(5.5, 8, x) * (1 - smooth(36, 38.5, x)),
+    ground = () => -0.4;
+  add(
+    sheet(
+      [
+        [-3.4, -97.6],
+        [-2.6, -100.2],
+        [-0.2, -103.6],
+        [4.2, -107],
+        [8.5, WALL],
+        [22, WALL],
+        [35.5, WALL],
+        [40.4, -106.9],
+        [44.6, -104.6],
+        [47.2, -102],
+        [50.4, -101.6],
+      ],
+      top,
+      ground,
+      0,
+      flat,
+    ),
+    m,
+  );
+  add(
+    sheet(
+      [
+        [51.4, -94],
+        [47.6, -93.8],
+        [45.2, -91.6],
+        [42.6, -89.4],
+      ],
+      (s) => 5.2 + noise2(s * 0.3, 5),
+      ground,
+      1,
+      () => 0,
+    ),
+    m,
+  );
+  const gate = (x: number) => {
+    const t = Math.abs(x - MOUTH.x - 0.3) / 3.9;
+    return t < 1 ? -0.4 + 7.2 * Math.sqrt(1 - t * t * t) : -0.4;
+  };
+  add(
+    sheet(
+      [
+        [-9, -80.8],
+        [-2, -84],
+        [6, -85.8],
+        [14, -86.6],
+        [20.3, -87],
+        [27, -86.4],
+        [36, -84.8],
+        [44, -84.4],
+        [48.5, -87.5],
+      ],
+      (s) => 11.2 + 1.8 * noise2(s * 0.17, 8) + 1.2 * Math.abs(Math.sin(s * 0.23)),
+      gate,
+      1,
+      () => 0,
+    ),
+    m,
+  );
+  // geysers
+  const N = 34,
+    g = new THREE.InstancedBufferGeometry(),
+    q = new THREE.PlaneGeometry(2, 2),
+    A = new Float32Array(GEYSERS.length * N * 4),
+    R = new Float32Array(GEYSERS.length * N * 4),
+    rng = new Rng(41);
+  g.setIndex(q.index);
+  g.setAttribute('position', q.attributes.position!);
+  GEYSERS.forEach((v, i) => {
+    for (let k = 0; k < N; k++) {
+      A.set([v.x, heightAt(v.x, v.z), v.z, v.up], (i * N + k) * 4);
+      R.set([k / N, rng.next(), rng.next(), i], (i * N + k) * 4);
+    }
+  });
+  g.setAttribute('iPos', new THREE.InstancedBufferAttribute(A, 4));
+  g.setAttribute('iRot', new THREE.InstancedBufferAttribute(R, 4));
+  g.instanceCount = GEYSERS.length * N;
+  add(g, geyserMaterial(), 4);
+  const v = add(new THREE.PlaneGeometry(150, 52).translate(0, 22, 0), volcanoMaterial(), -1);
+  v.position.set(VIEW.x - 9, -1.5, OUTLOOK.z - 72);
+  v.scale.set(0.74, 0.6, 1);
+}

@@ -48,6 +48,7 @@ export type Mode =
   | 'puzzled'
   | 'adore'
   | 'greet'
+  | 'charmed'
   | 'post'
   | 'stomp';
 /** What the camp knows this frame. */
@@ -173,6 +174,24 @@ export class Caveman extends Watcher {
       this.set('curious');
     }
   }
+  private light: { x: number; z: number } | null = null;
+  /** Something glows in the dark. Whoever is awake and not after him goes there and looks at nothing else. True while it holds him. */
+  charm(at: { x: number; z: number } | null) {
+    this.light = at;
+    if (at && this.calm && !this.asleep && !this.aside && this.p.id !== 'chief') this.set('charmed');
+    if (!at && this.mode === 'charmed') this.set('shrug');
+    return this.mode === 'charmed';
+  }
+  private charmed(dt: number) {
+    const q = this.light;
+    if (!q) return;
+    const there = this.w.go(q.x, q.z, RULES.walk * 1.25, dt, 1.7);
+    this.act = there ? 'adore' : 'walk';
+    if (there) {
+      this.w.stop(dt);
+      this.w.face(q.x, q.z, dt, 5);
+    }
+  }
   /** something to eat keeps a child quiet for a good while */
   treat() {
     this.cool = 120;
@@ -197,6 +216,14 @@ export class Caveman extends Watcher {
       this.sus = 0;
       this.seen = { body: 0, head: 0 };
       this[this.mode](dt, c);
+      this.headYaw = damp(this.headYaw, 0, 6, dt);
+      return;
+    }
+    if (this.mode === 'charmed') {
+      this.sus = 0;
+      this.unseen = 9;
+      this.seen = { body: 0, head: 0 };
+      this.charmed(dt);
       this.headYaw = damp(this.headYaw, 0, 6, dt);
       return;
     }

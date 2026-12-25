@@ -128,7 +128,7 @@ export class Session {
     this.S.loot = this.loot.map((l) => [
       l.spot.id,
       l.at === 'mouth'
-        ? isFood(l.kind) || l.kind === 'stone' || l.kind === 'drum' || l.kind === 'frog'
+        ? isFood(l.kind) || l.kind === 'stone' || l.kind === 'drum' || l.kind === 'frog' || l.kind === 'glowcap'
           ? 'ground'
           : l.at
         : l.at,
@@ -353,6 +353,7 @@ export class Session {
     h.chew += this.chewT > 0 ? dt * 12 : 0;
     this.chewT = Math.max(0, this.chewT - dt);
     g.rig.room = Math.max(0, ...this.regions.map((r) => r.room ?? 0));
+    g.rig.tilt = Math.max(0, ...this.regions.map((r) => r.tilt ?? 0));
     this.placeLoot(dt);
     this.lamps();
   }
@@ -447,8 +448,8 @@ export class Session {
       cam = this.g.rig.cam,
       R = U.uRes.value,
       me = this.g.hero.pos,
-      lit: { d: number; x: number; y: number; r: number; w: number }[] = [];
-    const put: PutLamp = (seed, x, y, z, r, w) => {
+      lit: { d: number; x: number; y: number; r: number; w: number; cold: boolean }[] = [];
+    const put: PutLamp = (seed, x, y, z, r, w, cold = false) => {
       if (w < 0.02) return;
       const far = cam.position.distanceTo(this.tv.set(x, y, z)),
         v = this.tv.project(cam);
@@ -460,12 +461,14 @@ export class Session {
         y: (v.y * 0.5 + 0.5) * R.y,
         r: (r * U.uPx.value * flicker) / far,
         w,
+        cold,
       });
     };
     for (const r of this.regions) r.lamps?.(put, n);
     lit.sort((a, b) => a.d - b.d);
     this.g.pipe.lamps.forEach((l, i) => {
       const q = lit[i];
+      this.g.pipe.cold[i] = q?.cold ? 1 : 0;
       if (q) l.set(q.x, q.y, q.r, q.w);
       else l.w = 0;
     });

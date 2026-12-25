@@ -21,67 +21,12 @@
    "hero.blink": 1
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": false,
-    "asked": false,
-    "found": [],
-    "inside": 0,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 53.9,
-     "z": -10.6,
-     "look": 0.56,
-     "gx": 0,
-     "gz": 0,
-     "t": 3.25
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1.5
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 10,
-   "clock": 8.4,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 3,
-   "chases": 1,
-   "escapes": 0,
-   "caught": 0,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 5,
    "men": [
     {
      "id": "chief",
@@ -163,7 +108,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.9,
+     "z": -10.6,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 3.25
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 10,
+   "clock": 8.4,
+   "carry": null,
+   "detections": 3,
+   "chases": 1,
+   "escapes": 0,
+   "caught": 0,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 5
   },
   "loot": [
    [
@@ -261,6 +292,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -295,67 +344,12 @@
    "toad.sing": 1
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": false,
-    "asked": false,
-    "found": [],
-    "inside": 0,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 53.9,
-     "z": -10.6,
-     "look": 0.56,
-     "gx": 0,
-     "gz": 0,
-     "t": 3.25
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1.5
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 22,
-   "clock": 10.4,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 5,
-   "chases": 2,
-   "escapes": 0,
-   "caught": 1,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 7,
    "men": [
     {
      "id": "chief",
@@ -437,7 +431,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.9,
+     "z": -10.6,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 3.25
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 22,
+   "clock": 10.4,
+   "carry": null,
+   "detections": 5,
+   "chases": 2,
+   "escapes": 0,
+   "caught": 1,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 7
   },
   "loot": [
    [
@@ -535,6 +615,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -569,67 +667,12 @@
    "toad.sing": 1
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": false,
-    "asked": false,
-    "found": [],
-    "inside": 0,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 55,
-     "z": -8.7,
-     "look": 0.56,
-     "gx": 0,
-     "gz": 0,
-     "t": 5.47
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1.5
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 32,
-   "clock": 10.8,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 5,
-   "chases": 2,
-   "escapes": 0,
-   "caught": 2,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 7,
    "men": [
     {
      "id": "chief",
@@ -711,7 +754,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 55,
+     "z": -8.7,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 5.47
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 32,
+   "clock": 10.8,
+   "carry": null,
+   "detections": 5,
+   "chases": 2,
+   "escapes": 0,
+   "caught": 2,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 7
   },
   "loot": [
    [
@@ -809,6 +938,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -843,67 +990,12 @@
    "toad.sing": 2
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": false,
-    "asked": false,
-    "found": [],
-    "inside": 0,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 55,
-     "z": -8.7,
-     "look": 0.56,
-     "gx": 0,
-     "gz": 0,
-     "t": 5.47
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1.5
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 40,
-   "clock": 11.3,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 6,
-   "chases": 3,
-   "escapes": 0,
-   "caught": 3,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 8,
    "men": [
     {
      "id": "chief",
@@ -985,7 +1077,93 @@
      "yaw": -0.88,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": false,
+    "asked": false,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 55,
+     "z": -8.7,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 5.47
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1.5
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 40,
+   "clock": 11.3,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8
   },
   "loot": [
    [
@@ -1083,6 +1261,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -1121,67 +1317,12 @@
    "fisher.mood": 1
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": true,
-    "asked": false,
-    "found": [],
-    "inside": 1,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "fish",
-     "sus": 0,
-     "x": 55.8,
-     "z": -7.4,
-     "look": 0.56,
-     "gx": 0,
-     "gz": 0,
-     "t": 6.82
-    },
-    "exposed": {
-     "body": 0,
-     "head": 1
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 48,
-   "clock": 10.3,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 6,
-   "chases": 3,
-   "escapes": 0,
-   "caught": 3,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 8,
    "men": [
     {
      "id": "chief",
@@ -1263,7 +1404,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": false,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "fish",
+     "sus": 0,
+     "x": 55.8,
+     "z": -7.4,
+     "look": 0.56,
+     "gx": 0,
+     "gz": 0,
+     "t": 6.82
+    },
+    "exposed": {
+     "body": 0,
+     "head": 1
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 48,
+   "clock": 10.3,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8
   },
   "loot": [
    [
@@ -1361,6 +1588,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -1399,67 +1644,12 @@
    "fisher.mood": 6
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 0,
-    "dodged": 0,
-    "netted": 0,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": true,
-    "asked": false,
-    "found": [],
-    "inside": 1,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "aim",
-     "sus": 1,
-     "x": 54.8,
-     "z": -10,
-     "look": 2.22,
-     "gx": 61.4,
-     "gz": -15,
-     "t": 1.1
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 55,
-   "clock": 10.6,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 6,
-   "chases": 3,
-   "escapes": 0,
-   "caught": 3,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 8,
    "men": [
     {
      "id": "chief",
@@ -1541,7 +1731,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 0,
+    "dodged": 0,
+    "netted": 0,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": false,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "aim",
+     "sus": 1,
+     "x": 54.8,
+     "z": -10,
+     "look": 2.22,
+     "gx": 61.4,
+     "gz": -15,
+     "t": 1.1
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 55,
+   "clock": 10.6,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8
   },
   "loot": [
    [
@@ -1639,6 +1915,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -1678,67 +1972,12 @@
    "fisher.net": 2
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 1,
-    "dodged": 1,
-    "netted": 1,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": true,
-    "asked": true,
-    "found": [],
-    "inside": 1,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 53.2,
-     "z": -12,
-     "look": -2.45,
-     "gx": 52.6,
-     "gz": -17,
-     "t": 3.12
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 67,
-   "clock": 11,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 6,
-   "chases": 3,
-   "escapes": 0,
-   "caught": 3,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 8,
    "men": [
     {
      "id": "chief",
@@ -1820,7 +2059,93 @@
      "yaw": -0.5,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 1,
+    "dodged": 1,
+    "netted": 1,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": true,
+    "found": [],
+    "inside": 1,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.2,
+     "z": -12,
+     "look": -2.45,
+     "gx": 52.6,
+     "gz": -17,
+     "t": 3.12
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 67,
+   "clock": 11,
+   "carry": null,
+   "detections": 6,
+   "chases": 3,
+   "escapes": 0,
+   "caught": 3,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 8
   },
   "loot": [
    [
@@ -1918,6 +2243,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [
@@ -1958,67 +2301,12 @@
    "hero.bump": 1
   },
   "slice": {
-   "swamp": {
-    "heavy": 0,
-    "nets": 1,
-    "dodged": 1,
-    "netted": 1,
-    "dunks": 0,
-    "tads": [
-     0,
-     0,
-     0
-    ],
-    "secrets": 0,
-    "gasps": 0,
-    "landings": 0,
-    "entered": true,
-    "asked": true,
-    "found": [],
-    "inside": 0,
-    "under": false,
-    "breath": 1,
-    "heron": "perch",
-    "still": 0,
-    "out": -1,
-    "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 53.2,
-     "z": -12,
-     "look": -2.45,
-     "gx": 52.6,
-     "gz": -17,
-     "t": 3.12
-    },
-    "exposed": {
-     "body": 1,
-     "head": 1
-    }
-   },
-   "steps": [
-    "swamp",
-    "met toad"
-   ],
-   "seconds": 78,
-   "clock": 22.7,
    "foods": [],
    "hat": "stall",
    "pal": "none",
    "palMode": "away",
    "rope": true,
    "done": false,
-   "carry": null,
-   "detections": 10,
-   "chases": 4,
-   "escapes": 0,
-   "caught": 4,
-   "stolen": 0,
-   "given": 0,
-   "eaten": 0,
-   "bonks": 0,
-   "naps": 0,
-   "suspicions": 12,
    "men": [
     {
      "id": "chief",
@@ -2100,7 +2388,93 @@
      "yaw": -0.58,
      "asleep": false
     }
-   ]
+   ],
+   "swamp": {
+    "heavy": 0,
+    "nets": 1,
+    "dodged": 1,
+    "netted": 1,
+    "dunks": 0,
+    "tads": [
+     0,
+     0,
+     0
+    ],
+    "secrets": 0,
+    "gasps": 0,
+    "landings": 0,
+    "entered": true,
+    "asked": true,
+    "found": [],
+    "inside": 0,
+    "under": false,
+    "breath": 1,
+    "heron": "perch",
+    "still": 0,
+    "out": -1,
+    "fisher": {
+     "mood": "pole",
+     "sus": 0,
+     "x": 53.2,
+     "z": -12,
+     "look": -2.45,
+     "gx": 52.6,
+     "gz": -17,
+     "t": 3.12
+    },
+    "exposed": {
+     "body": 1,
+     "head": 1
+    }
+   },
+   "caves": {
+    "pounces": 0,
+    "poses": 0,
+    "secrets": 0,
+    "blows": 0,
+    "lures": 0,
+    "met": false,
+    "fed": false,
+    "entered": false,
+    "lit": false,
+    "cat": false,
+    "seen": false,
+    "found": [],
+    "dark": 0,
+    "shade": {
+     "on": false,
+     "x": 0,
+     "y": 0,
+     "size": 1
+    },
+    "fit": 0,
+    "kitten": {
+     "mode": "sit",
+     "x": 25.5,
+     "z": -102.8,
+     "n": 0
+    },
+    "plug": 0,
+    "bat": 0,
+    "look": 0
+   },
+   "steps": [
+    "swamp",
+    "met toad"
+   ],
+   "seconds": 78,
+   "clock": 22.7,
+   "carry": null,
+   "detections": 10,
+   "chases": 4,
+   "escapes": 0,
+   "caught": 4,
+   "stolen": 0,
+   "given": 0,
+   "eaten": 0,
+   "bonks": 0,
+   "naps": 0,
+   "suspicions": 12
   },
   "loot": [
    [
@@ -2198,6 +2572,24 @@
     "place",
     50.9,
     -25.200000000000003
+   ],
+   [
+    "glow",
+    "place",
+    25.4,
+    -101.6
+   ],
+   [
+    "glow2",
+    "place",
+    51.6,
+    -96.2
+   ],
+   [
+    "glow3",
+    "place",
+    53.4,
+    -99
    ]
   ],
   "friend": [

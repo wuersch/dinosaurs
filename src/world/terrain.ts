@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { HOME as O, noise2, seg, type Ground, type P2 } from './ground';
 import { MARSH, SWAMP } from './marsh';
+import { ROCK, darkAt, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
-const GROUNDS: Ground[] = [MARSH];
+const GROUNDS: Ground[] = [MARSH, ROCK];
+/** The world as the older plantings knew it. They are sown by asking the land, so it must keep giving them the same answers when a region is added. */
+const BEFORE: Ground[] = [MARSH];
 export const WORLD = 27; // playable radius
 export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
 /** Trails leaving the clearing: angle, half width. North is -z, away from the camera. */
@@ -74,7 +77,9 @@ export function openHome(x: number, z: number) {
   return Math.max(o, 1 - smooth(-0.2, 0.9, pondDist(x, z)));
 }
 /** 0 off the trail .. 1 on it, everywhere. */
-export function openness(x: number, z: number) {
+export const openBefore = (x: number, z: number) => openness(x, z, BEFORE);
+export const edgeBefore = (x: number, z: number) => edgeAt(x, z, BEFORE);
+export function openness(x: number, z: number, lands = GROUNDS) {
   let o = openHome(x, z);
   const w = 0.8 * Math.sin(Math.atan2(z - CAMP.z, x - CAMP.x) * 5),
     g = 0.6 * Math.sin(Math.atan2(z - GLADE.z, x - GLADE.x) * 4);
@@ -92,11 +97,11 @@ export function openness(x: number, z: number) {
   }
   const wob = Math.sin((x + z) * 0.35) * 0.8;
   for (let i = 0; i < BACK.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, BACK[i]!, BACK[i + 1]!)));
-  for (const g of GROUNDS) o = Math.max(o, g.open(x, z, g.mask(x, z)));
+  for (const g of lands) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
-export function edgeAt(x: number, z: number) {
+export function edgeAt(x: number, z: number, lands = GROUNDS) {
   let d = Math.hypot(x, z) - (WORLD - 3.5);
   d = Math.min(
     d,
@@ -107,7 +112,7 @@ export function edgeAt(x: number, z: number) {
     seg(x, z, O, GLADE) - 3.4,
   );
   for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0);
-  for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
+  for (const g of lands) d = Math.min(d, g.edge(x, z));
   return d;
 }
 /** Heading that leads straight out over the edge. */
@@ -120,7 +125,7 @@ export function buildTerrain() {
   const cell = 92 / 150,
     W = 74,
     E = 58,
-    NN = 74,
+    NN = 130,
     x0 = -46 - W * cell,
     z0 = -46 - NN * cell,
     nx = 150 + W + E,
@@ -129,15 +134,17 @@ export function buildTerrain() {
   g.rotateX(-Math.PI / 2);
   g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
   const p = g.attributes.position as THREE.BufferAttribute,
-    o = new Float32Array(p.count * 2);
+    o = new Float32Array(p.count * 4);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i);
     p.setY(i, heightAt(x, z));
-    o[i * 2] = openness(x, z);
-    o[i * 2 + 1] = pondDist(x, z);
+    o[i * 4] = openness(x, z);
+    o[i * 4 + 1] = pondDist(x, z);
+    o[i * 4 + 2] = rockMask(x, z);
+    o[i * 4 + 3] = darkAt(x, z);
   }
-  g.setAttribute('aGround', new THREE.BufferAttribute(o, 2));
+  g.setAttribute('aGround', new THREE.BufferAttribute(o, 4));
   g.computeVertexNormals();
   return g;
 }
@@ -156,10 +163,11 @@ export function buildBog() {
 }
 /** Where colour has washed in. One byte per cell: paper (0) .. wet front .. dry paint (1). */
 export class Reveal {
-  static N = 384;
-  static SIZE = 201.6;
-  /** middle of the sheet; its first corner and the size of its cells are what they always were */ static X = 8.4;
-  static Z = 8.4;
+  static N = 448;
+  static SIZE = 235.2;
+  /** middle of the sheet; the size of its cells and its western edge are what they always were */ static X = 25.2;
+  static Z = -8.4;
+  /** rows added in the north for the caves, in cells */ private static NORTH = 64;
   readonly v = new Float32Array(Reveal.N ** 2);
   private b = new Uint8Array(Reveal.N ** 2);
   readonly tex = new THREE.DataTexture(this.b, Reveal.N, Reveal.N, THREE.RedFormat);
@@ -220,12 +228,12 @@ export class Reveal {
       n = 0;
     for (let q = 0; q < s.length; q++) n += (s.charCodeAt(q) & 15) + 1;
     const H = Math.round(Math.sqrt(n));
-    /* maps from before the swamp are smaller and keep their corner */ if (H > N / 2) return;
+    /* maps from before the caves are smaller and begin further south */ if (H > N / 2) return;
     for (let q = 0; q < s.length; q++) {
       const b = s.charCodeAt(q),
         v = (b >> 4) / 15;
       for (let k = (b & 15) + 1; k > 0 && c < H * H; k--, c++) {
-        const j = Math.floor(c / H) * 2,
+        const j = Math.floor(c / H) * 2 + (H < N / 2 ? Reveal.NORTH : 0),
           i = (c % H) * 2;
         for (const [a, d] of [
           [0, 0],

@@ -81,14 +81,19 @@ const loads = async () => {
         aside: localStorage.getItem('sauropod.save.aside'),
       };
     }, N);
-    ok(`${n}: loads, saved as version 5`, r.v === 5 && r.S.jungle.caught === s.caught && r.S.seconds >= s.seconds, r);
+    ok(`${n}: loads, saved as version 6`, r.v === 6 && r.S.jungle.caught === s.caught && r.S.seconds >= s.seconds, r);
     if (n === 'all children home') ok('  the egg lies ready', r.free && r.at.stone === 'place', r);
     if (n === 'egg with the friend') ok('  he keeps it and helps', r.at.stone === 'dome' && r.pal === 'follow', r);
     if (n === 'ear defenders on')
       ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
     if (n === 'drum home') ok('  stays finished', r.S.jungle.done && r.at.stone === 'gone' && r.at.drum === 'ground', r);
     if (n === 'three foods without the bread') ok('  keeps the wig', r.S.jungle.hat === 'rug', r);
-    if (n === 'two foods, one was bread') ok('  the bread counts, one food is missing', r.at.loaf === 'rug' && r.any === 1, r);
+    if (n === 'two foods, one was bread')
+      ok(
+        '  the bread counts: he gets the wig, and there is a new one in the window',
+        r.at.loaf === 'place' && r.S.jungle.hat === 'rug',
+        r,
+      );
   }
   ok('no console errors (saves)', !errors.length, errors);
   await browser.close();
@@ -149,7 +154,7 @@ const rules = async () => {
     s.caught(s.men[1]);
     go(4);
     o.caught = egg.at;
-    // granny: the bread has a place of its own
+    // granny: two foods, and she does not want the bread
     s.work = null;
     rug();
     s.S.jungle.given = [];
@@ -163,8 +168,10 @@ const rules = async () => {
     };
     o.gives = [give('corn'), give('melon'), give('gourd')];
     o.after3 = [s.S.jungle.given.length, s.S.jungle.hat];
-    o.bread = give('loaf');
     o.wig = s.S.jungle.hat;
+    s.S.jungle.given = [];
+    s.S.jungle.hat = 'stall';
+    o.bread = give('loaf');
     // bread eaten comes back to the window
     s.S.jungle.given = [];
     s.S.jungle.hat = 'stall';
@@ -176,6 +183,24 @@ const rules = async () => {
     o.eaten = loaf.at;
     go(25);
     o.baked = loaf.at;
+    // the hungry one wants nothing else, and then he lets him through
+    const north = (id) => {
+      s.grace = 99;
+      dbg.teleport(19, -81.6, 3);
+      go(0.3);
+      hold(L(id));
+      return drop();
+    };
+    o.hungry = [s.S.caves.fed, north('corn'), s.S.caves.fed, north('loaf'), s.S.caves.fed];
+    go(9);
+    dbg.teleport(20, -83, 3);
+    dbg.force({ ...N, moveY: 1 });
+    go(4);
+    dbg.force(N);
+    o.inside = s.caves.report().dark;
+    o.rebaked = (dbg.teleport(0, 0.5, 0), go(25), loaf.at);
+    s.S.caves.fed = false;
+    loaf.home();
     hold(loaf);
     dbg.teleport(-14, -30, 0);
     s.trip = -1;
@@ -218,8 +243,11 @@ const rules = async () => {
   ok('then it can', r.free);
   ok('netted: the egg is back with her, and still his to take', r.netted.join() === 'place,true,true', r.netted);
   ok('caught: the same', r.caught === 'place', r.caught);
-  ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,stall', r);
-  ok('and the bread, and then he gets the wig', r.bread === 'rug' || r.wig === 'rug', r);
+  ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,rug', r);
+  ok('the bread is not for her', r.bread === 'ground', r.bread);
+  ok('the hungry one takes the bread and nothing else', r.hungry.join() === 'false,ground,false,gone,true', r.hungry);
+  ok('and then the way into the cave is free', r.inside > 0.9, r.inside);
+  ok('and no more bread is baked for him', r.rebaked === 'gone', r.rebaked);
   ok('the wig is there', r.wig === 'rug', r.wig);
   ok('bread eaten is baked again', r.eaten === 'gone' && r.baked === 'place', [r.eaten, r.baked]);
   ok('caught with the bread: back in the window', r.breadCaught === 'place', r.breadCaught);

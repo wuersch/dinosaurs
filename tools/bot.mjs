@@ -101,7 +101,7 @@ export async function player(query = '', o = {}) {
           solid = dbg.game.world.obstacles.filter((o) => !o.push),
           c = 0.4,
           W = 1.05,
-          N = 400,
+          N = 640,
           free = (a, b, w) =>
             T.edgeAt(a, b) < -0.2 && solid.every((o) => Math.abs(o.x - a) > o.r + w || Math.hypot(o.x - a, o.z - b) > o.r + w),
           I = (v) => Math.round(v / c) + N / 2,

@@ -29,7 +29,18 @@ const BOG = {
   dusk: new THREE.Color('#e8b45c').convertLinearToSRGB(),
   duskPaper: new THREE.Color('#ffe9b8').convertLinearToSRGB(),
 };
+/** Inside the rock there is no hour: umber paper, firelight, and a dark that is ink all over. */
+const DEN = {
+  paper: new THREE.Color('#f6ead2').convertLinearToSRGB(),
+  ink: new THREE.Color('#16121a').convertLinearToSRGB(),
+  glaze: new THREE.Color('#f3cd8f').convertLinearToSRGB(),
+  deep: new THREE.Color('#7b5444').convertLinearToSRGB(),
+};
 export class Pipeline {
+  /** a flame that throws his shadow, or null */ fire: THREE.Vector3 | null = null;
+  private shF: THREE.WebGLRenderTarget;
+  private fireCam = new THREE.PerspectiveCamera(128, 1, 0.35, 60);
+  /** which of the lamps are cold, 0 or 1 */ readonly cold = [0, 0, 0, 0, 0, 0];
   /** 0 anywhere else .. 1 in the swamp */ bog = 0;
   /** anti-aliasing; resize() after a change */ samples = 2;
   readonly scene = new THREE.Scene();
@@ -73,6 +84,10 @@ export class Pipeline {
       depthTexture: new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType),
     });
     U.uShadowH.value = this.shH.depthTexture;
+    this.shF = new THREE.WebGLRenderTarget(1536, 1536, {
+      depthTexture: new THREE.DepthTexture(1536, 1536, THREE.UnsignedIntType),
+    });
+    U.uShadowF.value = this.shF.depthTexture;
     const m = (f: string, u: Record<string, THREE.IUniform>) =>
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
@@ -104,18 +119,21 @@ export class Pipeline {
       uDeep: { value: new THREE.Color() },
       uDeepAmt: { value: 0 },
       uLamp: { value: this.lamps },
+      uCold: { value: this.cold },
       uView: { value: 0 },
       uGrain: { value: 1 },
     };
-    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6];
+    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6]; uniform float uCold[6];
       /* the sheet travels with the ground under the focus point; zoom crossfades octaves of the same grain */
       float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
         float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
         /* firelight is where the night wash was lifted off again, in three hard-edged steps: ember orange at the flame, then ochre, then barely warm */
-        float lamp=0., hot=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<6;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); }
+        float lamp=0., hot=0., cold=0., lit=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<6;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); cold=max(cold,uCold[i]*uLamp[i].w*(.6*smoothstep(1.04,.92,q)+.4*smoothstep(.55,.45,q))); lit=max(lit,uLamp[i].w*(.34*smoothstep(1.30,1.16,q)+.34*smoothstep(1.02,.90,q)+.32*smoothstep(.76,.64,q))); }
+        float night=uCave*(1.-lit)*(1.-.42*hero); hot*=1.-cold; lamp*=1.-.8*cold;
         float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*mix(.30,.75,smoothstep(.6,1.,lamp))*(1.-.6*hero)-log(vec3(1.,.74,.42))*hot*.55*(1.-.8*hero);
-        vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,uInkC,ink*mix(.80,1.,dry)*.97);}`;
+        od+=-log(vec3(.115,.140,.200))*night*(.82+.36*g)-log(vec3(.52,.90,.84))*cold*.62*(1.-.5*hero); /* the page turned over: ink all over, and lines scratched out of it */ vec3 inkc=mix(uInkC,vec3(.44,.50,.58),smoothstep(.45,.85,night)*(1.-hero));
+        vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,inkc,ink*mix(.80,1.,dry)*.97);}`;
     this.comp = m(
       paper +
         /* glsl */ `
@@ -180,6 +198,15 @@ export class Pipeline {
       (u.uPaper!.value as THREE.Color).lerp(BOG.duskPaper, 0.4 * rose);
       u.uGlazeAmt!.value += 0.16 * dark + 0.03 * rose;
       u.uDeepAmt!.value += 0.15 * dark;
+    }
+    if (U.uCave.value > 0) {
+      const k = U.uCave.value;
+      (u.uPaper!.value as THREE.Color).lerp(DEN.paper, k);
+      (u.uInkC!.value as THREE.Color).lerp(DEN.ink, k);
+      (u.uGlaze!.value as THREE.Color).lerp(DEN.glaze, k);
+      (u.uDeep!.value as THREE.Color).lerp(DEN.deep, k);
+      u.uGlazeAmt!.value += (0.2 - u.uGlazeAmt!.value) * k;
+      u.uDeepAmt!.value += (0.3 - u.uDeepAmt!.value) * k;
     }
     const az = ((h - 12) / 12) * 1.7;
     const low = Math.min(1, Math.max(0, Math.abs(h - 12) - 3) / 4);
@@ -249,6 +276,16 @@ export class Pipeline {
     r.setRenderTarget(this.shH);
     r.clear();
     r.render(this.heroShadow, A);
+    if (this.fire && U.uFire.value.w > 0.02) {
+      const F = this.fireCam;
+      F.position.copy(this.fire);
+      F.lookAt(hp.x, Math.max(hp.y + 1.6, this.fire.y + 0.35 * Math.hypot(hp.x - this.fire.x, hp.z - this.fire.z)), hp.z);
+      F.updateMatrixWorld();
+      U.uShadowFM.value.multiplyMatrices(F.projectionMatrix, F.matrixWorldInverse);
+      r.setRenderTarget(this.shF);
+      r.clear();
+      r.render(this.heroShadow, F);
+    }
     r.setRenderTarget(this.g);
     r.setClearColor(0x000000, 0);
     r.clear();

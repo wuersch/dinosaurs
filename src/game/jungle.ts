@@ -11,6 +11,7 @@ import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
 import { DIP, SHORE, SWAMP } from '../world/marsh';
+import { upNorth } from '../world/stone';
 import { atWindow, STOVE, SIGNS, DRUM, FIRE, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind } from './layout';
 import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
@@ -333,7 +334,7 @@ export class Jungle implements Region {
           },
         };
       this.s.page.puff(
-        this.breadGiven ? 'melon' : 'bread',
+        l.kind === 'bread' ? 'melon' : 'ask',
         this.tv.set(STALL.x + 0.7, heightAt(STALL.x, STALL.z) + 1.5, STALL.z - 0.7),
         1.8,
       );
@@ -394,21 +395,18 @@ export class Jungle implements Region {
   private get egg() {
     return this.s.thing('stone');
   }
-  private get breadGiven() {
-    return this.S.given.includes('bread');
+  private get anyGiven() {
+    return this.S.given.length;
   }
-  /** of the foods that may be anything */ private get anyGiven() {
-    return this.S.given.length - (this.breadGiven ? 1 : 0);
-  }
-  /** Two foods of any kind, and the bread from the kitchen window. */
+  /** Two foods of any kind. The bread is not for her: she says so. */
   private pays(k: LootKind) {
-    return this.S.hat === 'stall' && isFood(k) && ((k === 'bread' && !this.breadGiven) || this.anyGiven < PRICE - 1);
+    return this.S.hat === 'stall' && isFood(k) && k !== 'bread' && this.anyGiven < PRICE;
   }
   private bakeT = 0; /** Bread that was eaten or fed to the child would end the story: she bakes another, while he is not looking. */
   private bake(dt: number) {
     const l = this.s.thing('loaf'),
       h = this.s.g.hero.pos;
-    if (l.at !== 'gone' || this.S.hat !== 'stall' || this.breadGiven) {
+    if (l.at !== 'gone' || this.s.S.caves.fed) {
       this.bakeT = 0;
       return;
     }
@@ -775,6 +773,12 @@ export class Jungle implements Region {
       met = S.pal !== 'none',
       loose = this.egg.at === 'place' ? this.swamp.eggFree : this.egg.at === 'ground';
     if (c === 'drum') return ['drum', 'arrow', 'nest'];
+    /* up there he thinks of other things */ if (
+      upNorth(this.s.g.hero.pos) ||
+      c === 'glowcap' ||
+      (c === 'bread' && this.s.S.caves.met)
+    )
+      return [];
     if (c === 'stone' || (loose && !S.done)) return met ? ['stone', 'arrow', 'pal'] : ['stone', 'ask'];
     if (this.swamp.inside > 0.5 && !home && (this.s.S.swamp.asked || !met || this.s.S.swamp.tads.includes(1)))
       return this.s.S.swamp.tads.includes(1)
@@ -785,7 +789,7 @@ export class Jungle implements Region {
     if (S.done) return home ? [] : ['toad', 'ask'];
     if (S.pal === 'met') return ['brood', 'arrow', 'stone', 'arrow', 'pal'];
     if (S.pal === 'ally') return S.rope ? ['drum', 'plus', 'bonk'] : ['drum', 'arrow', 'nest'];
-    if (S.hat === 'stall' && S.given.length) return [this.anyGiven < PRICE - 1 ? 'melon' : 'bread', 'arrow', 'hat'];
+    if (S.hat === 'stall' && S.given.length) return ['melon', 'arrow', 'hat'];
     return ['drum', 'arrow', 'awake'];
   }
   private finale(dt: number, at: (T: number, t: number) => boolean) {
@@ -874,6 +878,7 @@ export class Jungle implements Region {
       !S.done &&
       !this.s.gray &&
       !this.s.chased &&
+      !upNorth(h.pos) &&
       (this.swamp.inside < 0.05 ||
         /* he comes to the water for his egg */ (this.s.carry?.kind === 'stone' &&
           Math.hypot(h.pos.x - SHORE.x, h.pos.z - SHORE.z) < 6)) &&
@@ -1061,7 +1066,7 @@ export class Jungle implements Region {
         w.z,
         w.yaw + m.headYaw * 0.7,
         Math.max(1, m.range),
-        granny || m.asleep || m.posting || m.p.kind === 'kid' || m.hunting || this.trip.on || S.done
+        granny || m.asleep || m.posting || m.p.kind === 'kid' || m.hunting || m.mode === 'charmed' || this.trip.on || S.done
           ? 0
           : d < 21 && (sneaky || m.sus > 0.1 || d < 15)
             ? fanStrength(m.sus)
@@ -1073,6 +1078,7 @@ export class Jungle implements Region {
       if (m.signal !== 'calm') drawSignal(pg, id, top, m, dt);
       else if (m.mode === 'puzzled') pg.mark(id, top, 'ask', dt, 1, 50);
       else if (m.mode === 'puff') pg.mark(id, top, 'sweat', dt, 1, 46);
+      else if (m.mode === 'charmed') pg.bubble(id + 'glow', top, ['glowcap', 'heart'], dt, true, 44);
       else if (m.mode === 'adore') pg.mark(id, top, 'heart', dt, 1, 50);
       else if (m.mode === 'greet') {
         if (m.t < WONDER) pg.mark(id, top, 'ask', dt, 0.5, 54);
@@ -1099,7 +1105,7 @@ export class Jungle implements Region {
       S = this.S,
       pg = this.s.page,
       busy = this.s.busy;
-    // the old woman: two things to eat, whatever they are, and the bread, for a thing to wear
+    // the old woman: two things to eat, whatever they are, for a thing to wear
     const st = V(STALL.x + 0.7, heightAt(STALL.x, STALL.z) + 1.75, STALL.z - 0.7),
       sd = Math.hypot(h.pos.x - STALL.x, h.pos.z - STALL.z);
     if (sd < 8.5 && !busy && !this.work) {
@@ -1109,12 +1115,7 @@ export class Jungle implements Region {
         pg.bubble(
           'granny',
           st,
-          [
-            ...Array.from({ length: PRICE - 1 }, (_, i): Icon => (i < this.anyGiven ? 'tick' : any)),
-            this.breadGiven ? 'tick' : 'bread',
-            'arrow',
-            'hat',
-          ],
+          [...Array.from({ length: PRICE }, (_, i): Icon => (i < this.anyGiven ? 'tick' : any)), 'arrow', 'hat'],
           dt,
           false,
           52,
@@ -1148,7 +1149,7 @@ export class Jungle implements Region {
     if (!busy && !this.s.chased) {
       const c = this.s.carry,
         egg = this.egg,
-        bog = this.swamp.inside > 0.5,
+        bog = this.swamp.inside > 0.5 || (upNorth(h.pos) && !this.s.carry),
         loaf = this.s.thing('loaf');
       if (c?.kind === 'drum') pg.point(V(NEST.x, h.pos.y, NEST.z), 'nest', h.pos);
       else if (c?.kind === 'stone' && f.visible) pg.point(V(f.w.x, h.pos.y, f.w.z), 'pal', h.pos);
@@ -1157,11 +1158,12 @@ export class Jungle implements Region {
         !c &&
         S.pal !== 'ally' &&
         !S.done &&
+        !upNorth(h.pos) &&
         (egg.at === 'ground' || (egg.at === 'place' && (this.swamp.eggFree || (S.pal === 'met' && !bog)))) &&
         !['greet', 'ask', 'arrive'].includes(f.mode)
       )
         pg.point(V(egg.p.x, h.pos.y, egg.p.z), this.swamp.eggFree || egg.at === 'ground' ? 'stone' : 'brood', h.pos);
-      else if (!c && !bog && S.hat === 'stall' && !this.breadGiven && this.anyGiven >= PRICE - 1 && loaf.at === 'place')
+      else if (!c && !bog && this.s.S.caves.met && !this.s.S.caves.fed && loaf.at === 'place')
         pg.point(V(loaf.p.x, h.pos.y, loaf.p.z), 'bread', h.pos);
     }
   }

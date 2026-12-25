@@ -19,6 +19,8 @@ export class Rig {
   locked = false;
   /** metres further back, for places with a lot going on */ room = 0;
   private roomS = 0;
+  /** degrees by which it looks up from its usual height, for a wall or a view */ tilt = 0;
+  private tiltS = 0;
   snap(h: Hero) {
     this.fx.x = h.pos.x;
     this.fz.x = h.pos.z;
@@ -27,6 +29,7 @@ export class Rig {
     this.y = h.pos.y;
     this.side = 0;
     this.wood = 1 - openness(h.pos.x, h.pos.z);
+    this.tiltS = this.tilt;
     this.update(0.0001, h, 0);
   }
   update(dt: number, h: Hero, turn: number) {
@@ -49,8 +52,9 @@ export class Rig {
     const w = this.wood * (1 - up * 0.7),
       a = this.yaw + this.side;
     this.roomS = damp(this.roomS, this.room, 1.2, dt);
+    this.tiltS = damp(this.tiltS, this.tilt, 1.1, dt);
     const d = 17 + z + this.roomS - 2.4 * w,
-      p = (22 + up * 6 - dn * 1 + 5 * w + 2 * h.away) * (Math.PI / 180);
+      p = (22 + up * 6 - dn * 1 + 5 * w + 2 * h.away - this.tiltS) * (Math.PI / 180);
     this.cam.position.set(
       this.focus.x + Math.sin(a) * Math.cos(p) * d,
       this.focus.y + Math.sin(p) * d,

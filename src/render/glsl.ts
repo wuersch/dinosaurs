@@ -63,8 +63,8 @@ export const U = {
   uTime: { value: 0 },
   uNoise: { value: null as THREE.Data3DTexture | null },
   uReveal: { value: null as THREE.Texture | null },
-  uRevealSize: { value: 201.6 },
-  uRevealMid: { value: new THREE.Vector2(8.4, 8.4) },
+  uRevealSize: { value: 235.2 },
+  uRevealMid: { value: new THREE.Vector2(25.2, -8.4) },
   uRevealAll: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() },
   uShadow: { value: null as THREE.Texture | null },
@@ -82,11 +82,18 @@ export const U = {
   /** the fisherman's look: x, z, direction, strength; range, how sure he is */ uBeam: { value: new THREE.Vector4(0, 0, 0, 0) },
   uBeamR: { value: new THREE.Vector2(13, 0) },
   /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** how dark it is where the camera looks: 1 in the hall */ uCave: { value: 0 },
+  /** the flame that throws his shadow: x, y, z, how strongly; what it sees of him */ uFire: {
+    value: new THREE.Vector4(0, 0, 0, 0),
+  },
+  uShadowF: { value: null as THREE.Texture | null },
+  uShadowFM: { value: new THREE.Matrix4() },
+  /** seconds since each geyser began */ uBlow: { value: [99, 99, 99, 99] },
   uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -117,8 +124,10 @@ float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
   float r=0.; vec2 t=vec2(ts); for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t*1.1; r+=step(texture(m,c.xy+o).r+bias,c.z);} return r*.25;
 }
 float shadowAt(vec3 w,float n){
-  vec4 p=vec4(w+vec3(n-.5,0.,.5-n)*.22,1.); return max(shadowTap(uShadow,uShadowM,p,1./2048.,.0012),shadowTap(uShadowH,uShadowHM,p,1./1024.,.0022));
+  vec4 p=vec4(w+vec3(n-.5,0.,.5-n)*.22,1.); return max(shadowTap(uShadow,uShadowM,p,1./2048.,.0012),shadowTap(uShadowH,uShadowHM,p,1./1024.,.0022))*(1.-uCave);
 }
+/* by firelight: his true outline, thrown from the flame over the floor and up the wall. The edge is a brush's, not a lamp's */
+float fireShade(vec3 w,float n,float g){ if(uFire.w<.02) return 0.; vec4 c=uShadowFM*vec4(w,1.); if(c.w<.2) return 0.; vec2 u=c.xy/c.w*.5+.5+(vec2(n,g)-.5)*.010; if(any(lessThan(u,vec2(.01)))||any(greaterThan(u,vec2(.99)))) return 0.; float z=c.z/c.w*.5+.5, r=0.; for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.0007; r+=step(texture(uShadowF,u+o).r+.0008,z);} return smoothstep(.35,.65,r*.25)*uFire.w; }
 /* hatching anchored to the surface. Spacing doubles with distance in blended steps, so lines never crawl or turn to noise */
 float hatch(vec3 p,vec3 dir,float px,float dens,float n){
   float want=11.*uRes.y/1080./px, lv=log2(want/.05), f=fract(lv), o=0., nzl=texture(uNoise,p*.13+.7).a;

@@ -239,7 +239,8 @@ const all = {
       a.splash(30, -20, 5, 0.6, 1);
       b.unpack(a.pack());
       const N = Reveal.N,
-        H = N / 2 - 48;
+        /* from before the swamp; whatever is there lies 64 rows further down since the caves */ H = 144,
+        Y = 64 * N;
       let s = '',
         n = H * H;
       while (n > 0) {
@@ -250,11 +251,16 @@ const all = {
       c.unpack(btoa(s));
       return {
         twice: a.pack() === b.pack() && a.pack().length > 40,
-        old: c.v[0] === 1 && c.v[(2 * H - 1) * N + 2 * H - 1] === 1 && c.v[2 * H] === 0 && c.v[2 * H * N] === 0,
+        old:
+          c.v[Y] === 1 &&
+          c.v[Y + (2 * H - 1) * N + 2 * H - 1] === 1 &&
+          c.v[Y + 2 * H] === 0 &&
+          c.v[Y + 2 * H * N] === 0 &&
+          c.v[Y - N] === 0,
       };
     });
     ok('the painted map survives saving', r.twice);
-    ok('a smaller map from before the swamp keeps its corner', r.old);
+    ok('a smaller map from before the swamp comes back in its place', r.old);
   },
   async senses() {
     const r = await page.evaluate(async () => {

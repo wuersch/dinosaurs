@@ -1,3 +1,4 @@
+import { CAVES_PART, type CavesState } from './caves';
 import { nums, num, obj, words, type Raw } from '../core/read';
 import { JUNGLE, type JungleState } from './jungle';
 import { NEST, PRICE } from './layout';
@@ -5,11 +6,11 @@ import { SWAMP_PART, type SwampState } from './swamp';
 export const KEY = 'sauropod.save',
   /** the last save that was given up or could not be read, kept for the day somebody wants it back */ ASIDE =
     'sauropod.save.aside',
-  VERSION = 5;
+  VERSION = 6;
 export type Where = 'place' | 'mouth' | 'ground' | 'gone' | 'rug' | 'dome';
 /** What is worth remembering between visits. */
 export interface State {
-  v: 5;
+  v: 6;
   hero: [number, number, number];
   clock: number;
   eaten: number;
@@ -19,9 +20,10 @@ export interface State {
   /* every region has a part of its own */
   jungle: JungleState;
   swamp: SwampState;
+  caves: CavesState;
 }
 export const fresh = (): State => ({
-  v: 5,
+  v: 6,
   hero: [NEST.x, NEST.z, 1.25],
   clock: 8,
   eaten: 0,
@@ -30,6 +32,7 @@ export const fresh = (): State => ({
   seconds: 0,
   jungle: JUNGLE.fresh(),
   swamp: SWAMP_PART.fresh(),
+  caves: CAVES_PART.fresh(),
 });
 /** One step per version, from the number it is filed under to the next. When a field changes its meaning, raise VERSION and add the step here. */
 const MIGRATE: Record<number, (s: Raw) => Raw> = {
@@ -46,6 +49,19 @@ const MIGRATE: Record<number, (s: Raw) => Raw> = {
       v: 4,
       loot,
       ...(Array.isArray(s.given) && s.given.length >= PRICE && s.hat === 'stall' ? { hat: 'rug' } : {}),
+    };
+  },
+  /* 5 -> 6: granny asks for two foods, and the bread is for the one at the caves. What she already has counts, also bread; there is a new one in the window. */
+  5: (s) => {
+    const j = (s.jungle ?? {}) as Raw,
+      loot = (Array.isArray(s.loot) ? s.loot : []).filter(
+        (l) => !(Array.isArray(l) && l[0] === 'loaf' && (l[1] === 'rug' || l[1] === 'gone')),
+      );
+    return {
+      ...s,
+      v: 6,
+      loot,
+      jungle: Array.isArray(j.given) && j.given.length >= PRICE && j.hat === 'stall' ? { ...j, hat: 'rug' } : j,
     };
   },
   /* 4 -> 5: what belongs to the camp's story has a part of its own, as the swamp already had */
@@ -81,6 +97,7 @@ export function readSave(raw: string | null): { state: State; map: string | null
       seconds: num(s.seconds, 0),
       jungle: JUNGLE.read(obj(s.jungle) ? s.jungle : {}),
       swamp: SWAMP_PART.read(obj(s.swamp) ? s.swamp : {}),
+      caves: CAVES_PART.read(obj(s.caves) ? s.caves : {}),
     },
   };
 }

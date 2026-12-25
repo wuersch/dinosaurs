@@ -16,7 +16,7 @@ import {
   PITS,
   FRIEND_NEST,
 } from '../game/layout';
-import { STALL, CAMP, GLADE, openness, edgeAt, noise2 } from './terrain';
+import { STALL, CAMP, GLADE, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
 interface Item {
   dead?: boolean;
   s: string;
