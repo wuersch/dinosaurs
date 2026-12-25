@@ -50,3 +50,6 @@ Laid over the hour by `Pipeline.bog`, following the place the camera looks at, s
 Plants: sulphur, beard moss, bottle green, peat, a little rust, wool white for the accents. Orange stays with mushrooms and the floats. Silhouette: flared cypress feet, bare boles, flat ragged tiers, hanging moss; reeds as upright blocks; everything else lies flat. Water is dark with long strokes of bare paper, duckweed with crumbling edges, trunks and his neck mirrored as strokes that never hold still.
 - Nothing tall stands on the viewer's side of deep water (`fore` in `bog.ts`).
 - Lily pads drift aside from where the water is wiped away.
+
+## Colour script, caves
+Steps: warm sand and cool grey granite, much bare paper, hardly any green; the springs are the only loud colour (blue, straw, orange, rust from the middle out). Hall: umber paper, firelight in three steps, ochre and soot on the wall; where no light falls black ink with pale scratched lines, whatever the hour. Glow is green-blue and cold, and belongs to the glowcaps alone. Outlook: blue-grey mountain, one line of orange.

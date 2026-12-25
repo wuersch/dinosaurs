@@ -67,11 +67,7 @@ Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and wh
 - Look of the camp (deferred by the user) and the bigger camp (needs step 4 first). Touch controls, once the game is feature complete. C3, P5, P9.
 
 ## Open threads
-- **What the wig and the bread are for** (user, 2026-12-25: too early to decide, more areas have to be built and connected first).
-  - **Today:** two foods and the bread buy the wig. The wig is optional: whoever goes to the swamp first can steal the drum at night and never meets granny, the wig or the kitchen window. The script does it in about 3 minutes of game time. The bread is fetched without the wig, which is hard by day.
-  - **The user's direction:** corn and fish buy the wig, the wig helps to get the bread, and the bread is needed for something else, perhaps in another area.
-  - **Rejected by the user:** the friend insists on the wig. A dinosaur has no reason to ask for one.
-  - **Until then:** granny keeps asking for the bread. Take this up again when the next area is planned.
+- Nothing open. What the wig and the bread are for is settled since 2026-12-26: two foods buy the wig, the wig helps to get the bread, and the bread is for the hungry one at the caves (DESIGN). Rejected by the user earlier: the friend insists on the wig.
 
 ## Ideas, not to be forgotten
 - **The Pamir as ear warmers in a wintery area** (user's idea, 2026-12-25). Model `wool` in `props.ts` and icon `wool` in `icons.ts` are finished and look good, also together with the wig. Such an area is not in the brief yet.

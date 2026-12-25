@@ -620,7 +620,7 @@ export function caveRock(scene: THREE.Scene) {
     m,
   );
   // geysers
-  const N = 34,
+  const N = 90,
     g = new THREE.InstancedBufferGeometry(),
     q = new THREE.PlaneGeometry(2, 2),
     A = new Float32Array(GEYSERS.length * N * 4),

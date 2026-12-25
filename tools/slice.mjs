@@ -345,7 +345,15 @@ if (CAVES) {
       await quiet(l.x, l.z, 4, 25);
       if (!(await take('loaf', C(-14.4, 0.9), -0.55))) continue;
       await say('has the bread');
-      await way([WEST, SW, C(-0.5, 17.4), RUGAT], { sneak: true });
+      /* out by the overgrown path behind the camp, where nobody goes */ await way(
+        [
+          [-37, -38],
+          [-46.5, -24],
+          [-46, -6],
+          [-39, 11],
+        ],
+        { max: 40 },
+      );
     }
     await way([TRAIL, HOME, [3, -19], [9, -31], [14, -44], [7, -57]]);
     await say('on the way north');
@@ -353,6 +361,7 @@ if (CAVES) {
   if (FROM !== 'night') {
     if (FROM === 'den') await take('loaf', [15.9, -67.6], -0.8);
     else await k.go(15, -66);
+    await bath(k);
     await caves(k);
   }
   // what the light does elsewhere: carried to the camp at night
@@ -362,12 +371,11 @@ if (CAVES) {
   await k.go(42, -98, { max: 50 });
   await k.go(20, -92, { max: 50 });
   await k.go(16, -80, { max: 40 });
-  /* daylight goes by itself; if it is early he sits in his bath */ if (FROM !== 'night') await bath(k);
   await way([[7, -57], [14, -44], [9, -31], [3, -19], TRAIL, [-9.6, -16.4]]);
   await until(
     async () => {
       const c = (await see()).clock;
-      return c > 21 || c < 3;
+      return c > 20.6 || c < 4;
     },
     260,
     'night',

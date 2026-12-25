@@ -124,6 +124,7 @@ export class Caves implements Region {
   private fire = -1;
   private fireW = 0;
   private hold = 0;
+  private wrong = false;
   /** how well he fits the outline, 0..1 */ fit = 0;
   private fin = -1;
   private paintT = 9;
@@ -233,7 +234,7 @@ export class Caves implements Region {
   wants(l: Loot): Taker | null {
     const p = this.h.g.hero.pos,
       q = this.host;
-    if (!this.S.fed && Math.hypot(p.x - q.x, p.z - q.z) < 5.4 && isFood(l.kind)) {
+    if (!this.S.fed && Math.hypot(p.x - q.x, p.z - q.z) < 7 && isFood(l.kind)) {
       if (l.kind !== 'bread') {
         /* melon? he has had melon for three weeks */ this.h.page.puff('bread', V(q.x, FLOOR + 2.6, q.z), 1.8);
         return null;
@@ -251,7 +252,7 @@ export class Caves implements Region {
         },
       };
     }
-    if (l.kind !== 'glowcap' || this.S.lit || Math.hypot(p.x - PLUG.x, p.z - PLUG.z) > 6) return null;
+    if (l.kind !== 'glowcap' || this.S.lit || Math.hypot(p.x - PLUG.x, p.z - PLUG.z) > 8.5) return null;
     return {
       to: 'anky',
       at: V(PLUG.x - 2.6, FLOOR + 0.1, PLUG.z + 1.6),
@@ -319,6 +320,16 @@ export class Caves implements Region {
     q.t += dt;
     const turn = (to: number, k: number) => (q.yaw = wrapAngle(q.yaw + wrapAngle(to - q.yaw) * (1 - Math.exp(-k * dt))));
     if (!this.S.fed) {
+      /* left lying anywhere near him it does not lie there for long */ const l = this.h.thing('loaf');
+      if (l.at === 'ground' && Math.hypot(l.p.x - q.x, l.p.z - q.z) < 7.5) {
+        l.vanish();
+        this.S.fed = this.S.met = true;
+        q.t = 0;
+        this.h.step('bread');
+        this.h.page.puff('heart', V(q.x, FLOOR + 2.4, q.z), 1.6);
+        this.h.save();
+        return;
+      }
       if (d < 9 && !this.S.met) {
         this.S.met = true;
         this.h.step('hungry');
@@ -578,6 +589,18 @@ export class Caves implements Region {
   }
   /** He lies in the way, wide awake. With a light he sleeps, and turns over. */
   private gate(dt: number) {
+    if (!this.S.lit) {
+      const l = this.h.loot.find(
+        (l) => l.kind === 'glowcap' && l.at === 'ground' && Math.hypot(l.p.x - PLUG.x, l.p.z - PLUG.z) < 7,
+      );
+      if (l) {
+        l.vanish();
+        this.S.lit = true;
+        this.bedLight();
+        this.h.step('light');
+        this.h.save();
+      }
+    }
     const q = this.plug,
       s = this.shade;
     q.fear = damp(q.fear, !this.S.lit && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
@@ -824,7 +847,8 @@ export class Caves implements Region {
     for (const l of this.h.loot) {
       if (l.kind !== 'glowcap' || !l.prop.visible) continue;
       const w = Math.max(k, n);
-      put(20, l.p.x, l.p.y + 0.5, l.p.z, l.at === 'rug' ? 3.6 : l.at === 'mouth' ? 3.9 : 2.3, w, true);
+      /* in his mouth it goes where his head goes */ const q = l.at === 'mouth' ? this.h.g.hero.headPos : l.p;
+      put(20, q.x, q.y + (l.at === 'mouth' ? -0.4 : 0.5), q.z, l.at === 'rug' ? 3.6 : l.at === 'mouth' ? 4.6 : 2.3, w, true);
     }
   }
   // ---------------------------------------------------------------- the sheet on top
@@ -865,7 +889,8 @@ export class Caves implements Region {
         if (this.paintT < 3) pg.mark('art', at, 'heart', dt, 1, 60);
         else if (this.hold > 0.02) pg.mark('art', at, 'brush', dt, clamp(this.hold / DEN.hold), 74);
         else if (!this.shade.on || da > 12) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
-        else pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
+        else if (!this.wrong) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
+        this.wrong = false;
         /* over his head: what is still wrong, one thing at a time */ const want = POSES[S.poses],
           me =
             this.shade.on && da < 12 && this.hold <= 0.02 && this.paintT > 3 && !this.h.thought && this.won <= 0
@@ -874,7 +899,7 @@ export class Caves implements Region {
         if (want && me) {
           const dx = want[3]![0] - me[3]![0],
             dy = want[6]![1] - me[6]![1] - (want[3]![1] - me[3]![1]);
-          if (Math.abs(dx) < 3.4 && Math.abs(dy) > 0.7)
+          if (Math.abs(dx) < 3.4 && Math.abs(dy) > 0.7 && (this.wrong = true))
             pg.bubble('fit' + (dy > 0), this.h.above, [aim, dy > 0 ? 'up' : 'down'], dt, false, 46);
         }
       }
@@ -916,11 +941,11 @@ export class Caves implements Region {
   hint(dt: number, about: HintFor, l: Loot | null) {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
-    if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 5.4) {
+    if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 7) {
       pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), ['keyE'], dt);
       return true;
     }
-    if (about === 'mouth' && l?.kind === 'glowcap' && !this.S.lit && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 6) {
+    if (about === 'mouth' && l?.kind === 'glowcap' && !this.S.lit && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 8.5) {
       pg.hint('light', V(PLUG.x - 2.6, FLOOR + 1.2, PLUG.z + 1.6), ['keyE'], dt);
       return true;
     }
