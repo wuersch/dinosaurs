@@ -310,6 +310,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 4. `slice` passes.
 5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
 6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
+7. The line check also covers water: no tree or other solid thing stands in a stream or rill, except trees that belong in water, such as the swamp's cypresses. The check fails if one does. Known case: a tree stands in the rill where the swamp road arrives. Run 6 moves it and looks for others. By position it is the cypress at 26.9, -14.8, 0.2 m from the rill's line and set by hand in `bog.ts`; so the exception has to go by the water (the swamp's own), not by the kind of tree, or the check would let this one pass.
 
 ### Run 7: open the jungle
 The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, the ridge, and other things that are solid and look it.
