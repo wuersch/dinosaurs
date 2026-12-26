@@ -553,6 +553,7 @@ export class Swamp implements Region {
     const i = this.near();
     if (i < 0 || !this.under || !!this.h.carry) return false;
     this.bite = { i, t: 0 };
+    this.h.did('trap');
     return true;
   }
   private near() {
@@ -984,7 +985,7 @@ export class Swamp implements Region {
       this.bonesT += dt;
       if (this.bonesT > 1.3 && !S.found.includes('relative')) {
         this.find('relative');
-        this.h.think(['me', 'ask'], 5);
+        this.h.think(['me', 'ask'], 5, ['me', 'ask']);
       }
     } else this.bonesT = 0;
     // 2. the island looks back: a staring match, and he has never lost one
@@ -1040,7 +1041,7 @@ export class Swamp implements Region {
       this.galT += dt;
       if (this.galT > 1.2 && !S.found.includes('gallery')) {
         this.find('gallery');
-        this.h.think(['me', 'ask'], 5);
+        this.h.think(['me', 'ask'], 5, ['me', 'ask']);
       }
     } else this.galT = 0;
   }
@@ -1332,7 +1333,8 @@ export class Swamp implements Region {
       else if (f.mood === 'aim') {
         pg.mark('fi', top, 'net', dt, 1, 66);
         pg.target(f.goal, BOG.net, clamp(f.t / f.windup));
-      } else if (f.mood === 'lurk') pg.bubble('lurk', top, ['bubble', 'eyeOpen', 'net'], dt, false, 60);
+      } else if (f.mood === 'lurk')
+        pg.bubble('lurk', top, this.h.pick(['bubble', 'eyeOpen'], ['bubble', 'eyeOpen', 'net']), dt, false, 60);
       else if (f.mood === 'throw') pg.target(f.goal, BOG.net, 1);
       else if (f.mood === 'haul') pg.mark('fi', top, 'ask', dt, 1, 58);
       else if (f.signal !== 'calm') drawSignal(pg, 'fi', top, f, dt);
@@ -1348,6 +1350,13 @@ export class Swamp implements Region {
       else if (this.gift > 0) pg.mark('fi', top, 'heart', dt, 1, 66);
       else if (this.h.carry?.kind === 'fish' && d < 15) pg.bubble('fiwant', top, ['fish', 'ask'], dt, true, 48);
       else if (f.mood === 'fish' && d < 15) pg.bubble('fimon', top, ['me', 'ask'], dt, true, 44);
+    }
+    /* in the plain game he is only heard */ if (['alarm', 'hunt', 'lurk'].includes(f.mood) && !this.h.easy && !this.h.paused) {
+      this.shoutT -= dt;
+      if (this.shoutT < 0 && d > 9) {
+        this.shoutT = 2.6;
+        pg.ring(f.x, 1.5, f.z, f.mood === 'lurk' ? 'net' : 'bang');
+      }
     }
     if (['alarm', 'hunt', 'lurk', 'aim', 'throw'].includes(f.mood))
       pg.point(V(f.x, 1, f.z), f.mood === 'lurk' || f.mood === 'aim' || f.mood === 'throw' ? 'net' : 'bang', p);
@@ -1380,7 +1389,11 @@ export class Swamp implements Region {
     // teaching: the neck is the only new word here, and that the bird bears tiptoe and nothing faster
     if (this.crowned && !this.under && !this.h.knows('heron'))
       pg.hint('heron', V(p.x, p.y + 0.2, p.z), ['keyC', 'arrow', 'heron'], dt, 74);
-    if (f.mood === 'aim' && h.sunk > 0.5 && (f.heavy ? this.counts.heavy < 3 : !this.under && this.counts.dodged < 2))
+    if (
+      f.mood === 'aim' &&
+      h.sunk > 0.5 &&
+      (f.heavy ? this.h.easy && this.counts.heavy < 3 : !this.under && this.counts.dodged < 2)
+    )
       pg.bubble(
         f.heavy ? 'flee' : 'duck',
         V(h.headPos.x, Math.max(0.3, h.headPos.y) + 0.7, h.headPos.z),
@@ -1391,8 +1404,10 @@ export class Swamp implements Region {
       );
     else if (i >= 0 && h.sunk > 0.5 && !this.bite) {
       const q = TRAPS[i]!;
-      if (this.under) pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true);
-      else if (!known || this.breath > 0.95) pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt);
+      if (this.under && this.h.teaches('trap'))
+        pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true);
+      else if (!this.under && (!known || (this.h.easy && this.breath > 0.95)))
+        pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt);
     }
     if (this.choirOn && !S.found.includes('choir') && !this.watchedClose) {
       const m = V(PADS[0]!.x + 0.3, 1.0, PADS[0]!.z - 0.4),
@@ -1406,7 +1421,8 @@ export class Swamp implements Region {
         false,
         56,
       );
-      if (!this.speaking && f.mood !== 'aim') pg.bubble('sing' + next, above, [aim, next], dt, false, 58);
+      if (!this.speaking && f.mood !== 'aim' && (this.h.easy || n < 2))
+        pg.bubble('sing' + next, above, [aim, next], dt, false, 58);
     }
     const td = Math.hypot(p.x - CROC.x, p.z - CROC.z),
       tt = V(CROC.x, 2.75, CROC.z);
@@ -1417,7 +1433,10 @@ export class Swamp implements Region {
         pg.bubble(
           'croc' + n,
           tt,
-          [...S.pups.map((_, q) => (q < n ? 'tick' : 'pup') as Icon), 'arrow', egg ? 'stone' : 'heart'],
+          [
+            ...S.pups.map((_, q) => (q < n ? 'tick' : 'pup') as Icon),
+            ...this.h.pick([], ['arrow', egg ? 'stone' : 'heart'] as Icon[]),
+          ],
           dt,
           false,
           52,
@@ -1441,6 +1460,7 @@ export class Swamp implements Region {
       }
     }
   }
+  private shoutT = 0;
   private get watchedClose() {
     return this.man.hunting;
   }

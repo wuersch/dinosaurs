@@ -475,6 +475,24 @@ export const ICONS = {
     g.dot(61, 54, 4);
     g.ink('M50 55Q60 66 49 67M37 76Q50 86 63 75', 4);
   },
+  /** his own feet, wherever they go */ roam: (g) => {
+    for (const [x, y, r] of [
+      [18, 82, 9],
+      [40, 66, 9],
+      [32, 38, 9],
+      [58, 26, 9],
+      [82, 36, 9],
+    ] as const) {
+      const p = `M${x - r} ${y}Q${x - r} ${y - r} ${x} ${y - r}Q${x + r} ${y - r} ${x + r} ${y}Q${x + r} ${y + r * 0.9} ${x} ${y + r * 0.9}Q${x - r} ${y + r * 0.9} ${x - r} ${y}Z`;
+      g.wash('#c98e9b', p);
+      g.ink(p, 3.4);
+    }
+  },
+  /** a post that points */ guide: (g) => {
+    g.wash('#b98d5c', 'M44 12L54 12L54 94L44 94Z');
+    g.wash('#ecd9a6', 'M20 20L76 20L92 34L76 48L20 48Z');
+    g.ink('M20 20L76 20L92 34L76 48L20 48ZM44 48L44 94M54 48L54 94M46 20L46 11L53 11L53 20M32 34L68 34M58 26L68 34L58 42', 4);
+  },
   keyE: cap('E'),
   keyF: cap('F'),
   keyC: cap('C'),
@@ -564,6 +582,8 @@ export type Icon =
   | 'star'
   | 'moon'
   | 'dots'
+  | 'roam'
+  | 'guide'
   | 'keyE'
   | 'keyC'
   | 'keyH'

@@ -51,6 +51,7 @@ export const DEN = {
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
   secrets: 5,
+  /** seconds in the light of the fire without getting a picture right until he is told how */ lost: 20,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
 };
@@ -191,6 +192,7 @@ export class Caves implements Region {
   /** how well he fits the outline, 0..1 */ fit = 0;
   private fin = -1;
   private paintT = 9;
+  private lost = 0;
   private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
   private kids: { b: Body; x: number; z: number; yaw: number; act: string; v: number; t: number }[] = [];
   /** seconds into the story, -1 before it */ private tale = -1;
@@ -322,6 +324,7 @@ export class Caves implements Region {
     }
     if (this.S.found.includes('prints') || Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) > 4.2 || this.h.carry) return false;
     this.dab = 0;
+    this.h.did('nose');
     return true;
   }
   wants(l: Loot): Taker | null {
@@ -354,7 +357,7 @@ export class Caves implements Region {
         this.S.bowl = 'egg';
         this.S.warm = 0;
         this.h.step('egg in the warm');
-        this.h.think(['stone', 'plus', 'moon'], 7);
+        this.h.think(['stone', 'plus', 'moon'], 7, ['stone', 'heart']);
         for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(BOWL.x + (i - 1) * 0.5, 1.8, BOWL.z), 1.4 + 0.3 * i);
       },
     };
@@ -559,7 +562,7 @@ export class Caves implements Region {
       Math.hypot(p.x - BOULDER.x, p.z - BOULDER.z) < BOULDER.r + 2.4
     ) {
       this.puzzled = T + 25;
-      this.h.think(['bonk', 'ask'], 5);
+      this.h.think(['bonk', 'ask'], 5, ['sweat']);
     }
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
@@ -663,6 +666,7 @@ export class Caves implements Region {
   private pose(dt: number) {
     const want = POSES[this.S.poses];
     this.paintT += dt;
+    if (this.shade.on && want) this.lost += dt;
     if (this.fin >= 0) {
       this.fin += dt;
       PICTURES.uRun.value += dt * 8;
@@ -723,7 +727,7 @@ export class Caves implements Region {
     }
     if (this.hold < DEN.hold) return;
     this.hold = 0;
-    this.paintT = 0;
+    this.paintT = this.lost = 0;
     this.S.poses++;
     this.counts.poses++;
     this.h.g.bus.emit('mural.pose', { n: this.S.poses });
@@ -910,7 +914,7 @@ export class Caves implements Region {
     if (this.look > 0.8 && U_SEEN.value > 0.9 && !this.S.seen) {
       this.S.seen = true;
       this.h.step('volcano');
-      this.h.think(['volcano', 'ask'], 6);
+      this.h.think(['volcano', 'ask'], 6, ['volcano', 'eyeOpen']);
       h.sighNow();
       this.h.save();
     }
@@ -1139,8 +1143,7 @@ export class Caves implements Region {
       hw = V(w.x, FLOOR + (S.fed && w.act !== 'walk' ? 2.0 : 2.75), w.z);
     if (dw < 15 && this.dark < 0.5) {
       if (!S.fed) {
-        if (w.belly > 5.2) pg.mark('hun', hw, 'sweat', dt, 1, 56);
-        else pg.bubble('hun', hw, ['bread', 'arrow', 'cave'], dt, false, 56);
+        pg.bubble('hun', hw, this.h.pick(['bread'], ['bread', 'arrow', 'cave']), dt, true, 56);
       } else if (w.act === 'eat') pg.mark('hune', hw, 'heart', dt, 1, 50);
     }
     // people under a spell
@@ -1163,7 +1166,9 @@ export class Caves implements Region {
         const want = POSES[S.poses]!,
           spot = SPOTS[S.poses]!,
           me = this.shade.on && da < 14 && this.paintT > 3 ? this.outline() : null,
-          off = Math.hypot(p.x - spot.x, p.z - spot.z);
+          off = Math.hypot(p.x - spot.x, p.z - spot.z),
+          /* the outline on the wall says it all; more only for somebody who has been at it for a while */ help =
+            this.h.easy || this.lost > DEN.lost;
         /* so far, and still to come */ if (this.paintT < 3.4 && S.poses)
           pg.bubble(
             'artn',
@@ -1174,11 +1179,13 @@ export class Caves implements Region {
             48,
           );
         else if (this.hold > 0.02) pg.mark('art', at, 'brush', dt, clamp(this.hold / DEN.hold), 74);
-        else if (off > 3.5) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
-        else if (off > 1.3) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
-        /* a ring on the floor: from here it fits */ if (this.hold <= 0.02 && off > 0.7)
+        else if (off > 3.5)
+          pg.bubble('art0', at, help ? ['flame', 'arrow', 'me', 'arrow', 'shadow'] : ['shadow', 'heart'], dt, false, 50);
+        else if (help && off > 1.3) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
+        /* a ring on the floor: from here it fits */ if (help && this.hold <= 0.02 && off > 0.7)
           pg.mark('spot', V(spot.x, FLOOR + 0.25, spot.z), 'slot', dt, 1, 74);
         /* on the spot he hears what is still wrong, one thing at a time */ if (
+          help &&
           me &&
           this.hold <= 0.02 &&
           off < 1.6 &&
@@ -1201,14 +1208,21 @@ export class Caves implements Region {
         if (q.fear > 0.4) pg.mark('ank', top, 'sweat', dt, 1, 62);
         else if (S.told) pg.bubble('ank2', top, ['stone', 'arrow', 'volcano'], dt, false, 54);
         /* what he needs, and what they want */ else if (S.poses < 3)
-          pg.bubble('ank', top, this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'], dt, false, 54);
+          pg.bubble(
+            'ank',
+            top,
+            !this.h.easy || this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'],
+            dt,
+            false,
+            54,
+          );
         else pg.mark('ank', top, 'heart', dt, 1, 50);
       else if (q.k >= 1) pg.mark('ankz', top, 'sleep', dt, 1, 50);
     }
     if (S.told && !this.cosy && this.dark > 0.5) {
       const k = this.kids[2]!;
       if (k.act === 'sit' && Math.hypot(p.x - k.x, p.z - k.z) < 9)
-        pg.bubble('small', V(k.x, FLOOR + 1.6, k.z), ['nosleep', 'arrow', 'cat'], dt, false, 46);
+        pg.bubble('small', V(k.x, FLOOR + 1.6, k.z), this.h.pick(['nosleep'], ['nosleep', 'arrow', 'cat']), dt, false, 46);
     }
     const c = this.cat,
       dc = Math.hypot(p.x - c.x, p.z - c.z),
@@ -1234,7 +1248,7 @@ export class Caves implements Region {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
     if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 7) {
-      pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), [MOUTH_KEY], dt);
+      if (this.h.teaches('hungry')) pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), [MOUTH_KEY], dt);
       return true;
     }
     if (about === 'mouth' && l?.kind === 'stone' && this.S.bowl === 'none' && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 5.5) {
@@ -1250,7 +1264,7 @@ export class Caves implements Region {
       Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) < 4.2 &&
       this.dab < 0
     )
-      pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), [MOUTH_KEY], dt);
+      if (this.h.easy || !this.h.knows('act2')) pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), [MOUTH_KEY], dt);
     return false;
   }
   /** for bookmarks: everybody where he would be once all is done, or not */ stage(o: Partial<CavesState>) {

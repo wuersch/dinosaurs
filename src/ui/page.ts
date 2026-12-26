@@ -45,6 +45,7 @@ export class Page {
     this.dirty = false;
     this.asked.clear();
     this.taken.length = 0;
+    this.pointed = false;
   }
   private icon(n: Icon, x: number, y: number, s: number, a = 1, rot = 0) {
     const id = `${n}${this.boil}`;
@@ -352,9 +353,13 @@ export class Page {
     ring(R * (2.2 - 1.2 * k), 6, 4.1, true);
     c.restore();
   }
+  /** the margin pointer exists only in the easy game */ pointers = false;
+  /** one at a time: whoever asks first in a frame has it */ private pointed = false;
   private way: { n: Icon | null; t: number } = { n: null, t: 0 };
   /** A small picture at the margin, on the side where the thing is. Nothing when it can be seen. */
   point(p: THREE.Vector3, n: Icon, hero: THREE.Vector3) {
+    if (!this.pointers || this.pointed) return;
+    this.pointed = true;
     const q = this.at(p),
       m = 66 * this.u;
     if (q && q.x > m && q.x < this.W - m && q.y > m && q.y < this.H - m) return;
@@ -530,7 +535,7 @@ export class Page {
     icons.forEach((n, i) => this.icon(n, this.W / 2 - w / 2 + s * 0.55 + i * s * 1.1, this.H * y, s));
   }
   /** Paused: everything he can do, as a page of pictures. */
-  help(touch: boolean, holdN: number, own: boolean) {
+  help(touch: boolean, holdN: number, own: boolean, easy: boolean) {
     const c = this.c,
       u = this.u,
       W = this.W,
@@ -550,12 +555,25 @@ export class Page {
         [MOUTH_KEY, 'arrow', 'melon'],
         ['keyN', 'arrow', 'nome', 'sheet'],
         ['keyV', 'arrow', own ? 'me' : 'up'],
+        ['keyH', 'arrow', 'roam', 'guide'],
       ],
       s = 74 * u;
     rows.forEach((r, i) => {
       const x = W / 2 + (i % 2 ? 0.6 : -6.2) * s * 1.12,
-        y = H / 2 + (Math.floor(i / 2) - 1.5) * s * 1.7;
-      r.forEach((n, j) => this.icon(n, x + j * s * 1.05, y, s));
+        y = H / 2 + (Math.floor(i / 2) - 2) * s * 1.6;
+      /* left as he likes, or shown the way: the one that holds is framed */ const mode = r[0] === 'keyH' ? (easy ? 3 : 2) : -1;
+      r.forEach((n, j) =>
+        this.icon(n, x + j * s * 1.05 + (mode > 0 && j === 3 ? s * 0.35 : 0), y, s, mode > 0 && j > 1 && j !== mode ? 0.35 : 1),
+      );
+      if (mode > 0) {
+        c.save();
+        c.strokeStyle = '#1b181d';
+        c.lineWidth = 4 * u;
+        c.beginPath();
+        c.ellipse(x + mode * s * 1.05 + (easy ? s * 0.35 : 0), y, s * 0.72, s * 0.68, 0.1, 0, 7);
+        c.stroke();
+        c.restore();
+      }
       if (r[0] === 'keyN' && holdN > 0) {
         c.save();
         c.strokeStyle = '#d9482b';

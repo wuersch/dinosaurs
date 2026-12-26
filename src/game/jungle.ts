@@ -272,7 +272,7 @@ export class Jungle implements Region {
   press() {
     if (!this.hatNear()) return false;
     this.S.hat = 'worn';
-    this.s.learn('hat');
+    this.s.did('hat');
     this.s.g.bus.emit('hero.disguise', { on: true });
     this.s.step('disguise');
     this.s.page.puff('star', this.s.g.hero.headPos);
@@ -286,7 +286,10 @@ export class Jungle implements Region {
     if (this.S.rope) {
       this.S.tugged = true;
       this.s.grab = { l, t: 0, got: false, by: (t) => this.tug(l, t) };
-      this.s.think(this.friend.visible ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['post', 'arrow', 'bonk', 'ask'], 7);
+      this.s.think(this.friend.visible ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['post', 'arrow', 'bonk', 'ask'], 7, [
+        'drum',
+        'ask',
+      ]);
       this.s.loud(DRUM.x, DRUM.z, 4);
       return true;
     }
@@ -345,6 +348,7 @@ export class Jungle implements Region {
     if ((bowl || Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3) && !this.s.chased) {
       this.nap = 0;
       this.brood = bowl;
+      this.s.did(bowl ? 'brood' : 'nap');
       this.s.counts.naps++;
       this.S.naps++;
       this.s.g.bus.emit('hero.sleep', {});
@@ -355,6 +359,7 @@ export class Jungle implements Region {
       if (t) {
         f.bonk(t);
         this.s.learn('bonk');
+        this.s.did(this.target(t));
         return true;
       }
     }
@@ -364,7 +369,7 @@ export class Jungle implements Region {
     if (this.S.ate) return;
     this.S.ate = true;
     this.s.step('ate');
-    this.s.think(['drum', 'arrow', 'me', 'awake'], 7);
+    this.s.think(['drum', 'arrow', 'me', 'awake'], 7, ['drum', 'awake']);
   }
   hear(x: number, z: number, r: number) {
     for (const m of this.men) m.hear(x, z, r, true);
@@ -416,6 +421,9 @@ export class Jungle implements Region {
     l.vanish();
     kid.treat();
     this.s.page.puff('heart', this.tv.set(kid.w.x, kid.w.y + 1.6, kid.w.z));
+  }
+  private target(t: { x: number; z: number }) {
+    return t === BOULDER ? 'boulder' : Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1 ? 'post' : 'bonk';
   }
   /** What the friend would run into: the post if the drum hangs on it, else whatever solid stands ahead. */
   bonkTarget() {
@@ -639,7 +647,7 @@ export class Jungle implements Region {
     if (!S.turned && home && d < 5.5) {
       S.turned = true;
       this.s.step('turned away');
-      this.s.think(S.hat === 'stall' ? ['nome', 'ask'] : ['frog', 'arrow', 'man'], 5);
+      this.s.think(S.hat === 'stall' ? ['nome', 'ask'] : ['frog', 'arrow', 'man'], 5, ['nome']);
       this.s.save();
     }
     /* the old woman is out of sight in the west: she is heard, once somebody has a use for her */ this.callT -= dt;
@@ -816,7 +824,7 @@ export class Jungle implements Region {
         h.sighNow();
         this.intro = -1;
         this.ringT = 3;
-        this.s.think(['drum', 'arrow', 'me', 'awake'], 5);
+        this.s.think(['drum', 'arrow', 'me', 'awake'], 5, ['drum', 'awake']);
         this.s.step('awake');
       }
     }
@@ -880,6 +888,9 @@ export class Jungle implements Region {
       this.s.idle = 0;
       this.s.thought = null;
     }
+  }
+  /** the drum is all he ever hears */ mood(): Icon[] {
+    return this.S.done || this.drum.at !== 'place' || !this.S.rope ? [] : ['drum', 'awake'];
   }
   /** What he has on his mind, for a player who stands still and wonders. */
   plan(): Icon[] {
@@ -995,7 +1006,7 @@ export class Jungle implements Region {
       S.pal = 'ally';
       f.set('greet');
       this.s.step('met friend');
-      this.s.think(['pal', 'heart', 'me'], 5);
+      this.s.think(['pal', 'heart', 'me'], 5, ['pal', 'heart']);
       this.s.save();
     }
     if (this.fin >= 0) return;
@@ -1173,7 +1184,7 @@ export class Jungle implements Region {
       if (m.gate && d < 11 && !this.s.busy && m.mode !== 'after') {
         /* what he does not let in, and what he cannot resist */ if (m.mode === 'charmed')
           pg.bubble(id + 'f', top, [this.swamp.song ? 'frog' : this.s.night() > 0.5 ? 'glowcap' : 'boom', 'heart'], dt, true, 44);
-        else if (m.mode === 'routine' && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
+        else if (m.mode === 'routine' && this.s.easy && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
         else if (m.mode === 'routine') pg.bubble(id + 'fr', top, ['frog', 'heart'], dt, true, 46);
       }
       if (m.mode === 'after' && d < 30 && m.t > 0.4) pg.mark(id, top, m.trail!.length > 1 ? 'bang' : 'ask', dt, 1, 46);
@@ -1195,11 +1206,21 @@ export class Jungle implements Region {
       !this.work &&
       !this.s.chased &&
       this.men.some((m) => !m.aside && m.p.kind !== 'kid' && !m.asleep && m.w.dist(h.pos.x, h.pos.z) < 11);
-    if (this.speaking) pg.bubble('slip' + this.slipWhy, above, ['hat', this.slipWhy!, 'bang'], dt, false, 44);
+    if (this.speaking)
+      pg.bubble(
+        'slip' + this.slipWhy,
+        above,
+        this.s.pick([this.slipWhy!, 'bang'], ['hat', this.slipWhy!, 'bang']),
+        dt,
+        false,
+        44,
+      );
     else if (this.watch && !this.s.thought) {
       const e = this.s.senses.exposed(h, Math.hypot(h.vel.x, h.vel.z)),
         hidden = e.body < 0.05 && e.head < 0.05;
-      if (S.hat === 'worn' && !hidden) pg.bubble('disguised', above, ['hat', 'tick'], dt, false, 38);
+      if (S.hat === 'worn' && !hidden)
+        if (this.s.easy) pg.bubble('disguised', above, ['hat', 'tick'], dt, false, 38);
+        else pg.mark('eye', above, 'man', dt, 1, 40);
       else pg.mark('eye', above, hidden ? 'eyeShut' : e.body < 0.05 ? 'eyeHalf' : 'eyeOpen', dt, 1, 44);
     }
   }
@@ -1219,13 +1240,16 @@ export class Jungle implements Region {
         pg.bubble(
           'granny',
           st,
-          [...Array.from({ length: PRICE }, (_, i): Icon => (i < this.anyGiven ? 'tick' : any)), 'arrow', 'hat'],
+          [
+            ...Array.from({ length: PRICE }, (_, i): Icon => (i < this.anyGiven ? 'tick' : any)),
+            ...this.s.pick([], ['arrow', 'hat'] as Icon[]),
+          ],
           dt,
           false,
           52,
         );
-      else if (S.hat === 'rug') pg.bubble('granny2', st, ['hat', 'arrow', 'me'], dt, false, 56);
-      /* what it is good for, and who is waiting for that */ else if (!this.s.S.caves.fed)
+      else if (S.hat === 'rug') pg.bubble('granny2', st, this.s.pick(['hat', 'heart'], ['hat', 'arrow', 'me']), dt, false, 56);
+      /* what it is good for, and who is waiting for that */ else if (this.s.easy && !this.s.S.caves.fed)
         pg.bubble('granny3', st, ['hat', 'arrow', 'bread', 'arrow', 'print'], dt, false, 52);
     }
     const f = this.friend,
@@ -1324,19 +1348,21 @@ export class Jungle implements Region {
     if (about === 'near') {
       if (!this.hatNear() || c) return false;
       const [x, z] = this.hatPos();
+      if (!this.s.teaches('hat')) return true;
       pg.hint('hat', V(x, heightAt(x, z) + 1.4, z), [MOUTH_KEY], dt, 0, 0, true);
       return true;
     }
     if (about === 'mouth') {
       if (!c) return false;
-      if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 5.2 && this.pays(c.kind))
-        pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), [MOUTH_KEY], dt, 0, 0, true);
-      else if (c.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6)
+      if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 5.2 && this.pays(c.kind)) {
+        if (this.s.teaches('rug')) pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), [MOUTH_KEY], dt, 0, 0, true);
+      } else if (c.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6)
         pg.hint('home', V(NEST.x, heightAt(NEST.x, NEST.z) + 0.9, NEST.z), [MOUTH_KEY], dt, 0, 0, true);
       else return false;
       return true;
     }
     /* the way is free: now */ if (
+      this.s.easy &&
       this.bar.x < -400 &&
       S.hat !== 'stall' &&
       !S.empty &&
@@ -1373,9 +1399,9 @@ export class Jungle implements Region {
     if (this.s.chased && !this.s.knows('run')) pg.hint('run', mid, ['keyShift'], dt, 74, 0, true);
     if (f.ready && S.pal === 'ally' && !this.s.carry && fd < 8 && !l && !this.hatNear()) {
       const t = this.bonkTarget();
-      if (t && (!this.s.knows('bonk') || t === BOULDER || (S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1))) {
+      if (t && this.s.teaches(this.target(t)) && (!this.s.knows('bonk') || this.target(t) !== 'bonk')) {
         pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), [MOUTH_KEY, 'bonk'], dt);
-        pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
+        if (this.s.easy) pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
       }
     }
     if (

@@ -48,6 +48,8 @@ export interface Region {
   /** after his mouth has moved: whoever follows him, and all bodies */ after?(dt: number, it: Intent): void;
   /** what he has on his mind here, for a player who stands still */ plan?(): Icon[];
 
+  /** how he feels, for the same player in the plain game */ mood?(): Icon[];
+
   lamps?(put: PutLamp, night: number): void;
   /** over the heads, first */ marks?(dt: number): void;
   /** what people want, and where to go */ draw?(dt: number): void;

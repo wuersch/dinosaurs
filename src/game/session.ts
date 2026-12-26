@@ -17,8 +17,18 @@ import { KEY, fresh, readSave, setAside, type State } from './save';
 import { Senses } from './senses';
 /** seconds N must be held on the pause page */
 const START_OVER = 3;
+const EASY = 'sauropod.easy';
+const recall = () => {
+  try {
+    return localStorage.getItem(EASY) === '1';
+  } catch {
+    return false; /* private window */
+  }
+};
 /** What is true wherever he is: the day, the save, his mouth and what is in it, his thoughts, the sheet on top. Whatever belongs to one place is in its region. */
 export class Session {
+  /** Everything is said and shown, for small children. Without it people only show what they want, and he only what he feels. */ easy =
+    recall();
   S = fresh();
   regions: Region[] = [];
   loot: Loot[] = [];
@@ -182,9 +192,34 @@ export class Session {
   learn(k: string) {
     if (!this.knows(k)) this.S.learn.push(k);
   }
-  think(icons: Icon[], t = 5) {
-    this.thought = { icons, t };
+  /** One place decides how much is said: plain is for everybody, full for the easy game. */ pick<A, B>(plain: A, full: B) {
+    return this.easy ? full : plain;
   }
+  /** full: with what to do next, only in the easy game. plain: what he feels or what has just happened */
+  think(full: Icon[], t = 5, plain: Icon[] | null = null) {
+    const icons = this.pick(plain, full);
+    if (icons) this.thought = { icons, t };
+  }
+  /** he has done this with the key for the mouth */ did(what: string) {
+    this.learn(this.knows('act') ? 'act2' : 'act');
+    this.learn('=' + what);
+  }
+  /** whether that key is still shown for it: until it has been used twice, and after that for what is new */ teaches(
+    what: string,
+  ) {
+    return this.easy || !this.knows('act2') || !this.knows('=' + what);
+  }
+  private swap() {
+    this.easy = !this.easy;
+    this.thought = null;
+    try {
+      localStorage.setItem(EASY, this.easy ? '1' : '0');
+    } catch {
+      /* private window */
+    }
+  }
+  private wasH = false;
+  private moodT = 20;
   /** Everybody hears this. */
   loud(x: number, z: number, r: number) {
     for (const q of this.regions) q.hear?.(x, z, r);
@@ -198,6 +233,9 @@ export class Session {
       const n = this.g.input.down('KeyN');
       this.restart = n ? this.restart + dt : 0;
       if (this.restart > START_OVER) this.wipeSave();
+      const e = this.g.input.down('KeyH');
+      if (e && !this.wasH) this.swap();
+      this.wasH = e;
       return { ...it, moveX: 0, moveY: 0, run: false, sneak: false };
     }
     const press = it.act && !this.wasAct,
@@ -346,11 +384,17 @@ export class Session {
     if (it.run && sp > 3) this.learn('run');
     for (const r of this.regions) r.update(dt, it);
     if (this.thought && (this.thought.t -= dt) < 0) this.thought = null;
-    if (!this.thought && this.idle > 9 && !this.chased && !timeless) {
-      this.idle = 2;
-      const w = this.regions.map((r) => r.plan?.() ?? []).find((q) => q.length);
-      if (w) this.think(w, 5);
-    }
+    this.moodT -= dt;
+    if (!this.thought && this.idle > 9 && !this.chased && !timeless)
+      if (this.easy) {
+        this.idle = 2;
+        const w = this.regions.map((r) => r.plan?.() ?? []).find((q) => q.length);
+        if (w) this.think(w, 5);
+      } else if (this.moodT < 0) {
+        this.moodT = 45;
+        const w = this.regions.map((r) => r.mood?.() ?? []).find((q) => q.length);
+        if (w) this.think(w, 4, w);
+      }
     this.mouthMoves(dt);
     for (const r of this.regions) r.after?.(dt, it);
     this.saveT += dt;
@@ -380,7 +424,8 @@ export class Session {
         q.l.at = 'mouth';
         this.carry = q.l;
         this.justGot = true;
-        this.learn('act');
+        this.did(q.l.kind);
+        if (this.aimed === q.l) this.learn('aim');
         if (q.l.spot.camp || q.l.spot.id === 'lunch') this.counts.stolen++;
         this.g.bus.emit('item.grab', { kind: q.l.kind });
         this.step(q.l.kind === 'drum' || q.l.kind === 'stone' ? 'took ' + q.l.kind : 'took food');
@@ -402,6 +447,7 @@ export class Session {
         l.at = v.by?.as ?? 'ground';
         if (v.by) {
           this.counts.given++;
+          this.did(v.by.to);
           this.g.bus.emit('item.give', { kind: l.kind, to: v.by.to });
           v.by.done();
         } else {
@@ -489,6 +535,7 @@ export class Session {
       pg = this.page;
     if (this.paused) dt = 1 / 60;
     pg.begin(g.rig.cam, dt);
+    pg.pointers = this.easy;
     this.above.copy(h.headPos);
     this.above.y += 0.62 + this.brow;
     for (const r of this.regions) r.marks?.(dt);
@@ -500,9 +547,10 @@ export class Session {
     if (!busy && !this.paused) this.teach(dt);
     pg.end(dt, h.pos);
     for (const r of this.regions) r.plate?.();
-    if (this.paused) pg.help(g.input.touch, this.restart / START_OVER, g.input.own);
+    if (this.paused) pg.help(g.input.touch, this.restart / START_OVER, g.input.own, this.easy);
   }
-  /** A key cap next to the thing it works on, until it has been used. */
+  /** the last thing for which he had to be told where to put his head */ private aimed: Loot | null = null;
+  /** A key cap next to the thing it works on, as long as it is new. */
   private teach(dt: number) {
     const g = this.g,
       h = g.hero,
@@ -516,8 +564,10 @@ export class Session {
       const p = n.l.p.clone();
       p.y += n.l.kind === 'drum' ? 1.2 : 0.62;
       pg.shun(h.spheres.slice(0, 7), g.rig.cam);
-      if (n.ok) pg.hint('grab' + n.l.spot.id, p, [MOUTH_KEY], dt, 0, 0, true, true);
-      else pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
+      if (!n.ok) this.aimed = n.l;
+      if (n.ok && this.teaches(n.l.kind)) pg.hint('grab' + n.l.spot.id, p, [MOUTH_KEY], dt, 0, 0, true, true);
+      else if (!n.ok && (this.easy || !this.knows('aim')))
+        pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
     if (c && !this.give && !this.grab)
       if (
@@ -544,7 +594,7 @@ export class Session {
     this.idle = -60;
     this.shown = false;
     this.walked = 9;
-    this.S.learn = ['move', 'neck', 'act', 'sneak', 'run', 'eat', 'bonk'];
+    this.S.learn = ['move', 'neck', 'aim', 'act', 'sneak', 'run', 'eat', 'bonk'];
     this.page.blank = 0;
   }
   /** Gray room: everybody back to his place, counts to zero, him at a spot. */
