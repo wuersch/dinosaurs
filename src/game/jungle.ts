@@ -10,7 +10,7 @@ import { Friend } from './friend';
 import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
-import { SHORE, CROC } from '../world/marsh';
+import { SHORE, CROC, TRAPS } from '../world/marsh';
 import { BOULDER, BOWL, MOUTH, lead, upNorth } from '../world/stone';
 import {
   atWindow,
@@ -649,7 +649,7 @@ export class Jungle implements Region {
     }
   }
   private gateSong(m: Caveman) {
-    return m.gate && !!this.swamp.song;
+    return m.gate && (!!this.swamp.song || !this.s.loot.some((l) => l.kind === 'glowcap' && l.at === 'ground'));
   }
   private seatFrog() {
     if (this.S.frog) Object.assign(this.s.thing('frog3').spot, FROG_SEAT);
@@ -892,7 +892,7 @@ export class Jungle implements Region {
     if (S.done) return [];
     if (S.empty) return ['drum', 'plus', 'up'];
     if (S.pal === 'ally')
-      return den.slide || !upNorth(this.s.g.hero.pos) ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['pal', 'bonk'];
+      return den.slide || !upNorth(this.s.g.hero.pos) ? ['bonk', 'arrow', 'post', 'arrow', 'drum'] : ['keyE', 'arrow', 'bonk'];
     if (c === 'stone') return den.told ? ['stone', 'arrow', 'volcano'] : ['stone', 'ask'];
     if (den.bowl === 'hatched') return ['volcano', 'arrow', 'pal'];
     if (den.bowl === 'egg') return ['stone', 'plus', 'moon'];
@@ -1250,6 +1250,13 @@ export class Jungle implements Region {
       if (w) pg.point(V(w[0].x, h.pos.y, w[0].z), w[1], h.pos);
     }
   }
+  /** There is one way in, and the pointer knows it: from the west round by the clearing, never across the step. */
+  private toGate(i: Icon): [{ x: number; z: number }, Icon] | null {
+    const p = this.s.g.hero.pos,
+      front = { x: GATE.x + 2.6, z: GATE.z + 4.4 };
+    if (p.x < -21) return [{ x: -16, z: 4 }, i];
+    return Math.hypot(p.x - front.x, p.z - front.z) > 5 ? [front, i] : [GATE, i];
+  }
   /** The next thing in the chain, and where it is. One at a time, and only what he has been shown. */
   private where(): [{ x: number; z: number }, Icon] | null {
     const S = this.S,
@@ -1266,7 +1273,11 @@ export class Jungle implements Region {
     if (this.inCamp && c && !S.empty) return [LEDGE, c.kind === 'bread' ? 'print' : 'nest'];
     if (S.pal === 'ally') {
       if (north && !den.slide) return [BOULDER, 'bonk'];
-      return this.friend.visible && this.friend.mode !== 'chased' ? up(DRUM, 'drum') : null;
+      return this.friend.visible && this.friend.mode !== 'chased'
+        ? north || this.inCamp
+          ? up(DRUM, 'drum')
+          : this.toGate('drum')
+        : null;
     }
     if (c && this.pays(c.kind)) return [RUG, 'hat'];
     if (c?.kind === 'stone') return den.told ? up(BOWL, 'volcano') : null;
@@ -1274,7 +1285,16 @@ export class Jungle implements Region {
     if (c?.kind === 'bread') return up(MOUTH, 'print');
     if (den.fed && !den.told) return north ? null : up(MOUTH, 'print');
     if (den.told) {
-      if (this.swamp.inside > 0.5 && !this.loose) return null;
+      /* in the swamp: the next one that is missing, or home with those behind him */ if (
+        this.swamp.inside > 0.5 &&
+        !this.loose
+      ) {
+        const s = this.s.S.swamp,
+          near = TRAPS.filter((_, i) => s.pups[i] === 0).sort(
+            (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z),
+          )[0];
+        return s.asked && near ? [near, 'trap'] : [CROC, 'croc'];
+      }
       const l = this.s.thing('stone');
       return this.loose ? up(l.p, 'stone') : up({ x: CROC.x, z: CROC.z + 3 }, 'croc');
     }
@@ -1287,7 +1307,7 @@ export class Jungle implements Region {
       const l = this.s.thing('loaf');
       if (this.inCamp) return [l.p, 'bread'];
       if (S.turned && !this.swamp.song && this.bar.x > -400) return [this.s.thing('frog3').p, 'frog'];
-      return this.far > 24 ? [GATE, 'bread'] : null;
+      return this.toGate('bread');
     }
     return null;
   }

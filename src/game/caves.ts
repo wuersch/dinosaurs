@@ -306,11 +306,13 @@ export class Caves implements Region {
     const p = this.h.g.hero.pos,
       e = this.h.g.hero.headPos,
       b = this.roost;
-    if (this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5) {
-      this.S.open = true;
-      this.h.step('asked nicely');
-      for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(PLUG.x - 1 + i * 0.5, 2.6, PLUG.z + 0.5), 1.4 + 0.3 * i);
-      this.h.save();
+    /* behind him there is nothing to do without the egg, and no other way out: so he lets nobody by without it */ if (
+      this.S.told &&
+      !this.S.open &&
+      !this.h.carry &&
+      Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5
+    ) {
+      this.h.page.puff('stone', V(PLUG.x - 0.8, 2.8, PLUG.z + 0.5), 1.8);
       return true;
     }
     if (!this.h.carry && !b.on && b.awake <= 0 && Math.hypot(e.x - ROOST.x, e.z - ROOST.z) < 3.4) {
@@ -823,10 +825,17 @@ export class Caves implements Region {
       }
     }
   }
-  /** He lies in the way, wide awake, with three children in his ribs. Once they sleep he makes room for anybody who asks. */
+  /** He lies in the way, wide awake, with three children in his ribs. Once they sleep he makes room for whoever brings the egg. */
   private gate(dt: number) {
     const q = this.plug,
-      s = this.shade;
+      s = this.shade,
+      me = this.h.g.hero.pos;
+    if (this.S.told && !this.S.open && this.h.carry?.kind === 'stone' && Math.hypot(me.x - PLUG.x, me.z - PLUG.z) < 6.5) {
+      this.S.open = true;
+      this.h.step('asked nicely');
+      for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(PLUG.x - 1 + i * 0.5, 2.6, PLUG.z + 0.5), 1.4 + 0.3 * i);
+      this.h.save();
+    }
     q.fear = damp(q.fear, !this.S.open && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
     if (this.S.open && q.k < 1) {
       q.k = Math.min(1, q.k + dt / 6);
@@ -1190,7 +1199,7 @@ export class Caves implements Region {
     if (dq < 15) {
       if (!S.open)
         if (q.fear > 0.4) pg.mark('ank', top, 'sweat', dt, 1, 62);
-        else if (S.told) pg.bubble('ank2', top, ['anky', 'heart', 'me'], dt, false, 54);
+        else if (S.told) pg.bubble('ank2', top, ['stone', 'arrow', 'volcano'], dt, false, 54);
         /* what he needs, and what they want */ else if (S.poses < 3)
           pg.bubble('ank', top, this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'], dt, false, 54);
         else pg.mark('ank', top, 'heart', dt, 1, 50);

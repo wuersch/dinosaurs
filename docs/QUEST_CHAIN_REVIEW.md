@@ -93,7 +93,7 @@ What was built differently from `QUEST_CHAIN.md`, and why.
 | Friend's hard head first used on the post | First on a boulder that blocks a short way home | The verb is known when it matters |
 | Whole camp runs to the swamp | They run until out of sight, then stand at the water | Nobody looks at seven people crossing 90 m of forest |
 | Ear defenders to try on | Only the sleepers have them | Leads nowhere |
-| Glowing mushroom for the armoured one | He makes room as soon as nobody pokes him | The children are the reason he is awake |
+| Glowing mushroom for the armoured one | Nobody pokes him, and he sees the egg | The children are the reason he is awake. Without the egg he stays: a playtester went past him to the outlook, where there was nothing to do, and needed 80 moves to find the way back |
 | Credits | Small pictures of everybody he met | Nothing needs text |
 | Friend as he was | He can no longer swim badly, ask or carry the egg on his head | He has only just hatched |
 | Not in the plan | After its first job the frog lives beside the gate | A playtester fetched it from the pond six times |

@@ -1067,6 +1067,7 @@ export class Swamp implements Region {
         continue;
       }
       const held = l === this.h.carry;
+      /* put down he sings at once */ if (!held && st.t > 2.4) st.t = 0.5;
       st.t -= dt;
       if (st.t > 0) continue;
       const x = held ? g.hero.headPos.x : l.p.x,

@@ -147,6 +147,7 @@ Three fresh playtests with real keys, none of the players had seen code or brief
 | "Bread to cave" was taken for the cave in the camp | A stone with a red hand, as they stand along the way |
 | Signs stood in the gate, reeds beside it looked like a second one | Both moved |
 | Nobody saw that the guard had left | A picture over the free gate |
+| After the story a player went on to the outlook, with nothing to do there and the way back hard to find | The armoured one lets nobody by without the egg |
 | A frog taken for a little crocodile, or picked up instead of the egg | The mother shakes it off; the egg comes first |
 
 ## Stage 4, the caves (branch `caves`, 2026-12-26)

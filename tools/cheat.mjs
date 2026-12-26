@@ -150,6 +150,16 @@ if (on('caves')) {
     [54, -98],
   ]);
   ok('past the armoured one before the story', p[0] < 48, p);
+  /* and after it, without the egg */ await start([38, -98, 1.5], {
+    caves: { met: true, fed: true, entered: true, poses: 3, told: true },
+  });
+  await b.tap('e', 80);
+  p = await push([
+    [52, -98],
+    [50, -95],
+    [54, -98],
+  ]);
+  ok('past the armoured one after the story, without the egg', p[0] < 48, p);
   await start([38, -77, 1.5], { caves: { met: true, fed: true, entered: true } });
   p = await push([
     [48, -81],

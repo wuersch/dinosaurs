@@ -280,6 +280,7 @@ export class Session {
       if (!this.regions.some((r) => r.takes?.(n.l))) this.grab = { l: n.l, t: 0, got: false };
       return;
     }
+    /* bending down to a frog is not a word to the friend */ if (n?.l.kind === 'frog') return;
     if (!this.regions.some((r) => r.pressIdle?.()) && !n) this.g.hero.sighNow();
   }
   private eat(l: Loot) {

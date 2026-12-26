@@ -391,6 +391,12 @@ export class Page {
     c.strokeStyle = '#2a2422';
     c.stroke();
     c.restore();
+    /* the arrow has paper of its own: in the cave the ground is black */ c.save();
+    c.beginPath();
+    c.arc(x + dx * 20 * s, y + dy * 20 * s, 21 * s, 0, 6.3);
+    c.fillStyle = '#fffdf6';
+    c.fill();
+    c.restore();
     this.icon(n, ix, iy, 52 * s);
     this.icon('arrow', x + dx * 20 * s, y + dy * 20 * s, 40 * s, 1, a);
   }

@@ -355,15 +355,6 @@ if (does('caves')) {
   await caves(k);
 }
 if (does('swamp')) {
-  await k.go(41.4, -97.4, { near: 0.8 });
-  await neck(0, 0);
-  await tap();
-  await until(() => has('way on'), 12, 'him to make room');
-  await say('he makes room');
-  if (FROM !== 'swamp') {
-    await k.go(60, -96);
-    await say('the outlook');
-  }
   await k.go(20, -91);
   await way(
     [
@@ -407,6 +398,8 @@ if (does('swamp')) {
   );
   await k.go(20, -91);
   await k.go(41, -98);
+  await until(() => has('way on'), 12, 'him to make room');
+  await say('he makes room for the egg');
 }
 if (does('volcano')) {
   if (FROM === 'volcano') await take('stone', [42.4, -98], -0.7);
@@ -457,7 +450,7 @@ for (let i = 0; i < 8 && !(await has('drum home')); i++) {
     );
   if ((await S()).rope) {
     if (!(await pastTheGuard())) continue;
-    await go(...C(5.4, 3.4), { near: 0.8 });
+    /* not beside the corn: E would take that */ await go(...C(3.6, 3.9), { near: 0.8 });
     await wait(600);
     await tap();
     await until(async () => !(await S()).rope, 8, 'the bonk');
