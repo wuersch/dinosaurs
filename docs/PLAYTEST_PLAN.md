@@ -8,6 +8,7 @@ The user's pictures are in `captures/playtest3/<number>.png`, the model referenc
 **From the user**
 - Too much guidance: the signs always say exactly what to do and that kills the exploration. Full guidance may live on as an easy mode for young children.
 - Interact on F, camera on Q and E, right mouse button and dragging turns the camera.
+- Sneaking on C only. Space and Esc open the game menu.
 - The armoured one must not wait for the egg: he has just been freed from the children.
 - One fire in the hall, and a smaller hall.
 - No geysers before the caves. A small stream with a pebbled bed, from a waterfall on the cave mountain to the swamp. Not a river.
@@ -37,13 +38,17 @@ Files: `src/core/input.ts`, `src/ui/icons.ts`, `src/ui/page.ts` (`help`), every 
 | E, Enter, left click = mouth | **F**, Enter, left click |
 | Q / T camera | **Q / E** |
 | R / F neck up / down | **T / G** |
+| Space, C, left Ctrl sneak | **C only** |
+| Esc = menu | **Space or Esc**, the same key closes it |
 | Right button does nothing | **Hold right and drag = camera** |
 
 - While the right button is held the neck keeps its position (`aim` must not follow the pointer), and it must not jump when the button is let go: carry on from where the neck was. `contextmenu` is already suppressed. Letting go outside the window and `blur` must end the drag.
 - Feed the drag into `camX` or straight into `Rig.yawT`; the limit of ±0.65 rad stays for now.
+- Every `keySpace` prompt that teaches sneaking becomes `keyC` (`jungle.ts`, `swamp.ts`, help sheet), and the tools that sneak with Space or Ctrl press C. Space must not repeat while held, must not scroll the page, and must not open the menu during a scene in which Esc does not either. It also helps on iPad keyboards without Esc.
+- Without Ctrl the known trap on Linux is gone (Ctrl+W closes the tab): take it out of PROGRESS.
 - Make the key for the mouth one constant for the icon and one for the tools: `tools/bot.mjs` has the default `'e'`, and `cheat`, `slice`, `swamp`, `room`, `soak`, `touch`, `play` (`KeyE`), `denstrips` (`KeyE`) send it themselves.
 
-**Done when:** `steer`, `touch`, `hints` pass; a script shows that dragging right turns the camera and leaves the neck alone; no `keyE` prompt is left except on the help sheet for the camera.
+**Done when:** `steer`, `touch`, `hints` pass; Space opens and closes the menu and never sneaks, Ctrl does nothing; a script shows that dragging right turns the camera and leaves the neck alone; no `keyE` prompt is left except on the help sheet for the camera.
 
 ## Phase 2: guidance, normal and easy
 Files: `jungle.ts` (`where`, `plan`, `draw`, `hint`, `think` calls), `swamp.ts` (`page.point` near the end of `marks`, `think`), `caves.ts` (`marks`, `plan`, `hint`), `session.ts` (`teach`, idle thought after 9 s), `page.ts` (`help`).
@@ -59,7 +64,7 @@ Today four layers talk at once: bubbles over people, his thoughts, the margin po
 | Shadow pictures | outline on the wall, brush filling up. No "turn", "up", "ring on the floor" unless he has stood there for 20 s | as today |
 | Sounds at the margin (`page.ring`) | stay: they are the world, not a sign | stay |
 
-- One switch on the pause sheet (Esc), a picture and a key (H), remembered in `localStorage` like the steering, not in the save.
+- One switch on the menu (Space or Esc), a picture and a key (H), remembered in `localStorage` like the steering, not in the save.
 - One place decides, for example `Session.easy` and a helper for bubbles that takes both versions. No scattered ifs.
 - **Bug, made by the last fixes:** in the swamp `jungle.where()` and `swamp.marks()` both point at the same trap, with `trap` and `pup`. They lie on each other, and because `Page.way` sees a new icon in every frame both stay at their large size. Keep one.
 - What the signs said, the world has to show: worn ground and footprints to where people go, the red hand on stones, smoke, the mural in the hall. The mural stays the one place that tells what the egg is for. Where a tester is lost, strengthen the place, not the signs.
