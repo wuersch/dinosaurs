@@ -137,7 +137,7 @@ Learned: run at most two game windows at once when measuring, more makes the bot
 - GPU time at the 95th percentile varies between 13 and 18 ms from run to run; no frame was dropped on the test machine, but the reserve is thin.
 
 ## The chain (branch `quest-chain`, 2026-12-26)
-Three fresh playtests with real keys, none of the players had seen code or brief. What came out of them:
+Four fresh playtests with real keys, none of the players had seen code or brief. What came out of them:
 
 | Found | Now |
 |---|---|
@@ -149,6 +149,12 @@ Three fresh playtests with real keys, none of the players had seen code or brief
 | Nobody saw that the guard had left | A picture over the free gate |
 | After the story a player went on to the outlook, with nothing to do there and the way back hard to find | The armoured one lets nobody by without the egg |
 | A frog taken for a little crocodile, or picked up instead of the egg | The mother shakes it off; the egg comes first |
+
+Shown on the final code: `slice` complete from a new save (648 s of game time, 324 s at double speed, caught 0 times, 0 console errors); `cheat`: all shortcuts shut; `check`, `story`, `reach`, `hints`, `touch`, build. Frame cost as before the change (camp edge 13 ms before and after); 60 fps at the outlook, the gate and in the camp, worst frame 17.7 ms. All bookmarks held against the build before; differences are content (crocodile, frog at the pond, children, rock nest).
+
+Not shown: the state after the last fixes has not been played by anybody new, and nobody new has played the whole chain in one go: four players covered it in overlapping parts. A real iPad. The 30 minute soak. Known: `swamp --from=gift` fails, as it did on the build before.
+
+Open from the playtests: he can run on the spot against things hidden by plants; open-looking ground ends without a sign beside the geyser steps; bubbles can cover each other; the step behind the camp looks passable from below; what the stars are for.
 
 ## Stage 4, the caves (branch `caves`, 2026-12-26)
 What it is: `docs/DESIGN.md`, "The caves". Look: `docs/ART_BIBLE.md`, caves colour script. Not pushed.
