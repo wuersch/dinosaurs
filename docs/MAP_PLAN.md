@@ -4,8 +4,10 @@ How the world should be, as one place. Nothing in the world was changed for this
 
 - **Before:** [map.jpg](survey/map.jpg). **After:** [map_plan.jpg](survey/map_plan.jpg), same frame and scale. The plan is painted over the old picture by hand: places are right, single plants are not.
 - Letters in brackets, like (K), are the letters on the plan. Positions are x, z in metres; north is negative z.
-- **Reviewed by the user on 2026-12-26;** the answers are worked in, see "Decided in the review" at the end. The drawn map is from before the review: it still shows the warm pool with its trail (V) and the way from the nest to the camp too narrow. Where picture and text differ, the text counts.
+- **Reviewed by the user on 2026-12-26;** the answers are worked in, see "Decided in the review" at the end. The drawn map shows them too.
 - "Tried" means measured in the running game with the change made in memory only.
+
+**The rule for barriers:** no *invisible* walls. What he can see and understand may stop him anywhere, also inside the jungle: rock, water, a thicket.
 
 ![](survey/map_plan.jpg)
 
@@ -37,7 +39,7 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 | **Nest to camp**, 29 m | As today, no new course | A real path, as clear and as wide as today. Near the nest it is his kind; from about where the keep-out signs stand, -12.6, -21, it turns into the people's trodden earth. So the gate has a proper way leading to it from the south, and the road from the cave from the east |
 | **Nest to granny, granny to the mushroom ring, swamp to signpost** | As today, no new course | His ways too: narrowed to 1.4 to 1.8 m, winding, green in the middle |
 | **Trail from the nest to the road** (B), 31 m | 2, -7; 0.2, -13.4; 5.2, -25; 4.6, -31 | No path. A gap in the ferns behind the nest, bent leaves, a print. No sign and no pointer |
-| **Faint trails** (dotted) | Pond to lower ford; granny's way to the old path; signpost along the stream to the clearing; over the ridge | A line of lower plants, 0.9 m wide. Each ends at a place or at another way |
+| **Faint trails** (dotted) | Pond to lower ford; granny's way to the old path; signpost along the stream to the clearing | A line of lower plants, 0.9 m wide. Each ends at a place or at another way |
 
 **The bends have a reason:** the end of the ridge at -1, -33; a rock at the signpost; the foot of the ridge and a boulder at 13, -57; the pond on the way to the swamp.
 
@@ -54,15 +56,15 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 - **Inside:** roof, tunnel and front lift off the page when he is in the hall, as the front does today.
 - **Exit to the volcano** (P): the passage becomes a tunnel of 14 m that climbs 2.5 m and ends in a rock gate at 52, -98. The black wall with its vertical edge goes.
 - **Outlook:** 2.5 m higher than the forest. Its border is the drop, with a broken rim and a few loose stones, seen from the middle. In the north there is haze and the volcano behind it. The only way in is the tunnel.
-- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, keeps its size. Its run-off, the warm pool in the forest below (V) and the trail to it wait for the later run on the volcano's look.
+- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, keeps its size. Its run-off, the warm pool in the forest below and the trail to it wait for the later run on the volcano's look.
 - **Short way down** (E): shelf, boulder and upper ford go; forest grows there.
 
 ### The clearing before the cave (L, M)
 Grass, about 19 m across around 18, -75.6. Bare earth only in a flat patch from the hungry one's fire to the mouth. Bare rock ends at the foot of the mountain; the way there is forest. The change from grass to rock takes 4 to 6 m of scree and thinning plants.
 
 ### Camp, ridge and gate
-- **The round ring stays.** The two gaps get a boulder each. The camp floor stays as high as it is. If the user still wants the camp higher once the ridge stands, that becomes a small run of its own with the camp's checks.
-- **Ridge** (H): from -1, -33 to -2, -64.5, 3 m clear of the ring, about 3 m high. He can walk over it: a wall there would break your rule. From its back, with his neck up, he looks into the camp from about 19 m, further than anybody there can see him (14 m).
+- **The round ring stays.** The two gaps get a boulder each. The camp is to sit a little higher, above the ridge. That rise is not part of run 5: it is a small run of its own once the ridge stands, with the camp's checks.
+- **Ridge** (H): from -1, -33 to -2, -64.5, about 4 m wide and 3 m high. It is rock that he cannot climb, and it looks like it: steep sides, no slope that invites him. He goes round its south end on the people's road, or round its north end through the forest. The narrow strip between ridge and ring is filled with rubble and thicket, so that it is neither a squeeze nor a dead end.
 - **Outside the gate nobody catches him.** The man at his lunch goes (G), with his melon. Four foods for granny are left outside the camp. Whoever chases him still runs out of the gate and gives up at the leash, as today, but does not lunge out there.
 - **The berries** lie 1.2 m behind the southern stones. Once he can walk outside, his neck would reach them, so they move further in.
 
@@ -229,12 +231,12 @@ Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge. The shor
 
 **Stop in the middle:** when mountain, tunnel, cliff edge and ridge stand as plain shapes, I show the map from above, the view from the clearing with the camera tilted up, and the outlook. Then I wait for your answer before going on.
 
-**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; the tilted camera jumps or loses him in the clearing. This is the riskiest run.
+**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; the ridge hides him or leaves a gap he can slip through; the tilted camera jumps or loses him in the clearing. This is the riskiest run.
 **How you see it:** stand in front of the cave and see a mountain. Go to the outlook and stop because of the drop.
 
 **Done when**
 1. Pictures of the same six spots before and after: front of the cave, west end, waterfall, hall, exit, outlook with the volcano beyond the edge.
-2. A walk against the rock from every side finds no way in but mouth and tunnel, with today's border switched off.
+2. A walk against the rock from every side finds no way in but mouth and tunnel, and no way over or through the ridge, with today's border switched off.
 3. `den`, `slice --from=caves` and `room` pass.
 4. `reserve` before the cave, in the hall, tunnel and at the outlook: below 14 ms.
 
@@ -253,7 +255,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 4. `slice` passes.
 
 ### Run 7: open the jungle
-The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, and solid things.
+The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, the ridge, and other things that are solid and look it.
 **Could go wrong:** a way round the guard; food taken over the stones; sight and alarms through the ring from outside; places where he gets stuck; the easy game's pointer leads through trees; the share of painted ground falls because there is more of it.
 **How you see it:** leave any path anywhere and keep walking. You only stop at things you saw coming.
 
@@ -267,15 +269,15 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
 ### Later, not in these runs
-- **Camp floor** about 1.2 m higher: only if the user still wants it once the ridge stands. Its own small run, proven with `room`, `cheat --part=camp` and `slice`.
-- **Warm pool** below the outlook, its trail (V) and the run-off of the bath: with the run on the volcano's look.
+- **Camp floor** about 1.2 m higher, so that the camp sits above the ridge: after run 5, once the user has seen the ridge. Its own small run, proven with `room`, `cheat --part=camp` and `slice`.
+- **Warm pool** below the outlook, its trail and the run-off of the bath: with the run on the volcano's look.
 
 ## Decided in the review (2026-12-26)
 The cut and the order of the runs stay.
 1. **Nest to camp** is a real path, as clear and as wide as today: his kind near the nest, the people's trodden earth from about the keep-out signs on. The other ways of his may be narrowed as planned.
-2. **He may walk over the ridge.**
-3. **Additions:** the pond's rill (S), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (V) and its trail wait.
+2. **He does not walk over the ridge.** It is rock that he cannot climb and that looks like it. The rule is "no invisible walls", not "no walls": a barrier he can see and understand is fine anywhere.
+3. **Additions:** the pond's rill (S), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (once V on the drawn map) and its trail wait.
 4. **Stump:** the hatchling knocks it over by himself right after hatching, and the key is shown then.
-5. **Camp floor:** out of run 5.
+5. **Camp floor:** a little higher, above the ridge, but not in run 5.
 6. **Run 5** stops once in the middle, and the camera's tilt belongs to it.
 7. **Run 6** starts with the nest and the opening view, then waits.
