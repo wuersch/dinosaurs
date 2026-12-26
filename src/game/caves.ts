@@ -601,7 +601,7 @@ export class Caves implements Region {
     });
   }
   /** the kitten lies beside the smallest */ private get cosy() {
-    return this.S.found.includes('cosy');
+    return this.S.cat && this.S.found.includes('cosy');
   }
   /** Five pictures and as many sighs, and nobody has to hold still for them. */
   private telling(dt: number) {

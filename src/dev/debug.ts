@@ -285,7 +285,7 @@ export function install(game: Game) {
     api.teleport(18, -98.6, 1.5);
     game.session.regions
       .find((r) => r instanceof Caves)!
-      .stage({ fed: true, open: false, told: true, seen: false, cat: false, poses: 3 });
+      .stage({ fed: true, open: false, told: true, seen: false, cat: false, poses: 3, found: [] });
   }
 }
 /** the tools read the camp's part without its name */ const story = ({ jungle, ...r }: Record<string, unknown>) => ({

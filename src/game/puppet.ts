@@ -500,7 +500,7 @@ export class Puppet {
     P.throat = [0.02 * br + 0.56 * sing + 0.2 * joy + 0.02 * sing * S(c * 40), 0, 0];
     P.arm_L = [-0.5 * joy, 0, 0.12 * joy];
     P.arm_R = [-0.5 * joy, 0, -0.12 * joy];
-    P.eyes = [0, look * 0.28, 0];
+    P.eyes_L = P.eyes_R = [0, look * 0.28, 0];
     const blink = S(c * 0.55) > 0.985 ? 1 : 0,
       lids = act === 'sad' ? 0.22 : act === 'joy' ? 0.8 : 0.42;
     P.lids = [Math.max(blink, lids, sing * 0.8) * 0.85, 0, 0];
@@ -594,13 +594,14 @@ export class Puppet {
           sleep ? 0.1 : look * 0.42 * (1 - fear),
           sleep ? 0.12 : 0.03 * S(c * 0.9),
         ],
-        eyes: [0, sleep ? 0 : 0.22 * S(c * 1.9) + look * 0.2, 0],
+        eyes_L: [0, sleep ? 0 : 0.22 * S(c * 1.9) + look * 0.2, 0],
+        eyes_R: [0, sleep ? 0 : 0.22 * S(c * 1.9) + look * 0.2, 0],
         lids: [sleep || go ? 0.95 : Math.max(blink, 0.75 * fear, 0.3 + 0.2 * S(c * 0.35)) * 0.95 - 0.12, 0, 0],
         paw_L: [go ? 0.45 * S(t * 6) : -0.12 * fear, 0, 0],
         paw_R: [go ? -0.45 * S(t * 6) : -0.12 * fear, 0, 0],
         tail: [0, -0.1 * fear, 0],
       },
-      { eyes: [1, 1 - 0.35 * fear, 1 - 0.35 * fear] },
+      { eyes_L: [1, 1 - 0.35 * fear, 1 - 0.35 * fear], eyes_R: [1, 1 - 0.35 * fear, 1 - 0.35 * fear] },
       fear > 0.2 ? 16 : 8,
     );
   }

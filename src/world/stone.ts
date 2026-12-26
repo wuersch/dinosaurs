@@ -59,8 +59,15 @@ export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
   if (a === 1) return b === 2 ? { x: p.x < PLUG.x - 2.5 ? PLUG.x - 1 : 53, z: PLUG.z } : p.x > 25 ? INSIDE : { x: 20, z: -83.5 };
   return slide ? SLIDE[p.z < -89 ? 1 : 3]! : { x: PLUG.x - 1, z: PLUG.z };
 };
+/** grass beside the way through the ferns that he may walk on: where the ways part, and across the ford */
+export const LAWNS = [
+  { x: 18, z: -44, r: 7.4 },
+  { x: 39, z: -42.6, r: 5.6 },
+];
+/** where three ways part: a post says which is which */ export const CROSSPOST = { x: 16.3, z: -46.7 };
 /** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
-export const laterEdge = (x: number, z: number) => Math.min(along(x, z, FERNWAY) - 2.6, along(x, z, SLIDE) - 2.3);
+export const laterEdge = (x: number, z: number) =>
+  Math.min(along(x, z, FERNWAY) - 2.6, along(x, z, SLIDE) - 2.3, ...LAWNS.map((l) => Math.hypot(x - l.x, z - l.z) - l.r));
 /** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 },
   /** a bowl of rock with warm steam coming through it: neither a spring nor a geyser */ BOWL = { x: 65.2, z: -95.4 };
 export const MOUTH = { x: 20, z: -87 },
@@ -145,7 +152,7 @@ export const ROCK: Ground = {
 export const WAYMARKS = [
   { x: 1.6, z: -21.6, yaw: 0.35 },
   { x: 9.4, z: -27.2, yaw: -0.4 },
-  { x: 17.2, z: -45.6, yaw: -0.35 },
+  { x: 20.4, z: -48.2, yaw: -0.35 },
   { x: 3.6, z: -59.4, yaw: 0.5 },
 ];
 export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));

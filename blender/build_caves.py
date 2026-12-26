@@ -12,7 +12,7 @@ def cut(o,co,no):
 
 # ================================================================= a hill with plates on it, dead tired. His tail comes round to the front: the club is his teddy
 AB={'root':((0,0,0),(.2,0,0),None),'body':((0,.4,0),(0,.9,0),'root'),'head':((1.45,.80,0),(2.0,.80,0),'body'),'tail':((-1.2,.6,.8),(.3,.3,1.6),'body'),
-    'eyes':((2.20,.955,0),(2.4,.955,0),'head'),'lids':((2.195,.96,0),(2.4,.96,0),'head')}
+    'eyes_L':((2.20,.955,.295),(2.4,.955,.295),'head'),'eyes_R':((2.20,.955,-.295),(2.4,.955,-.295),'head'),'lids':((2.195,.96,0),(2.4,.96,0),'head')}
 for s,n in((1,'L'),(-1,'R')): AB['paw_'+n]=((.95,.75,s*.92),(1.1,.10,s*1.0),'body')
 ank=rig('Anky',AB); STONE=(.36,.39,.40); LICHEN=(.52,.50,.38); HIDE=(.47,.39,.31); DUST=(.66,.57,.45); TIP=(.97,.94,.84)
 # steep and high: his back is level with a sauropod's shoulder
@@ -80,7 +80,7 @@ w=tint(tube([(*lip(s),.024-.008*abs(s)) for s in np.linspace(-1,1,13)],2,7),DARK
 f=[]
 for s in(1,-1):
     e=tint(ell((2.20,.955,s*.295),(.155,.155,.150),16,11),PALE); bind(e,ank,'head'); f.append(e)
-    p=tint(ell((2.325,.95,s*.335),(.036,.070,.054),12,8),DARK); bind(p,ank,'eyes'); f.append(p)
+    p=tint(ell((2.325,.95,s*.335),(.036,.070,.054),12,8),DARK); bind(p,ank,'eyes_L' if s>0 else 'eyes_R'); f.append(p)
     l=cut(ell((2.195,.96,s*.295),(.176,.176,.172),16,11),(0,0,1.0),(0,0,-1)); tint(l,mix(HIDE,STONE,.35)); bind(l,ank,'lids'); f.append(l)
 join(f,'Anky_Face')
 

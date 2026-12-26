@@ -25,7 +25,7 @@ import { swampland } from './bog';
 import { cavern, caveRock } from './cavern';
 import { SWAMP, MOOR } from './marsh';
 import { addSmoke } from './smoke';
-import { brook, buildStream } from './brook';
+import { brook, meadow, buildStream } from './brook';
 import { FALLS } from './stream';
 import { BEACON, BOWL, FIRE as DEN_FIRE, HEARTH, SPRINGS } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
@@ -297,6 +297,7 @@ export class Clearing {
     overgrow(items, this.obstacles, new Rng(seed + 1700));
     tidy(items, this.obstacles, sown, new Rng(seed + 2100));
     brook(items, this.obstacles, new Rng(seed + 2500));
+    meadow(items, this.obstacles, new Rng(seed + 2900));
     buildStream(pipe.scene);
     caveRock(pipe.scene);
     this.plant(items, seed);
