@@ -46,34 +46,3 @@ export async function tadpoles({ go, neck, tap, wait, until, calm, say, see, has
   }
   await say((await has('egg free')) ? 'egg free' : 'NO egg');
 }
-/** the egg into the mouth and out to the friend; nets on the way send it back to her, so it may take more than one go */
-export async function egg({ go, neck, tap, wait, until, say, see, has }) {
-  const carry = async () => (await see()).s.carry;
-  for (let i = 0; i < 6 && !(await has('favor')); i++) {
-    for (let j = 0; j < 4 && (await carry()) !== 'stone'; j++) {
-      await go(TOAD[0] - 1.2 + 0.4 * j, TOAD[1] + 4.4, { near: 0.6 });
-      await neck(0, -0.4);
-      await wait(900);
-      await tap();
-      await wait(1300);
-    }
-    await say((await carry()) === 'stone' ? 'has the egg' : 'could not take the egg');
-    await neck(0, 0);
-    await go(...SHORE, { near: 1.2, max: 40 });
-    if ((await carry()) !== 'stone') {
-      await say('lost the egg on the way');
-      continue;
-    }
-    await until(
-      async () => {
-        const s = await see();
-        return ['follow', 'wait', 'ask'].includes(s.friend.mode) && Math.hypot(s.friend.x - s.x, s.friend.z - s.z) < 4.5;
-      },
-      30,
-      'the friend',
-    );
-    await tap();
-    await wait(1500);
-  }
-  await say((await has('favor')) ? 'favor done' : 'favor NOT done');
-}

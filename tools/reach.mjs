@@ -2,12 +2,12 @@
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
 /* what lies behind the hungry one and the armoured one counts once they have moved */ await page.evaluate(() =>
-  dbg.story.caves.stage({ fed: true, lit: true }),
+  dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true }),
 );
 const r = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     L = await import('/src/game/layout.ts'),
-    solid = dbg.game.world.obstacles.filter((o) => !o.push),
+    solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
     C = (x, z) => [T.CAMP.x + x, T.CAMP.z + z],
     cell = 0.4,
     out = {};
@@ -25,9 +25,10 @@ const r = await page.evaluate(async () => {
       lunch: [L.FORAGER.x, L.FORAGER.z],
       rug: [L.RUG.x, L.RUG.z],
       glade: [T.GLADE.x, T.GLADE.z],
-      gate: C(9.2, 15.4),
-      south: C(-0.5, 16),
-      southwest: C(-11.0, 12.2),
+      gate: C(11, 14.6),
+      bowl: [66.8, -93.4],
+      slide: [45, -79.5],
+      fern: [28, -41],
       west: C(-15.4, 5.4),
       peek: [L.PEEK.x, L.PEEK.z],
       egg: C(-14.4, 0.9),
@@ -71,7 +72,7 @@ const r = await page.evaluate(async () => {
 const legs = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     F = await import('/src/game/friend.ts'),
-    solid = dbg.game.world.obstacles.filter((o) => !o.push),
+    solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
     c = 0.4,
     out = [];
   const ok = (x, z) => T.edgeAt(x, z) < -0.1 && solid.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.95);

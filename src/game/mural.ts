@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../core/rng';
 import { PICTURES } from '../render/materials';
 import { MURAL, PRINTS } from '../world/stone';
+import { ICONS, Pen2, type Icon } from '../ui/icons';
 /** The wall. Everything on it is drawn here, in ochre, soot and chalk; x and y are metres on the wall, y from the floor. */
 const PX = 112,
   RED = '#a2452c',
@@ -11,6 +12,31 @@ const PX = 112,
   CHALK = '#fbf7ec';
 /** a shadow as a row of discs: tail, back, neck, head, muzzle; then four feet. x, y, radius in metres on the wall */
 export type Shape = [number, number, number][];
+/** icon, place and size in a square of a hundred */
+export const TALE: [Icon, number, number, number][][] = [
+  [
+    ['toad', 4, 26, 0.62],
+    ['stone', 58, 52, 0.4],
+  ],
+  [
+    ['volcano', 8, 2, 0.74],
+    ['stone', 34, 60, 0.38],
+  ],
+  [
+    ['moon', 58, 0, 0.36],
+    ['pal', 14, 30, 0.66],
+  ],
+  [
+    ['pal', 0, 34, 0.52],
+    ['post', 44, 26, 0.5],
+    ['boom', 58, 0, 0.34],
+  ],
+  [
+    ['drum', 0, 48, 0.42],
+    ['me', 34, 22, 0.62],
+    ['sleep', 66, 0, 0.32],
+  ],
+];
 export class Mural {
   readonly c = document.createElement('canvas');
   private g: CanvasRenderingContext2D;
@@ -35,7 +61,7 @@ export class Mural {
   private X = (x: number) => (x - MURAL.x0) * PX;
   private Y = (y: number) => this.c.height - y * PX;
   /** the whole wall again: what was always there, his pictures so far, the outline that is waiting, his nose */
-  paint(done: Shape[], next: Shape | null, nose: boolean) {
+  paint(done: Shape[], next: Shape | null, nose: boolean, told = 0) {
     const g = this.g,
       r = new Rng(12);
     g.clearRect(0, 0, this.c.width, this.c.height);
@@ -50,7 +76,15 @@ export class Mural {
     ] as const)
       this.hand(PRINTS.x + x, y, a, s, r);
     if (nose) this.nose();
-    // small hunters who are sure they are winning
+    // small hunters who are sure they are winning; the story is painted over them
+    if (told) this.tale(told);
+    else this.rest(r);
+    done.forEach((s, i) => this.beast(s, [RED, RUST, '#8f3b27'][i % 3]!, new Rng(30 + i)));
+    if (next) this.outline(next);
+    this.tex.needsUpdate = true;
+  }
+  private rest(r: Rng) {
+    const g = this.g;
     for (const [x, y] of [
       [26.6, 4.5],
       [27.6, 4.85],
@@ -74,9 +108,37 @@ export class Mural {
       g.arc(this.X(30.4 + k * 0.36), this.Y(4.35 + 0.12 * Math.sin(k * 0.7)), 7 + 3 * r.next(), 0, 7);
       g.fill();
     }
-    done.forEach((s, i) => this.beast(s, [RED, RUST, '#8f3b27'][i % 3]!, new Rng(30 + i)));
-    if (next) this.outline(next);
-    this.tex.needsUpdate = true;
+  }
+  /** What the children hear before they sleep, and what he has to do: five pictures, from the left, and they stay. */
+  private tale(n: number) {
+    const g = this.g;
+    TALE.slice(0, n).forEach((row, i) => {
+      const x = this.X(24.6 + 2.45 * i),
+        y = this.Y(4.9),
+        k = document.createElement('canvas');
+      k.width = k.height = 260;
+      const q = k.getContext('2d')!;
+      row.forEach(([icon, u, v, s], j) => {
+        q.save();
+        q.translate(u * 2.6, v * 2.6);
+        q.scale(s * 2.6, s * 2.6);
+        ICONS[icon]!(new Pen2(q, 7 + j * 5 + i));
+        q.restore();
+      });
+      /* in the colours of the wall */ q.globalCompositeOperation = 'source-atop';
+      q.globalAlpha = 0.42;
+      q.fillStyle = [RUST, STRAW, RED, RUST, RED][i]!;
+      q.fillRect(0, 0, 260, 260);
+      g.drawImage(k, x - 130, y - 150);
+      g.strokeStyle = SOOT;
+      g.lineWidth = 6;
+      if (i)
+        for (let d = 0; d < 3; d++) {
+          g.beginPath();
+          g.arc(x - 142 + d * 11, y + 90 - 7 * d, 3.5, 0, 7);
+          g.stroke();
+        }
+    });
   }
   private line(p: [number, number][]) {
     const g = this.g;

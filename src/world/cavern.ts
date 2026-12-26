@@ -4,7 +4,7 @@ import { Rng, clamp, smooth } from '../core/rng';
 import { cliffMaterial, geyserMaterial, volcanoMaterial } from '../render/materials';
 import { SPECIES, type Species } from './plants';
 import { seg } from './ground';
-import { edgeAt, heightAt, noise2 } from './terrain';
+import { edgeOld as edgeAt, heightAt, noise2 } from './terrain';
 import {
   FIRES,
   FLOOR,
@@ -21,7 +21,9 @@ import {
   VIEW,
   WALL,
   WAYMARKS,
-  rockEdge,
+  BOWL,
+  laterEdge,
+  rockEdgeBefore as rockEdge,
   rockMask,
 } from './stone';
 type P3 = [number, number, number];
@@ -333,11 +335,12 @@ const KIND: Record<string, Species> = {
   },
 };
 Object.assign(SPECIES, KIND);
+const SMALL = ['pebble', 'litter', 'grass', 'flower'];
 /** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
 export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   /* what stood here when all of this was forest */ const away = (x: number, z: number, d: number) =>
     Math.hypot(x, z) > 18 && (rockMask(x, z) > 0.12 || rockEdge(x, z) < d);
-  for (const i of items) if (away(i.x, i.z, ['pebble', 'litter', 'grass', 'flower'].includes(i.s) ? -1.6 : 0.4)) i.dead = true;
+  for (const i of items) if (away(i.x, i.z, SMALL.includes(i.s) ? -1.6 : 0.4)) i.dead = true;
   for (let i = solid.length - 1; i >= 0; i--) if (away(solid[i]!.x, solid[i]!.z, 0.4)) solid.splice(i, 1);
   const mine: Item[] = [],
     put = (
@@ -469,6 +472,13 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   sow('grass', 26, 1.3, [0.6, 1.0], (x, z, e, h) => (!inHall(h) && e > -4 && noise2(x * 0.3, z * 0.3) > 0.55 ? 0.5 : 0), 0);
   sow('flower', 7, 2.5, [0.7, 0.9], (_x, _z, e, h) => (!inHall(h) && e > -3 && e < 0.5 ? 0.4 : 0), 0);
   sow('pebble', 60, 0.9, [0.8, 2.6], (_x, _z, e) => (e > -5 ? 0.7 : 0.2), 0);
+  /* two ways and a bowl of rock came later: they take up what is in the way and change nothing else */ const later = (
+    x: number,
+    z: number,
+    d: number,
+  ) => laterEdge(x, z) < d || Math.hypot(x - BOWL.x, z - BOWL.z) < 2.7;
+  for (const i of items) if (later(i.x, i.z, SMALL.includes(i.s) ? -1.4 : 0.5)) i.dead = true;
+  for (let i = solid.length - 1; i >= 0; i--) if (later(solid[i]!.x, solid[i]!.z, 0.5)) solid.splice(i, 1);
 }
 /** A sheet of rock along a line. h = height, foot = where it begins above the ground (over the mouth it is an arch). */
 function sheet(

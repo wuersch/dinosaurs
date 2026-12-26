@@ -52,7 +52,7 @@ export class Walker {
       w = this.r + 0.14,
       shut = new Uint8Array(N * N);
     for (const o of this.solid) {
-      if (o.push) continue;
+      if (o.push || o.his) continue;
       const R = o.r + w;
       for (
         let i = Math.max(0, Math.ceil((o.x - R - ox) / c) + mid);
@@ -167,7 +167,7 @@ export class Walker {
     this.sideT -= dt;
     if (!p)
       for (const o of this.solid) {
-        if (o.push || (inside && o.cave === inside)) continue;
+        if (o.push || o.his || (inside && o.cave === inside)) continue;
         const dx = o.x - this.x,
           dz = o.z - this.z,
           R = o.r + this.r + 0.12,
@@ -209,7 +209,7 @@ export class Walker {
     this.x += Math.sin(this.yaw) * this.speed * dt;
     this.z += Math.cos(this.yaw) * this.speed * dt;
     for (const o of this.solid) {
-      if (o.push || (inside && o.cave === inside)) continue;
+      if (o.push || o.his || (inside && o.cave === inside)) continue;
       const dx = this.x - o.x,
         dz = this.z - o.z,
         d = Math.hypot(dx, dz),

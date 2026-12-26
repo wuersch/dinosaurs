@@ -15,7 +15,25 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
     STEPS,
   ],
   way = (x: number, z: number) => Math.min(...WAY.slice(1).map((b, i) => seg(x, z, WAY[i]!, b))),
-  INN: P2 = { x: 20, z: -91 };
+  INN: P2 = { x: 20, z: -91 },
+  /** from the north side of the swamp to the way to the caves, so that nobody has to go round by the nest */ FERNWAY: P2[] = [
+    { x: 42.5, z: -33.6 },
+    { x: 28, z: -41 },
+    WAY[2]!,
+  ],
+  /** from the outlook straight down to the steps. A boulder lies in it until somebody runs into it */ SLIDE: P2[] = [
+    { x: 59, z: -88 },
+    { x: 52, z: -83.5 },
+    { x: 45, z: -79.5 },
+    { x: 38, z: -77 },
+    { x: 30.6, z: -76.5 },
+    { x: 24, z: -76.5 },
+  ],
+  along = (x: number, z: number, w: P2[]) => Math.min(...w.slice(1).map((b, i) => seg(x, z, w[i]!, b)));
+/** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
+export const laterEdge = (x: number, z: number) => Math.min(along(x, z, FERNWAY) - 2.6, along(x, z, SLIDE) - 2.3);
+/** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 },
+  /** a bowl of rock with warm steam coming through it: neither a spring nor a geyser */ BOWL = { x: 65.2, z: -95.4 };
 export const MOUTH = { x: 20, z: -87 },
   FIRES = [
     { x: 11, z: -95.5 },
@@ -53,7 +71,8 @@ export const blowing = (i: number, time: number) => (time + GEYSERS[i]!.off) % G
 export const darkAt = (x: number, z: number) => 1 - smooth(7.6, 11.4, seg(x, z, HALL.a, HALL.b));
 /** out on the bare rock, where the camp's affairs are far away */
 export const upNorth = (p: P2) => p.z < -58 && p.x > -4;
-export const rockEdge = (x: number, z: number) =>
+export const rockEdge = (x: number, z: number) => Math.min(rockEdgeBefore(x, z), laterEdge(x, z));
+export const rockEdgeBefore = (x: number, z: number) =>
   Math.min(
     Math.hypot(x - STEPS.x, z - STEPS.z) - STEPS.r + 0.5 * Math.sin(Math.atan2(z - STEPS.z, x - STEPS.x) * 5),
     way(x, z) - 3.1 - 1.6 * smooth(-46, -58, z),
@@ -71,6 +90,7 @@ export const rockMask = (x: number, z: number) => {
     seg(x, z, HALL.a, HALL.b) - 13,
     Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - 15,
     seg(x, z, HALL.b, OUTLOOK) - 8,
+    along(x, z, SLIDE) - 4.5,
     /* and all the way to the mountain */ Math.max(z + 104, 42 - x),
   );
   return 1 - smooth(0, 5.5, bare);
@@ -93,7 +113,7 @@ export const ROCK: Ground = {
   level: -Infinity,
   open(x, z, k) {
     const wob = Math.sin((x + z) * 0.35) * 0.7;
-    return Math.max(k, 1 - smooth(1.6, 2.9, way(x + wob, z)));
+    return Math.max(k, 1 - smooth(1.6, 2.9, way(x + wob, z)), 1 - smooth(1.2, 2.5, along(x + wob, z, FERNWAY)));
   },
   edge: rockEdge,
 };

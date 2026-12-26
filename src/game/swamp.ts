@@ -488,8 +488,8 @@ export class Swamp implements Region {
   /** the egg is still with the toad mother */ private get eggHere() {
     return this.h.thing('stone').at === 'place';
   }
-  /** he has met the one it belongs to */ private get known() {
-    return this.h.S.jungle.pal !== 'none';
+  /** he has seen on the wall where it wants to go */ private get known() {
+    return this.h.S.caves.told;
   }
   guards(l: Loot) {
     return l.kind === 'stone' && l.at === 'place' && !this.eggFree;
@@ -967,7 +967,7 @@ export class Swamp implements Region {
       if (!was && this.eggFree && this.eggHere) {
         this.h.step('egg free');
         page.puff('star', V(EGG.x, 0.9, EGG.z), 1.4);
-        this.h.think(this.known ? ['stone', 'arrow', 'pal'] : ['stone', 'ask'], 7);
+        this.h.think(this.known ? ['stone', 'arrow', 'volcano'] : ['stone', 'ask'], 7);
         this.h.save();
       }
     }
@@ -1046,6 +1046,7 @@ export class Swamp implements Region {
   }
   /** Frogs out of the swamp: in the mouth they complain, on the ground they sing until somebody comes to look, then they go home. */
   private frogs(dt: number) {
+    if (this.song && (this.song.t -= dt) < 0) this.song = null;
     const { g, page } = this.h;
     for (const l of this.h.loot) {
       if (l.kind !== 'frog') continue;
@@ -1077,12 +1078,14 @@ export class Swamp implements Region {
       page.ring(x, y, z, 'frog');
       g.bus.emit('frog.croak', { x, z });
       this.h.loud(x, z, held ? 5 : 13);
-      if (!held && ++st.n > 5) {
+      if (!held) this.song = { x, z, t: 3.2 };
+      if (!held && ++st.n > 9) {
         l.vanish();
         page.puff('star', V(x, y, z), 0.8);
       }
     }
   }
+  /** a frog on the ground, singing */ song: { x: number; z: number; t: number } | null = null;
   private frogState = new Map<Loot, { t: number; n: number; away: number }>();
   // ---------------------------------------------------------------- bodies
   private hide() {

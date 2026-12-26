@@ -1,6 +1,7 @@
 import type { Bus } from '../core/events';
 import type { Hero, Obstacle } from '../hero/hero';
 import { clamp, damp, wrapAngle, type Rng, smooth } from '../core/rng';
+import { SHORE } from '../world/marsh';
 import { CAMP } from '../world/terrain';
 import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';
@@ -23,9 +24,6 @@ export const RULES = {
   lungeAt: 2.1,
   lungeSpeed: 5.9,
   grab: 1.15,
-  /** how much of a sound gets through to a sleeper: something loud, running feet, anything else */ wake: [
-    0.75, 0.75, 0.3,
-  ] as const,
 };
 /** the wig does not stand a look from nearer than this */
 export const CLOSE = 3.4;
@@ -49,6 +47,7 @@ export type Mode =
   | 'adore'
   | 'greet'
   | 'charmed'
+  | 'after'
   | 'post'
   | 'stomp';
 /** What the camp knows this frame. */
@@ -109,7 +108,10 @@ export class Caveman extends Watcher {
     return this.mode === 'routine' || this.mode === 'greet' || this.mode === 'puzzled' || this.mode === 'adore';
   }
   /** busy with her own things and no danger to anybody */ get aside() {
-    return this.p.kind === 'granny' || this.p.kind === 'girl';
+    return this.p.kind === 'granny' || this.p.kind === 'girl' || this.gate;
+  }
+  /** he fills the way in and does not leave it, least of all for a dinosaur */ get gate() {
+    return this.p.kind === 'guard';
   }
   /** the wig will do from this near; somebody who has just waved lets him pass right beside him */ get close() {
     return this.friendly > 0 && this.sus < 0.3 ? 1.7 : CLOSE;
@@ -144,7 +146,49 @@ export class Caveman extends Watcher {
       this.stopT = 0;
     }
   }
+  /** after the small one, all of them, and nobody comes back */ trail: { x: number; z: number }[] | null = null;
+  private wait = 0;
+  rush(way: { x: number; z: number }[], wait: number) {
+    this.trail = way;
+    this.wait = wait;
+    this.set('after');
+  }
+  private after(dt: number, c: Ctx) {
+    const w = this.w,
+      p = this.trail![0]!,
+      end = this.trail![this.trail!.length - 1]!;
+    if (this.t < this.wait + 0.8) {
+      this.act = this.t < this.wait ? 'look' : 'alarm';
+      w.stop(dt);
+      return;
+    }
+    if (w.dist(end.x, end.z) > 1 && w.dist(c.hero.pos.x, c.hero.pos.z) > 38) {
+      w.x = end.x;
+      w.z = end.z;
+      this.trail = [end];
+    }
+    if (!w.go(p.x, p.z, RULES.run * (0.95 + 0.12 * Math.sin(this.p.size * 40)), dt, this.trail!.length > 1 ? 1.4 : 0.5)) {
+      this.act = 'run';
+      return;
+    }
+    if (this.trail!.length > 1) {
+      this.trail!.shift();
+      return;
+    }
+    /* there is water, and he is not in it */ w.stop(dt);
+    w.face(SHORE.x + 20, SHORE.z, dt);
+    this.act = (['peer', 'scratch', 'shrug', 'look'] as const)[Math.floor((c.time + this.p.size * 30) / 2.6) % 4]!;
+  }
   reset() {
+    if (this.trail) {
+      const end = this.trail[this.trail.length - 1]!;
+      this.trail = [end];
+      this.mode = 'after';
+      this.t = 99;
+      this.w.x = end.x;
+      this.w.z = end.z;
+      return;
+    }
     this.mode = 'routine';
     this.sus = 0;
     this.wary = 6;
@@ -158,27 +202,28 @@ export class Caveman extends Watcher {
   }
   /** Somebody made a noise. r is how far it carries. */
   hear(x: number, z: number, r: number, loud: boolean) {
-    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down') return;
-    const d = this.w.dist(x, z),
-      R = this.asleep ? r * RULES.wake[loud ? 0 : r > 7 ? 1 : 2] : r;
-    if (d > R) return;
+    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down' || this.mode === 'after')
+      return;
+    /* with wool over his ears */ if (this.asleep) return;
+    const d = this.w.dist(x, z);
+    if (d > r) return;
     if (loud) {
       this.noted({ x, z });
       this.sus = Math.max(this.sus, 0.5);
       this.set('investigate');
       return;
     }
-    this.sus = Math.min(0.92, this.sus + 0.2 * (1 - d / R) + 0.05);
+    this.sus = Math.min(0.92, this.sus + 0.2 * (1 - d / r) + 0.05);
     if (this.sus > RULES.curious && this.calm) {
       this.noted({ x, z });
       this.set('curious');
     }
   }
   private light: { x: number; z: number } | null = null;
-  /** Something glows in the dark. Whoever is awake and not after him goes there and looks at nothing else. True while it holds him. */
+  /** Something glows in the dark, or a frog sings to the guard. Whoever is awake and not after him goes there and looks at nothing else. True while it holds him. */
   charm(at: { x: number; z: number } | null) {
     this.light = at;
-    if (at && this.calm && !this.asleep && !this.aside && this.p.id !== 'chief') this.set('charmed');
+    if (at && this.calm && !this.asleep && (!this.aside || this.gate) && this.p.id !== 'chief') this.set('charmed');
     if (!at && this.mode === 'charmed') this.set('shrug');
     return this.mode === 'charmed';
   }
@@ -225,6 +270,31 @@ export class Caveman extends Watcher {
       this.seen = { body: 0, head: 0 };
       this.charmed(dt);
       this.headYaw = damp(this.headYaw, 0, 6, dt);
+      return;
+    }
+    if (this.mode === 'after') {
+      this.sus = 0;
+      this.seen = { body: 0, head: 0 };
+      this.after(dt, c);
+      this.headYaw = damp(this.headYaw, this.trail!.length > 1 ? 0 : 0.7 * Math.sin(c.time * 1.3 + this.p.size * 9), 6, dt);
+      return;
+    }
+    if (this.gate) {
+      const d = w.dist(h.pos.x, h.pos.z);
+      this.sus = 0;
+      this.seen = { body: 0, head: 0 };
+      if (this.mode === 'shrug') this.shrug(dt);
+      else this.routine(dt, c);
+      /* no. no. no */ const no = d < 6 && this.act === 'look';
+      if (no) this.act = 'stand';
+      this.headYaw = damp(
+        this.headYaw,
+        d < 9
+          ? clamp(wrapAngle(Math.atan2(h.pos.x - w.x, h.pos.z - w.z) - w.yaw), -1, 1) + (no ? 0.45 * Math.sin(c.time * 7) : 0)
+          : 0.7 * Math.sin(c.time * 0.9),
+        9,
+        dt,
+      );
       return;
     }
     if (this.p.kind === 'girl') {
@@ -280,7 +350,7 @@ export class Caveman extends Watcher {
         this.set('adore');
         this.cool = 26;
         for (const m of c.men)
-          if (m !== this && m.calm && !m.asleep && m.w.dist(w.x, w.z) < 7) {
+          if (m !== this && m.calm && !m.asleep && !m.aside && m.w.dist(w.x, w.z) < 7) {
             m.noted(w);
             m.set('curious');
           }
@@ -366,7 +436,7 @@ export class Caveman extends Watcher {
         this.stop = (this.stop + 1) % this.plan.length;
         this.stopT = 0;
       }
-      if (this.stopT > 0.8 && !this.asleep && this.act !== 'drum' && c.missing(this)) this.set('puzzled');
+      if (this.stopT > 0.8 && !this.asleep && !this.gate && this.act !== 'drum' && c.missing(this)) this.set('puzzled');
     } else this.act = 'walk';
   }
   /** Hammers the sign in, looks at his hands, stomps off home. */

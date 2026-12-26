@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type { Intent } from '../core/input';
-import { flag, num, words, type Part } from '../core/read';
+import { flag, num, one, words, type Part } from '../core/read';
 import { clamp, damp, smooth, wrapAngle } from '../core/rng';
 import { PICTURES, U_SEEN } from '../render/materials';
 import { U } from '../render/glsl';
 import type { Icon } from '../ui/icons';
 import {
   BED,
+  BOULDER,
+  BOWL,
   BLOW,
   FIRES,
   FLAME,
@@ -31,7 +33,7 @@ import type { Body, Cast } from './cast';
 import type { Jungle } from './jungle';
 import type { Person } from './layout';
 import { isFood, type Loot } from './loot';
-import { Mural, type Shape } from './mural';
+import { Mural, TALE, type Shape } from './mural';
 import poses from './poses.json';
 import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
@@ -48,26 +50,49 @@ export const DEN = {
   /** a head this high on the wall is a monster */ monster: 7.6,
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
-  secrets: 4,
+  secrets: 5,
+  /** seconds for each picture of the story */ page: 3.4,
+  /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
 };
 export interface CavesState {
   /** the hungry one at the mouth has been seen; has had his bread */ met: boolean;
   fed: boolean;
   entered: boolean;
   /** pictures finished, 0..3 */ poses: number;
-  /** who lies in the way has his light */ lit: boolean;
+  /** the children have had their story */ told: boolean;
+  /** who lay in the way has made room */ open: boolean;
+  /** the bowl of rock in the steam */ bowl: 'none' | 'egg' | 'hatched';
+  /** hours the egg has lain there */ warm: number;
+  /** the boulder in the short way down is gone */ slide: boolean;
   /** the kitten likes him */ cat: boolean;
   seen: boolean;
   found: string[];
 }
 export const CAVES_PART: Part<CavesState> = {
-  fresh: () => ({ met: false, fed: false, entered: false, poses: 0, lit: false, cat: false, seen: false, found: [] }),
+  fresh: () => ({
+    met: false,
+    fed: false,
+    entered: false,
+    poses: 0,
+    told: false,
+    open: false,
+    bowl: 'none',
+    warm: 0,
+    slide: false,
+    cat: false,
+    seen: false,
+    found: [],
+  }),
   read: (s) => ({
     met: flag(s.met, false),
     fed: flag(s.fed, false),
     entered: flag(s.entered, false),
     poses: clamp(Math.floor(num(s.poses, 0)), 0, 3),
-    lit: flag(s.lit, false),
+    told: flag(s.told, false),
+    open: flag(s.open, false),
+    bowl: one(s.bowl, ['none', 'egg', 'hatched'], 'none'),
+    warm: num(s.warm, 0),
+    slide: flag(s.slide, false),
     cat: flag(s.cat, false),
     seen: flag(s.seen, false),
     found: words(s.found),
@@ -79,7 +104,37 @@ const POSES = poses as Shape[],
     { x: 19.7, z: -103, way: 1 },
     { x: 23.4, z: -103.3, way: 1 },
   ];
-/** He paints what he sees, and he sees very little. */
+/** Not one of them wants to go to bed. */
+const KIDS: Person[] = [0, 1, 2].map((i) => ({
+  id: 'child' + i,
+  kind: 'kid',
+  size: [0.72, 0.64, 0.52][i]!,
+  hair: ['HairKnot', 'HairMop', 'HairMop'][i]!,
+  hairC: (
+    [
+      [0.42, 0.26, 0.18],
+      [0.86, 0.5, 0.24],
+      [0.9, 0.8, 0.5],
+    ] as [number, number, number][]
+  )[i]!,
+  hideC: (
+    [
+      [0.5, 0.62, 0.56],
+      [0.86, 0.7, 0.42],
+      [0.78, 0.46, 0.34],
+    ] as [number, number, number][]
+  )[i]!,
+  day: [],
+  night: [],
+}));
+/** round the one who lies in the way, each with a finger in his ribs; and later on the mats, with their backs to the page and the wall before them */
+const POKES = [
+    { x: PLUG.x - 3.0, z: PLUG.z - 2.0 },
+    { x: PLUG.x - 3.4, z: PLUG.z + 0.1 },
+    { x: PLUG.x - 2.8, z: PLUG.z + 2.1 },
+  ],
+  MATS = [-1.5, 0, 1.5].map((o) => ({ x: FIRES[1]!.x + o, z: FIRES[1]!.z + 2.1 - 0.25 * Math.abs(o) }));
+/** Their father. He paints what he sees, and he sees very little. */
 const PAINTER: Person = {
   id: 'painter',
   kind: 'painter',
@@ -136,7 +191,15 @@ export class Caves implements Region {
   /** how well he fits the outline, 0..1 */ fit = 0;
   private fin = -1;
   private paintT = 9;
-  private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick' };
+  private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
+  private kids: { b: Body; x: number; z: number; yaw: number; act: string; v: number; t: number }[] = [];
+  /** seconds into the story, -1 before it */ private tale = -1;
+  private panels = 0;
+  private rock!: Prop;
+  private bowl!: Prop;
+  private shell!: Prop;
+  private lastClock = -1;
+  private slab = { x: BOULDER.x, z: BOULDER.z, r: BOULDER.r, h: 2, big: true, push: false };
   private cat = { x: LAIR.x, z: LAIR.z, y: 0, yaw: 0.5, mode: 'sit' as CatMode, t: 0, n: 0, lost: 9 };
   private plug = { x: PLUG.x, z: PLUG.z, yaw: -1.15, k: 0, fear: 0 };
   private host = { ...POSTED, yaw: 0, act: 'stand', t: 0, belly: 5 };
@@ -174,7 +237,11 @@ export class Caves implements Region {
     this.specs = new Prop(p, 'specs');
     this.brush = new Prop(p, 'brush');
     this.wall = new Mural();
-    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side);
+    this.rock = new Prop(p, 'rock');
+    this.bowl = new Prop(p, 'bowl');
+    this.shell = new Prop(p, 'shell');
+    KIDS.forEach((k, i) => this.kids.push({ b: cast.person(k, p, 35 + i), ...POKES[i]!, yaw: 1.5, act: 'poke', v: 0, t: 9 }));
+    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, this.slab, { ...BOWL, r: 1.05, big: true, push: false });
   }
   private perch(i: number) {
     const u = (i - (BATS - 1) / 2) * 0.46;
@@ -184,9 +251,14 @@ export class Caves implements Region {
     this.redraw();
     Object.assign(this.host, this.S.fed ? { ...SEAT, t: 99 } : { ...POSTED, t: 0 });
     this.door.x = this.S.fed ? -500 : POSTED.x;
-    this.plug.k = this.S.lit ? 1 : 0;
+    this.plug.k = this.S.open ? 1 : 0;
     this.movePlug();
-    if (this.S.lit) this.bedLight();
+    this.slab.x = this.S.slide ? -500 : BOULDER.x;
+    this.lastClock = this.h.g.clock;
+    this.tale = -1;
+    this.fin = -1;
+    this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9 }));
+    Object.assign(this.artist, this.S.poses || this.S.told ? { x: 16.5, z: WALL + 1.3 } : { x: PLUG.x - 5.4, z: PLUG.z + 1.4 });
     const h = this.h.g.hero.pos;
     this.dark = darkAt(h.x, h.z);
     U_SEEN.value = this.S.seen ? 1 : 0;
@@ -195,7 +267,8 @@ export class Caves implements Region {
   }
   private redraw() {
     const n = this.S.poses;
-    this.wall.paint(POSES.slice(0, n), POSES[n] ?? null, this.S.found.includes('prints'));
+    this.panels = this.S.told ? TALE.length : this.tale < 0 ? 0 : clamp(Math.ceil(this.tale / DEN.page), 0, TALE.length);
+    this.wall.paint(POSES.slice(0, n), POSES[n] ?? null, this.S.found.includes('prints'), this.panels);
   }
   private movePlug() {
     const q = this.plug,
@@ -207,11 +280,6 @@ export class Caves implements Region {
     this.block.z = q.z;
     this.block.r = 2.5 - 0.3 * k;
     for (const s of this.side) s.x = k > 0.3 ? -500 : PLUG.x + 0.3;
-  }
-  private bedLight() {
-    const l = this.h.thing('glow');
-    l.at = 'rug';
-    l.p.set(BED.x - 1.0, FLOOR + 0.05, BED.z + 2.3);
   }
   readonly busy = false;
   readonly midway = false;
@@ -238,6 +306,13 @@ export class Caves implements Region {
     const p = this.h.g.hero.pos,
       e = this.h.g.hero.headPos,
       b = this.roost;
+    if (this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5) {
+      this.S.open = true;
+      this.h.step('asked nicely');
+      for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(PLUG.x - 1 + i * 0.5, 2.6, PLUG.z + 0.5), 1.4 + 0.3 * i);
+      this.h.save();
+      return true;
+    }
     if (!this.h.carry && !b.on && b.awake <= 0 && Math.hypot(e.x - ROOST.x, e.z - ROOST.z) < 3.4) {
       b.awake = 6;
       this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
@@ -268,17 +343,17 @@ export class Caves implements Region {
         },
       };
     }
-    if (l.kind !== 'glowcap' || this.S.lit || Math.hypot(p.x - PLUG.x, p.z - PLUG.z) > 8.5) return null;
+    if (l.kind !== 'stone' || this.S.bowl !== 'none' || Math.hypot(p.x - BOWL.x, p.z - BOWL.z) > 5.5) return null;
     return {
-      to: 'anky',
-      at: V(PLUG.x - 2.6, FLOOR + 0.1, PLUG.z + 1.6),
-      as: 'gone',
+      to: 'bowl',
+      at: V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 0.55, BOWL.z),
+      as: 'dome',
       done: () => {
-        this.S.lit = true;
-        this.bedLight();
-        this.h.step('light');
-        const m = V(this.plug.x - 1, 2.6, this.plug.z + 0.5);
-        for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(m.x + i * 0.5, m.y, m.z), 1.4 + 0.3 * i);
+        this.S.bowl = 'egg';
+        this.S.warm = 0;
+        this.h.step('egg in the warm');
+        this.h.think(['stone', 'plus', 'moon'], 7);
+        for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(BOWL.x + (i - 1) * 0.5, 1.8, BOWL.z), 1.4 + 0.3 * i);
       },
     };
   }
@@ -320,10 +395,13 @@ export class Caves implements Region {
     this.light(dt);
     this.glow(dt);
     if (!this.S.entered) this.call(dt);
+    this.brood();
     if (!this.near) return this.hide();
     this.steam();
     this.shadow(dt);
     this.pose(dt);
+    this.children(dt);
+    this.telling(dt);
     this.hungry(dt);
     this.kitten(dt);
     this.gate(dt);
@@ -392,6 +470,74 @@ export class Caves implements Region {
     turn(Math.atan2(dx, dz), 8);
     q.act = 'walk';
   }
+  /** The egg counts the hours, wherever he is. What comes out of it is the camp's story. */
+  private brood() {
+    const S = this.S,
+      c = this.h.g.clock,
+      dh = (c - this.lastClock + 24) % 24,
+      p = this.h.g.hero.pos;
+    this.lastClock = c;
+    if (S.bowl === 'hatched' && this.h.thing('stone').at !== 'gone') this.h.thing('stone').vanish();
+    if (S.bowl !== 'egg') return;
+    if (dh < 12) S.warm += dh;
+    if (S.warm > DEN.warm && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) > 30) S.bowl = 'hatched';
+  }
+  /** The children: one after the other they leave the poor fellow alone. */
+  private children(dt: number) {
+    const S = this.S,
+      T = this.h.g.time,
+      p = this.h.g.hero.pos;
+    this.kids.forEach((k, i) => {
+      const come = i < S.poses,
+        to = come ? MATS[i]! : POKES[i]!,
+        dx = to.x - k.x,
+        dz = to.z - k.z,
+        d = Math.hypot(dx, dz),
+        turn = (a: number) => (k.yaw = wrapAngle(k.yaw + wrapAngle(a - k.yaw) * (1 - Math.exp(-8 * dt))));
+      k.t += dt;
+      k.v = 0;
+      if (d > 0.1) {
+        if (come && k.t > 60) k.t = 0;
+        if (k.t < 0.9) {
+          k.act = 'hop';
+          return;
+        }
+        k.v = Math.min(4.6, d / dt);
+        k.x += (dx / d) * k.v * dt;
+        k.z += (dz / d) * k.v * dt;
+        k.act = 'run';
+        turn(Math.atan2(dx, dz));
+        return;
+      }
+      k.t = 99;
+      if (!come) {
+        turn(Math.atan2(PLUG.x - k.x, PLUG.z - k.z));
+        k.act = (T * 0.35 + i * 0.37) % 1 < 0.72 ? 'poke' : 'hop';
+        return;
+      }
+      const awake = !S.told || (i === 2 && !this.cosy);
+      turn(S.told && awake && Math.hypot(p.x - k.x, p.z - k.z) < 7 ? Math.atan2(p.x - k.x, p.z - k.z) : Math.PI);
+      k.act = awake ? 'sit' : 'sleep';
+    });
+  }
+  /** the kitten lies beside the smallest */ private get cosy() {
+    return this.S.found.includes('cosy');
+  }
+  /** Five pictures and as many sighs, and nobody has to hold still for them. */
+  private telling(dt: number) {
+    const S = this.S;
+    if (S.poses < 3 || S.told || this.fin >= 0 || this.dark < 0.3) return;
+    this.tale = Math.max(0, this.tale) + dt;
+    if (Math.ceil(this.tale / DEN.page) !== this.panels && this.panels < TALE.length) {
+      this.redraw();
+      this.h.page.puff('brush', V(this.artist.x, 2.4, this.artist.z), 1);
+    }
+    if (this.tale < DEN.page * TALE.length + 1) return;
+    S.told = true;
+    this.h.step('story');
+    this.h.think(['anky', 'arrow', 'volcano'], 7);
+    this.h.save();
+  }
   /** A geyser is heard at home. */
   private call(dt: number) {
     const p = this.h.g.hero.pos;
@@ -410,6 +556,17 @@ export class Caves implements Region {
       if (on && !this.heat[i]) {
         this.counts.blows++;
         this.h.g.bus.emit('geyser.blow', { x: q.x, z: q.z });
+        const l = this.h.thing('stone');
+        if (l.at === 'ground' && Math.hypot(q.x - l.p.x, q.z - l.p.z) < 2.9) {
+          /* too much of a good thing: up it goes, and comes down beside the bowl */ l.p.set(
+            BOWL.x - 3.4,
+            8,
+            BOWL.z + (i < 2 ? 0 : 1.2),
+          );
+          if (i < 2) l.p.set(q.x + 4, 8, q.z + 1);
+          l.fall = 0;
+          this.h.page.puff('ask', V(q.x, 3, q.z), 1.6);
+        }
         if (Math.hypot(q.x - p.x, q.z - p.z) < 3 && !SPRINGS.some((s, k) => k === 0 && Math.hypot(s.x - p.x, s.z - p.z) < s.r))
           this.h.g.hero.sighNow();
       }
@@ -492,13 +649,39 @@ export class Caves implements Region {
     if (this.fin >= 0) {
       this.fin += dt;
       PICTURES.uRun.value += dt * 8;
-      if (this.fin > 8) this.fin = -1;
+      if (this.fin > 5) this.fin = -1;
     }
-    const a = this.artist;
+    const a = this.artist,
+      to = (x: number, z: number) => {
+        const dx = x - a.x,
+          dz = z - a.z,
+          d = Math.hypot(dx, dz);
+        a.v = 0;
+        if (d < 0.1) return true;
+        a.v = Math.min(d > 5 || a.v > 3 ? 5.2 : 1.3, d / dt);
+        a.x += (dx / d) * a.v * dt;
+        a.z += (dz / d) * a.v * dt;
+        a.yaw = Math.atan2(dx, dz);
+        a.act = a.v > 2 ? 'run' : 'walk';
+        return false;
+      };
     if (!want) {
-      a.act = this.fin >= 0 ? 'hop' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'peer';
-      a.yaw = this.fin >= 0 ? 0 : Math.PI - 0.5;
       this.fit = 0;
+      const telling = !this.S.told && this.fin < 0;
+      /* along the wall as the story goes on */ if (!to(telling ? 23.4 + 2.45 * Math.max(0, this.panels - 1) : 22.6, WALL + 1.3))
+        return;
+      a.act = this.fin >= 0 ? 'hop' : telling ? 'pick' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'sit';
+      a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;
+      return;
+    }
+    /* he has had enough of the shouting himself, and here comes a neck like a brush */ if (
+      this.S.poses === 0 &&
+      this.dark < 0.5 &&
+      a.x > 36
+    ) {
+      a.act = (this.h.g.time * 0.4) % 1 < 0.6 ? 'alarm' : 'shrug';
+      a.yaw = 1.5;
+      a.v = 0;
       return;
     }
     const me = this.shade.on ? this.outline() : null;
@@ -517,11 +700,7 @@ export class Caves implements Region {
       hi = Math.max(nose, tail, h.headPos.x) + 1.2,
       /* and out from behind him, to whichever side is nearer */ x =
         x0 > lo && x0 < hi ? (x0 - lo < hi - x0 && lo > 9 ? lo : hi) : x0;
-    if (Math.abs(a.x - x) > 0.1) {
-      a.x += Math.sign(x - a.x) * Math.min(1.3 * dt, Math.abs(x - a.x));
-      a.yaw = Math.PI / 2;
-      a.act = 'walk';
-    } else {
+    if (to(x, WALL + 1.3)) {
       a.yaw = Math.PI + (this.shade.on ? 0.55 : 0.25);
       a.act = this.hold > 0 ? 'pick' : this.paintT < 3 ? 'hop' : this.shade.on ? 'peer' : 'look';
     }
@@ -567,11 +746,16 @@ export class Caves implements Region {
     c.y = 0;
     switch (c.mode) {
       case 'nap':
-      case 'sit':
-        if (c.lost < 0.1 && c.t > (c.mode === 'nap' ? 3 : 0.8)) set('stalk');
+      case 'sit': {
+        const bed = MATS[2]!;
+        if (this.cosy) {
+          if (Math.hypot(bed.x - c.x, bed.z - c.z) > 1.4) set('back');
+        } else if (c.lost < 0.1 && c.t > (c.mode === 'nap' ? 3 : 0.8)) set('stalk');
+        else if (this.S.cat && this.S.told && Math.hypot(p.x - bed.x, p.z - bed.z) < 7 && c.t > 1.5) set('back');
         else if (this.S.cat && this.dark > 0.5 && Math.hypot(p.x - c.x, p.z - c.z) > 5 && c.t > 6) set('back');
         else c.yaw = wrapAngle(c.yaw + wrapAngle(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw) * (1 - Math.exp(-2 * dt)));
         break;
+      }
       case 'stalk':
         if (c.lost > 3.2) return set('back');
         /* beside the shadow of his head, on the side away from him */ const tx = s.x + 0.9 * (Math.sign(s.x - p.x) || 1);
@@ -604,34 +788,32 @@ export class Caves implements Region {
         break;
       }
       case 'back': {
-        if (c.lost < 0.1) return set('stalk');
-        /* home to its toy; later to him */ const h = this.S.cat
-          ? { x: p.x - 1.9 * Math.cos(this.h.g.hero.yaw), z: p.z + 1.9 * Math.sin(this.h.g.hero.yaw) + 0.5 }
-          : LAIR;
+        if (c.lost < 0.1 && !this.cosy && !(this.S.cat && this.S.told)) return set('stalk');
+        /* home to its toy; later to him; and in the end to somebody small enough */ const bed = MATS[2]!,
+          small = this.S.cat && this.S.told && (this.cosy || Math.hypot(p.x - bed.x, p.z - bed.z) < 7);
+        const h = small
+          ? { x: bed.x + 0.75, z: bed.z + 0.15 }
+          : this.S.cat
+            ? { x: p.x - 1.9 * Math.cos(this.h.g.hero.yaw), z: p.z + 1.9 * Math.sin(this.h.g.hero.yaw) + 0.5 }
+            : LAIR;
         const to = darkAt(h.x, h.z) > 0.5 ? h : LAIR;
-        if (go(to.x, to.z, 2.9) || c.t > 14) set(this.S.cat ? 'nap' : 'sit');
+        if (go(to.x, to.z, 2.9) || c.t > 14) {
+          if (small && Math.hypot(c.x - h.x, c.z - h.z) < 0.5 && !this.cosy) {
+            this.find('cosy');
+            this.h.page.puff('heart', V(bed.x, 1.6, bed.z), 1.8);
+          }
+          set(this.S.cat ? 'nap' : 'sit');
+        }
         break;
       }
     }
   }
-  /** He lies in the way, wide awake. With a light he sleeps, and turns over. */
+  /** He lies in the way, wide awake, with three children in his ribs. Once they sleep he makes room for anybody who asks. */
   private gate(dt: number) {
-    if (!this.S.lit) {
-      const l = this.h.loot.find(
-        (l) => l.kind === 'glowcap' && l.at === 'ground' && Math.hypot(l.p.x - PLUG.x, l.p.z - PLUG.z) < 7,
-      );
-      if (l) {
-        l.vanish();
-        this.S.lit = true;
-        this.bedLight();
-        this.h.step('light');
-        this.h.save();
-      }
-    }
     const q = this.plug,
       s = this.shade;
-    q.fear = damp(q.fear, !this.S.lit && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
-    if (this.S.lit && q.k < 1) {
+    q.fear = damp(q.fear, !this.S.open && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
+    if (this.S.open && q.k < 1) {
       q.k = Math.min(1, q.k + dt / 6);
       this.movePlug();
       const h = this.h.g.hero.pos,
@@ -699,7 +881,7 @@ export class Caves implements Region {
       }
     } else this.soak = 0;
     const o = Math.hypot(p.x - VIEW.x, p.z - VIEW.z);
-    this.look = damp(this.look, this.S.lit && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0, 1.4, dt);
+    this.look = damp(this.look, this.S.open && this.S.bowl === 'none' && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0, 1.4, dt);
     U_SEEN.value = clamp(U_SEEN.value + (this.look > 0.35 ? dt * 0.28 : 0));
     if (this.look > 0.8 && U_SEEN.value > 0.9 && !this.S.seen) {
       this.S.seen = true;
@@ -713,11 +895,10 @@ export class Caves implements Region {
   private glow(dt: number) {
     let lamp: Loot | null = null;
     for (const l of this.h.loot) {
-      if (l.kind !== 'glowcap' || l.at === 'rug') continue;
+      if (l.kind !== 'glowcap') continue;
       const q = this.glowT.get(l) ?? { t: 0, away: 0 };
       this.glowT.set(l, q);
       if (l.at === 'gone') {
-        if (l.spot.id === 'glow' && this.S.lit) continue;
         if ((q.away += dt) > 20) {
           q.away = q.t = 0;
           l.home();
@@ -726,7 +907,7 @@ export class Caves implements Region {
       }
       if (l.at !== 'ground') continue;
       if (darkAt(l.p.x, l.p.z) > 0.5) {
-        /* the kitten fetches its toy back */ if (l.spot.id === 'glow' && !this.S.lit && (q.t += dt) > 25) l.vanish();
+        /* the kitten fetches its toy back */ if (l.spot.id === 'glow' && (q.t += dt) > 25) l.vanish();
         continue;
       }
       if ((q.t += dt) > DEN.glow) {
@@ -736,7 +917,10 @@ export class Caves implements Region {
     }
     const at = lamp ? { x: lamp.p.x, z: lamp.p.z } : null;
     let n = 0;
-    for (const m of this.jungle.men) if (m.charm(at && m.w.dist(at.x, at.z) < DEN.lure ? at : null)) n++;
+    for (const m of this.jungle.men) {
+      const here = at && m.w.dist(at.x, at.z) < DEN.lure ? at : null;
+      if (m.charm(here ?? (m.gate ? this.jungle.draw_ : null)) && here) n++;
+    }
     this.swamp.man.lured = at && this.swamp.man.dist(at.x, at.z) < DEN.lure + 5 ? at : null;
     if (n && this.counts.lures < 1) this.h.step('lure');
     this.counts.lures = Math.max(this.counts.lures, n);
@@ -746,7 +930,9 @@ export class Caves implements Region {
   private hide() {
     if (!this.shown) return;
     this.shown = false;
-    for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b)]) b.show(false, false);
+    for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b), ...this.kids.map((q) => q.b)])
+      b.show(false, false);
+    this.rock.visible = this.bowl.visible = this.shell.visible = false;
     this.specs.visible = this.brush.visible = false;
     this.shade.on = false;
   }
@@ -762,9 +948,36 @@ export class Caves implements Region {
     this.body.show(lit && da < 34, da < 14);
     this.specs.visible = this.brush.visible = lit && da < 34;
     if (da < 34) {
-      this.body.puppet.man(dt, a.x, FLOOR + 0.02, a.z, a.yaw, a.act, a.act === 'walk' ? 1.3 : 0, 0.25 * Math.sin(T * 0.8), 0);
+      this.body.puppet.man(dt, a.x, FLOOR + 0.02, a.z, a.yaw, a.act, a.v, 0.25 * Math.sin(T * 0.8), 0);
       this.specs.follow(this.body.puppet.at('head', m4.makeTranslation(0, 0.21, 0.27), new THREE.Matrix4()));
       this.brush.follow(this.body.puppet.at('hand_R', new THREE.Matrix4().makeRotationX(1.1), new THREE.Matrix4()));
+    }
+    this.kids.forEach((k, i) => {
+      const dk = d(k),
+        on = lit && dk < 34;
+      k.b.show(on, dk < 12);
+      if (!on) return;
+      k.b.puppet.man(dt, k.x, FLOOR + 0.02, k.z, k.yaw, k.act, k.v, k.act === 'sit' ? 0.3 * Math.sin(T * 0.9 + i * 2) : 0, 0);
+      if (k.act === 'sleep' && Math.floor((T + i) / 2.1) !== Math.floor((T + i - dt) / 2.1))
+        this.h.page.puff('sleep', V(k.x, FLOOR + 0.8, k.z), 1.7);
+    });
+    {
+      const S = this.S,
+        by = d(BOWL) < 36,
+        y = heightAt(BOWL.x, BOWL.z),
+        egg = this.h.thing('stone');
+      this.rock.visible = !S.slide && d(BOULDER) < 36;
+      if (this.rock.visible) this.rock.place(BOULDER.x, heightAt(BOULDER.x, BOULDER.z) - 0.15, BOULDER.z, 0.7);
+      this.slab.x = S.slide ? -500 : BOULDER.x;
+      this.bowl.visible = by;
+      if (by) this.bowl.place(BOWL.x, y, BOWL.z, 0.4);
+      this.shell.visible = by && S.bowl === 'hatched';
+      if (this.shell.visible) this.shell.place(BOWL.x, y + 0.3, BOWL.z, 0.5, 0, 1.5);
+      if (egg.at === 'dome') {
+        egg.prop.visible = by;
+        /* it is not quite still */ const w = 0.1 * Math.sin(T * 26) * Math.max(0, Math.sin(T * 1.1) - 0.8) * 5;
+        if (by) egg.prop.place(BOWL.x, y + 0.6, BOWL.z, 0.4 + w, w);
+      }
     }
     const w = this.host,
       dw = d(w);
@@ -793,7 +1006,7 @@ export class Caves implements Region {
         FLOOR - 0.02,
         q.z,
         q.yaw,
-        this.S.lit ? (q.k < 1 ? 'shuffle' : 'sleep') : 'awake',
+        this.S.open ? (q.k < 1 ? 'shuffle' : 'sleep') : 'awake',
         q.fear,
         clamp(wrapAngle(Math.atan2(p.x - q.x, p.z - q.z) - q.yaw), -1, 1),
       );
@@ -894,8 +1107,6 @@ export class Caves implements Region {
         40,
       );
     if (this.h.paused) return;
-    if (this.h.carry?.kind === 'bread' && S.met && !S.fed && !this.h.chased)
-      pg.point(V(this.host.x, p.y, this.host.z), 'cave', p);
     if (!this.near) return;
     const w = this.host,
       dw = Math.hypot(p.x - w.x, p.z - w.z),
@@ -912,6 +1123,16 @@ export class Caves implements Region {
       da = Math.hypot(p.x - a.x, p.z - a.z);
     if (this.dark > 0.5 && da < 16) {
       if (this.fin >= 0) pg.mark('art', at, 'heart', dt, 1, 66);
+      else if (a.v > 2) pg.mark('art', at, 'sweat', dt, 1, 56);
+      else if (S.poses === 3 && !S.told && this.panels)
+        pg.bubble(
+          'tale' + this.panels,
+          at,
+          TALE[this.panels - 1]!.map((q) => q[0]),
+          dt,
+          false,
+          56,
+        );
       else if (S.poses < 3) {
         const want = POSES[S.poses]!,
           spot = SPOTS[S.poses]!,
@@ -948,10 +1169,18 @@ export class Caves implements Region {
       dq = Math.hypot(p.x - q.x, p.z - q.z),
       top = V(q.x - 1.2, FLOOR + 2.7, q.z + 0.6);
     if (dq < 15) {
-      if (!S.lit)
+      if (!S.open)
         if (q.fear > 0.4) pg.mark('ank', top, 'sweat', dt, 1, 62);
-        else pg.bubble('ank', top, ['nosleep', 'arrow', 'glowcap'], dt, false, 54);
+        else if (S.told) pg.bubble('ank2', top, ['anky', 'heart', 'me'], dt, false, 54);
+        /* what he needs, and what they want */ else if (S.poses < 3)
+          pg.bubble('ank', top, this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'], dt, false, 54);
+        else pg.mark('ank', top, 'heart', dt, 1, 50);
       else if (q.k >= 1) pg.mark('ankz', top, 'sleep', dt, 1, 50);
+    }
+    if (S.told && !this.cosy && this.dark > 0.5) {
+      const k = this.kids[2]!;
+      if (k.act === 'sit' && Math.hypot(p.x - k.x, p.z - k.z) < 9)
+        pg.bubble('small', V(k.x, FLOOR + 1.6, k.z), ['nosleep', 'arrow', 'cat'], dt, false, 46);
     }
     const c = this.cat,
       dc = Math.hypot(p.x - c.x, p.z - c.z),
@@ -967,15 +1196,10 @@ export class Caves implements Region {
     const S = this.S,
       c = this.h.carry?.kind;
     if (!S.fed && S.met) return ['bread', 'arrow', 'cave'];
-    if (c === 'glowcap')
-      return !S.lit ? ['glowcap', 'arrow', 'anky'] : this.dark > 0.5 ? [] : ['moon', 'plus', 'glowcap', 'arrow', 'eyeOpen'];
+    if (c === 'glowcap') return this.dark > 0.5 ? [] : ['moon', 'plus', 'glowcap', 'arrow', 'eyeOpen'];
     if (this.dark < 0.5) return [];
-    if (!S.lit) return this.catHas ? ['shadow', 'arrow', 'cat'] : ['glowcap', 'arrow', 'anky'];
-    /* the painter says it himself when he is near */ if (
-      S.poses < 3 &&
-      Math.hypot(this.artist.x - this.h.g.hero.pos.x, this.artist.z - this.h.g.hero.pos.z) > 16
-    )
-      return ['shadow', 'arrow', 'brush'];
+    if (S.poses < 3) return ['shadow', 'arrow', 'brush'];
+    if (S.told && !S.open) return ['anky', 'arrow', 'volcano'];
     return [];
   }
   hint(dt: number, about: HintFor, l: Loot | null) {
@@ -985,10 +1209,12 @@ export class Caves implements Region {
       pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), ['keyE'], dt);
       return true;
     }
-    if (about === 'mouth' && l?.kind === 'glowcap' && !this.S.lit && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 8.5) {
-      pg.hint('light', V(PLUG.x - 2.6, FLOOR + 1.2, PLUG.z + 1.6), ['keyE'], dt);
+    if (about === 'mouth' && l?.kind === 'stone' && this.S.bowl === 'none' && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 5.5) {
+      pg.hint('bowl', V(BOWL.x, FLOOR + 1.5, BOWL.z), ['keyE'], dt, 0, 0, true);
       return true;
     }
+    if (about === 'else' && this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5)
+      pg.hint('ask', V(PLUG.x - 2.2, FLOOR + 1.6, PLUG.z + 0.8), ['keyE'], dt, 0, 0, true);
     if (
       about === 'else' &&
       !this.S.found.includes('prints') &&

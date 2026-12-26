@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Intent } from '../core/input';
 import { flag, num, nums, one, words, type Part } from '../core/read';
 import { Rng, clamp, damp, smooth } from '../core/rng';
-import { CAMP, STALL, heightAt, edgeAt, waterAt } from '../world/terrain';
+import { CAMP, LEDGE, STALL, heightAt, edgeAt, pastLedge, waterAt } from '../world/terrain';
 import type { Icon } from '../ui/icons';
 import type { Body, Cast } from './cast';
 import { BEAT, STRIKES, WONDER, Caveman, type Ctx } from './caveman';
@@ -10,9 +10,25 @@ import { Friend } from './friend';
 import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
-import { DIP, SHORE, SWAMP } from '../world/marsh';
-import { upNorth } from '../world/stone';
-import { atWindow, STOVE, SIGNS, DRUM, FIRE, LOOT, NEST, PEOPLE, PITS, POST, PRICE, RUG, type LootKind } from './layout';
+import { SHORE, TOAD } from '../world/marsh';
+import { BOULDER, BOWL, MOUTH, STEPS, upNorth } from '../world/stone';
+import {
+  atWindow,
+  STOVE,
+  SIGNS,
+  DRUM,
+  FIRE,
+  GATE,
+  GRAN,
+  LOOT,
+  NEST,
+  PEOPLE,
+  PITS,
+  POST,
+  PRICE,
+  RUG,
+  type LootKind,
+} from './layout';
 import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
@@ -24,8 +40,10 @@ export interface JungleState {
   given: LootKind[];
   hat: 'stall' | 'rug' | 'worn' | 'ground';
   hatAt: [number, number];
-  pal: 'none' | 'met' | 'ally';
-  rope: boolean;
+  /** the small one has hatched and goes with him */ pal: 'none' | 'ally';
+  /** the post holds */ rope: boolean;
+  /** the guard has said no */ turned: boolean;
+  /** all of them have run after the small one */ empty: boolean;
   tugged: boolean;
   done: boolean;
   caught: number;
@@ -39,6 +57,8 @@ export const JUNGLE: Part<JungleState> = {
     hatAt: [0, 0],
     pal: 'none',
     rope: true,
+    turned: false,
+    empty: false,
     tugged: false,
     done: false,
     caught: 0,
@@ -52,8 +72,10 @@ export const JUNGLE: Part<JungleState> = {
       given: words(s.given).filter((k): k is LootKind => kinds.has(k)),
       hat: one(s.hat, ['stall', 'rug', 'worn', 'ground'], d.hat),
       hatAt: nums(s.hatAt, d.hatAt),
-      pal: one(s.pal, ['none', 'met', 'ally'], d.pal),
+      pal: one(s.pal, ['none', 'ally'], d.pal),
       rope: flag(s.rope, d.rope),
+      turned: flag(s.turned, d.turned),
+      empty: flag(s.empty, d.empty),
       tugged: flag(s.tugged, d.tugged),
       done: flag(s.done, d.done),
       caught: num(s.caught, 0),
@@ -61,6 +83,17 @@ export const JUNGLE: Part<JungleState> = {
     };
   },
 };
+/** everybody he has met on the way, in the order of the story */
+const CREDITS: Icon[][] = [
+  ['hat', 'man', 'fruit'],
+  ['frog', 'heart', 'man'],
+  ['bread', 'heart', 'man'],
+  ['anky', 'brush', 'cat'],
+  ['tad', 'toad', 'tad'],
+  ['volcano', 'stone', 'pal'],
+  ['drum', 'nest'],
+  ['me', 'sleep', 'pal'],
+];
 /** The clearing, the camp and everything between: the people, the friend, the wig, the drum, and how it all ends. */
 export class Jungle implements Region {
   readonly name = 'jungle';
@@ -71,8 +104,11 @@ export class Jungle implements Region {
   private hat!: Prop;
   private ropeProp!: Prop;
   private signs: Prop[] = [];
-  private chick!: Prop;
-  private shell!: Prop;
+  private stake!: Prop;
+  /** wool over the ears of whoever sleeps beside a drum */ private wool: { p: Prop; man: number }[] = [];
+  /** the guard, as he stands in the way */ private bar = { x: -500, z: GATE.z, r: GATE.r, big: true, push: false, his: true };
+  private knock: { x: number; z: number; t: number } | null = null;
+  private callT = 20;
   private tools: { p: Prop; man: number; flame: boolean }[] = [];
   private trip!: ThrownOut;
   private chief!: Caveman;
@@ -125,9 +161,11 @@ export class Jungle implements Region {
     this.pal = cast.friend(pipe);
     this.hat = new Prop(pipe, 'hat');
     this.ropeProp = new Prop(pipe, 'rope');
-    this.chick = new Prop(pipe, 'chick');
-    this.shell = new Prop(pipe, 'shell');
-    this.chick.visible = this.shell.visible = false;
+    this.stake = new Prop(pipe, 'stake');
+    this.men.forEach((m, i) => {
+      if (m.p.night.some((q) => q.act === 'sleep')) this.wool.push({ p: new Prop(pipe, 'wool'), man: i });
+    });
+    world.obstacles.push(this.bar);
     for (let i = 1; i <= SIGNS.length; i++) {
       const s = new Prop(pipe, `sign${i}` as PropKind);
       s.visible = false;
@@ -135,14 +173,6 @@ export class Jungle implements Region {
     }
     this.mallet = new Prop(pipe, 'club');
     this.mallet.visible = false;
-    this.friend.onThud = () => {
-      for (let i = 0; i < 5; i++)
-        this.s.page.puff(
-          i % 2 ? 'bubble' : 'sweat',
-          this.tv.set(DIP.x + 0.6 * Math.sin(i * 2.3), SWAMP.level + 0.5 + 0.12 * i, DIP.z + 0.4 * Math.cos(i * 2.3)),
-          1.1,
-        );
-    };
     this.friend.onHit = (t) => {
       this.bonks++;
       this.s.counts.bonks++;
@@ -150,9 +180,20 @@ export class Jungle implements Region {
       this.s.loud(t.x, t.z, 24);
       this.s.page.puff('star', this.tv.set(t.x, heightAt(t.x, t.z) + 1.6, t.z), 1.2);
       this.s.page.puff('boom', this.tv, 0.7);
+      this.knock = { x: t.x, z: t.z, t: 7 };
       if (this.S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 1) {
         this.S.rope = false;
+        this.friend.rouse = true;
+        this.rout();
         this.s.step('rope');
+        this.s.save();
+      }
+      const den = this.s.S.caves;
+      if (!den.slide && Math.hypot(t.x - BOULDER.x, t.z - BOULDER.z) < 1) {
+        den.slide = true;
+        for (let i = 0; i < 5; i++)
+          this.s.page.puff('star', this.tv.set(t.x + (i - 2) * 0.6, 1.2 + 0.3 * (i % 2), t.z), 1 + 0.2 * i);
+        this.s.step('short cut');
         this.s.save();
       }
       const fruit = this.s.loot.find((l) => l.kind === 'fruit' && l.at === 'place' && Math.hypot(l.p.x - t.x, l.p.z - t.z) < 3);
@@ -192,19 +233,14 @@ export class Jungle implements Region {
     let laid = 0;
     for (const l of this.s.loot) if (l.at === 'rug') this.onRug(l, laid++);
     if (s.pal === 'ally') {
-      this.friend.w.x = x - 2;
-      this.friend.w.z = z + 2;
+      const near = edgeAt(x - 2, z + 2) < 0 && waterAt(x - 2, z + 2) === -Infinity;
+      this.friend.w.x = near ? x - 2 : x;
+      this.friend.w.z = near ? z + 2 : z;
       this.friend.set('follow');
-    } else if (s.pal === 'met') {
-      this.friend.w.x = x - 3;
-      this.friend.w.z = z + 1;
-      this.friend.set('lead');
-    }
-    if (s.done) {
-      this.chick.visible = this.shell.visible = true;
-    }
+    } else if (this.friend.mode !== 'away') this.friend.set('away');
+    if (s.empty) this.rout(true);
     for (let i = 0; i < Math.min(SIGNS.length, s.caught); i++) this.plantSign(i);
-    /* a fire can be seen for what it is from anywhere */ for (const p of [FIRE, ...PITS, { x: STALL.x + 1.9, z: STALL.z - 1.5 }])
+    /* a fire can be seen for what it is from anywhere */ for (const p of [FIRE, ...PITS, { x: GRAN.x + 1.9, z: GRAN.z - 1.5 }])
       this.s.g.world.reveal.splash(p.x, p.z, 2.6, 1.4, 1);
   }
   // ---------------------------------------------------------------- what the player may do right now
@@ -241,16 +277,41 @@ export class Jungle implements Region {
   /** the drum: tied to its post it only gives a jerk, and nobody takes it out of the chief's hands */
   takes(l: Loot) {
     if (l.kind !== 'drum') return false;
-    const chief = this.chief;
     if (this.S.rope) {
       this.S.tugged = true;
       this.s.grab = { l, t: 0, got: false, by: (t) => this.tug(l, t) };
-      this.s.think(['post', 'arrow', 'bonk'], 7);
+      this.s.think(this.friend.visible ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['post', 'arrow', 'bonk', 'ask'], 7);
       this.s.loud(DRUM.x, DRUM.z, 4);
       return true;
     }
-    if (chief.act === 'drum' && chief.w.dist(DRUM.x, DRUM.z) < 1.8 && chief.mode === 'routine') chief.sus = 1;
-    return false;
+    if (l.at !== 'place') return false;
+    this.upT = -1;
+    this.s.grab = { l, t: 0, got: false, by: (t) => this.lift(l, t) };
+    return true;
+  }
+  private upT = -1;
+  /** The loop hangs on what is left of the post. He holds on, and up with the neck. */
+  private lift(l: Loot, t: number) {
+    const q = this.s.grab!,
+      h = this.s.g.hero,
+      y = heightAt(DRUM.x, DRUM.z);
+    h.reach.copy(l.p);
+    h.reach.y += 0.6;
+    h.reachK = smooth(0, 0.3, t);
+    if (h.neckY < 0.3 || t < 0.4) this.upT = t;
+    l.p.y = y + 0.9 * smooth(0, 0.6, t - this.upT);
+    if (t - this.upT > 0.6) {
+      q.by = undefined;
+      q.t = 0.24;
+      this.s.learn('lift');
+      this.s.page.puff('star', this.tv.set(POST.x, y + 1.4, POST.z), 1.2);
+      return false;
+    }
+    if (t < 7) return true;
+    l.home();
+    this.s.grab = null;
+    h.reachK = 0;
+    return true;
   }
   private tug(l: Loot, t: number) {
     if (!this.S.rope) return false;
@@ -274,9 +335,10 @@ export class Jungle implements Region {
   pressIdle() {
     const h = this.s.g.hero,
       f = this.friend;
-    if (Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3 && !this.s.chased) {
+    const bowl = this.s.S.caves.bowl === 'egg' && Math.hypot(h.pos.x - BOWL.x, h.pos.z - BOWL.z) < 4.4;
+    if ((bowl || Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3) && !this.s.chased) {
       this.nap = 0;
-      this.dreams = false;
+      this.brood = bowl;
       this.s.counts.naps++;
       this.S.naps++;
       this.s.g.bus.emit('hero.sleep', {});
@@ -301,24 +363,10 @@ export class Jungle implements Region {
   hear(x: number, z: number, r: number) {
     for (const m of this.men) m.hear(x, z, r, true);
   }
-  /** The friend gets his egg, granny what she still wants, the nest the drum. */
+  /** Granny gets what she still wants, the nest the drum. */
   wants(l: Loot): Taker | null {
     const h = this.s.g.hero,
-      f = this.friend,
       S = this.S;
-    if (l.kind === 'stone' && f.visible && f.w.dist(h.pos.x, h.pos.z) < 5)
-      return {
-        to: 'pal',
-        as: 'dome',
-        at: new THREE.Vector3(f.w.x, f.w.y + 1.75, f.w.z),
-        done: () => {
-          S.pal = 'ally';
-          f.stoneDown = false;
-          f.set('joy');
-          this.s.step('favor');
-          for (let i = 0; i < 3; i++) this.s.page.puff('heart', this.tv.set(f.w.x, f.w.y + 1.7, f.w.z), 1.2 + i * 0.4);
-        },
-      };
     if (isFood(l.kind) && Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 3.9 && S.hat === 'stall') {
       if (this.pays(l.kind))
         return {
@@ -328,14 +376,14 @@ export class Jungle implements Region {
           done: () => {
             S.given.push(l.kind);
             this.s.learn('give');
-            this.s.page.puff('heart', this.tv.set(STALL.x + 0.7, heightAt(STALL.x, STALL.z) + 1.5, STALL.z - 0.7));
+            this.s.page.puff('heart', this.tv.set(GRAN.x + 0.7, heightAt(GRAN.x, GRAN.z) + 1.5, GRAN.z - 0.7));
             this.s.step(`food ${S.given.length}`);
             if (S.given.length >= PRICE) S.hat = 'rug';
           },
         };
       this.s.page.puff(
         l.kind === 'bread' ? 'melon' : 'ask',
-        this.tv.set(STALL.x + 0.7, heightAt(STALL.x, STALL.z) + 1.5, STALL.z - 0.7),
+        this.tv.set(GRAN.x + 0.7, heightAt(GRAN.x, GRAN.z) + 1.5, GRAN.z - 0.7),
         1.8,
       );
     }
@@ -366,6 +414,8 @@ export class Jungle implements Region {
     const h = this.s.g.hero,
       P = { x: POST.x, z: POST.z, r: 0.25 };
     if (this.S.rope && Math.hypot(h.pos.x - P.x, h.pos.z - P.z) < 13) return P;
+    const B = BOULDER;
+    if (!this.s.S.caves.slide && Math.hypot(h.pos.x - B.x, h.pos.z - B.z) < 13) return B;
     let best = null as null | { x: number; z: number; r: number },
       d = 13;
     for (const o of this.s.g.world.obstacles) {
@@ -391,9 +441,6 @@ export class Jungle implements Region {
   }
   private hatPos(): [number, number] {
     return this.S.hat === 'ground' ? this.S.hatAt : [RUG.x + 0.1, RUG.z + 0.2];
-  }
-  private get egg() {
-    return this.s.thing('stone');
   }
   private get anyGiven() {
     return this.S.given.length;
@@ -456,7 +503,9 @@ export class Jungle implements Region {
         /* a guest at granny's fire is nobody's business */ Math.hypot(p.x - RUG.x, p.z - RUG.z) < 4.6 ||
         this.fin >= 0 ||
         this.nap >= 0 ||
-        this.intro >= 0,
+        this.intro >= 0 ||
+        /* they are at the water, or they have given it up */ S.empty ||
+        S.done,
       f = this.friend;
     this.far = far;
     this.s.taken = safe || hunted;
@@ -531,28 +580,22 @@ export class Jungle implements Region {
       m.owed = 0;
     }
     const chief = this.chief,
-      drums = chief.act === 'drum' && chief.mode === 'routine' && this.drum.at === 'place';
-    if (this.drum.at !== 'place') {
-      if (chief.act === 'drum') chief.act = 'scratch';
-    }
+      drums = chief.act === 'drum' && chief.mode === 'routine' && this.drum.at === 'place' && S.rope;
+    if (!S.rope && chief.act === 'drum') chief.act = 'scratch';
+    this.gatekeep(dt);
     // steps and leaves carry; his drumming covers them
     if (this.noise > 0 && this.stepT - this.beatT > 0.42) {
       this.beatT = this.stepT;
       if (ctx.odd > 0.1 && !safe) for (const m of this.men) m.hear(p.x, p.z, this.noise * (drums ? 0.6 : 1), false);
       this.noise = 0;
     }
-    this.dreams = chief.asleep && this.drum.at === 'place' && chief.w.dist(DRUM.x, DRUM.z) < 2;
-    if (this.dreams && this.intro < 0 && this.nap < 0 && this.ringT - dt < 0) {
-      this.ringT = far < 22 ? 2.42 : 6.5;
-      this.boom();
-    } // even asleep
     this.ringT -= dt;
     if (drums && this.intro < 0 && this.ringT < 0) {
       this.ringT = far < 22 ? 0.95 : 5.2;
       this.boom();
     }
     this.bake(dt);
-    this.scenes(dt);
+    this.scenes(dt, it);
   }
   after(dt: number, it: Intent) {
     const h = this.s.g.hero,
@@ -563,17 +606,64 @@ export class Jungle implements Region {
           l.fall += dt;
           if (l.fall > 1.2) l.at = 'gone';
         }
-    if (this.friend.visible && S.pal === 'met' && this.friend.mode === 'wait' && this.s.carry?.kind === 'stone')
-      this.friend.set('follow');
     this.friendMoves(dt, it, Math.hypot(h.vel.x, h.vel.z));
     h.shut = damp(h.shut, this.trip.on && this.trip.t < 2.4 ? 0.75 : 0, 9, dt);
     this.pose(dt, h.pos);
+  }
+  /** The one man in the only way in. A frog, a light in the dark or a loud knock gets him out of it, nothing else does. */
+  private gatekeep(dt: number) {
+    const g = this.guard,
+      h = this.s.g.hero.pos,
+      S = this.S,
+      b = this.bar,
+      home = g.mode !== 'after' && g.w.dist(GATE.x, GATE.z) < 0.7 && g.mode !== 'charmed',
+      d = Math.hypot(h.x - GATE.x, h.z - GATE.z);
+    if (this.knock && (this.knock.t -= dt) < 0) this.knock = null;
+    const song = this.swamp.song,
+      draws = [song && { q: song, r: 14 }, this.knock && { q: this.knock, r: 26 }].find((k) => k && g.w.dist(k.q.x, k.q.z) < k.r);
+    this.draw_ = g.mode === 'after' ? null : draws ? { x: draws.q.x, z: draws.q.z } : null;
+    if (!home) b.x = -500;
+    else if (b.x !== GATE.x && d > GATE.r + 0.95) b.x = GATE.x;
+    if (!S.turned && home && d < 5.5) {
+      S.turned = true;
+      this.s.step('turned away');
+      this.s.think(S.hat === 'stall' ? ['nome', 'ask'] : ['frog', 'arrow', 'man'], 5);
+      this.s.save();
+    }
+    /* the old woman is out of sight in the west: she is heard, once somebody has a use for her */ this.callT -= dt;
+    if (S.hat === 'stall' && this.callT < 0 && !this.s.busy && !this.s.chased && !this.s.gray && !upNorth(h)) {
+      this.callT = 26;
+      if (S.turned || S.ate) this.s.page.ring(GRAN.x, 1.6, GRAN.z, 'hat');
+    }
+  }
+  /** what draws the guard right now, apart from a light */ draw_: { x: number; z: number } | null = null;
+  /** The post cracks, and whoever is awake is after the small one: out through the gate, east, to the water. */
+  private rout(at = false) {
+    this.S.empty = true;
+    const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
+    let n = 0;
+    for (const m of this.men) {
+      if (['granny', 'girl', 'forager'].includes(m.p.kind) || (m.asleep && !at)) continue;
+      const i = n++;
+      m.rush(
+        [
+          C(8.2, 9.2),
+          C(11, 14.6),
+          { x: -9, z: -21 },
+          { x: 8, z: -17 },
+          { x: SHORE.x - 1.2 + 0.5 * (i % 2), z: SHORE.z - 3.4 + 1.5 * i },
+        ],
+        i * 0.22,
+      );
+      if (at) m.reset();
+    }
+    this.s.chased = this.s.hunted = false;
   }
   private hearth!: Prop;
   private blaze!: Prop;
   /** ground under the kitchen */ private floor = (({ x, z }) => heightAt(x, z))(atWindow(2, -2.4));
   private beat = 0;
-  private dreams = false;
+  /** he has lain down beside the egg, not in his own bed */ private brood = false;
   private napFrom = 0;
   private napTo = 0;
   private slip = 0;
@@ -617,13 +707,10 @@ export class Jungle implements Region {
       for (const m of this.men) m.reset();
       this.s.chased = false;
       this.hammerIn(Math.min(S.caught, SIGNS.length) - 1);
-      if (f.ready || f.mode === 'decoy' || f.mode === 'fetch') {
+      if (f.ready || f.mode === 'decoy') {
         f.w.x = to.x - 2.5;
         f.w.z = to.z - 1;
-        if (S.pal === 'ally') {
-          f.stoneDown = false;
-          f.set('follow');
-        } else f.set('lead');
+        f.set('follow');
       }
       return to;
     };
@@ -690,7 +777,7 @@ export class Jungle implements Region {
       );
   }
   /** The few moments that play by themselves: waking, being thrown out, napping, the end. */
-  private scenes(dt: number) {
+  private scenes(dt: number, it: Intent) {
     const g = this.s.g,
       h = g.hero,
       S = this.S,
@@ -723,13 +810,23 @@ export class Jungle implements Region {
       this.nap += dt;
       const t = this.nap;
       if (first) {
-        const to = c > 19 || c < 5 ? 6.1 : c > 12.5 ? 20.4 : 17.6;
+        /* beside the egg it takes a day and a night */ const to = this.brood
+          ? c < 3
+            ? 14.5
+            : 38.5
+          : c > 19 || c < 5
+            ? 6.1
+            : c > 12.5
+              ? 20.4
+              : 17.6;
         this.napFrom = c;
         this.napTo = to < c ? to + 24 : to;
       }
       h.lie = 1;
       h.wide = loud ? 1 : 0;
-      pg.blank = !loud && t > 1.5 && t < 4.4 ? 1 : 0;
+      /* he did not see it happen: he had closed his eyes for once */ pg.blank =
+        (!loud && t > 1.5 && t < 4.4) || (this.brood && t > 4.3 && t < 5.5) ? 1 : 0;
+      if (this.brood && t > 4) h.wide = 0;
       if (loud) {
         if (t > 1.2 && t < 5.2) {
           g.clock = (this.napFrom + (this.napTo - this.napFrom) * smooth(1.2, 5.2, t)) % 24;
@@ -746,7 +843,8 @@ export class Jungle implements Region {
       }
       if (at(t, loud ? 5.2 : 3)) {
         g.clock = this.napTo % 24;
-        if (g.clock < 7) this.s.morning();
+        if (g.clock < 7 || this.brood) this.s.morning();
+        if (this.brood) this.s.S.caves.bowl = 'hatched';
         g.pipe.setTime(g.clock);
         for (const m of this.men) if (!m.hunting) m.reset();
       }
@@ -759,7 +857,7 @@ export class Jungle implements Region {
       }
     }
     this.trip.update(dt);
-    if (this.fin >= 0) this.finale(dt, at);
+    if (this.fin >= 0) this.finale(dt, it, at);
     if (this.work) {
       this.s.idle = 0;
       this.s.thought = null;
@@ -769,30 +867,41 @@ export class Jungle implements Region {
   plan(): Icon[] {
     const S = this.S,
       c = this.s.carry?.kind,
-      home = this.s.S.swamp.tads.every((t) => t === 2),
-      met = S.pal !== 'none',
-      loose = this.egg.at === 'place' ? this.swamp.eggFree : this.egg.at === 'ground';
+      den = this.s.S.caves,
+      bog = this.s.S.swamp,
+      home = bog.tads.every((t) => t === 2);
     if (c === 'drum') return ['drum', 'arrow', 'nest'];
-    /* up there he thinks of other things */ if (
-      upNorth(this.s.g.hero.pos) ||
-      c === 'glowcap' ||
-      (c === 'bread' && this.s.S.caves.met)
-    )
-      return [];
-    if (c === 'stone' || (loose && !S.done)) return met ? ['stone', 'arrow', 'pal'] : ['stone', 'ask'];
-    if (this.swamp.inside > 0.5 && !home && (this.s.S.swamp.asked || !met || this.s.S.swamp.tads.includes(1)))
-      return this.s.S.swamp.tads.includes(1)
-        ? ['tad', 'arrow', 'toad']
-        : this.s.S.swamp.asked
-          ? ['trap', 'arrow', 'tad']
-          : ['toad', 'ask'];
-    if (S.done) return home ? [] : ['toad', 'ask'];
-    if (S.pal === 'met') return ['brood', 'arrow', 'stone', 'arrow', 'pal'];
-    if (S.pal === 'ally') return S.rope ? ['drum', 'plus', 'bonk'] : ['drum', 'arrow', 'nest'];
-    if (S.hat === 'stall' && S.given.length) return ['melon', 'arrow', 'hat'];
-    return ['drum', 'arrow', 'awake'];
+    if (S.done) return [];
+    if (S.empty) return ['drum', 'plus', 'up'];
+    if (S.pal === 'ally')
+      return den.slide || !upNorth(this.s.g.hero.pos) ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['pal', 'bonk'];
+    if (c === 'stone') return den.told ? ['stone', 'arrow', 'volcano'] : ['stone', 'ask'];
+    if (den.bowl === 'hatched') return ['volcano', 'arrow', 'pal'];
+    if (den.bowl === 'egg') return ['stone', 'plus', 'moon'];
+    if (this.swamp.inside > 0.5 && !home)
+      return bog.tads.includes(1) ? ['tad', 'arrow', 'toad'] : bog.asked ? ['trap', 'arrow', 'tad'] : ['toad', 'ask'];
+    /* up there he thinks of other things */ if (upNorth(this.s.g.hero.pos) || c === 'glowcap') return [];
+    if (den.told) return this.loose ? ['stone', 'arrow', 'volcano'] : ['toad', 'arrow', 'stone'];
+    if (den.fed) return ['cave', 'ask'];
+    if (c === 'bread') return ['bread', 'arrow', 'cave'];
+    if (S.hat === 'stall')
+      return S.given.length ? ['melon', 'arrow', 'hat'] : S.turned ? ['fruit', 'arrow', 'hat'] : ['drum', 'arrow', 'awake'];
+    if (S.hat === 'rug') return ['hat', 'arrow', 'me'];
+    return this.inCamp ? ['bread', 'arrow', 'cave'] : ['frog', 'arrow', 'man'];
   }
-  private finale(dt: number, at: (T: number, t: number) => boolean) {
+  /** the egg is there for the taking */ private get loose() {
+    const l = this.s.thing('stone');
+    return l.at === 'ground' || (l.at === 'place' && this.swamp.eggFree);
+  }
+  /** past the guard, and not yet down the step at the back */ private get inCamp() {
+    const p = this.s.g.hero.pos;
+    return (
+      this.far < 17.5 &&
+      pastLedge(p.x, p.z) < 0.5 &&
+      (p.x - GATE.x) * Math.sin(GATE.yaw) + (p.z - GATE.z) * Math.cos(GATE.yaw) < 0
+    );
+  }
+  private finale(dt: number, it: Intent, at: (T: number, t: number) => boolean) {
     this.fin += dt;
     const t = this.fin,
       g = this.s.g,
@@ -805,67 +914,48 @@ export class Jungle implements Region {
       dx = NEST.x + rx * 3.1 + Math.sin(y) * 0.3,
       dz = NEST.z + rz * 3.1 + Math.cos(y) * 0.3;
     // the page turns once, so that everybody can be seen: he in his nest, the drum in front beside him
-    pg.blank = (t > 0.6 && t < 1.9) || (t > 18 && t < 21.4) ? 1 : 0;
+    const roll = 15,
+      over = roll + CREDITS.length * 2.4;
+    pg.blank = (t > 0.6 && t < 1.9) || (t > roll - 1 && t < over + 0.6) ? 1 : 0;
     if (at(t, 1.5)) {
       h.teleport(NEST.x, NEST.z, y + 1.25);
       h.lieS = 1;
       g.rig.snap(h);
       this.drum.p.set(dx, heightAt(dx, dz), dz);
       if (f.visible) {
-        f.w.x = dx + rx * 9;
-        f.w.z = dz + rz * 9;
+        f.w.x = dx + rx * 7;
+        f.w.z = dz + rz * 7;
+        f.set('doze');
       }
     }
-    if (t > 1.5 && t < 14.4) h.lie = 1;
-    if (t > 2 && t < 7) {
-      g.clock = damp(g.clock, 19.3, 0.9, dt);
-    }
+    if (t > 1.5) h.lie = 1;
+    if (t > 2 && t < 13) g.clock += dt * Math.min(1.2, Math.max(0, (g.clock < 6 ? 0 : 22.4) - g.clock));
     this.zz -= dt;
-    if (t > 3 && t < 12.6 && this.zz < 0) {
-      this.zz = 1;
-      pg.puff('sleep', this.tv.copy(h.headPos).add(new THREE.Vector3(0, 0.4, 0)), 1.7);
+    if (t > 3.4 && this.zz < 0 && pg.blank === 0) {
+      this.zz = 1.1;
+      pg.puff('sleep', this.tv.copy(h.headPos).add(new THREE.Vector3(0, 0.4, 0)), 1.8);
+      if (t > 9 && f.visible) pg.puff('sleep', this.tv.set(f.w.x, f.w.y + 1.4, f.w.z), 1.6);
     }
-    if (at(t, 5) && f.visible) {
-      f.w.x = dx + rx * 7;
-      f.w.z = dz + rz * 7;
-      f.set('doze');
-      f.act = 'run';
+    if (t > 2.6 && f.visible) {
+      /* once to the drum, a sniff at it, and then in with him */ const by = t < 6.5 ? [1.35, 1.35] : [1.75, 0.2],
+        X = t < 6.5 ? dx + rx * by[0]! : NEST.x + rx * by[0]! + Math.sin(y) * 1.1,
+        Z = t < 6.5 ? dz + rz * by[1]! : NEST.z + rz * by[0]! + Math.cos(y) * 1.1,
+        there = f.w.go(X, Z, 3.2, dt, 0.25);
+      f.act = !there ? 'run' : t < 6.5 ? 'peek' : t < 8.4 ? 'yawn' : 'doze';
+      if (there && t < 6.5) f.w.face(dx, dz, dt);
     }
-    if (t > 5 && f.visible) {
-      const there = t > 5.1 && f.w.go(dx + rx * 1.35, dz + rz * 1.35, 3.4, dt, 0.2);
-      f.act = there ? (t > 12.4 ? 'hop' : 'peek') : 'run';
-      if (there) f.w.face(dx, dz, dt);
-    }
-    const st = this.egg;
-    if (at(t, 8.2)) {
-      st.at = 'ground';
-      st.rest = 0.98;
-      f.stoneDown = true;
-    }
-    if (t > 8.2 && t < 11) {
-      const j = t > 9.4 ? 0.12 * Math.sin(t * 38) * Math.max(0, Math.sin(t * 5)) : 0;
-      st.p.set(dx + j * 0.3, heightAt(dx, dz) + 0.98, dz);
-      st.yaw = j * 3;
-    }
-    if (at(t, 11)) {
-      st.at = 'gone';
-      this.shell.visible = this.chick.visible = true;
-      pg.puff('star', this.tv.set(dx, heightAt(dx, dz) + 1.3, dz));
-      pg.puff('ask', this.tv, 1.8);
-      this.s.step('hatched');
-    }
-    if (at(t, 12.6) || at(t, 13.3) || at(t, 14.0)) pg.ring(dx, heightAt(dx, dz) + 0.7, dz);
-    if (t > 14.4) h.lie = 0;
-    if (at(t, 14.6)) h.sighNow();
-    if (at(t, 15.5)) {
-      this.s.think(['drum', 'arrow', 'awake'], 5);
+    if (at(t, 6)) {
       this.S.done = true;
-      this.s.step('done');
+      this.s.step('asleep');
+      this.s.save();
     }
-    if (t > 22) {
+    if (at(t, over)) this.s.step('done');
+    /* he sleeps for as long as he is let */ if (t > over + 2 && (it.act || Math.hypot(it.moveX, it.moveY) > 0.3)) {
       this.fin = -1;
+      h.lie = 0;
+      g.clock = 7.5;
+      this.s.morning();
       if (f.visible) f.set('follow');
-      f.stoneDown = true;
       this.s.save();
     }
   }
@@ -873,53 +963,34 @@ export class Jungle implements Region {
     const f = this.friend,
       h = this.s.g.hero,
       S = this.S;
-    if (
-      f.mode === 'away' &&
-      !S.done &&
-      !this.s.gray &&
-      !this.s.chased &&
-      !upNorth(h.pos) &&
-      (this.swamp.inside < 0.05 ||
-        /* he comes to the water for his egg */ (this.s.carry?.kind === 'stone' &&
-          Math.hypot(h.pos.x - SHORE.x, h.pos.z - SHORE.z) < 6)) &&
-      (S.given.length > 0 || this.swamp.eggFree || this.s.S.seconds > 110) &&
-      Math.hypot(h.pos.x - CAMP.x, h.pos.z - CAMP.z) > 20
-    ) {
-      let x = h.pos.x + 13,
-        z = h.pos.z + 5;
-      for (const [a, b] of [
-        [13, 5],
-        [-13, 4],
-        [6, 13],
-        [-5, 13],
-        [0, -13],
-      ] as const)
-        if (edgeAt(h.pos.x + a, h.pos.z + b) < -0.5 && waterAt(h.pos.x + a, h.pos.z + b) === -Infinity) {
-          x = h.pos.x + a;
-          z = h.pos.z + b;
-          break;
-        }
-      if (edgeAt(x, z) < 0 && waterAt(x, z) === -Infinity) {
-        f.w.x = x;
-        f.w.z = z;
-        f.set('arrive');
-        S.pal = 'met';
-        this.s.step('met friend');
-      }
+    if (f.mode === 'away' && S.pal === 'none' && this.s.S.caves.bowl === 'hatched') {
+      f.w.x = BOWL.x;
+      f.w.z = BOWL.z;
+      f.set('nest');
+      this.s.step('hatched');
+    }
+    if (f.mode === 'nest' && !this.s.busy && f.w.dist(h.pos.x, h.pos.z) < 6.5 && f.t > 1.4) {
+      S.pal = 'ally';
+      f.set('greet');
+      this.s.step('met friend');
+      this.s.think(['pal', 'heart', 'me'], 5);
+      this.s.save();
     }
     if (this.fin >= 0) return;
-    const near = this.men.filter((m) => !m.aside && !m.asleep).sort((a, b) => a.w.dist(f.w.x, f.w.z) - b.w.dist(f.w.x, f.w.z))[0],
+    const near = this.men
+        .filter((m) => !m.aside && !m.asleep && m.mode !== 'after')
+        .sort((a, b) => a.w.dist(f.w.x, f.w.z) - b.w.dist(f.w.x, f.w.z))[0],
       danger = near && near.w.dist(f.w.x, f.w.z) < 16 ? { x: near.w.x, z: near.w.z } : null;
     const dry = this.swamp.inside > 0.4 ? SHORE : h.pos;
     /* he does not swim: he waits where the water begins */ f.update(dt, {
       hero: dry,
       speed: sp,
       sneaking: it.sneak,
-      hasStone: this.s.carry?.kind === 'stone',
       danger,
       night: this.s.night() > 0.6,
+      land: (x, z) => edgeAt(x, z) < -0.5 && waterAt(x, z) === -Infinity,
     });
-    if (f.visible) f.yield([h.spheres[0]!, h.spheres[1]!, h.spheres[2]!, h.spheres[6]!], dt);
+    if (f.visible && f.mode !== 'nest') f.yield([h.spheres[0]!, h.spheres[1]!, h.spheres[2]!, h.spheres[6]!], dt);
   }
   // ---------------------------------------------------------------- bodies and things
   private pose(dt: number, p: THREE.Vector3) {
@@ -936,7 +1007,7 @@ export class Jungle implements Region {
           m.p.lift ? this.floor + m.p.lift - 1.35 * m.duck : w.y,
           w.z,
           w.yaw,
-          i === 0 && this.dreams ? 'sleepdrum' : m.act,
+          m.act,
           w.speed,
           m.headYaw,
           m.sus,
@@ -996,14 +1067,18 @@ export class Jungle implements Region {
           ),
         );
     }
-    const h = this.s.g.hero,
-      st = this.egg;
-    /* on his friend's head; or put down, before he runs into something */ if (st.at === 'dome') {
-      st.prop.visible = on;
-      if (f.stoneDown && this.S.pal === 'ally' && this.fin < 0 && !this.S.done)
-        st.prop.place(f.stoneAt.x, heightAt(f.stoneAt.x, f.stoneAt.z) + 0.25, f.stoneAt.z);
-      else if (on && !f.stoneDown)
-        st.prop.follow(this.pal.puppet.at('head', new THREE.Matrix4().makeTranslation(0.0, 0.66, 0.06), this.tm));
+    const h = this.s.g.hero;
+    for (const q of this.wool) {
+      const m = this.men[q.man]!;
+      q.p.visible = m.act === 'sleep' && m.asleep && m.w.dist(p.x, p.z) < 38;
+      if (q.p.visible)
+        q.p.follow(
+          this.bodies[q.man]!.puppet.at(
+            'head',
+            this.tm.makeScale(0.62, 0.72, 0.72).setPosition(0, 0.3, 0.26),
+            new THREE.Matrix4(),
+          ),
+        );
     }
     const S = this.S;
     if (S.hat === 'worn') {
@@ -1023,18 +1098,17 @@ export class Jungle implements Region {
       const [x, z] = this.hatPos();
       this.hat.visible = S.hat !== 'stall' && Math.hypot(x - p.x, z - p.z) < 36;
       if (this.hat.visible) this.hat.place(x, heightAt(x, z) + 0.62, z, 0.5);
-      else if (S.hat === 'stall' && Math.hypot(STALL.x - p.x, STALL.z - p.z) < 36) {
+      else if (S.hat === 'stall' && Math.hypot(GRAN.x - p.x, GRAN.z - p.z) < 36) {
         this.hat.visible = true;
-        this.hat.place(STALL.x + 1.9, heightAt(STALL.x + 1.9, STALL.z - 0.2) + 1.32, STALL.z - 0.2, -0.4);
+        this.hat.place(GRAN.x + 1.9, heightAt(GRAN.x + 1.9, GRAN.z - 0.2) + 1.32, GRAN.z - 0.2, -0.4);
       }
     }
     this.ropeProp.visible = S.rope && this.drum.at === 'place' && Math.hypot(DRUM.x - p.x, DRUM.z - p.z) < 36;
     if (this.ropeProp.visible) this.ropeProp.place(DRUM.x + 0.1, heightAt(DRUM.x, DRUM.z), DRUM.z + 0.02, 0, 0);
-    if (this.chick.visible) {
-      const dr = this.drum.p,
-        hop = 0.1 * Math.abs(Math.sin(this.s.g.time * 4.5));
-      this.chick.place(dr.x, dr.y + 0.8 + hop, dr.z, 0.4 + 0.5 * Math.sin(this.s.g.time));
-      this.shell.place(dr.x + 0.75, heightAt(dr.x + 0.75, dr.z + 0.4), dr.z + 0.4, 0.5);
+    this.stake.visible = Math.hypot(POST.x - p.x, POST.z - p.z) < 36;
+    if (this.stake.visible) {
+      const bent = S.rope ? (this.s.grab?.by && this.s.grab.l.kind === 'drum' ? 0.05 * Math.sin(this.s.g.time * 40) : 0) : 0.42;
+      this.stake.place(POST.x, heightAt(POST.x, POST.z) - 0.05, POST.z, 0.6, bent);
     }
     this.s.brow = S.hat === 'worn' ? 0.35 : 0;
   }
@@ -1042,7 +1116,7 @@ export class Jungle implements Region {
     const guard = this.guard;
     put(0, FIRE.x, heightAt(FIRE.x, FIRE.z) + 0.5, FIRE.z, 7.4, n);
     put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, guard.asleep ? 0 : n);
-    put(2, STALL.x + 1.9, heightAt(STALL.x, STALL.z) + 0.8, STALL.z - 0.9, 4.0, n);
+    put(2, GRAN.x + 1.9, heightAt(GRAN.x, GRAN.z) + 0.8, GRAN.z - 0.9, 4.0, n);
     PITS.forEach((q, i) => put(3 + i, q.x, heightAt(q.x, q.z) + 0.4, q.z, 4.4, n));
     put(5, STOVE.x, this.floor + 1.8, STOVE.z, 2.6, n);
   }
@@ -1074,7 +1148,14 @@ export class Jungle implements Region {
         dt,
         this.s.senses,
       );
-      if (d > 32 || granny) return;
+      if (m.gate && d < 11 && !this.s.busy && m.mode !== 'after') {
+        /* what he does not let in, and what he cannot resist */ if (m.mode === 'charmed')
+          pg.bubble(id + 'f', top, [this.swamp.song ? 'frog' : this.s.night() > 0.5 ? 'glowcap' : 'boom', 'heart'], dt, true, 44);
+        else if (m.mode === 'routine' && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
+        else if (m.mode === 'routine') pg.bubble(id + 'fr', top, ['frog', 'heart'], dt, true, 46);
+      }
+      if (m.mode === 'after' && d < 30 && m.t > 0.4) pg.mark(id, top, m.trail!.length > 1 ? 'bang' : 'ask', dt, 1, 46);
+      if (d > 32 || granny || m.mode === 'after') return;
       if (m.signal !== 'calm') drawSignal(pg, id, top, m, dt);
       else if (m.mode === 'puzzled') pg.mark(id, top, 'ask', dt, 1, 50);
       else if (m.mode === 'puff') pg.mark(id, top, 'sweat', dt, 1, 46);
@@ -1106,8 +1187,8 @@ export class Jungle implements Region {
       pg = this.s.page,
       busy = this.s.busy;
     // the old woman: two things to eat, whatever they are, for a thing to wear
-    const st = V(STALL.x + 0.7, heightAt(STALL.x, STALL.z) + 1.75, STALL.z - 0.7),
-      sd = Math.hypot(h.pos.x - STALL.x, h.pos.z - STALL.z);
+    const st = V(GRAN.x + 0.7, heightAt(GRAN.x, GRAN.z) + 1.75, GRAN.z - 0.7),
+      sd = Math.hypot(h.pos.x - GRAN.x, h.pos.z - GRAN.z);
     if (sd < 8.5 && !busy && !this.work) {
       /* one thing at a time: first the sign */ const other = FOOD.filter((k) => k !== 'bread'),
         any = other[Math.floor(g.time * 1.4) % other.length]! as Icon;
@@ -1121,18 +1202,13 @@ export class Jungle implements Region {
           52,
         );
       else if (S.hat === 'rug') pg.bubble('granny2', st, ['hat', 'arrow', 'me'], dt, false, 56);
+      /* what it is good for, and who is waiting for that */ else if (!this.s.S.caves.fed)
+        pg.bubble('granny3', st, ['hat', 'arrow', 'bread', 'arrow', 'cave'], dt, false, 52);
     }
     const f = this.friend,
       ft = V(f.w.x, f.w.y + 2.1, f.w.z),
       fd = f.w.dist(h.pos.x, h.pos.z);
-    if (f.visible && fd < 16 && !busy) {
-      if (f.mode === 'ask' || (f.mode === 'wait' && fd < 9)) {
-        /* where it is; and why he does not go himself */ if (f.mode === 'ask' ? f.t > 5 : f.trying > 3)
-          pg.bubble('palyou', ft, ['noswim', 'arrow', 'me'], dt, false, 60);
-        else if (f.trying < 2) pg.bubble('pal', ft, ['brood', 'arrow', 'stone', 'arrow', 'pal'], dt, false, 60);
-      } else if (f.mode === 'greet' || f.mode === 'joy') pg.mark('palm', ft, 'heart', dt, 1, 50);
-      else if (S.pal === 'met' && this.s.carry?.kind === 'stone') pg.bubble('pal2', ft, ['stone', 'heart'], dt, false, 52);
-    }
+    if (f.visible && fd < 16 && !busy && f.mode === 'greet') pg.mark('palm', ft, 'heart', dt, 1, 50);
     // the girl at the window has baked, and it has come out well
     {
       const girl = this.men.find((m) => m.p.kind === 'girl')!,
@@ -1147,25 +1223,45 @@ export class Jungle implements Region {
     }
     // where to, at the margin, when it is out of the picture
     if (!busy && !this.s.chased) {
-      const c = this.s.carry,
-        egg = this.egg,
-        bog = this.swamp.inside > 0.5 || (upNorth(h.pos) && !this.s.carry),
-        loaf = this.s.thing('loaf');
-      if (c?.kind === 'drum') pg.point(V(NEST.x, h.pos.y, NEST.z), 'nest', h.pos);
-      else if (c?.kind === 'stone' && f.visible) pg.point(V(f.w.x, h.pos.y, f.w.z), 'pal', h.pos);
-      else if (c && this.pays(c.kind) && !bog) pg.point(V(RUG.x, h.pos.y, RUG.z), 'hat', h.pos);
-      else if (
-        !c &&
-        S.pal !== 'ally' &&
-        !S.done &&
-        !upNorth(h.pos) &&
-        (egg.at === 'ground' || (egg.at === 'place' && (this.swamp.eggFree || (S.pal === 'met' && !bog)))) &&
-        !['greet', 'ask', 'arrive'].includes(f.mode)
-      )
-        pg.point(V(egg.p.x, h.pos.y, egg.p.z), this.swamp.eggFree || egg.at === 'ground' ? 'stone' : 'brood', h.pos);
-      else if (!c && !bog && this.s.S.caves.met && !this.s.S.caves.fed && loaf.at === 'place')
-        pg.point(V(loaf.p.x, h.pos.y, loaf.p.z), 'bread', h.pos);
+      const w = this.where();
+      if (w) pg.point(V(w[0].x, h.pos.y, w[0].z), w[1], h.pos);
     }
+  }
+  /** The next thing in the chain, and where it is. One at a time, and only what he has been shown. */
+  private where(): [{ x: number; z: number }, Icon] | null {
+    const S = this.S,
+      den = this.s.S.caves,
+      c = this.s.carry,
+      p = this.s.g.hero.pos,
+      north = upNorth(p),
+      up = (q: { x: number; z: number }, i: Icon): [{ x: number; z: number }, Icon] => [north ? q : STEPS, i];
+    if (c?.kind === 'drum') return [NEST, 'nest'];
+    if (S.done) return null;
+    if (this.inCamp && c && !S.empty) return [LEDGE, 'down'];
+    if (S.pal === 'ally') {
+      if (north && !den.slide) return [BOULDER, 'bonk'];
+      return this.friend.visible && this.friend.mode !== 'chased' ? [DRUM, 'drum'] : null;
+    }
+    if (c && this.pays(c.kind)) return [RUG, 'hat'];
+    if (c?.kind === 'stone') return den.told ? up(BOWL, 'volcano') : null;
+    if (den.bowl !== 'none') return den.bowl === 'hatched' || !north ? up(BOWL, 'stone') : null;
+    if (c?.kind === 'bread') return up(MOUTH, 'cave');
+    if (den.fed && !den.told) return north ? null : up(MOUTH, 'cave');
+    if (den.told) {
+      if (this.swamp.inside > 0.5 && !this.loose) return null;
+      const l = this.s.thing('stone');
+      return this.loose ? [l.p, 'stone'] : [{ x: TOAD.x, z: TOAD.z + 3 }, 'toad'];
+    }
+    if (c || north) return null;
+    if (S.hat === 'rug') return [RUG, 'hat'];
+    if (S.hat === 'ground') return [{ x: S.hatAt[0], z: S.hatAt[1] }, 'hat'];
+    if (S.hat === 'worn' && this.swamp.inside < 0.5) {
+      const l = this.s.thing('loaf');
+      if (this.inCamp) return [l.p, 'bread'];
+      if (S.turned && this.far < 30 && !this.swamp.song) return [this.s.thing('frog3').p, 'frog'];
+      return this.far > 24 ? [GATE, 'bread'] : null;
+    }
+    return null;
   }
   hint(dt: number, about: HintFor, l: Loot | null) {
     const g = this.s.g,
@@ -1187,8 +1283,6 @@ export class Jungle implements Region {
       if (!c) return false;
       if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 3.9 && this.pays(c.kind))
         pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), ['keyE'], dt, 0, 0, true);
-      else if (c.kind === 'stone' && f.visible && fd < 5)
-        pg.hint('topal', ft.clone().add(V(0, -2.3, 0)), ['keyE'], dt, 30, 0, true);
       else if (c.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6)
         pg.hint('home', V(NEST.x, heightAt(NEST.x, NEST.z) + 0.9, NEST.z), ['keyE'], dt, 0, 0, true);
       else return false;
@@ -1198,10 +1292,22 @@ export class Jungle implements Region {
       ld = lunch.w.dist(h.pos.x, h.pos.z);
     if (!this.s.knows('sneak') && this.s.knows('act') && (ld < 12 || this.watch) && !this.s.chased)
       pg.hint('sneak', mid, ['keySpace', 'eyeShut'], dt, 74);
+    if (this.s.grab?.by && !S.rope && this.s.grab.l.kind === 'drum')
+      pg.hint(
+        'lift',
+        V(DRUM.x, heightAt(DRUM.x, DRUM.z) + 2.6, DRUM.z),
+        [g.input.touch ? 'hand' : 'mouse', 'up'],
+        dt,
+        0,
+        0,
+        true,
+      );
+    if (this.s.S.caves.bowl === 'egg' && !this.s.carry && Math.hypot(h.pos.x - BOWL.x, h.pos.z - BOWL.z) < 4.4)
+      pg.hint('brood', V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 1.5, BOWL.z), ['keyE', 'clock'], dt, 0, 0, true);
     if (this.s.chased && !this.s.knows('run')) pg.hint('run', mid, ['keyShift'], dt, 74, 0, true);
     if (f.ready && S.pal === 'ally' && !this.s.carry && fd < 8 && !l && !this.hatNear()) {
       const t = this.bonkTarget();
-      if (t && (!this.s.knows('bonk') || (S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1))) {
+      if (t && (!this.s.knows('bonk') || t === BOULDER || (S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1))) {
         pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), ['keyE', 'bonk'], dt);
         pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
       }
@@ -1220,9 +1326,10 @@ export class Jungle implements Region {
   plate() {
     const pg = this.s.page;
     if (this.nap > 0.9 && this.drum.at === 'place') pg.wait(this.s.g.clock, this.beat);
-    else if (this.nap > 2 && this.nap < 4.2) pg.plate(['moon', 'sleep']);
+    else if (this.nap > 2 && this.nap < 4.2 && !this.brood) pg.plate(['moon', 'sleep']);
     this.trip.plate();
-    if (this.fin > 18.6 && this.fin < 21.2) pg.plate(['me', 'heart', 'pal', 'drum', 'awake']);
+    const k = Math.floor((this.fin - 15) / 2.4);
+    if (this.fin > 15 && k < CREDITS.length) pg.plate(CREDITS[k]!);
   }
   mute() {
     this.intro = this.nap = this.fin = -1;

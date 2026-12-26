@@ -4,7 +4,6 @@ import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
 import {
-  STALL,
   heightAt,
   openness as openAll,
   openHome as openness,
@@ -21,13 +20,13 @@ import {
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
-import { furnish, wilds, FURNISHED } from './dressing';
+import { furnish, makeRoom, wilds, FURNISHED } from './dressing';
 import { swampland } from './bog';
 import { cavern, caveRock } from './cavern';
 import { SWAMP, MOOR } from './marsh';
 import { addSmoke } from './smoke';
-import { FIRES, HEARTH, SPRINGS } from './stone';
-import { FIRE, PITS } from '../game/layout';
+import { BOWL, FIRES, HEARTH, SPRINGS } from './stone';
+import { FIRE, GRAN, PITS } from '../game/layout';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -100,7 +99,8 @@ export class Clearing {
     addSmoke(pipe.scene, [
       { ...FIRE, size: 0.72, rise: 8.5, n: 10 },
       ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })),
-      { x: STALL.x + 1.9, z: STALL.z - 1.5, size: 0.42, rise: 3.2, n: 6 },
+      { x: GRAN.x + 1.9, z: GRAN.z - 1.5, size: 0.42, rise: 3.2, n: 6 },
+      { ...BOWL, size: 0.6, rise: 2.6, n: 8 },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
       ...FIRES.map((p) => ({ ...p, size: 0.4, rise: 5, n: 6 })),
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
@@ -283,7 +283,9 @@ export class Clearing {
       this.obstacles.push(...keep);
     }
     furnish(items, this.obstacles, false);
+    const sown = items.length;
     wilds(items, this.obstacles, new Rng(seed + 500));
+    makeRoom(items, this.obstacles, sown);
     swampland(items, this.obstacles, new Rng(seed + 900));
     cavern(items, this.obstacles, new Rng(seed + 1300));
     caveRock(pipe.scene);

@@ -14,9 +14,10 @@ import {
   FRUIT,
   FIRE,
   PITS,
-  FRIEND_NEST,
+  GRAN,
+  STEP,
 } from '../game/layout';
-import { STALL, CAMP, GLADE, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
+import { STALL, CAMP, GLADE, LEDGE, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
 interface Item {
   dead?: boolean;
   s: string;
@@ -29,7 +30,7 @@ interface Item {
 /** spots in the old clearing that were cleared for something */
 export const FURNISHED = [
   { ...FORAGER, r: 2.4 },
-  { ...RUG, r: 2.6 },
+  /* where the old woman used to sit; it stays open, and what is sown round it stays as it was */ { x: -9.3, z: -20.8, r: 2.6 },
   { x: STALL.x, z: STALL.z, r: 3 },
   { ...FRUIT, r: 1.4 },
   { x: -5.0, z: -10.4, r: 2 },
@@ -76,7 +77,7 @@ export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
     for (let i = 0; i <= m; i++) block(a.x + ((b.x - a.x) * i) / m, a.z + ((b.z - a.z) * i) / m, 0.36, 1.2);
   }
   for (const [s, x, z, yaw, h, r] of FURNITURE) {
-    put(s, x, z, 1, yaw);
+    if (s) put(s, x, z, 1, yaw);
     block(x, z, r, h);
   }
   // a hiding place is one thick clump that can be told from a mere fern at a glance: tall blades, seed heads, a skirt of ferns
@@ -106,13 +107,29 @@ export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
   if (gray) return;
   put('flame', FIRE.x, FIRE.z, 1.15, 0, 5);
   for (const p of PITS) put('flame', p.x, p.z, 0.62, 1, 5);
-  put('stand', STALL.x + 1.9, STALL.z - 0.2, 1, 0);
-  block(STALL.x + 1.9, STALL.z - 0.2, 0.3, 0);
-  put('flame', STALL.x + 1.9, STALL.z - 1.5, 0.5, 2, 5);
-  put('pit', STALL.x + 1.9, STALL.z - 1.5, 0.8, 0);
+  put('stand', GRAN.x + 1.9, GRAN.z - 0.2, 1, 0);
+  block(GRAN.x + 1.9, GRAN.z - 0.2, 0.3, 0);
+  put('flame', GRAN.x + 1.9, GRAN.z - 1.5, 0.5, 2, 5);
+  put('pit', GRAN.x + 1.9, GRAN.z - 1.5, 0.8, 0);
+  STEP.forEach((q, i) =>
+    put(
+      'ridge',
+      q.x + LEDGE.ux * 0.55,
+      q.z + LEDGE.uz * 0.55,
+      0.9 + 0.08 * (i % 3),
+      Math.atan2(LEDGE.ux, LEDGE.uz) + (i % 2 ? Math.PI : 0),
+    ),
+  );
   put('vine', FRUIT.x, FRUIT.z, 1, 0);
   put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2);
-  put('hoard', FRIEND_NEST.x - 1.4, FRIEND_NEST.z - 0.6, 1.2, 0);
+}
+/** The old woman has moved to the glade, where things were growing: they make room, and nothing else changes its place. */
+export function makeRoom(items: Item[], solid: Obstacle[], from: number) {
+  const near = (x: number, z: number, d: number) => Math.hypot(x - GRAN.x - 0.4, z - GRAN.z) < d;
+  items.forEach((i, k) => {
+    if (k >= from && near(i.x, i.z, 3.4)) i.dead = true;
+  });
+  for (let i = solid.length - 1; i >= 0; i--) if (solid[i]!.r !== 0.3 && near(solid[i]!.x, solid[i]!.z, 3.4)) solid.splice(i, 1);
 }
 /** The jungle around the lanes and the hollow. Same planting rules as the clearing: masses of one hue, shoulders of low things along the paths, rests between groups. */
 export function wilds(items: Item[], solid: Obstacle[], r: Rng) {

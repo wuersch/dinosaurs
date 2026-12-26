@@ -1,4 +1,4 @@
-import { CAMP, GLADE, STALL } from '../world/terrain';
+import { CAMP, GLADE, LEDGE } from '../world/terrain';
 import { EGG, MOOR, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
@@ -24,7 +24,8 @@ export const FIRE = C(0, 0),
   DRUM = C(0.2, -2.7),
   POST = C(1.5, -3.1),
   NEST = { x: 0, z: 0.5 },
-  FRUIT = { x: -7.4, z: -6.0 };
+  FRUIT = { x: -7.4, z: -6.0 },
+  /** the old woman, out in the west where it is quiet */ GRAN = { x: GLADE.x - 1.5, z: GLADE.z - 1.9 };
 export const CAVES: Cave[] = [
   { id: 1, ...C(-1.5, -11.2), r: 3.4, h: 4.2, mouth: 0, hole: 1.25 },
   { id: 2, ...C(-10.4, -3.4), r: 2.4, h: 3.0, mouth: Math.PI / 2, hole: -0.65 },
@@ -90,7 +91,7 @@ export const LOOT: LootSpot[] = [
     cave: 2,
     camp: true,
   },
-  /* under the toad mother until her children are back, then in front of her */ {
+  /* under the mother until her children are back, then in front of her */ {
     id: 'stone',
     kind: 'stone',
     ...EGG,
@@ -101,6 +102,7 @@ export const LOOT: LootSpot[] = [
   { id: 'fish', kind: 'fish', x: MOOR.x + 0.9, z: MOOR.z + 1.4, y: 0.72, camp: false },
   { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false },
   { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false },
+  /* the one at home: he is what the guard is fond of */ { id: 'frog3', kind: 'frog', x: 7.3, z: -1.3, y: 0.05, camp: false },
   { id: 'frog2', kind: 'frog', ...bog(4.4, -9.8), y: 0.16, camp: false },
   /* the kitten's toy, and two more behind whoever lies in the way */ {
     id: 'glow',
@@ -144,7 +146,7 @@ export const FURNITURE = [
   F('rack', 7.6, 2.0, 0.3, 0, 0.5),
   F('slab', -5.4, 4.4, 0.2, 0, 0.75),
   F('fire', 0, 0, 0, 0, 0.8),
-  F('stump', 1.5, -3.1, 0, 0, 0.22),
+  /* the post the drum is tied to is a thing of its own */ F('', 1.5, -3.1, 0, 0, 0.22),
   F('pit', 6.6, -4.2, 1, 0, 0.6),
   F('pit', -6.8, -6.6, 2, 0, 0.6),
   F('boulder', 6.7, 13.5, -0.5, 1.7, 0.8),
@@ -152,7 +154,17 @@ export const FURNITURE = [
   F('bones', -13.8, -8.6, 0.8, 0, 1.0),
   F('stool', -2.4, 1.6, 0.5, 0, 0.35),
   F('stool', 2.4, 1.9, 1.2, 0, 0.35),
+  /* one way in, as wide as one man: gateposts, and rocks in every gap beside them */ F('boulder', 7.5, 12.9, 1.1, 1.7, 0.8),
+  F('boulder', 11.6, 9.95, 2.0, 1.7, 0.8),
+  F('boulder', 13.3, 8.4, 0.2, 1.7, 0.8),
+  F('boulder', 14.4, 2.8, 1.4, 1.7, 0.8),
+  F('boulder', 1.6, 15.6, 0.7, 1.7, 0.8),
+  F('boulder', 1.5, 17.0, 2.6, 1.7, 0.8),
 ];
+/** where the guard stands, and how much of the way he fills */
+export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 };
+/** rocks along the step behind the camp */
+export const STEP = [-3.0, -1.5, 0, 1.5, 3.0].map((o) => ({ x: LEDGE.x + LEDGE.uz * o, z: LEDGE.z - LEDGE.ux * o, r: 0.6 }));
 export type Act =
   'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';
 export interface Stop extends Spot {
@@ -192,14 +204,8 @@ export const PEOPLE: Person[] = [
     beard: 'BeardLong',
     hairC: [0.8, 0.79, 0.76],
     hideC: [0.74, 0.4, 0.28],
-    day: [
-      at(0.2, -3.7, 'drum', 34, 0),
-      at(-5.4, 3.2, 'eat', 9, 0),
-      at(-3.4, -5.6, 'look', 6, 0),
-      at(0.2, -3.7, 'drum', 30, 0),
-      at(-8.4, 0.6, 'nap', 16, E),
-    ],
-    night: [at(-0.75, -3.0, 'sleep', 999, 0)],
+    /* day and night, and he does not tire */ day: [at(0.2, -3.7, 'drum', 9999, 0)],
+    night: [at(0.2, -3.7, 'drum', 9999, 0)],
   },
   {
     id: 'cook',
@@ -246,15 +252,8 @@ export const PEOPLE: Person[] = [
     hairC: [0.22, 0.18, 0.17],
     hideC: [0.7, 0.56, 0.44],
     tool: 'spear',
-    day: [at(8.2, 13.4, 'look', 12, 0.5), at(10.6, 1.4, 'look', 6, E), at(6.4, -8.8, 'look', 6, E), at(8.8, 8.6, 'look', 6, 0.5)],
-    night: [
-      at(7.8, 12.6, 'look', 6, 0.5),
-      at(9.6, 1.0, 'look', 4, E),
-      at(5.4, -7.6, 'look', 5, N),
-      at(-5.0, -6.6, 'look', 4, W),
-      at(-7.6, 3.4, 'look', 5, W),
-      at(-1.0, 7.4, 'look', 4, 0),
-    ],
+    /* nobody gets past him; but he is fond of frogs */ day: [{ x: GATE.x, z: GATE.z, act: 'look', t: 9999, yaw: GATE.yaw }],
+    night: [{ x: GATE.x, z: GATE.z, act: 'look', t: 9999, yaw: GATE.yaw }],
   },
   {
     id: 'forager',
@@ -297,14 +296,13 @@ export const PEOPLE: Person[] = [
     hair: 'HairKnot',
     hairC: [0.9, 0.89, 0.86],
     hideC: [0.46, 0.56, 0.54],
-    day: [{ x: STALL.x + 0.7, z: STALL.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
-    night: [{ x: STALL.x + 0.7, z: STALL.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
+    day: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
+    night: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
   },
 ];
 /** the rug in front of her */
-export const RUG = { x: STALL.x - 0.5, z: STALL.z + 0.7 };
-export const FRIEND_NEST = { x: GLADE.x - 0.6, z: GLADE.z - 1.6 },
-  PEEK = C(-15.4, 1.4),
+export const RUG = { x: GRAN.x - 0.5, z: GRAN.z + 0.7 };
+export const PEEK = C(-15.4, 1.4),
   /** her stove */ STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [

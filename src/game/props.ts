@@ -1155,6 +1155,39 @@ const MAKE = {
     void r;
   },
   // a "Pamir", the ear defenders every Swiss recruit is given: two olive cups, a band over the head, and her bulrush wool for padding
+  /* a boulder that gives way to a hard head */ rock: (P: Pen, r: Rng) => {
+    P.blob([0, 0.85, 0], [1.55, 1.25, 1.35], r, 0.16, 6, 0, 7);
+    P.blob([0.9, 0.45, 0.6], [0.75, 0.6, 0.7], r, 0.14, 6, 0, 5);
+    P.blob([-0.95, 0.4, 0.5], [0.7, 0.55, 0.65], r, 0.14, 6, 0, 5);
+  },
+  /* a ring of stones with something soft and warm in it */ bowl: (P: Pen, r: Rng) => {
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * 6.283;
+      P.blob([Math.sin(a) * 1.0, 0.24, Math.cos(a) * 1.0], [0.36, 0.34 + 0.08 * (k % 3), 0.32], r, 0.14, 6, 0, 4);
+    }
+    P.blob([0, 0.1, 0], [0.85, 0.2, 0.85], r, 0.1, 4, 0, 3);
+  },
+  /* what the drum is tied to, and what it looks like afterwards */ stake: (P: Pen) => {
+    P.tube(
+      [
+        [0, 0, 0],
+        [0.02, 0.6, 0],
+        [0, 1.25, 0.02],
+      ],
+      [0.2, 0.17, 0.18],
+      9,
+      4,
+    );
+    P.tube(
+      [
+        [0, 1.24, 0.02],
+        [0, 1.3, 0.02],
+      ],
+      [0.19, 0.15],
+      9,
+      9,
+    );
+  },
   wool: (P: Pen, r: Rng) => {
     const y = -0.17,
       z = -0.36;

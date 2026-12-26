@@ -46,7 +46,7 @@ export const BOOKMARKS: Record<string, Mark> = {
   den_kitten: { hero: [23.2, -100, 1.2], reveal: 1, run: 1.4 },
   den_plug: { hero: [40.4, -98.2, 1.5], reveal: 1, run: 1.6 },
   den_bats: { hero: [3.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
-  den_view: { hero: [61, -100.6, 2.6], reveal: 1, run: 9, den: { lit: true } },
+  den_view: { hero: [61, -100.6, 2.6], reveal: 1, run: 9, den: { open: true, told: true, poses: 3 } },
   den_gate: { hero: [18.6, -80.4, 2.6], reveal: 1, run: 2.6 },
   den_hearth: { hero: [12.8, -79.4, -2.4], reveal: 1, run: 1.6, den: { fed: true } },
   den_wall: { hero: [22, -93.2, 1.3], reveal: 1, run: 1.6, den: { poses: 3 } },
@@ -215,7 +215,15 @@ export function install(game: Game) {
       if (name.startsWith('den_'))
         game.session.regions
           .find((r) => r instanceof Caves)!
-          .stage({ fed: !['den_gate', 'den_steps'].includes(name), lit: false, seen: false, cat: false, poses: 0, ...b.den });
+          .stage({
+            fed: !['den_gate', 'den_steps'].includes(name),
+            open: false,
+            told: false,
+            seen: false,
+            cat: false,
+            poses: 0,
+            ...b.den,
+          });
       if (b.reveal !== undefined) game.world.reveal.fill(b.reveal);
       for (let i = 0; i < (b.run ?? 1) * 60; i++) game.step(F);
       if (b.reveal !== undefined) game.world.reveal.fill(b.reveal);

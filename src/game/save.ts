@@ -6,11 +6,11 @@ import { SWAMP_PART, type SwampState } from './swamp';
 export const KEY = 'sauropod.save',
   /** the last save that was given up or could not be read, kept for the day somebody wants it back */ ASIDE =
     'sauropod.save.aside',
-  VERSION = 6;
+  VERSION = 7;
 export type Where = 'place' | 'mouth' | 'ground' | 'gone' | 'rug' | 'dome';
 /** What is worth remembering between visits. */
 export interface State {
-  v: 6;
+  v: 7;
   hero: [number, number, number];
   clock: number;
   eaten: number;
@@ -23,7 +23,7 @@ export interface State {
   caves: CavesState;
 }
 export const fresh = (): State => ({
-  v: 6,
+  v: 7,
   hero: [NEST.x, NEST.z, 1.25],
   clock: 8,
   eaten: 0,
@@ -62,6 +62,30 @@ const MIGRATE: Record<number, (s: Raw) => Raw> = {
       v: 6,
       loot,
       jungle: Array.isArray(j.given) && j.given.length >= PRICE && j.hat === 'stall' ? { ...j, hat: 'rug' } : j,
+    };
+  },
+  /* 6 -> 7: one chain. The friend comes out of the egg: whoever has him has hatched it, whoever had only met him has not. A light for the armoured one means that he has made room. The post is whole again unless the drum is home. */
+  6: (s) => {
+    const j = (s.jungle ?? {}) as Raw,
+      c = (s.caves ?? {}) as Raw,
+      ally = j.pal === 'ally',
+      done = j.done === true;
+    return {
+      ...s,
+      v: 7,
+      loot: (Array.isArray(s.loot) ? s.loot : [])
+        .filter(Array.isArray)
+        .flatMap((l) =>
+          l[0] === 'stone' && ally ? [['stone', 'gone', l[2], l[3]]] : l[0] === 'glow' && l[1] === 'rug' ? [] : [l],
+        ),
+      jungle: { ...j, pal: ally ? 'ally' : 'none', rope: !done, empty: done, hatAt: j.hatAt },
+      caves: {
+        ...c,
+        bowl: ally ? 'hatched' : 'none',
+        open: c.lit === true,
+        told: c.lit === true,
+        poses: c.lit === true ? 3 : c.poses,
+      },
     };
   },
   /* 4 -> 5: what belongs to the camp's story has a part of its own, as the swamp already had */
