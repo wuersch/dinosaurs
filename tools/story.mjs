@@ -81,12 +81,18 @@ const loads = async () => {
         aside: localStorage.getItem('sauropod.save.aside'),
       };
     }, N);
-    ok(`${n}: loads, saved as version 6`, r.v === 6 && r.S.jungle.caught === s.caught && r.S.seconds >= s.seconds, r);
+    ok(`${n}: loads, saved as version 7`, r.v === 7 && r.S.jungle.caught === s.caught && r.S.seconds >= s.seconds, r);
     if (n === 'all children home') ok('  the egg lies ready', r.free && r.at.stone === 'place', r);
-    if (n === 'egg with the friend') ok('  he keeps it and helps', r.at.stone === 'dome' && r.pal === 'follow', r);
+    if (n === 'egg with the friend')
+      ok(
+        '  he keeps it and helps',
+        r.at.stone === 'gone' && r.pal === 'follow' && r.S.caves.bowl === 'hatched' && r.S.jungle.rope,
+        r,
+      );
     if (n === 'ear defenders on')
       ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
-    if (n === 'drum home') ok('  stays finished', r.S.jungle.done && r.at.stone === 'gone' && r.at.drum === 'ground', r);
+    if (n === 'drum home')
+      ok('  stays finished', r.S.jungle.done && r.S.jungle.empty && r.at.stone === 'gone' && r.at.drum === 'ground', r);
     if (n === 'three foods without the bread') ok('  keeps the wig', r.S.jungle.hat === 'rug', r);
     if (n === 'two foods, one was bread')
       ok(
@@ -119,7 +125,7 @@ const rules = async () => {
         go(1);
         return l.at;
       },
-      rug = () => dbg.teleport(-11.4, -19.6, 2.4);
+      rug = () => dbg.teleport(-38.4, 16.8, 2.4);
     g.frozen = true;
     g.override = N;
     s.noSave();

@@ -895,10 +895,14 @@ export class Jungle implements Region {
   }
   /** past the guard, and not yet down the step at the back */ private get inCamp() {
     const p = this.s.g.hero.pos;
+    return this.isIn(p.x, p.z);
+  }
+  isIn(x: number, z: number) {
     return (
-      this.far < 17.5 &&
-      pastLedge(p.x, p.z) < 0.5 &&
-      (p.x - GATE.x) * Math.sin(GATE.yaw) + (p.z - GATE.z) * Math.cos(GATE.yaw) < 0
+      Math.hypot(x - CAMP.x, z - CAMP.z) < 17.5 &&
+      pastLedge(x, z) < 0.5 &&
+      (x - GATE.x) * Math.sin(GATE.yaw) + (z - GATE.z) * Math.cos(GATE.yaw) < 0 &&
+      /* the outside of the south ridge is not the camp */ !(z > CAMP.z + 14.2)
     );
   }
   private finale(dt: number, it: Intent, at: (T: number, t: number) => boolean) {

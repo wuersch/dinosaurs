@@ -89,7 +89,7 @@ const all = {
         L = await import('/src/game/layout.ts'),
         F = await import('/src/game/friend.ts'),
         I = await import('/src/ui/icons.ts'),
-        solid = dbg.game.world.obstacles.filter((o) => !o.push),
+        solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
         out = {};
       out.round = M.ROUND.map((a, i) => {
         const b = M.ROUND[(i + 1) % M.ROUND.length];
@@ -189,8 +189,8 @@ const all = {
             given: ['corn', 'fruit'],
             hat: 'worn',
             hatAt: [3, 4],
-            pal: 'met',
-            rope: false,
+            pal: 'ally',
+            rope: true,
             caught: 7,
             naps: 2,
           },
@@ -198,6 +198,7 @@ const all = {
           loot: [['corn', 'rug', 1, 2]],
           seconds: 99,
           swamp: { ...f.swamp, entered: true, tads: [2, 1, 0], found: ['choir'] },
+          caves: { ...f.caves, bowl: 'hatched' },
         },
         out = {};
       out['comes back exactly as it was written'] =
@@ -458,8 +459,8 @@ const all = {
         out['walking past does not wake him'] = [a && q.length === 1, q];
       }
       {
-        const [a, q] = steps(8.5, 2);
-        out['running past does'] = [a && q.length > 1, q];
+        /* they have wool over their ears, all of them */ const [a, q] = steps(8.5, 2);
+        out['nor does running past'] = [a && q.length === 1, q];
       }
       return out;
     });

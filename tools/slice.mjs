@@ -206,7 +206,7 @@ if (FROM) {
   await say(`from ${FROM}`);
 }
 const HOME = [0, 0.5],
-  TRAIL = [-7.6, -12.2],
+  /* round the one at his lunch, in a wide bow */ TRAIL = [-1.8, -14.6],
   STALL = [-12.2, -20.1],
   OUTSIDE = C(11.6, 15.4),
   INSIDE = C(8.0, 9.0),
