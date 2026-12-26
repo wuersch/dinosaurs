@@ -1,4 +1,5 @@
 # Plan for the next session
+**Newest (2026-12-26, branch `quest-chain`):** the one chain through every area, see DESIGN, "The chain", and `QUEST_CHAIN_REVIEW.md` for reasons and deviations. It replaces step 2 below. Waiting for the user's play.
 Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRIAGE.md` (findings are named G, C, P, M there). Tick items off here, and delete this file when it is empty.
 
 ## Where things stand
@@ -67,7 +68,7 @@ Built 2026-12-25. `node tools/reserve.mjs` shows the true cost of a frame and wh
 - Look of the camp (deferred by the user) and the bigger camp (needs step 4 first). Touch controls, once the game is feature complete. C3, P5, P9.
 
 ## Open threads
-- Nothing open. What the wig and the bread are for is settled since 2026-12-26: two foods buy the wig, the wig helps to get the bread, and the bread is for the hungry one at the caves (DESIGN). Rejected by the user earlier: the friend insists on the wig.
+- What the stars are for.
 
 ## Ideas, not to be forgotten
 - **The Pamir as ear warmers in a wintery area** (user's idea, 2026-12-25). Model `wool` in `props.ts` and icon `wool` in `icons.ts` are finished and look good, also together with the wig. Such an area is not in the brief yet.

@@ -31,7 +31,7 @@ Three blockers stand in a row and nothing needs them: the hungry one wants bread
 | Armoured one: E moves him aside | F | Existing scene, other trigger |
 | Glowing mushroom only for the night | F | It stays the kitten's toy |
 | Cat and bats | A | Close to your second option. The smallest one cannot sleep because of the bats. The kitten already follows him once it has caught his shadow four times, so nothing new is needed: **make friends, walk to the mats, it curls up with the child**. Shooing bats with a burning stick would be a new verb for one use |
-| Mama croc and little crocs | A | Same rig and rules, new model. She also gets the friend at the end |
+| Mama croc and little crocs | A | Same rig and rules, new model. |
 | Egg visibly not hers, nudged over | F | Already rolls out in front of her |
 | Rock nest in steam | F | Room at the outlook. Added: the two springs there are geysers already, and an egg put into one is **thrown out again** |
 | A night passes: home, fail to sleep, back | R | See below |
@@ -60,7 +60,7 @@ Rejected: a new stealth space at the volcano ("boring after two areas"), a riddl
 
 The last two ways are built. The story comes in the caves, the egg is in the swamp, and the nest is behind the caves: without a direct way he would cross the home clearing three times for nothing.
 
-**Does time pass by itself?** Yes: 26 s for an hour by day, 16 s by night, about nine minutes for a whole day. E at the nest jumps to late afternoon, nightfall or morning. The night itself lasts only about 160 s, so the hatching ends in the early evening: he reaches the camp as it gets dark. By day it works as well.
+**Does time pass by itself?** Yes: 26 s for an hour by day, 16 s by night, about nine minutes for a whole day. E at the nest jumps to late afternoon, nightfall or morning. The night itself lasts only about 160 s, so the hatching ends in the afternoon and he reaches the camp as it gets dark. By day it works as well.
 
 **Has granny's corner enough room, and does it read from the nest?** Room yes. Read no: 41 m is beyond the 36 m up to which things are drawn. Her call at the margin does it, as for the swamp and the geysers, and only when she is next in the chain.
 
@@ -74,3 +74,26 @@ The last two ways are built. The story comes in the caves, the egg is in the swa
 3. A fresh playtester, fixes.
 4. Look of the new pieces: crocs, post, rock nest, pictures on the wall.
 5. Hatchling, on its own commit.
+
+## Deviations from the plan
+What was built differently from `QUEST_CHAIN.md`, and why.
+
+| Plan | Built | Reason |
+|---|---|---|
+| Rear entrance closed | A step: down and out, never in | With one door he is trapped inside with the bread, and the guard back at his post |
+| Frog by day, mushroom by night | Frog at any hour, mushroom in the dark, a loud knock too | A rule tied to the clock would be invisible |
+| Frogs only in the swamp | One sits at the pond at home | 80 m each way before the game has begun |
+| Granny wants a fish | Any two foods | 170 m for one errand |
+| Wig needed for the bread | It only helps, but granny says what it is for | Whoever manages without has earned it |
+| Father at the painted wall | Starts beside the children, runs to the wall, draws there | 25 m lie between the two places |
+| Burning stick against the bats | The kitten, once it is a friend, goes to bed with the smallest child | Your second option without a new verb |
+| Home, a night, back | He lies down beside the egg; a day and a night pass in one blink | Twice 146 m with nothing to do |
+| Hatches in the early evening | Hatches at 14:30 | The walk to the camp then ends at dusk |
+| Nothing at the volcano but the nest | Geysers throw the egg out again | They are there and look like the obvious place |
+| Friend's hard head first used on the post | First on a boulder that blocks a short way home | The verb is known when it matters |
+| Whole camp runs to the swamp | They run until out of sight, then stand at the water | Nobody looks at seven people crossing 90 m of forest |
+| Ear defenders to try on | Only the sleepers have them | Leads nowhere |
+| Glowing mushroom for the armoured one | He makes room as soon as nobody pokes him | The children are the reason he is awake |
+| Credits | Small pictures of everybody he met | Nothing needs text |
+| Friend as he was | He can no longer swim badly, ask or carry the egg on his head | He has only just hatched |
+| Not in the plan | Two new ways: swamp to geyser steps, outlook to the wood | Otherwise he crosses the home clearing three times for nothing |
