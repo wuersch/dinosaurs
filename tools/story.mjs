@@ -44,6 +44,24 @@ const SAVES = {
     pal: 'none',
     loot: L({ stone: 'place', bread: 'rug' }),
   },
+  /* from before the man at his lunch left: once as the game wrote it, once with the word that it never writes */ ...Object.fromEntries(
+    ['ground', 'mouth'].map((at) => [
+      `his melon in the mouth (${at})`,
+      {
+        v: 7,
+        hero: [-8.2, -9.4, 1],
+        clock: 11,
+        seconds: 300,
+        caught: 1,
+        learn: ['move', 'neck', 'act', 'eat'],
+        jungle: { ate: true, turned: true, caught: 1, given: [] },
+        loot: [
+          ['fruit', 'gone', 0, 0],
+          ['lunch', at, -8.2, -9.4],
+        ],
+      },
+    ]),
+  ),
 };
 const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false };
 const loads = async () => {
@@ -78,6 +96,9 @@ const loads = async () => {
         plan: s.plan(),
         nap,
         any: s.anyGiven,
+        men: s.men.map((m) => m.p.id),
+        carry: s.carry,
+        lies: s.caves.fall.a > 1.2,
         v: JSON.parse(localStorage.getItem('sauropod.save')).v,
         aside: localStorage.getItem('sauropod.save.aside'),
       };
@@ -92,6 +113,17 @@ const loads = async () => {
       );
     if (n === 'ear defenders on')
       ok('  the egg lies ready, and he lies awake while the drum is there', r.free && r.nap > 0.9 && !('wool' in r.S.swamp), r);
+    if (n.startsWith('his melon'))
+      ok(
+        '  he and his melon are gone, nothing else is, and there is still enough for granny outside the camp',
+        !r.men.includes('forager') &&
+          !('lunch' in r.at) &&
+          r.carry === null &&
+          ['fruit2', 'fish', 'wild'].every((k) => r.at[k] === 'place') &&
+          r.at.fruit === 'gone',
+        r,
+      );
+    ok(`  the burnt stump ${r.pal === 'follow' ? 'lies' : 'stands'}`, r.lies === (r.S.jungle.pal === 'ally'), r);
     if (n === 'drum home')
       ok('  stays finished', r.S.jungle.done && r.S.jungle.empty && r.at.stone === 'gone' && r.at.drum === 'ground', r);
     if (n === 'three foods without the bread') ok('  keeps the wig', r.S.jungle.hat === 'rug', r);

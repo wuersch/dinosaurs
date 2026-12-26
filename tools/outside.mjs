@@ -17,7 +17,7 @@ const arg = (k, d) => +(process.argv.find((a) => a.startsWith(`--${k}=`))?.split
 let caught = 0,
   chased = 0,
   near = 0;
-for (let i = 0; i < N; i++) {
+/* only chases that do go out through the gate count: caught before that, he tries again */ for (let i = 0, tries = 0; i < N && tries < N * 3; i++, tries++) {
   /* the guard sits with his frog, so the gate is open; it is day, he wears nothing */ await page.evaluate(
     ([x, z]) => {
       const s = dbg.story;
@@ -28,15 +28,15 @@ for (let i = 0; i < N; i++) {
       s.S.learn = ['move', 'neck', 'act', 'sneak', 'run', 'eat'];
       dbg.game.session.regions.find((r) => r.name === 'jungle').settle();
     },
-    C(6.2, 7.4),
+    C(8.6, 9.8),
   );
   await b.wait(300);
   const inCamp = (s) => page.evaluate(([x, z]) => dbg.game.session.regions.find((r) => r.name === 'jungle').isIn(x, z), [s.x, s.z]),
     n0 = (await see()).s.caught;
-  /* a tall neck beside the gate: he waits there until somebody is after him and halfway to him */ await b.neck(0, 0.9);
+  /* a tall neck beside the gate: he waits there until somebody raises the alarm */ await b.neck(0, 0.9);
   for (let k = 0; k < 400 / RATE; k++) {
     const s = await see();
-    if (s.s.men.some((m) => m.mode === 'chase' && Math.hypot(m.x - s.x, m.z - s.z) < 6.5)) break;
+    if (s.s.men.some((m) => m.mode === 'alarm')) break;
     await b.wait(50);
   }
   await b.neck(0, 0);
@@ -54,7 +54,7 @@ for (let i = 0; i < N; i++) {
       for (const m of s.s.men) if (!['guard', 'granny', 'girl', 'kid'].includes(m.id)) dist = Math.min(dist, Math.hypot(m.x - s.x, m.z - s.z));
     }
   };
-  /* through the gate a little ahead of them, not a mile */ for (const p of [C(8, 9), C(11, 14.6), WAIT[i % WAIT.length]])
+  /* through the gate a little ahead of them, not a mile */ for (const p of [C(10.6, 13.6), WAIT[i % WAIT.length]])
     await b.goto(...p, { run: true, near: 0.8, max: 8 / RATE, flow: true, each: watch });
   await b.stop();
   for (let k = 0; k < 9000 / RATE / 100; k++) {
@@ -64,11 +64,16 @@ for (let i = 0; i < N; i++) {
   const s = await see(),
     got = s.s.caught - n0,
     bad = out && s.s.caught > from;
+  if (!bad && (got || !after)) {
+    console.log(`   (does not count: ${got ? 'caught inside, before he was out' : 'nobody came after him'})`);
+    i--;
+    continue;
+  }
   if (bad) caught++;
   if (after) chased++;
   if (dist < 2.2) near++;
   console.log(
-    `${i + 1}: ${bad ? 'CAUGHT OUTSIDE' : got ? 'caught inside, before he was out' : 'not caught'}, after him outside: ${after}, nearest ${dist.toFixed(1)} m, waits at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`,
+    `${i + 1}: ${bad ? 'CAUGHT OUTSIDE' : 'not caught'}, after him outside: ${after}, nearest ${dist.toFixed(1)} m, waits at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`,
   );
 }
 console.log(`caught outside ${caught} of ${N}; chased beyond the gate ${chased}; somebody within reach of him ${near} | console errors ${b.errors.length}`, b.errors[0] ?? '');

@@ -1,6 +1,6 @@
 import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import { atWindow, CAVES, CORNER, COVERS, FURNITURE, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
+import { atWindow, CAVES, CORNER, COVERS, FURNITURE, WILD, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
 import { edgeAt, openness, noise2, pondDist } from './terrain';
 import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
@@ -17,6 +17,7 @@ const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'],
 const CLEARED = [
   /* a small lawn where the old woman used to sit, beside the wide place */ { x: -9.3, z: -20.8, r: 2.6 },
   { x: STALL.x, z: STALL.z, r: 3 },
+  { ...WILD, r: 1.3 },
   { ...FRUIT, r: 1.4 },
   { ...FRUIT2, r: 0.7 },
   ...COVERS.map((c) => ({ x: c.x, z: c.z, r: c.r + 0.2 })),

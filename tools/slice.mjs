@@ -301,18 +301,16 @@ if (!FROM) {
   await say('turned away');
   // two foods for the old woman
   const foods = {
+    wild: async () => {
+      const l = await thing('wild');
+      await way([STALL, [-4.5, -8.2]]);
+      return take('wild', [l.x + 1.6, l.z + 1.4], -0.7);
+    },
     fruit2: async () => {
       const l = await thing('fruit2');
       return take('fruit2', [l.x + 1.3, l.z + 1.2], 1);
     },
     fruit: async () => {
-      /* he had it for breakfast. After a night in his nest there is a new one */ for (let i = 0; i < 4 && (await thing('fruit')).at !== 'place'; i++) {
-        await go(...HOME, { near: 0.6 });
-        await wait(600);
-        await tap();
-        await wait(7000);
-        await calm();
-      }
       const l = await thing('fruit');
       return l.at === 'place' && take('fruit', [l.x + 1.4, l.z + 0.9], 1);
     },

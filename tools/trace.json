@@ -15,10 +15,9 @@
    "foliage.rustle": 19,
    "region.color": 10,
    "critter.flee": 3,
-   "caveman.suspicious": 2,
    "quest.step": 1,
-   "caveman.giveup": 1,
-   "hero.bump": 1
+   "hero.bump": 1,
+   "caveman.suspicious": 1
   },
   "slice": {
    "foods": [],
@@ -66,16 +65,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -199,7 +188,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 2
+   "suspicions": 1
   },
   "loot": [
    [
@@ -213,12 +202,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -309,6 +292,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -333,13 +322,13 @@
    "foliage.rustle": 37,
    "region.color": 21,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 1,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 4,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 1
   },
@@ -389,16 +378,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -522,7 +501,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -536,12 +515,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -632,6 +605,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -656,13 +635,13 @@
    "foliage.rustle": 45,
    "region.color": 31,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 1,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 6,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 2
   },
@@ -712,16 +691,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -845,7 +814,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -859,12 +828,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -955,6 +918,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -979,13 +948,13 @@
    "foliage.rustle": 77,
    "region.color": 40,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 1,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 9,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 2
   },
@@ -1035,16 +1004,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -1168,7 +1127,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -1182,12 +1141,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -1278,6 +1231,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -1302,13 +1261,13 @@
    "foliage.rustle": 96,
    "region.color": 48,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 2,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 11,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 2,
    "region.enter": 1,
@@ -1362,16 +1321,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -1495,7 +1444,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -1509,12 +1458,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -1605,6 +1548,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -1629,13 +1578,13 @@
    "foliage.rustle": 117,
    "region.color": 55,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 2,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 12,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 2,
    "region.enter": 1,
@@ -1689,16 +1638,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -1822,7 +1761,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -1836,12 +1775,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -1932,6 +1865,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -1956,13 +1895,13 @@
    "foliage.rustle": 150,
    "region.color": 66,
    "critter.flee": 3,
-   "caveman.suspicious": 3,
    "quest.step": 3,
-   "caveman.giveup": 2,
    "hero.bump": 2,
+   "caveman.suspicious": 2,
    "caveman.alarm": 3,
    "hero.blink": 16,
    "hero.caught": 1,
+   "caveman.giveup": 1,
    "sign.hammer": 7,
    "hero.sigh": 4,
    "region.enter": 1,
@@ -2017,16 +1956,6 @@
      "x": -13.6,
      "z": -28.3,
      "yaw": 0.53,
-     "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sit",
-     "sus": 0,
-     "x": -9.4,
-     "z": -11,
-     "yaw": -2.61,
      "asleep": false
     },
     {
@@ -2150,7 +2079,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 3
+   "suspicions": 2
   },
   "loot": [
    [
@@ -2164,12 +2093,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -2260,6 +2183,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [
@@ -2284,13 +2213,13 @@
    "foliage.rustle": 174,
    "region.color": 78,
    "critter.flee": 9,
-   "caveman.suspicious": 6,
    "quest.step": 3,
-   "caveman.giveup": 5,
    "hero.bump": 3,
+   "caveman.suspicious": 5,
    "caveman.alarm": 6,
    "hero.blink": 18,
    "hero.caught": 2,
+   "caveman.giveup": 4,
    "sign.hammer": 14,
    "hero.sigh": 5,
    "region.enter": 2,
@@ -2346,16 +2275,6 @@
      "z": -28.3,
      "yaw": 0.53,
      "asleep": false
-    },
-    {
-     "id": "forager",
-     "mode": "routine",
-     "act": "sleep",
-     "sus": 0,
-     "x": -26.4,
-     "z": -36.8,
-     "yaw": 0.6,
-     "asleep": true
     },
     {
      "id": "kid",
@@ -2478,7 +2397,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 6
+   "suspicions": 5
   },
   "loot": [
    [
@@ -2492,12 +2411,6 @@
     "place",
     -33.6,
     8.9
-   ],
-   [
-    "lunch",
-    "place",
-    -8.450000000000001,
-    -10.45
    ],
    [
     "corn",
@@ -2588,6 +2501,12 @@
     "place",
     25.4,
     -101.6
+   ],
+   [
+    "wild",
+    "place",
+    -8.45,
+    -10.45
    ]
   ],
   "friend": [

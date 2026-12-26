@@ -490,7 +490,8 @@ export class Caveman extends Watcher {
     this.w.face(q.x, q.z, dt, 12);
     if (this.t > 1.25) {
       for (const m of c.men)
-        if (m !== this && !m.hunting && !m.aside && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) {
+        /* whoever has just given up outside the gate has had enough for now */ if (c.out && m.mode === 'puff') continue;
+        else if (m !== this && !m.hunting && !m.aside && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) {
           m.prey = this.prey;
           m.noted(q);
           m.sus = Math.max(m.sus, 0.7);

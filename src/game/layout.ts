@@ -55,6 +55,7 @@ export const COVERS: Cover[] = [
   [4.6, 3.9],
   /* well away from the rocks beside the gate, or it looks like a second way in */ [4.4, 19.6],
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
+export const WILD = { x: -8.45, z: -10.45 };
 /* beside the way to the camp, not in it */ COVERS.push(
   { x: -2.1, z: -11.2, r: 2.0, h: 2.3 },
   { x: -17.2, z: -21.4, r: 2.0, h: 2.3 },
@@ -103,6 +104,13 @@ export const LOOT: LootSpot[] = [
     kind: 'glowcap',
     ...TOY,
     y: 0.04,
+    camp: false,
+  },
+  /* beside the way to the camp: whoever has had the fruit for breakfast still finds something for the old woman */ {
+    id: 'wild',
+    kind: 'berries',
+    ...WILD,
+    y: 0.3,
     camp: false,
   },
 ];

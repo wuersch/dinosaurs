@@ -7,7 +7,7 @@ export const URL_ = process.env.URL ?? 'http://localhost:5173/';
 export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false } = {}) {
   const browser = await chromium.launch({
     channel: 'chrome',
-    headless: false,
+    /* HEADLESS=1: no window, for when the screen is locked or asleep; macOS draws none then and the game would stand still */ headless: !!process.env.HEADLESS,
     args: [
       '--window-size=1960,1240',
       `--window-position=${(process.pid % 8) * 60},${(process.pid % 5) * 40}`,
