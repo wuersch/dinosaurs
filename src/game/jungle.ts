@@ -458,16 +458,23 @@ export class Jungle implements Region {
         as: 'ground',
         at: new THREE.Vector3(q.x, heightAt(q.x, q.z), q.z),
         low: true,
-        done: () => {
-          this.fin = 0;
-          this.s.step('drum home');
-        },
+        done: () => this.drumHome(),
       };
     }
     return null;
   }
+  private drumHome() {
+    if (this.fin >= 0 || this.S.done) return;
+    this.fin = 0;
+    this.s.step('drum home');
+  }
   /** food in front of the child is as good as eaten */
   dropped(l: Loot) {
+    /* at the nest it is home, however he held his head when he let go */ if (l.kind === 'drum') {
+      const p = this.s.g.hero.pos;
+      if (Math.min(Math.hypot(l.p.x - NEST.x, l.p.z - NEST.z), Math.hypot(p.x - NEST.x, p.z - NEST.z)) < 3.6) this.drumHome();
+      return;
+    }
     /* his own nest is a good idea, but a cold one */ if (
       l.kind === 'stone' &&
       Math.hypot(l.p.x - NEST.x, l.p.z - NEST.z) < 3.2
