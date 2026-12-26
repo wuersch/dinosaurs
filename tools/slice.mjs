@@ -161,13 +161,13 @@ setTimeout(() => finish('OUT OF TIME'), 560000 / Math.max(1, RATE / 2));
 const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true },
   SAVES = {
     caves: { hero: [15, -66, 3], clock: 11, loot: [['loaf', 'ground', 15.4, -69]] },
-    swamp: { hero: [38, -98, -1.5], clock: 13, caves: { met: true, fed: true, entered: true, poses: 3, told: true } },
+    swamp: { hero: [30, -98, -1.5], clock: 13, caves: { met: true, fed: true, entered: true, poses: 3, told: true } },
     volcano: {
-      hero: [42, -98, 1.5],
+      hero: [44, -98, 1.5],
       clock: 15,
       caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true },
       swamp: { entered: true, asked: true, pups: [2, 2, 2] },
-      loot: [['stone', 'ground', 43, -96.6]],
+      loot: [['stone', 'ground', 45, -96.6]],
     },
     camp: {
       hero: [-4, -10, 3],

@@ -55,7 +55,15 @@ export const COVERS: Cover[] = [
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
 export const FORAGER = { x: -9.4, z: -11.0 },
   FORAGER_YAW = Math.atan2(-0.505, -0.863);
-COVERS.push({ x: -5.0, z: -10.4, r: 2.0, h: 2.3 }, { x: -17.2, z: -21.4, r: 2.0, h: 2.3 });
+/** where they stood when the jungle was sown: what grows round them stays as it was */ export const COVERS_ONCE = [
+  ...COVERS,
+  { x: -5.0, z: -10.4, r: 2.0 },
+  { x: -17.2, z: -21.4, r: 2.0 },
+];
+/* beside the way, not in it; from the first it is not far to a man at his lunch */ COVERS.push(
+  { x: -2.1, z: -11.2, r: 2.0, h: 2.3 },
+  { x: -17.2, z: -21.4, r: 2.0, h: 2.3 },
+);
 /** Ridges of boulders: from, to. The body stays out, the neck does not. */
 export const RIDGES: [Spot, Spot][] = [
   [C(-6.0, 13.0), C(1.5, 14.4)],
@@ -104,15 +112,13 @@ export const LOOT: LootSpot[] = [
   { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false },
   /* the one at home: he is what the guard is fond of */ { id: 'frog3', kind: 'frog', x: 7.3, z: -1.3, y: 0.05, camp: false },
   { id: 'frog2', kind: 'frog', ...bog(4.4, -9.8), y: 0.16, camp: false },
-  /* the kitten's toy, and two more behind whoever lies in the way */ {
+  /* the kitten's toy */ {
     id: 'glow',
     kind: 'glowcap',
     ...TOY,
     y: 0.04,
     camp: false,
   },
-  { id: 'glow2', kind: 'glowcap', x: 51.6, z: -96.2, y: 0.04, camp: false },
-  { id: 'glow3', kind: 'glowcap', x: 53.4, z: -99.0, y: 0.04, camp: false },
 ];
 export const PRICE = 2;
 /** the rim of the hollow: [heading in degrees, distance, size] */
@@ -168,8 +174,8 @@ export const FURNITURE = [
 /** where the guard stands, and how much of the way he fills */
 /** once the guard has heard him the frog lives here, in the bushes to the side of the gate, and the guard with him */ export const FROG_SEAT =
   {
-    x: -5.7,
-    z: -22.4,
+    x: -4.9,
+    z: -20.4,
   };
 export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 };
 export type Act =
@@ -303,18 +309,34 @@ export const PEOPLE: Person[] = [
     hair: 'HairKnot',
     hairC: [0.9, 0.89, 0.86],
     hideC: [0.46, 0.56, 0.54],
-    day: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
-    night: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: -0.5 }],
+    day: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: 0.05 }],
+    night: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: 0.05 }],
   },
 ];
 /** the rug in front of her */
 export const RUG = { x: GRAN.x - 0.5, z: GRAN.z + 0.7 };
+/** round her fire, a half ring that is open towards whoever comes */
+export const CORNER = {
+  fire: { x: GRAN.x + 2.1, z: GRAN.z + 0.7 },
+  stand: { x: GRAN.x - 2.8, z: GRAN.z - 0.5 },
+  tent: { x: GRAN.x + 1.5, z: GRAN.z - 3.7 },
+  frame: { x: GRAN.x + 4.9, z: GRAN.z - 3.0 },
+  bench: { x: GRAN.x + 5.0, z: GRAN.z - 0.7 },
+  wood: { x: GRAN.x + 3.5, z: GRAN.z - 1.9 },
+};
 export const PEEK = C(-15.4, 1.4),
   /** her stove */ STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [
-  /* beside the way to the gate, never in it */ { x: -14.6, z: -22.4, yaw: 0.3, lean: 0.03, h: 0.95, side: -1 },
-  { x: -8.4, z: -26.2, yaw: 0.0, lean: -0.05, h: 1.75, side: -1 },
-  { x: -15.6, z: -24.4, yaw: 0.35, lean: 0.1, h: 1.3, side: -1 },
-  { x: -9.4, z: -27.8, yaw: 0.15, lean: -0.03, h: 2.4, side: -1 },
+  /* on open ground to the right of the way to the gate, all four seen at once from where he lands */ {
+    x: -9.5,
+    z: -23.5,
+    yaw: 0.25,
+    lean: 0.03,
+    h: 0.95,
+    side: 1,
+  },
+  { x: -8.7, z: -25.1, yaw: 0.0, lean: -0.05, h: 1.75, side: 1 },
+  { x: -7.5, z: -23.2, yaw: -0.15, lean: 0.1, h: 1.3, side: 1 },
+  { x: -6.5, z: -24.8, yaw: -0.2, lean: -0.03, h: 2.4, side: 1 },
 ];

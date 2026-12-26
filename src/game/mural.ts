@@ -79,7 +79,16 @@ export class Mural {
     // small hunters who are sure they are winning; the story is painted over them
     if (told) this.tale(told);
     else this.rest(r);
-    done.forEach((s, i) => this.beast(s, [RED, RUST, '#8f3b27'][i % 3]!, new Rng(30 + i)));
+    /* smaller than life, side by side, so that all three can be seen */ done.forEach((s, i) => {
+      const xs = s.map((q) => q[0]),
+        mid = (Math.min(...xs) + Math.max(...xs)) / 2,
+        k = 0.52;
+      this.beast(
+        s.map(([x, y, R]): Shape[number] => [14.8 + 6.0 * i + (x - mid) * k, 0.35 + Math.max(y, 0) * k, R * k]),
+        [RED, RUST, '#8f3b27'][i % 3]!,
+        new Rng(30 + i),
+      );
+    });
     if (next) this.outline(next);
     this.tex.needsUpdate = true;
   }
@@ -105,7 +114,7 @@ export class Mural {
     g.fillStyle = SOOT;
     for (let k = 0; k < 15; k++) {
       g.beginPath();
-      g.arc(this.X(30.4 + k * 0.36), this.Y(4.35 + 0.12 * Math.sin(k * 0.7)), 7 + 3 * r.next(), 0, 7);
+      g.arc(this.X(26.8 + k * 0.33), this.Y(4.35 + 0.12 * Math.sin(k * 0.7)), 7 + 3 * r.next(), 0, 7);
       g.fill();
     }
   }
@@ -113,8 +122,8 @@ export class Mural {
   private tale(n: number) {
     const g = this.g;
     TALE.slice(0, n).forEach((row, i) => {
-      const x = this.X(24.6 + 2.45 * i),
-        y = this.Y(4.9),
+      const x = this.X(18.4 + 2.45 * i),
+        y = this.Y(5.35),
         k = document.createElement('canvas');
       k.width = k.height = 260;
       const q = k.getContext('2d')!;

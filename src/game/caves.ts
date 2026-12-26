@@ -7,20 +7,22 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import {
   BED,
+  BEACON,
   BOULDER,
   BOWL,
   BLOW,
-  FIRES,
+  BATH,
+  FIRE,
   FLAME,
   FLOOR,
   GEYSERS,
   HEARTH,
   SEAT,
   HERD,
+  INSIDE,
   PLUG,
   PRINTS,
   ROOST,
-  SPRINGS,
   STEPS,
   TOY,
   VIEW,
@@ -28,7 +30,8 @@ import {
   blowing,
   darkAt,
 } from '../world/stone';
-import { heightAt } from '../world/terrain';
+import { FALLS } from '../world/stream';
+import { edgeAt, heightAt } from '../world/terrain';
 import type { Body, Cast } from './cast';
 import type { Jungle } from './jungle';
 import type { Person } from './layout';
@@ -101,9 +104,9 @@ export const CAVES_PART: Part<CavesState> = {
 };
 const POSES = poses as Shape[],
   /** where one stands for each of them, and which way one looks */ SPOTS = [
-    { x: 13.2, z: -101.7, way: -1 },
-    { x: 19.7, z: -103, way: 1 },
-    { x: 23.4, z: -103.3, way: 1 },
+    { x: 17.4, z: -101.4, way: -1 },
+    { x: 20.0, z: -101.6, way: 1 },
+    { x: 23.0, z: -101.8, way: 1 },
   ];
 /** Not one of them wants to go to bed. */
 const KIDS: Person[] = [0, 1, 2].map((i) => ({
@@ -134,7 +137,7 @@ const POKES = [
     { x: PLUG.x - 3.4, z: PLUG.z + 0.1 },
     { x: PLUG.x - 2.8, z: PLUG.z + 2.1 },
   ],
-  MATS = [-1.5, 0, 1.5].map((o) => ({ x: FIRES[1]!.x + o, z: FIRES[1]!.z + 2.1 - 0.25 * Math.abs(o) }));
+  MATS = [-1.5, 0, 1.5].map((o) => ({ x: FIRE.x - 5.9 + 0.35 * Math.abs(o), z: FIRE.z - 1.0 - o }));
 /** Their father. He paints what he sees, and he sees very little. */
 const PAINTER: Person = {
   id: 'painter',
@@ -194,7 +197,7 @@ export class Caves implements Region {
   private paintT = 9;
   private lost = 0;
   private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
-  private kids: { b: Body; x: number; z: number; yaw: number; act: string; v: number; t: number }[] = [];
+  private kids: { b: Body; x: number; z: number; yaw: number; act: string; v: number; t: number; leg: number }[] = [];
   /** seconds into the story, -1 before it */ private tale = -1;
   private panels = 0;
   private rock!: Prop;
@@ -218,7 +221,7 @@ export class Caves implements Region {
   private won = 0;
   private callT = 14;
   private look = 0;
-  private heat = [false, false, false, false];
+  private heat = GEYSERS.map(() => false);
   private glowT = new Map<Loot, { t: number; away: number }>();
   private dab = -1;
   counts = { pounces: 0, poses: 0, secrets: 0, blows: 0, lures: 0 };
@@ -243,12 +246,27 @@ export class Caves implements Region {
     this.rock = new Prop(p, 'rock');
     this.bowl = new Prop(p, 'bowl');
     this.shell = new Prop(p, 'shell');
-    KIDS.forEach((k, i) => this.kids.push({ b: cast.person(k, p, 35 + i), ...POKES[i]!, yaw: 1.5, act: 'poke', v: 0, t: 9 }));
+    KIDS.forEach((k, i) =>
+      this.kids.push({ b: cast.person(k, p, 35 + i), ...POKES[i]!, yaw: 1.5, act: 'poke', v: 0, t: 9, leg: 3 }),
+    );
     this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, this.slab, { ...BOWL, r: 1.05, big: true, push: false });
   }
   private perch(i: number) {
     const u = (i - (BATS - 1) / 2) * 0.46;
     return { x: ROOST.x + 0.3 + u * 1.15, y: ROOST.y - 0.04 * u * u, z: ROOST.z + 0.12 * Math.sin(i * 2.3) };
+  }
+  /** a game saved where rock is now, or where somebody lies: back to the mouth of the hall */ shelter(
+    x: number,
+    z: number,
+  ): [number, number] {
+    const S = this.S,
+      lies = S.open ? BED : PLUG;
+    return z < -88 &&
+      x > -6 &&
+      x < 51 &&
+      (edgeAt(x, z) > -0.4 || Math.hypot(x - lies.x, z - lies.z) < 3.3 || Math.hypot(x - FIRE.x, z - FIRE.z) < 2)
+      ? [INSIDE.x, INSIDE.z]
+      : [x, z];
   }
   settle() {
     this.redraw();
@@ -260,7 +278,7 @@ export class Caves implements Region {
     this.lastClock = this.h.g.clock;
     this.tale = -1;
     this.fin = -1;
-    this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9 }));
+    this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9, leg: 3 }));
     Object.assign(this.artist, this.S.poses || this.S.told ? { x: 16.5, z: WALL + 1.3 } : { x: PLUG.x - 5.4, z: PLUG.z + 1.4 });
     const h = this.h.g.hero.pos;
     this.dark = darkAt(h.x, h.z);
@@ -309,15 +327,6 @@ export class Caves implements Region {
     const p = this.h.g.hero.pos,
       e = this.h.g.hero.headPos,
       b = this.roost;
-    /* behind him there is nothing to do without the egg, and no other way out: so he lets nobody by without it */ if (
-      this.S.told &&
-      !this.S.open &&
-      !this.h.carry &&
-      Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5
-    ) {
-      this.h.page.puff('stone', V(PLUG.x - 0.8, 2.8, PLUG.z + 0.5), 1.8);
-      return true;
-    }
     if (!this.h.carry && !b.on && b.awake <= 0 && Math.hypot(e.x - ROOST.x, e.z - ROOST.z) < 3.4) {
       b.awake = 6;
       this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
@@ -501,24 +510,37 @@ export class Caves implements Region {
       p = this.h.g.hero.pos;
     this.kids.forEach((k, i) => {
       const come = i < S.poses,
-        to = come ? MATS[i]! : POKES[i]!,
+        /* not behind his back: along the wall, between him and his picture, one hop there, and round the fire to the mats */ x =
+          clamp(p.x, 15, 22),
+        way = [{ x: x + 4.6, z: -104.2 }, { x: x - 0.6, z: -104.9 }, { x: Math.min(x - 4.4, 14.4), z: -100.6 }, MATS[i]!];
+      if (!come) k.leg = 0;
+      const to = come ? way[k.leg]! : POKES[i]!,
         dx = to.x - k.x,
         dz = to.z - k.z,
         d = Math.hypot(dx, dz),
         turn = (a: number) => (k.yaw = wrapAngle(k.yaw + wrapAngle(a - k.yaw) * (1 - Math.exp(-8 * dt))));
       k.t += dt;
       k.v = 0;
-      if (d > 0.1) {
+      if (d > 0.12) {
         if (come && k.t > 60) k.t = 0;
-        if (k.t < 0.9) {
+        if (k.t < 0.7) {
           k.act = 'hop';
           return;
         }
-        k.v = Math.min(4.6, d / dt);
+        k.v = Math.min(5.4, d / dt);
         k.x += (dx / d) * k.v * dt;
         k.z += (dz / d) * k.v * dt;
         k.act = 'run';
         turn(Math.atan2(dx, dz));
+        return;
+      }
+      if (come && k.leg < 3) {
+        if (k.leg === 1) {
+          k.t = 0;
+          turn(0);
+          this.h.page.puff('heart', V(k.x, FLOOR + 1.7, k.z), 1.2);
+        }
+        k.leg++;
         return;
       }
       k.t = 99;
@@ -550,13 +572,16 @@ export class Caves implements Region {
     this.h.think(['croc', 'arrow', 'stone', 'arrow', 'volcano'], 8);
     this.h.save();
   }
-  /** A geyser is heard at home. */
+  /** The water is heard at home. */
   private call(dt: number) {
     const p = this.h.g.hero.pos;
     this.callT -= dt;
     if (this.callT > 0 || this.h.chased || this.h.busy || this.h.gray) return;
     this.callT = 31;
-    if (Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 62) this.h.page.ring(STEPS.x, 1.6, STEPS.z, 'geyser');
+    if (Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 62) {
+      this.h.page.ring(FALLS.x, 3, FALLS.z, 'falls');
+      this.h.g.bus.emit('water.falls', { x: FALLS.x, z: FALLS.z });
+    }
   }
   private puzzled = 0;
   private steam() {
@@ -573,9 +598,8 @@ export class Caves implements Region {
     }
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
-        /* what blows in front of the cliff is not seen through it */ on =
+        on =
           t < BLOW &&
-          !(i < 2 && this.gone > 0.4) &&
           /* and none of it goes up in front of him */ (this.heat[i] ||
             p.z > q.z - 0.5 ||
             Math.hypot(q.x - p.x, q.z - p.z) > 7.5);
@@ -585,37 +609,28 @@ export class Caves implements Region {
         this.h.g.bus.emit('geyser.blow', { x: q.x, z: q.z });
         const l = this.h.thing('stone');
         if (l.at === 'ground' && Math.hypot(q.x - l.p.x, q.z - l.p.z) < 2.9) {
-          /* too much of a good thing: up it goes, and comes down beside the bowl */ l.p.set(
-            BOWL.x - 3.4,
-            8,
-            BOWL.z + (i < 2 ? 0 : 1.2),
-          );
-          if (i < 2) l.p.set(q.x + 4, 8, q.z + 1);
+          /* too much of a good thing: up it goes, and comes down beside the bowl */ l.p.set(BOWL.x - 3.4, 8, BOWL.z + 1.2);
           l.fall = 0;
           this.h.page.puff('ask', V(q.x, 3, q.z), 1.6);
         }
-        if (Math.hypot(q.x - p.x, q.z - p.z) < 3 && !SPRINGS.some((s, k) => k === 0 && Math.hypot(s.x - p.x, s.z - p.z) < s.r))
-          this.h.g.hero.sighNow();
+        if (Math.hypot(q.x - p.x, q.z - p.z) < 3) this.h.g.hero.sighNow();
       }
       this.heat[i] = on;
     });
   }
-  /** The nearest fire throws his shadow. One at a time: it goes out before the next takes over. */
+  /** The fire throws his shadow. */
   private light(dt: number) {
     const { g } = this.h,
       p = g.hero.pos,
-      d = FIRES.map((q) => Math.hypot(q.x - p.x, q.z - p.z)),
-      best = d.indexOf(Math.min(...d)),
-      want = this.dark > 0.4 && d[best]! < DEN.near ? best : -1;
-    if (this.fire < 0 || this.fireW < 0.03) this.fire = want;
-    const stay = this.fire >= 0 && want >= 0 && d[this.fire]! < d[best]! + 0.9 && d[this.fire]! < DEN.near;
+      stay = this.dark > 0.4 && Math.hypot(FIRE.x - p.x, FIRE.z - p.z) < DEN.near;
+    if (stay || this.fireW < 0.03) this.fire = stay ? 0 : -1;
     this.fireW = damp(this.fireW, stay ? 1 : 0, stay ? 14 : 26, dt);
     if (this.fire < 0) {
       U.uFire.value.w = 0;
       g.pipe.fire = null;
       return;
     }
-    const q = FIRES[this.fire]!,
+    const q = FIRE,
       T = g.time;
     (g.pipe.fire ??= V()).set(
       q.x + 0.018 * Math.sin(T * 11) + 0.012 * Math.sin(T * 17.3),
@@ -626,8 +641,8 @@ export class Caves implements Region {
   }
   /** where a point of him falls on the painted wall; null when it falls elsewhere */
   cast(x: number, y: number, z: number) {
-    const q = FIRES[this.fire];
-    if (!q || z > q.z - 0.6) return null;
+    const q = FIRE;
+    if (this.fire < 0 || z > q.z - 0.6) return null;
     const k = (WALL - q.z) / (z - q.z),
       Y = FLOOR + FLAME;
     return { x: q.x + (x - q.x) * k, y: Y + (y - Y) * k - FLOOR, k };
@@ -696,7 +711,7 @@ export class Caves implements Region {
     if (!want) {
       this.fit = 0;
       const telling = !this.S.told && this.fin < 0;
-      /* along the wall as the story goes on */ if (!to(telling ? 23.4 + 2.45 * Math.max(0, this.panels - 1) : 22.6, WALL + 1.3))
+      /* along the wall as the story goes on */ if (!to(telling ? 17.0 + 2.45 * Math.max(0, this.panels - 1) : 25.2, WALL + 1.3))
         return;
       a.act = this.fin >= 0 ? 'hop' : telling ? 'pick' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'sit';
       a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;
@@ -705,7 +720,7 @@ export class Caves implements Region {
     /* he has had enough of the shouting himself, and here comes a neck like a brush */ if (
       this.S.poses === 0 &&
       this.dark < 0.5 &&
-      a.x > 36
+      a.x > 28
     ) {
       a.act = (this.h.g.time * 0.4) % 1 < 0.6 ? 'alarm' : 'shrug';
       a.yaw = 1.5;
@@ -836,18 +851,19 @@ export class Caves implements Region {
       }
     }
   }
-  /** He lies in the way, wide awake, with three children in his ribs. Once they sleep he makes room for whoever brings the egg. */
+  /** He lies in the way, wide awake, with three children in his ribs. Once they sleep he yawns, turns round once and lies down by the wall. */
   private gate(dt: number) {
     const q = this.plug,
       s = this.shade,
       me = this.h.g.hero.pos;
-    if (this.S.told && !this.S.open && this.h.carry?.kind === 'stone' && Math.hypot(me.x - PLUG.x, me.z - PLUG.z) < 6.5) {
+    if (this.S.told && !this.S.open && Math.hypot(me.x - PLUG.x, me.z - PLUG.z) < 8.5) {
       this.S.open = true;
-      this.h.step('asked nicely');
+      this.h.step('makes room');
+      this.h.g.bus.emit('giant.yawn', { x: PLUG.x, z: PLUG.z });
       for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(PLUG.x - 1 + i * 0.5, 2.6, PLUG.z + 0.5), 1.4 + 0.3 * i);
       this.h.save();
     }
-    q.fear = damp(q.fear, !this.S.open && s.on && s.y > DEN.monster && s.x > 26 ? 1 : 0, 5, dt);
+    q.fear = damp(q.fear, !this.S.open && s.on && s.y > DEN.monster && s.x > 23 ? 1 : 0, 5, dt);
     if (this.S.open && q.k < 1) {
       q.k = Math.min(1, q.k + dt / 6);
       this.movePlug();
@@ -886,7 +902,7 @@ export class Caves implements Region {
   private quiet(dt: number, sp: number) {
     const h = this.h.g.hero,
       p = h.pos,
-      bath = SPRINGS[0]!;
+      bath = BATH;
     if (this.dab >= 0) {
       this.dab += dt;
       h.reach.set(PRINTS.x + 1.35, FLOOR + 1.6, WALL + 0.35);
@@ -916,7 +932,12 @@ export class Caves implements Region {
       }
     } else this.soak = 0;
     const o = Math.hypot(p.x - VIEW.x, p.z - VIEW.z);
-    this.look = damp(this.look, this.S.open && this.S.bowl === 'none' && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0, 1.4, dt);
+    this.look = damp(
+      this.look,
+      !(h.lie && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 6) && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0,
+      1.4,
+      dt,
+    );
     U_SEEN.value = clamp(U_SEEN.value + (this.look > 0.35 ? dt * 0.28 : 0));
     if (this.look > 0.8 && U_SEEN.value > 0.9 && !this.S.seen) {
       this.S.seen = true;
@@ -1115,12 +1136,18 @@ export class Caves implements Region {
     const k = this.dark;
     if (k > 0.02) {
       const flare = this.fin >= 0 ? 1 + 0.25 * Math.sin(this.h.g.time * 9) : 1;
-      FIRES.forEach((q, i) => put(10 + i, q.x, FLOOR + 2.6, q.z - 2.2, 8.6 * flare, k));
+      put(10, FIRE.x, FLOOR + 2.6, FIRE.z - 2.4, 11.5 * flare, k);
+      put(11, FIRE.x, FLOOR + 4.4, WALL + 1.2, 10 * flare, 0.7 * k);
+      /* and as far as whoever lies in the way */ put(15, PLUG.x - 2.6, FLOOR + 2, PLUG.z - 0.6, 6.2, 0.75 * k);
     }
     /* what grows under the roost gives it a little light of its own */ if (k > 0.02)
       put(15, ROOST.x + 0.9, ROOST.y - 1.6, ROOST.z + 0.6, 3.7, 0.8 * k, true);
     /* some light falls on the three of them and on whom they will not leave alone */ if (k > 0.02 && this.S.poses < 3)
       put(16, PLUG.x - 2.4, FLOOR + 1.4, PLUG.z + 0.6, 6.4, 0.85 * k);
+    /* the way back from the outlook: a small fire, and light in the passage */ if (n > 0.02) {
+      put(12, BEACON.x, FLOOR + 1.2, BEACON.z, 6, n);
+      put(13, 44, FLOOR + 1.6, -98, 5, 0.8 * n);
+    }
     if (n > 0.05) put(14, HEARTH.x, FLOOR + 1.2, HEARTH.z, 6.2, n);
     for (const l of this.h.loot) {
       if (l.kind !== 'glowcap' || !l.prop.visible) continue;
@@ -1213,7 +1240,6 @@ export class Caves implements Region {
     if (dq < 15) {
       if (!S.open)
         if (q.fear > 0.4) pg.mark('ank', top, 'sweat', dt, 1, 62);
-        else if (S.told) pg.bubble('ank2', top, ['stone', 'arrow', 'volcano'], dt, false, 54);
         /* what he needs, and what they want */ else if (S.poses < 3)
           pg.bubble(
             'ank',
@@ -1254,8 +1280,6 @@ export class Caves implements Region {
   hint(dt: number, about: HintFor, l: Loot | null) {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
-    if (about === 'else' && this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5)
-      pg.hint('ask', V(PLUG.x - 2.2, FLOOR + 1.6, PLUG.z + 0.8), [MOUTH_KEY], dt, 0, 0, true);
     if (
       about === 'else' &&
       !this.S.found.includes('prints') &&

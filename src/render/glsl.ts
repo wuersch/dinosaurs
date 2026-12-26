@@ -127,7 +127,7 @@ float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
 float shadowAt(vec3 w,float n){
   vec4 p=vec4(w+vec3(n-.5,0.,.5-n)*.22,1.); return max(shadowTap(uShadow,uShadowM,p,1./2048.,.0012),shadowTap(uShadowH,uShadowHM,p,1./1024.,.0022))*(1.-uCave);
 }
-/* how deep inside the rock a place lies */ float inRock(vec3 w){ float x=clamp(w.x,8.,36.); float k=1.-smoothstep(7.8,10.6,length(vec2(w.x-x,w.z+98.))); /* a pool of light round each fire */ float d=min(distance(w.xz,vec2(11.,-95.5)),min(distance(w.xz,vec2(20.5,-94.5)),distance(w.xz,vec2(31.,-95.5)))); d+=(nz(w*.3).r-.5)*1.6; return k*(1.-.55*smoothstep(4.6,4.1,d)-.40*smoothstep(2.6,2.2,d)); }
+/* how deep inside the rock a place lies */ float inRock(vec3 w){ float x=clamp(w.x,14.,27.5); float k=1.-smoothstep(7.8,10.6,length(vec2(w.x-x,w.z+98.))); /* a pool of light round each fire */ float d=distance(w.xz,vec2(20.5,-94.5))*.82; d+=(nz(w*.3).r-.5)*1.6; return k*(1.-.55*smoothstep(4.6,4.1,d)-.40*smoothstep(2.6,2.2,d)); }
 /* by firelight: his true outline, thrown from the flame over the floor and up the wall. The edge is a brush's, not a lamp's */
 float fireShade(vec3 w,float n,float g){ if(uFire.w<.02) return 0.; vec4 c=uShadowFM*vec4(w,1.); if(c.w<.2) return 0.; vec2 u=c.xy/c.w*.5+.5+(vec2(n,g)-.5)*.0055; if(any(lessThan(u,vec2(.01)))||any(greaterThan(u,vec2(.99)))) return 0.; float z=c.z/c.w*.5+.5, r=0.; for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.0007; r+=step(texture(uShadowF,u+o).r+.0008,z);} return smoothstep(.35,.65,r*.25)*uFire.w; }
 /* hatching anchored to the surface. Spacing doubles with distance in blended steps, so lines never crawl or turn to noise */

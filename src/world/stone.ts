@@ -1,12 +1,12 @@
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground, type P2 } from './ground';
-/** The caves and the bare rock around them, north of the clearing. Three places in a row: geyser steps in the open, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only. */
+/** The caves and the bare rock around them, north of the clearing. Three places in a row: a wide place of bare rock under a waterfall, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only. */
 export const STEPS = { x: 16, z: -75, r: 9.2 },
-  /** the hall: everything within r of this line */ HALL = { a: { x: 8, z: -98 }, b: { x: 36, z: -98 }, r: 9.4 },
+  /** the hall: everything within r of this line */ HALL = { a: { x: 14, z: -98 }, b: { x: 27.5, z: -98 }, r: 9.4 },
   OUTLOOK = { x: 61, z: -97, r: 10.5 },
   FLOOR = 0.3,
   /** the painted wall is flat and stands here; pictures lie between these two x and are this high */ WALL = -107.5,
-  MURAL = { x0: 8, x1: 36, h: 7 };
+  MURAL = { x0: 8, x1: 32, h: 7 };
 /* a long way, on purpose: the forest thins out, stone comes through, nobody lives there */ const WAY: P2[] = [
     { x: 3, z: -19 },
     { x: 9, z: -31 },
@@ -55,8 +55,8 @@ export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
   if (a === b) return null;
   /* on the short way: down it first */ if (a === 0 && p.x > 22.5 && p.z > -86)
     return SLIDE.find((q) => q.x < p.x - 1.6) ?? { x: 18, z: -75.5 };
-  if (a === 0) return b < 0 ? (p.z < -66 ? { x: 11, z: -64 } : { x: 7, z: -55 }) : p.z < -85 ? FIRES[1]! : MOUTH;
-  if (a === 1) return b === 2 ? { x: PLUG.x + 6, z: PLUG.z } : p.x > 25 ? FIRES[1]! : { x: 20, z: -83.5 };
+  if (a === 0) return b < 0 ? (p.z < -66 ? { x: 11, z: -64 } : { x: 7, z: -55 }) : p.z < -85 ? INSIDE : MOUTH;
+  if (a === 1) return b === 2 ? { x: PLUG.x + 6, z: PLUG.z } : p.x > 25 ? INSIDE : { x: 20, z: -83.5 };
   return slide ? SLIDE[p.z < -89 ? 1 : 3]! : { x: PLUG.x - 1, z: PLUG.z };
 };
 /** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
@@ -64,34 +64,29 @@ export const laterEdge = (x: number, z: number) => Math.min(along(x, z, FERNWAY)
 /** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 },
   /** a bowl of rock with warm steam coming through it: neither a spring nor a geyser */ BOWL = { x: 65.2, z: -95.4 };
 export const MOUTH = { x: 20, z: -87 },
-  FIRES = [
-    { x: 11, z: -95.5 },
-    { x: 20.5, z: -94.5 },
-    { x: 31, z: -95.5 },
-  ],
+  INSIDE = { x: 17.4, z: -92 },
+  /** one, in the middle, and everything in the hall is lit by it */ FIRE = { x: 20.5, z: -94.5 },
   /** height of a flame over the floor */ FLAME = 1.75,
-  /** the way on, and who lies in it; where he sleeps later */ PLUG = { x: 46.6, z: -98 },
-  BED = { x: 43.4, z: -103.7 },
+  /** the way on, and who lies in it; where he sleeps later */ PLUG = { x: 37.6, z: -98 },
+  BED = { x: 32.8, z: -103.4 },
+  /** a small fire at the far end of the passage, so that the way back can be seen */ BEACON = { x: 50.6, z: -94.8 },
   TOY = { x: 25.4, z: -101.6 },
-  ROOST = { x: 1.6, z: -98.6, y: 4.75 },
+  ROOST = { x: 7.6, z: -98.6, y: 4.75 },
   PRINTS = { x: 10.2, z: WALL + 0.2 },
-  HERD = { x0: 29.4, x1: 35.9, y0: 0.7, y1: 3.3 },
+  HERD = { x0: 10.2, x1: 16.7, y0: 4.2, y1: 6.8 },
   /** a fire outside the mouth, and the place beside it */ HEARTH = { x: 10.4, z: -81.4 },
   SEAT = { x: 8.5, z: -82.2 },
   /** where he stands to look at the volcano */ VIEW = { x: 61, z: -101 };
-/** hot springs: x, z, radius. The first is just right */
+/** hot springs at the outlook: x, z, radius. The first is just right */
 export const SPRINGS = [
-  { x: 11.6, z: -72.2, r: 2.3 },
-  { x: 21.6, z: -78, r: 1.7 },
   { x: 54.8, z: -90.9, r: 2.3 },
   { x: 54.6, z: -103.4, r: 1.8 },
 ];
+/** where one can lie in warm water; it never blows */ export const BATH = SPRINGS[0]!;
 /** each blows once in `every` seconds, `up` metres high */
 export const GEYSERS = [
-  { x: 8.6, z: -76.4, every: 13, off: 3, up: 4.6 },
-  { x: 21.6, z: -78, every: 17, off: 9, up: 6.4 },
-  { x: 54.8, z: -90.9, every: 16, off: 12, up: 7 },
-  { x: 54.6, z: -103.4, every: 11, off: 5, up: 5 },
+  { x: 54.6, z: -103.4, every: 11, off: 5, up: 5.6 },
+  { x: 70.6, z: -90.2, every: 16, off: 12, up: 7 },
 ];
 /** seconds one lasts, and since the last one began */
 export const BLOW = 4.2;

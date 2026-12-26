@@ -35,6 +35,8 @@ export interface GameEvents {
   'heron.land': Record<string, never>;
   'heron.leave': Record<string, never>;
   'geyser.blow': { x: number; z: number };
+  'water.falls': { x: number; z: number };
+  'giant.yawn': { x: number; z: number };
   'belly.rumble': { x: number; z: number };
   'mural.pose': { n: number };
   'kitten.pounce': { n: number };

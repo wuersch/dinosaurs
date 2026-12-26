@@ -6,7 +6,9 @@ import { SPECIES, type Species } from './plants';
 import { seg } from './ground';
 import { edgeOld as edgeAt, heightAt, noise2 } from './terrain';
 import {
-  FIRES,
+  BEACON,
+  BED,
+  FIRE,
   FLOOR,
   GEYSERS,
   HALL,
@@ -358,15 +360,19 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
       if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
     };
   for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
-  for (const f of FIRES) {
-    put('pit', f.x, f.z, 1.7, f.x);
+  {
+    const f = FIRE;
+    put('pit', f.x, f.z, 1.9, f.x);
     for (let k = 0; k < 5; k++) {
       const a = k * 2.4,
         d = 0.22 * Math.sqrt(k);
-      put('flame', f.x + Math.cos(a) * d, f.z + Math.sin(a) * d * 0.7, 1.5 - 0.15 * k + 0.12 * Math.sin(k * 5), f.x + k, 5, 0);
+      put('flame', f.x + Math.cos(a) * d, f.z + Math.sin(a) * d * 0.7, 1.8 - 0.17 * k + 0.12 * Math.sin(k * 5), f.x + k, 5, 0);
     }
     solid.push({ x: f.x, z: f.z, r: 1.15, big: true, push: false });
   }
+  put('pit', BEACON.x, BEACON.z, 0.9);
+  put('flame', BEACON.x, BEACON.z, 0.75, 1, 5, 0);
+  solid.push({ x: BEACON.x, z: BEACON.z, r: 0.8, big: false, push: false });
   put('pit', HEARTH.x, HEARTH.z, 0.9);
   put('flame', HEARTH.x, HEARTH.z, 0.7, 2, 5, 0);
   put('stool', SEAT.x, SEAT.z, 1, 0, undefined, 0);
@@ -375,43 +381,50 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   solid.push({ x: ROOST.x - 2.5, z: ROOST.z + 0.5, r: 1.1, big: true, push: false });
   // the roof hangs down round the edges; over the pictures it keeps its distance
   for (const [x, z, k, y] of [
-    [5.4, -105.4, 1.0, 0.3],
-    [9.2, -106.2, 1.12, 1.2],
-    [13.8, -106.6, 1.2, 2.2],
-    [18.0, -106.4, 1.16, 0.7],
-    [23.6, -106.6, 1.22, 2.9],
-    [28.2, -106.4, 1.15, 1.7],
-    [32.8, -106.6, 1.2, 0.1],
-    [37.0, -105.8, 1.08, 2.4],
-    [40.8, -104.6, 0.98, 1.1],
-    [44.4, -102.6, 0.94, 0.5],
+    [7.2, -104.8, 1.0, 0.3],
+    [10.0, -106.2, 1.12, 1.2],
+    [14.2, -106.6, 1.2, 2.2],
+    [18.4, -106.4, 1.16, 0.7],
+    [23.4, -106.6, 1.22, 2.9],
+    [27.8, -106.4, 1.15, 1.7],
+    [32.0, -106.0, 1.12, 0.1],
+    [35.8, -103.8, 0.98, 1.1],
   ] as const)
     put('dripstone', x, z, k, y);
   put('glowcaps', ROOST.x + 0.7, ROOST.z - 1.7, 1.3);
   put('glowcaps', ROOST.x - 1.4, ROOST.z + 1.2, 1.0);
-  put('column', 4.4, -104.4, 1.0, 0.4);
-  put('column', 38.6, -105.0, 1.08, 2.0);
+  put('column', 5.8, -103.4, 1.0, 0.4);
+  put('column', 36.6, -103.8, 1.08, 2.0);
   for (const [x, z, k] of [
-    [6.6, -105.2, 1.25],
-    [2.6, -103.2, 1.0],
-    [36.4, -105.8, 1.2],
-    [40.9, -106.0, 0.95],
-    [0.6, -94.2, 1.15],
-    [3.4, -91.4, 0.9],
-    [39.8, -91.6, 1.1],
+    [7.8, -105.6, 1.1],
+    [4.6, -101.2, 1.0],
+    [34.6, -105.2, 1.2],
+    [38.4, -103.4, 0.95],
+    [5.2, -93.6, 1.15],
+    [7.6, -90.9, 0.9],
+    [33.6, -90.9, 1.1],
   ] as const)
     put('spike', x, z, k);
   // the steps: domes behind and at the sides, low things in front
   for (const [x, z, k, y] of [
     [2.6, -82, 1.25, 0.25],
-    [32.4, -81.2, 1.35, -0.3],
-    [29.4, -73.2, 0.8, -0.6],
+    [38.6, -82.2, 1.3, -0.4],
     [2.4, -73.6, 0.72, 0.6],
     [72.6, -104.4, 1.0, -0.4],
     [73.8, -94, 1.15, -0.7],
     [50.4, -107.6, 0.9, 0.35],
   ] as const)
     put('dome', x, z, k, y);
+  /* fallen from the cliff, long ago */ for (const [x, z, k, y] of [
+    [24.4, -81.4, 2.1, 0.6],
+    [26.6, -80.6, 1.0, 2.1],
+    [24.9, -79.3, 0.6, 0.3],
+    [8.6, -76.6, 1.7, 1.2],
+    [7.0, -75.0, 0.8, 0.2],
+    [10.4, -75.8, 0.5, 2.4],
+    [12.6, -67.6, 0.7, 1.9],
+  ] as const)
+    put('block', x, z, k, y);
   // three alone on the way there, each a landmark for the next
   put('dome', 22.6, -52.5, 0.95, -0.5);
   put('dome', -1.6, -66.5, 0.8, 0.7);
@@ -420,7 +433,9 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   put('juniper', 50.6, -90.2, 1.0, 0.4);
   const near = (x: number, z: number) =>
-    [...SPRINGS, ...GEYSERS, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, ...FIRES].some((q) => Math.hypot(q.x - x, q.z - z) < 3.4);
+    [...SPRINGS, ...GEYSERS, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
+      (q) => Math.hypot(q.x - x, q.z - z) < 3.4,
+    );
   const sow = (
     s: string,
     n: number,
@@ -455,20 +470,12 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   }
   sow('block', 62, 1.6, [0.6, 1.7], (_x, _z, e, h) => (!inHall(h) && e > 0.35 && e < 4 ? 0.8 : 0));
   sow('block', 12, 2.4, [0.5, 0.8], (_x, z, e, h) =>
-    inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 42 || _x < 1) ? 1 : 0,
+    inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 33.5 || _x < 7) ? 1 : 0,
   );
   sow('spike', 34, 1.3, [0.6, 1.15], (x, z, e, h) =>
     inHall(h) && e > -1.2 && e < 0.9 && z > WALL + 3.2 && !(x > 12 && x < 28 && z > -92) ? 1 : 0,
   );
-  sow(
-    'glowcaps',
-    10,
-    2.4,
-    [0.7, 1.2],
-    (x, z, e, h) => (inHall(h) && e > -1.6 && e < 0.4 && (x < 4 || x > 38) && z < -90 ? 1 : 0),
-    0,
-  );
-  sow('glowcaps', 5, 1.6, [0.7, 1.0], (x, z) => (Math.hypot(x - 51, z + 99.6) < 3.4 ? 1 : 0), 0);
+  sow('glowcaps', 5, 2.4, [0.7, 1.2], (x, z, e, h) => (inHall(h) && e > -1.6 && e < 0.4 && x < 9.5 && z < -90 ? 1 : 0), 0);
   sow('grass', 26, 1.3, [0.6, 1.0], (x, z, e, h) => (!inHall(h) && e > -4 && noise2(x * 0.3, z * 0.3) > 0.55 ? 0.5 : 0), 0);
   sow('flower', 7, 2.5, [0.7, 0.9], (_x, _z, e, h) => (!inHall(h) && e > -3 && e < 0.5 ? 0.4 : 0), 0);
   sow('pebble', 60, 0.9, [0.8, 2.6], (_x, _z, e) => (e > -5 ? 0.7 : 0.2), 0);
@@ -555,24 +562,24 @@ export function caveRock(scene: THREE.Scene) {
     },
     m = cliffMaterial(),
     top = (s: number) => 10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)),
-    flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(5.5, 8, x) * (1 - smooth(36, 38.5, x)),
+    flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
   add(
     sheet(
       [
-        [-4.6, -90.6],
-        [-4.2, -94.2],
-        [-3.4, -97.6],
-        [-2.6, -100.2],
-        [-0.2, -103.6],
-        [4.2, -107],
-        [8.5, WALL],
-        [22, WALL],
-        [35.5, WALL],
-        [40.4, -106.9],
-        [44.6, -104.6],
-        [47.2, -102],
-        [50.4, -101.6],
+        [1.2, -90.6],
+        [1.8, -94.2],
+        [2.6, -97.6],
+        [3.4, -100.6],
+        [5.0, -104],
+        [7.2, -106.6],
+        [9.6, WALL],
+        [20, WALL],
+        [31.6, WALL],
+        [35.4, -106.4],
+        [38.2, -103.6],
+        [40.6, -101.8],
+        [50.4, -101.8],
       ],
       top,
       ground,
@@ -585,9 +592,10 @@ export function caveRock(scene: THREE.Scene) {
     sheet(
       [
         [51.4, -94],
-        [47.6, -93.8],
-        [45.2, -91.6],
-        [42.6, -89.4],
+        [44.4, -94.2],
+        [39.4, -94],
+        [36.8, -92],
+        [34.2, -89.6],
       ],
       (s) => 5.2 + noise2(s * 0.3, 5),
       ground,

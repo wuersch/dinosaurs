@@ -1,3 +1,4 @@
+import { STREAM } from './stream';
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { HOME as O, noise2, seg, type Ground, type P2 } from './ground';
@@ -5,7 +6,7 @@ import { MARSH, SWAMP } from './marsh';
 import { ROCK, darkAt, rockEdgeBefore, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
-const GROUNDS: Ground[] = [MARSH, ROCK];
+const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
 /** The world as the older plantings knew it. They are sown by asking the land, so it must keep giving them the same answers when a region is added. */
 const BEFORE: Ground[] = [MARSH];
 export const WORLD = 27; // playable radius
@@ -56,7 +57,10 @@ export function heightAt(x: number, z: number) {
 }
 /** Surface of the water where a region has some, -Infinity elsewhere. The pond at home is only a puddle and does not count. */
 export function waterAt(x: number, z: number, rim = 0.5) {
-  for (const g of GROUNDS) if (g.mask(x, z) > rim) return g.level;
+  for (const g of GROUNDS) {
+    if (g.level === -Infinity && !g.surface) continue;
+    if (g.mask(x, z) > rim) return g.surface ? g.surface(x, z) : g.level;
+  }
   return -Infinity;
 }
 /** Metres of water over the ground, 0 on dry land. */

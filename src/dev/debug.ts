@@ -37,19 +37,19 @@ export const BOOKMARKS: Record<string, Mark> = {
   bog_toad: { hero: [49.4, -20.4, -2.6], reveal: 1, run: 1.4 },
   bog_moor: { hero: [62.6, -13.4, 2.6], reveal: 1, run: 1.2 },
   bog_dusk: { hero: [46.4, -12.0, -1.3], reveal: 1, act: { neckY: 0.6 }, hour: 19, run: 1.6 },
-  // the caves: steps at 16, -75, hall round 22, -98, outlook at 61, -97
+  // the caves: steps at 16, -75, hall round 21, -98, outlook at 61, -97
   den_path: { hero: [13.4, -43.0, -2.6], reveal: 1, act: { moveX: 0.3, moveY: 0.8 }, run: 1.2 },
   den_steps: { hero: [15.6, -73, 1.2], reveal: 1, run: 7.4 },
   den_mouth: { hero: [19.4, -82.2, 2.7], reveal: 1, run: 1.4 },
   den_hall: { hero: [20.0, -101.2, 1.35], reveal: 1, run: 1.6 },
-  den_giant: { hero: [30.6, -98.6, -1.4], reveal: 1, act: { neckY: 0.55 }, run: 1.8 },
+  den_giant: { hero: [28.6, -99.6, -1.4], reveal: 1, act: { neckY: 0.55 }, run: 1.8 },
   den_kitten: { hero: [23.2, -100, 1.2], reveal: 1, run: 1.4 },
-  den_plug: { hero: [40.4, -98.2, 1.5], reveal: 1, run: 1.6 },
-  den_bats: { hero: [3.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
+  den_plug: { hero: [31.8, -98.2, 1.5], reveal: 1, run: 1.6 },
+  den_bats: { hero: [9.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
   den_view: { hero: [61, -100.6, 2.6], reveal: 1, run: 9, den: { open: true, told: true, poses: 3 } },
   den_gate: { hero: [18.6, -80.4, 2.6], reveal: 1, run: 2.6 },
   den_hearth: { hero: [12.8, -79.4, -2.4], reveal: 1, run: 1.6, den: { fed: true } },
-  den_wall: { hero: [22, -93.2, 1.3], reveal: 1, run: 1.6, den: { poses: 3 } },
+  den_wall: { hero: [20.5, -99.4, 1.3], reveal: 1, run: 1.6, den: { poses: 3 } },
   bog_night: { hero: [44.0, -12.4, 1.2], reveal: 1, act: { neckY: 0.4 }, hour: 22, run: 1.6 },
 };
 type Loot = Game['session']['loot'][number];

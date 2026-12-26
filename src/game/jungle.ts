@@ -19,6 +19,7 @@ import {
   DRUM,
   FIRE,
   GATE,
+  CORNER,
   GRAN,
   LOOT,
   NEST,
@@ -247,7 +248,7 @@ export class Jungle implements Region {
     } else if (this.friend.mode !== 'away') this.friend.set('away');
     if (s.empty) this.rout(true);
     for (let i = 0; i < Math.min(SIGNS.length, s.caught); i++) this.plantSign(i);
-    /* a fire can be seen for what it is from anywhere */ for (const p of [FIRE, ...PITS, { x: GRAN.x + 1.9, z: GRAN.z - 1.5 }])
+    /* a fire can be seen for what it is from anywhere */ for (const p of [FIRE, ...PITS, CORNER.fire])
       this.s.g.world.reveal.splash(p.x, p.z, 2.6, 1.4, 1);
   }
   // ---------------------------------------------------------------- what the player may do right now
@@ -1211,7 +1212,8 @@ export class Jungle implements Region {
       if (this.hat.visible) this.hat.place(x, heightAt(x, z) + 0.62, z, 0.5);
       else if (S.hat === 'stall' && Math.hypot(GRAN.x - p.x, GRAN.z - p.z) < 36) {
         this.hat.visible = true;
-        this.hat.place(GRAN.x + 1.9, heightAt(GRAN.x + 1.9, GRAN.z - 0.2) + 1.32, GRAN.z - 0.2, -0.4);
+        const q = CORNER.stand;
+        this.hat.place(q.x, heightAt(q.x, q.z) + 1.32, q.z, 0.35);
       }
     }
     this.ropeProp.visible = S.rope && this.drum.at === 'place' && Math.hypot(DRUM.x - p.x, DRUM.z - p.z) < 36;
@@ -1227,7 +1229,7 @@ export class Jungle implements Region {
     const guard = this.guard;
     put(0, FIRE.x, heightAt(FIRE.x, FIRE.z) + 0.5, FIRE.z, 7.4, n);
     put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, guard.asleep ? 0 : n);
-    put(2, GRAN.x + 1.9, heightAt(GRAN.x, GRAN.z) + 0.8, GRAN.z - 0.9, 4.0, n);
+    put(2, CORNER.fire.x, heightAt(GRAN.x, GRAN.z) + 0.9, CORNER.fire.z + 0.3, 5.2, n);
     PITS.forEach((q, i) => put(3 + i, q.x, heightAt(q.x, q.z) + 0.4, q.z, 4.4, n));
     put(5, STOVE.x, this.floor + 1.8, STOVE.z, 2.6, n);
   }

@@ -142,7 +142,7 @@ if (on('caves')) {
     [22, -89],
   ]);
   ok('past the hungry one without bread', p[1] > -87.5, p);
-  await start([38, -98, 1.5], { caves: { met: true, fed: true, entered: true } });
+  await start([30, -98, 1.5], { caves: { met: true, fed: true, entered: true } });
   await b.tap(MOUTH, 80);
   p = await push([
     [52, -98],
@@ -150,17 +150,7 @@ if (on('caves')) {
     [52, -101],
     [54, -98],
   ]);
-  ok('past the armoured one before the story', p[0] < 48, p);
-  /* and after it, without the egg */ await start([38, -98, 1.5], {
-    caves: { met: true, fed: true, entered: true, poses: 3, told: true },
-  });
-  await b.tap(MOUTH, 80);
-  p = await push([
-    [52, -98],
-    [50, -95],
-    [54, -98],
-  ]);
-  ok('past the armoured one after the story, without the egg', p[0] < 48, p);
+  ok('past the armoured one before the story', p[0] < 38, p);
   await start([38, -77, 1.5], { caves: { met: true, fed: true, entered: true } });
   p = await push([
     [48, -81],

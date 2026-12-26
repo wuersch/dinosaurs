@@ -20,13 +20,15 @@ import {
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
-import { furnish, makeRoom, overgrow, wilds, FURNISHED } from './dressing';
+import { furnish, makeRoom, overgrow, tidy, wilds, FURNISHED } from './dressing';
 import { swampland } from './bog';
 import { cavern, caveRock } from './cavern';
 import { SWAMP, MOOR } from './marsh';
 import { addSmoke } from './smoke';
-import { BOWL, FIRES, HEARTH, SPRINGS } from './stone';
-import { FIRE, GRAN, PITS } from '../game/layout';
+import { brook, buildStream } from './brook';
+import { FALLS } from './stream';
+import { BEACON, BOWL, FIRE as DEN_FIRE, HEARTH, SPRINGS } from './stone';
+import { CORNER, FIRE, PITS } from '../game/layout';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -67,6 +69,7 @@ interface Item {
 export class Clearing {
   readonly reveal = new Reveal();
   readonly obstacles: Obstacle[] = [];
+  /** everything that was planted, for tools */ items: Item[] = [];
   private batches: Batch[] = [];
   private pPos: THREE.InstancedBufferAttribute;
   private pRot: THREE.InstancedBufferAttribute;
@@ -99,10 +102,12 @@ export class Clearing {
     addSmoke(pipe.scene, [
       { ...FIRE, size: 0.72, rise: 8.5, n: 10 },
       ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })),
-      { x: GRAN.x + 1.9, z: GRAN.z - 1.5, size: 0.42, rise: 3.2, n: 6 },
+      { ...CORNER.fire, size: 0.5, rise: 3.6, n: 7 },
       { ...BOWL, size: 0.6, rise: 2.6, n: 8 },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
-      ...FIRES.map((p) => ({ ...p, size: 0.4, rise: 5, n: 6 })),
+      { ...DEN_FIRE, size: 0.5, rise: 5, n: 8 },
+      { ...BEACON, size: 0.42, rise: 4, n: 6 },
+      /* spray */ { x: FALLS.x, z: FALLS.z + 3.6, size: 0.6, rise: 0.9, n: 7 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
       ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
     ]);
@@ -234,6 +239,7 @@ export class Clearing {
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * 6.283;
       put('mushroom', -9.4 + Math.cos(a) * 1.9 - 7.6, 7.2 + Math.sin(a) * 1.7, r.range(0.8, 1.5));
+      /* they stood in the way; now they are in the west, see tidy */ items[items.length - 1]!.dead = true;
     }
     scatter('mushroom', 16, 1.5, [0.7, 1.2], (x, z) => 0.3 * smooth(0.05, 0.4, wild(x, z)));
     // the stage stays quiet; stones and leaves gather where the ground meets the green
@@ -289,10 +295,14 @@ export class Clearing {
     swampland(items, this.obstacles, new Rng(seed + 900));
     cavern(items, this.obstacles, new Rng(seed + 1300));
     overgrow(items, this.obstacles, new Rng(seed + 1700));
+    tidy(items, this.obstacles, sown, new Rng(seed + 2100));
+    brook(items, this.obstacles, new Rng(seed + 2500));
+    buildStream(pipe.scene);
     caveRock(pipe.scene);
     this.plant(items, seed);
   }
   private plant(items: Item[], seed: number) {
+    this.items = items;
     for (const [name, sp] of Object.entries(SPECIES)) {
       const all = items.filter((i) => i.s === name);
       for (let v = 0; v < sp.variants; v++)

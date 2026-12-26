@@ -1,8 +1,34 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import { atWindow, CAVES, COVERS, RIDGES, CRAGS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, GRAN } from '../game/layout';
-import { STALL, CAMP, GLADE, HOLLOW, openness as openNow, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
+import {
+  atWindow,
+  CAVES,
+  CORNER,
+  COVERS,
+  COVERS_ONCE,
+  RIDGES,
+  CRAGS,
+  FURNITURE,
+  FORAGER,
+  RUG,
+  NEST,
+  FRUIT,
+  FIRE,
+  PITS,
+  GRAN,
+} from '../game/layout';
+import {
+  STALL,
+  CAMP,
+  GLADE,
+  HOLLOW,
+  openness as openNow,
+  openBefore as openness,
+  edgeBefore as edgeAt,
+  noise2,
+  pondDist,
+} from './terrain';
 interface Item {
   dead?: boolean;
   s: string;
@@ -92,20 +118,35 @@ export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
   if (gray) return;
   put('flame', FIRE.x, FIRE.z, 1.15, 0, 5);
   for (const p of PITS) put('flame', p.x, p.z, 0.62, 1, 5);
-  put('stand', GRAN.x + 1.9, GRAN.z - 0.2, 1, 0);
-  block(GRAN.x + 1.9, GRAN.z - 0.2, 0.3, 0);
-  put('flame', GRAN.x + 1.9, GRAN.z - 1.5, 0.5, 2, 5);
-  put('pit', GRAN.x + 1.9, GRAN.z - 1.5, 0.8, 0);
+  const K = CORNER;
+  put('stand', K.stand.x, K.stand.z, 1, 0);
+  block(K.stand.x, K.stand.z, 0.3, 0);
+  put('flame', K.fire.x, K.fire.z, 0.7, 2, 5);
+  put('pit', K.fire.x, K.fire.z, 1.05, 0);
+  block(K.fire.x, K.fire.z, 0.6, 0);
+  put('tent', K.tent.x, K.tent.z, 1, 0.12);
+  block(K.tent.x, K.tent.z, 1.35, 2.2);
+  put('hideframe', K.frame.x, K.frame.z, 1, -0.45);
+  block(K.frame.x, K.frame.z, 0.8, 0);
+  put('bench', K.bench.x, K.bench.z, 1, -0.95);
+  block(K.bench.x, K.bench.z, 0.7, 0);
+  put('woodpile', K.wood.x, K.wood.z, 1, -0.5);
+  block(K.wood.x, K.wood.z, 0.55, 0);
   put('vine', FRUIT.x, FRUIT.z, 1, 0);
   put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2);
 }
 /** The old woman has moved to the glade, where things were growing: they make room, and nothing else changes its place. */
 export function makeRoom(items: Item[], solid: Obstacle[], from: number) {
-  const near = (x: number, z: number, d: number) => Math.hypot(x - GRAN.x - 0.4, z - GRAN.z) < d;
+  const near = (x: number, z: number, d: number) =>
+    Math.hypot(x - GRAN.x - 0.4, z - GRAN.z) < d || Math.hypot(x - GRAN.x - 2.6, (z - GRAN.z + 2.4) * 1.25) < d + 0.5;
   items.forEach((i, k) => {
     if (k >= from && near(i.x, i.z, 3.4)) i.dead = true;
   });
-  for (let i = solid.length - 1; i >= 0; i--) if (solid[i]!.r !== 0.3 && near(solid[i]!.x, solid[i]!.z, 3.4)) solid.splice(i, 1);
+  const own = Object.values(CORNER);
+  for (let i = solid.length - 1; i >= 0; i--) {
+    const o = solid[i]!;
+    if (near(o.x, o.z, 3.4) && !own.some((q) => q.x === o.x && q.z === o.z)) solid.splice(i, 1);
+  }
 }
 /** The jungle around the lanes and the hollow. Same planting rules as the clearing: masses of one hue, shoulders of low things along the paths, rests between groups. */
 export function wilds(items: Item[], solid: Obstacle[], r: Rng) {
@@ -144,7 +185,7 @@ export function wilds(items: Item[], solid: Obstacle[], r: Rng) {
     BIG = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'],
     clear = (x: number, z: number) =>
       FURNISHED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
-      COVERS.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) &&
+      COVERS_ONCE.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) &&
       Math.hypot(GLADE.x + 4.2 - x, GLADE.z - 4.4 - z) > 1.2;
   const sow = (
     s: string | string[],
@@ -226,4 +267,79 @@ export function overgrow(items: Item[], solid: Obstacle[], r: Rng) {
     own.push({ s, x, z, k: r.range(0.9, 1.4), yaw: r.range(0, 6.28), tint: SPECIES[s]!.tints[0]! });
   }
   items.push(...own);
+}
+/** Seen while playing and set right afterwards, so that nothing else moves: what stood in a way or hid what matters, and stones that lay about anyhow. from = where the sowing of the wilds began. */
+export function tidy(items: Item[], solid: Obstacle[], from: number, r: Rng) {
+  const away = (ok: (i: Item, k: number) => boolean) => {
+    items.forEach((i, k) => {
+      if (i.dead || !ok(i, k)) return;
+      i.dead = true;
+      const n = solid.findIndex((o) => o.x === i.x && o.z === i.z);
+      if (n >= 0) solid.splice(n, 1);
+    });
+  };
+  const TALL = ['treefern', 'youngfern', 'cycad', 'bigtree'],
+    LOW = ['fern', 'broadleaf'];
+  /* the last bit of the way to the gate, between it and whoever looks at it */ away(
+    (i, k) =>
+      (TALL.includes(i.s) && i.x > -17.4 && i.x < -9.5 && i.z > -27.4 && i.z < -15) ||
+      (i.s === 'treefern' && Math.hypot(i.x + 5.2, i.z + 12.4) < 0.1) ||
+      (k >= from && LOW.includes(i.s) && i.x > -11.4 && i.x < -5 && i.z > -27.5 && i.z < -21.5),
+  );
+  for (const i of items) if (LOW.includes(i.s) && i.x > -19 && i.x < -4 && i.z > -31 && i.z < -15.5) i.k *= 0.62;
+  /* the hiding place beside the lane */ const c = COVERS[COVERS.length - 2]!;
+  away(
+    (i) =>
+      i.s !== 'reeds' &&
+      i.s !== 'grass' &&
+      !(i.s === 'fern' && Math.abs(Math.hypot(i.x - c.x, i.z - c.z) - c.r * 0.98) < 0.01) &&
+      Math.hypot(i.x - c.x, i.z - c.z) < c.r + 0.3,
+  );
+  /* a ring of mushrooms where hardly anybody goes. Nobody knows why */ for (let n = 0; n < 11; n++) {
+    const a = (n / 11) * 6.283;
+    items.push({
+      s: 'mushroom',
+      x: HOLLOW.x + Math.cos(a) * 2.15,
+      z: HOLLOW.z - 0.4 + Math.sin(a) * 1.95,
+      k: r.range(0.95, 1.7),
+      yaw: r.range(0, 6.28),
+      tint: SPECIES.mushroom!.tints[0]!,
+    });
+  }
+  /* stones lie where something has stopped them: at a rock, a trunk, the green edge, the water */ const stops = items.filter(
+    (i) => !i.dead && ['rock', 'bigtree', 'boulder', 'crag', 'dome', 'block'].includes(i.s),
+  );
+  const more: Item[] = [];
+  for (const i of items) {
+    if (i.dead || i.s !== 'pebble') continue;
+    if (openNow(i.x, i.z) < 0.45 && i.z > -58) continue;
+    const at = stops.reduce<[number, Item | null]>(
+      (b, q) => {
+        const d = Math.hypot(q.x - i.x, q.z - i.z);
+        return d < b[0] ? [d, q] : b;
+      },
+      [5.5, null],
+    )[1];
+    const shore = pondDist(i.x, i.z);
+    if (shore > 0 && shore < 1.4) continue;
+    if (!at) {
+      i.dead = true;
+      continue;
+    }
+    const a = Math.atan2(i.x - at.x, i.z - at.z),
+      R = (SPECIES[at.s]?.radius || 0.8) * at.k + 0.32;
+    if (at.s === 'dome' || at.s === 'block') continue;
+    i.x = at.x + Math.sin(a) * R;
+    i.z = at.z + Math.cos(a) * R;
+    if (r.next() < 0.55)
+      more.push({
+        s: 'rock',
+        x: i.x + 0.42 * Math.cos(a),
+        z: i.z - 0.42 * Math.sin(a),
+        k: r.range(0.26, 0.42),
+        yaw: r.range(0, 6.28),
+        tint: 6,
+      });
+  }
+  items.push(...more);
 }

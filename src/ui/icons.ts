@@ -316,6 +316,12 @@ export const ICONS = {
     g.ink(d);
     g.ink('M12 88Q30 76 50 88Q70 76 88 88M48 74L46 50M54 70L54 44', 3.6);
   },
+  falls: (g) => {
+    g.wash('#b9b3a6', 'M8 16L40 12L40 60L24 88L8 88ZM92 16L62 12L62 60L78 88L92 88Z');
+    g.wash('#8fc3cf', 'M38 12L64 12L64 62Q78 74 76 90L24 90Q24 74 38 62Z');
+    g.ink('M8 16L40 12L38 62Q24 74 22 90M92 16L62 12L64 62Q78 74 78 90');
+    g.ink('M47 18L47 52M56 26L56 60M44 66Q50 60 58 66M12 92Q26 82 38 92Q50 82 62 92Q76 82 90 92', 3.6);
+  },
   volcano: (g) => {
     g.wash('#8f8a8c', 'M4 88L36 38L62 38L96 88Z');
     g.wash('#e0622c', 'M40 38L60 38L56 56L62 78L50 72L46 54Z');
@@ -527,6 +533,7 @@ export type Icon =
   | 'anky'
   | 'brush'
   | 'geyser'
+  | 'falls'
   | 'volcano'
   | 'flame'
   | 'net'

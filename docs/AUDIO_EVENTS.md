@@ -31,6 +31,8 @@ Emitted on one bus (`src/core/events.ts`), consumed by a no-op audio service.
 | `heron.land`, `heron.leave` | | on his head |
 | `secret.found` | id | one of the four of the swamp or the four of the caves |
 | `geyser.blow` | x, z | a geyser begins, about four seconds of it |
+| `water.falls` | x, z | the waterfall by the caves, heard at home as a ring on the page |
+| `giant.yawn` | x, z | the armoured one yawns, gets up and makes room |
 | `belly.rumble` | x, z | the hungry one at the cave |
 | `mural.pose` | n | the painter has finished a picture |
 | `kitten.pounce` | n | the kitten lands on his shadow |

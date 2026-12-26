@@ -34,9 +34,9 @@ export async function caves(k, { secrets = true } = {}) {
   await k.go(16.6, -98.6, { max: 30 });
   await k.say('in the hall');
   // three pictures
-  await pose(1, 13.2, -101.7, -1, 0);
-  await pose(2, 19.7, -103.0, 1, 0.6);
-  await pose(3, 23.4, -103.3, 1, -0.85);
+  await pose(1, 17.4, -101.4, -1, 0);
+  await pose(2, 20.0, -101.6, 1, 0.6);
+  await pose(3, 23.0, -101.8, 1, -0.85);
   await k.say('three children on the mats');
   if (secrets) {
     // his nose among the hands
@@ -46,7 +46,7 @@ export async function caves(k, { secrets = true } = {}) {
     await k.tap();
     await k.until(async () => (await den()).found.includes('prints'), 4, 'the print of his nose');
     // under the bats, slowly, head up, and still
-    await k.go(4.3, -98.6, { sneak: true, near: 0.35 });
+    await k.go(10.3, -98.6, { sneak: true, near: 0.35 });
     await k.neck(0, 0.75);
     await k.until(async () => (await den()).found.includes('bats'), 14, 'a bat');
     await k.say('bat');
@@ -62,14 +62,14 @@ export async function caves(k, { secrets = true } = {}) {
   await k.until(() => k.has('story'), 40, 'the story');
   await k.say('the story');
   if (secrets) {
-    await k.go(20.5, -89.8, {});
+    await k.go(17.8, -97.6, {});
     await k.until(async () => (await den()).found.includes('cosy'), 14, 'the kitten to lie down');
     await k.say('kitten in bed');
   }
 }
-/** The bath: stand still in the first spring until it is just right. */
+/** The bath: stand still in the spring at the outlook that never blows. */
 export async function bath(k) {
-  await k.go(11.6, -72.2, { max: 60, near: 0.8 });
+  await k.go(54.8, -90.9, { max: 60, near: 0.8 });
   await k.neck(0, 0);
   await k.until(async () => (await k.see()).s.caves.found.includes('bath'), 10, 'the bath');
   await k.say('bath');
