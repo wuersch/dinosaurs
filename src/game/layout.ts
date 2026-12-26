@@ -26,6 +26,7 @@ export const FIRE = C(0, 0),
   POST = C(1.5, -3.1),
   NEST = { x: 0, z: 0.5 },
   FRUIT = { x: -7.4, z: -6.0 },
+  /** where the way comes into her glade */ FRUIT2 = { x: GLADE.x + 3.4, z: GLADE.z - 6.4 },
   /** the old woman, out in the west where it is quiet */ GRAN = GRANNY;
 export const CAVES: Cave[] = [
   { id: 1, ...C(-1.5, -11.2), r: 3.4, h: 4.2, mouth: 0, hole: 1.25 },
@@ -71,7 +72,7 @@ export interface LootSpot extends Spot {
 }
 export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false },
-  { id: 'fruit2', kind: 'fruit', x: GLADE.x + 4.2, z: GLADE.z - 4.4, y: 4.9, camp: false },
+  { id: 'fruit2', kind: 'fruit', ...FRUIT2, y: 4.9, camp: false },
   { id: 'lunch', kind: 'melon', x: FORAGER.x + 0.95, z: FORAGER.z + 0.55, y: 0.24, camp: false },
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true },
   { id: 'slab', kind: 'gourd', ...C(-5.4, 4.4), y: 1.0, camp: true },

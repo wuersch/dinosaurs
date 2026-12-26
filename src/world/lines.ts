@@ -14,10 +14,11 @@ export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },
   STALL = { x: -8.8, z: -21.5, r: 4.2 },
   HOLLOW = { x: -46.5, z: -23.5, r: 4.7 },
-  /** the old woman in her glade; her things stand round her, see layout.ts */ GRANNY: P2 = {
-    x: GLADE.x - 1.5,
-    z: GLADE.z - 1.9,
-  };
+  /** the old woman in the south half of her glade, so that nobody walks through her things; they stand round her, see layout.ts */ GRANNY: P2 =
+    {
+      x: GLADE.x - 0.8,
+      z: GLADE.z + 2.7,
+    };
 /** the rug in front of her */ export const RUG: P2 = { x: GRANNY.x - 0.5, z: GRANNY.z + 0.7 };
 /** relative to the fire in the camp, and to the middle of the swamp; +z is towards the viewer */
 const C = (x: number, z: number): P2 => ({ x: CAMP.x + x, z: CAMP.z + z }),
@@ -42,8 +43,8 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
   /** a bowl of rock with warm steam coming through it */ BOWL = { x: 65.2, z: -95.4 };
 /** where three ways part: a post says which is which. arms: to the right or left, and how much each one points up; the caves, the swamp, the camp */
 export const CROSSPOST = {
-  x: 16.3,
-  z: -46.7,
+  x: 14.4,
+  z: -46.4,
   arms: { caves: [-1, -0.2], swamp: [1, 0.06], camp: [-1, 0.2] } as Record<'caves' | 'swamp' | 'camp', [-1 | 1, number]>,
 };
 /** north of z and east of x he is out on the bare rock, where the camp's affairs are far away */ export const NORTH = {
@@ -57,69 +58,111 @@ export const CROSSPOST = {
 export interface Way {
   id: string;
   name: string;
-  /** trodden: a path is drawn on the ground. bare: over rock, nothing is drawn */ kind: 'trodden' | 'bare';
-  /** the corners of its middle line */ points: P2[];
+  /** people: trodden brown earth. his: worn by feet. faint: no path, only a line of lower plants. bare: over rock, nothing is drawn */ kind:
+    'people' | 'his' | 'faint' | 'bare';
+  /** its middle line goes through these, without corners; see ways.ts */ points: P2[];
   /** metres from the middle: fully trodden up to the first, grown over from the second */ trod?: [number, number];
-  /** by how much the trodden ground swings to and fro, in x and in z */ sway?: [number, number];
+  /** by how much its line swings to and fro, and how fast */ swing?: [number, number];
+  /** grass stays between his feet */ green?: true;
+  /** between these two z it turns into the people's earth */ soil?: [number, number];
+  /** between these two z it gets narrower, to this share of its width */ thin?: { from: number; to: number; k: number };
   /** half the width of the ground he can walk on */ lane: number;
 }
-/** Trails that leave the first clearing: heading (north is -z), half width, how far. They swing by SWING. The first lies under the way to the swamp. */
-export const TRAILS = [
-    { a: -0.32, w: 1.9, far: 24 },
-    { a: 2.75, w: 2.0, far: 40 },
-    { a: -2.1, w: 1.7, far: 40 },
-    { a: 0.13, w: 1.5, far: 24 },
-  ],
-  SWING = 1.1,
-  /** the first clearing's own trails fade out between these; those that go further take over from `on` */ TRAIL_END = {
-    from: 21,
-    to: 24,
-    on: 18,
-  };
-/** The two straight strips of ground he can walk on under the trails to the camp and to granny. */
+/** The two straight strips of ground he can walk on under the ways to the camp and to granny. */
 export const LANES = { camp: { to: CAMP, r: 3.6 }, glade: { to: GLADE, r: 3.4 } };
+/** round the south side of the pond */
 export const TO_SWAMP: Way = {
     id: 'swamp',
     name: 'Way to the swamp',
-    kind: 'trodden',
-    points: [HOME, SWAMP],
-    trod: [1.7, 3.0],
-    sway: [0.8 * 0.6, 0],
+    kind: 'his',
+    points: [HOME, { x: 5.8, z: 2.9 }, { x: 14.8, z: 3.4 }, { x: 21.1, z: 2.2 }, { x: 26.4, z: -3 }, { x: 28.8, z: -8.6 }],
+    trod: [0.85, 1.75],
     lane: 3.2,
   },
-  /** it gets wider behind the pond: from this x on, over so many metres, by so much */ SWAMP_WIDER = { x: 13, over: 4, by: 2.4 },
-  /** outside the swamp its path is drawn between these two x */ SWAMP_DRAWN = { x0: 15, x1: 46 };
+  /** metres from the middle of the swamp: here its ground begins to get wet, and here it is as wet as the swamp */ DAMP = [
+    37, 24,
+  ] as const;
+/** a real path: his near the nest, the people's from about where the signs stand */
+export const TO_CAMP: Way = {
+    id: 'camp',
+    name: 'Way to the camp',
+    kind: 'his',
+    points: [HOME, { x: -6.1, z: -10.4 }, { x: -12.4, z: -21.4 }, { x: -12.4, z: -25.4 }, GATE],
+    trod: [1.3, 2.2],
+    swing: [1.1, 0.4],
+    soil: [-17.5, -22],
+    lane: 3,
+  },
+  TO_GRANNY: Way = {
+    id: 'glade',
+    name: 'Way to granny',
+    kind: 'his',
+    points: [HOME, { x: -15.2, z: 6.3 }, { x: -31.4, z: 12.2 }],
+    trod: [0.6, 1.4],
+    swing: [1.1, 0.4],
+    green: true,
+    lane: 3,
+  };
 export const BACK: Way = {
   id: 'back',
   name: 'Old path to the hollow',
-  kind: 'trodden',
+  kind: 'his',
   points: [
     { x: -39, z: 11 },
     { x: -46, z: -6 },
     { x: -46.5, z: -23 },
   ],
-  trod: [1.1, 2.1],
-  sway: [0.8, 0.8],
+  trod: [0.55, 1.3],
+  swing: [0.7, 0.45],
+  green: true,
   lane: 3.0,
 };
-/** a long way, on purpose: the forest thins out, stone comes through, nobody lives there */
+/** where the way from the swamp meets the people's road */ export const FORK: P2 = { x: 11.4, z: -44.3 },
+  /** where the trail from the nest meets it, south of the end of the ridge */ CORNER_SOUTH: P2 = { x: 4.6, z: -31 };
+/** the people's road: from the gate of their camp round the end of the ridge and north. A long way, on purpose: nobody lives there */
 export const TO_CAVES: Way = {
     id: 'caves',
-    name: 'Way to the caves',
-    kind: 'trodden',
-    points: [{ x: 3, z: -19 }, { x: 9, z: -31 }, { x: 14, z: -44 }, { x: 7, z: -57 }, STEPS],
-    trod: [1.6, 2.9],
-    sway: [0.7, 0],
+    name: "People's road, camp to caves",
+    kind: 'people',
+    points: [
+      GATE,
+      { x: -11.3, z: -26.4 },
+      { x: -5, z: -28.4 },
+      CORNER_SOUTH,
+      { x: 9.3, z: -37.4 },
+      FORK,
+      { x: 8.6, z: -57.5 },
+      { x: 11.4, z: -66.5 },
+      STEPS,
+    ],
+    trod: [1.05, 1.9],
+    thin: { from: -62, to: -69, k: 0.45 },
     lane: 3.1,
   },
+  /** its last bit, across the wide place to the mouth */ TO_MOUTH: Way = {
+    id: 'mouth',
+    name: 'To the mouth',
+    kind: 'people',
+    points: [STEPS, { x: 18.6, z: -81.4 }, MOUTH],
+    trod: [0.47, 0.86],
+    lane: 2.7,
+  },
   /** it gets wider towards the rock, between these two z */ CAVES_WIDER = { from: -46, to: -58, by: 1.6 },
-  /** from the north side of the swamp to the way to the caves, so that nobody has to go round by the nest */ FERNWAY: Way = {
+  /** from the north side of the swamp to the people's road, so that nobody has to go round by the nest */ FERNWAY: Way = {
     id: 'fernway',
     name: 'Swamp to caves',
-    kind: 'trodden',
-    points: [{ x: 42.5, z: -33.6 }, { x: 28, z: -41 }, TO_CAVES.points[2]!],
-    trod: [1.2, 2.5],
-    sway: [0.7, 0],
+    kind: 'his',
+    points: [
+      { x: 42.5, z: -33.6 },
+      { x: 38.4, z: -36.3 },
+      /* the ford */ { x: 33.2, z: -38.3 },
+      { x: 28, z: -41.4 },
+      { x: 21.4, z: -43.6 },
+      { x: 16, z: -43 },
+      FORK,
+    ],
+    trod: [0.6, 1.4],
+    green: true,
     lane: 2.6,
   },
   /** from the outlook straight down to the steps. A boulder lies in it until somebody runs into it */ SLIDE: Way = {
@@ -136,6 +179,67 @@ export const TO_CAVES: Way = {
     ],
     lane: 2.3,
   };
+/** No paths: gaps in the ferns, for whoever looks. No sign and no pointer leads to them. */
+export const NEST_TRAIL: Way = {
+    id: 'hidden',
+    name: 'Trail behind the nest to the road',
+    kind: 'faint',
+    points: [{ x: 2, z: -7 }, { x: 0.2, z: -13.4 }, { x: 2.4, z: -19.6 }, { x: 5.2, z: -25 }, CORNER_SOUTH],
+    trod: [0.4, 1.15],
+    lane: 2.3,
+  },
+  TRAILS: Way[] = [
+    NEST_TRAIL,
+    {
+      id: 'pondtrail',
+      name: 'Trail from the pond to the ford',
+      kind: 'faint',
+      points: [
+        { x: 14.6, z: -7.6 },
+        { x: 15.4, z: -14.6 },
+        { x: 21.2, z: -22 },
+        { x: 25, z: -28 },
+        { x: 27.4, z: -34 },
+        { x: 30.4, z: -40 },
+      ],
+      trod: [0.4, 1.15],
+      lane: 2.1,
+    },
+    {
+      id: 'westtrail',
+      name: "Trail from granny's way to the old path",
+      kind: 'faint',
+      points: [
+        { x: -12.4, z: 4.6 },
+        { x: -17, z: 1.4 },
+        { x: -18.8, z: -4.4 },
+        { x: -21.6, z: -10.6 },
+        { x: -26, z: -15.2 },
+        { x: -32.2, z: -18 },
+        { x: -39, z: -17.2 },
+        { x: -46, z: -12.6 },
+      ],
+      trod: [0.4, 1.15],
+      lane: 2.1,
+    },
+    {
+      id: 'streamtrail',
+      name: 'Trail along the stream to the steps',
+      kind: 'faint',
+      points: [
+        { x: 18, z: -43.4 },
+        { x: 17.6, z: -49 },
+        { x: 18, z: -53.4 },
+        { x: 21.4, z: -57.6 },
+        { x: 27, z: -61.4 },
+        { x: 28.4, z: -65.6 },
+        { x: 27.2, z: -70 },
+        { x: 23.6, z: -73.4 },
+      ],
+      trod: [0.4, 1.15],
+      lane: 2.1,
+    },
+  ];
 /** half the width of the way in from the steps, and of the passage from the hall to the outlook */ export const DOORWAY = 2.7,
   PASSAGE = 2.7;
 /** the way on, and who lies in it */ export const PLUG = { x: 37.6, z: -98 };
@@ -161,16 +265,18 @@ export const LAWNS = [
   { x: 18, z: -44, r: 7.4 },
   { x: 39, z: -42.6, r: 5.6 },
 ];
-/** stones with a red hand on them, along the way to the caves: somebody lives there */
+/** stones with a red hand on them, along the people's road: somebody lives there */
 export const WAYMARKS = [
-  { x: 1.6, z: -21.6, yaw: 0.35 },
-  { x: 9.4, z: -27.2, yaw: -0.4 },
-  { x: 3.6, z: -59.4, yaw: 0.5 },
+  { x: -7.4, z: -30.9, yaw: 0.35 },
+  { x: 10.2, z: -34.6, yaw: -0.4 },
+  { x: 5.2, z: -59.8, yaw: 0.5 },
 ];
 /** Where the pointer turns, so that it never leads through rock. `lead` in stone.ts says when. */
 export const TURNS = {
-  /** further north than this, to the caves by the steps; else to where the way begins */ start: -30,
+  /** further north than this, to the caves by the steps; else to where the road begins, at the camp */ start: -30,
   /** on the way home: back to the bend north of this, over to the swamp between the two */ bend: -47,
+  /** then to its corner north of this, and from there to the gate for whoever goes into the camp */ corner: -34,
+  camp: { x: -5, z: -24 },
   fern: { z: -36, x0: 30, x1: 34 },
   /** on the shelf of the short way down */ shelf: { x: 22.5, z: -86 },
   shelfEnd: { x: 18, z: -75.5 },
@@ -194,12 +300,13 @@ export const NODE = {
   in: C(8.2, 9.2),
   west: C(-15.4, 5.4),
   peek: PEEK,
-  glade: { x: GLADE.x + 5, z: GLADE.z + 1.5 },
+  glade: { x: GLADE.x + 2.6, z: GLADE.z - 3.6 },
   b0: BACK.points[0]!,
   b1: BACK.points[1]!,
   b2: BACK.points[2]!,
   yard: C(3.2, 7.4),
-  east: { x: 19, z: -12.6 },
+  /* round the pond on the way to the swamp */ pond: { x: 14.8, z: 3.4 },
+  bend: { x: 21.4, z: 1.8 },
   shore: SHORE,
 };
 export type Node = keyof typeof NODE;
@@ -215,16 +322,22 @@ export const LINK: [Node, Node][] = [
   ['glade', 'b0'],
   ['b0', 'b1'],
   ['b1', 'b2'],
-  ['home', 'shore'],
-  ['stall', 'east'],
-  ['east', 'shore'],
+  ['home', 'pond'],
+  ['pond', 'bend'],
+  ['bend', 'shore'],
 ];
-/** the whole camp on the run to the water, from the yard to the forest; from there each to a place of his own at the shore */
-export const ROUT: P2[] = [C(8.2, 9.2), C(11, 14.6), { x: -9, z: -21 }, { x: 8, z: -17 }];
+/** the whole camp on the run to the water, out of the gate, past the nest and round the pond, never more than 25 m to the next point; then each to a place of his own at the shore */
+export const ROUT: P2[] = [C(8.2, 9.2), C(11, 14.6), NODE.trail, { x: 2.6, z: 2.4 }, NODE.pond, NODE.bend];
 
 // ------------------------------------------------------------------ water
-export const POND = { x: 11.5, z: -3.5, r: 4.3, level: -0.16 };
-/** The stream: out of the cliff east of the caves, past the short way down, through a stretch of forest nobody can enter, over the way from the swamp and into the swamp. */
+export const POND = {
+  x: 11.5,
+  z: -3.5,
+  r: 4.3,
+  level: 0.14,
+  /** how high the ground round it lies; it has to be above the swamp, or nothing would run there */ lift: 0.3,
+};
+/** The stream: out of the cliff east of the caves, past the short way down, through the forest, over the way from the swamp and into the frogs' pool, where it gets wide and slow. */
 export const COURSE: P2[] = [
     { x: 33, z: -82.2 },
     { x: 32.2, z: -79.4 },
@@ -237,6 +350,22 @@ export const COURSE: P2[] = [
     { x: 33.2, z: -38.4 },
     { x: 33.4, z: -33.6 },
     { x: 35.4, z: -30.2 },
+    { x: 35.8, z: -26.6 },
+  ],
+  /** over its last metres it gets wider by so much on each side */ MOUTH_WIDE = { over: 7, by: 3 },
+  /** the pond runs off into the swamp: a rill one can step over */ RILL: P2[] = [
+    { x: 14.8, z: -4.4 },
+    { x: 17.4, z: -5.6 },
+    { x: 19.6, z: -8.2 },
+    { x: 22.4, z: -10.4 },
+    { x: 24.6, z: -13.4 },
+    { x: 27.6, z: -15 },
+    { x: 31.2, z: -16.2 },
+  ],
+  /** and what feeds it: a seep under the rock on its north shore */ SEEP: P2[] = [
+    { x: 11.3, z: -7.7 },
+    { x: 11.1, z: -6.9 },
+    { x: 11.4, z: -5.9 },
   ],
   /** where it comes down */ FALLS = { x: 33, z: -85.2 },
   /** outside this nobody need ask for it */ VALLEY = { x0: 21, x1: 45, z0: -92, z1: -20 },
@@ -256,6 +385,14 @@ export const POOLS = {
   /** deep channels from the middle to each of the others */ CHANNELS: [P2, P2][] = (
     ['near', 'choir', 'bones', 'old'] as const
   ).map((k) => [POOLS.mere, POOLS[k]]),
+  /** the way the water goes out of the swamp, to the east. Not relative */ ARM: P2[] = [
+    { x: 59.5, z: -23.8 },
+    { x: 63, z: -25.8 },
+    { x: 68, z: -28.4 },
+    { x: 75, z: -30 },
+    { x: 82, z: -33.6 },
+  ],
+  /** fallen cypresses lie across it, just beyond where he can swim */ JAM = { x: 65.2, z: -27 },
   /** dry ground somebody lives on, relative as well: x, z, radius, height */ MOUNDS: [number, number, number, number][] = [
     [0.6, -12.4, 3.6, 0.32],
     [-17.5, 5.2, 4.2, 0.3],

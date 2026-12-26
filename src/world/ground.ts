@@ -22,6 +22,33 @@ export const seg = (x: number, z: number, a: P2, b: P2) => {
     t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
   return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
 };
+/**
+ * A line through all the points without corners, a point every `step` metres or so. swing: how far it swings to and fro and how fast (metres, radians a metre);
+ * it begins and ends exactly at the first and the last.
+ */
+export function curve(points: P2[], step: number, swing?: [number, number]): P2[] {
+  const o: P2[] = [],
+    P = [points[0]!, ...points, points[points.length - 1]!],
+    f = (p: number, q: number, r: number, s: number, t: number) =>
+      0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t * t * t);
+  for (let i = 1; i < P.length - 2; i++) {
+    const [a, b, c, d] = [P[i - 1]!, P[i]!, P[i + 1]!, P[i + 2]!],
+      n = Math.max(3, Math.round(Math.hypot(c.x - b.x, c.z - b.z) / step));
+    for (let k = 0; k < n; k++) o.push({ x: f(a.x, b.x, c.x, d.x, k / n), z: f(a.z, b.z, c.z, d.z, k / n) });
+  }
+  o.push({ ...points[points.length - 1]! });
+  if (!swing) return o;
+  const S = [0];
+  for (let i = 1; i < o.length; i++) S.push(S[i - 1]! + Math.hypot(o[i]!.x - o[i - 1]!.x, o[i]!.z - o[i - 1]!.z));
+  const all = S[S.length - 1]!;
+  return o.map((q, i) => {
+    const a = o[Math.max(0, i - 1)]!,
+      b = o[Math.min(o.length - 1, i + 1)]!,
+      L = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+      v = -swing[0] * Math.sin(S[i]! * swing[1]) * smooth(0, 6, all - S[i]!);
+    return { x: q.x - ((b.z - a.z) / L) * v, z: q.z + ((b.x - a.x) / L) * v };
+  });
+}
 const h2 = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);

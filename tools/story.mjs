@@ -107,166 +107,169 @@ const loads = async () => {
 };
 const rules = async () => {
   const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 });
-  const r = await page.evaluate(([N, RUG]) => {
-    let ny = -1;
-    const g = dbg.game,
-      s = dbg.story,
-      m = s.swamp,
-      o = {},
-      go = (t) => {
-        for (let i = 0; i < t * 60; i++) g.step(1 / 60);
-      },
-      L = (id) => s.loot.find((l) => l.spot.id === id),
-      hold = (l) => {
-        l.at = 'mouth';
-        s.carry = l;
-      },
-      drop = () => {
-        const l = s.carry;
-        g.override = { ...N, neckY: ny };
-        go(1.2);
-        s.letGo(l);
-        go(1);
-        g.override = N;
-        return l.at;
-      },
-      rug = () => dbg.teleport(RUG.x + 0.1, RUG.z + 2.8, 3.3);
-    g.frozen = true;
-    g.override = N;
-    s.noSave();
-    dbg.setTime(10);
-    const egg = L('stone'),
-      loaf = L('loaf');
-    dbg.teleport(45.6, -22.4, 3.1);
-    go(1);
-    o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
-    // one after the other, never two at once
-    s.S.swamp.pups = [1, 1, 1];
-    m.settle();
-    const homes = [];
-    let n = 0;
-    for (let i = 0; i < 60 * 9; i++) {
-      g.step(1 / 60);
-      const k = s.S.swamp.pups.filter((t) => t === 2).length;
-      if (k !== n) {
-        homes.push([k - n, +(i / 60).toFixed(1)]);
-        n = k;
+  const r = await page.evaluate(
+    ([N, RUG]) => {
+      let ny = -1;
+      const g = dbg.game,
+        s = dbg.story,
+        m = s.swamp,
+        o = {},
+        go = (t) => {
+          for (let i = 0; i < t * 60; i++) g.step(1 / 60);
+        },
+        L = (id) => s.loot.find((l) => l.spot.id === id),
+        hold = (l) => {
+          l.at = 'mouth';
+          s.carry = l;
+        },
+        drop = () => {
+          const l = s.carry;
+          g.override = { ...N, neckY: ny };
+          go(1.2);
+          s.letGo(l);
+          go(1);
+          g.override = N;
+          return l.at;
+        },
+        rug = () => dbg.teleport(RUG.x + 0.1, RUG.z + 2.8, 3.3);
+      g.frozen = true;
+      g.override = N;
+      s.noSave();
+      dbg.setTime(10);
+      const egg = L('stone'),
+        loaf = L('loaf');
+      dbg.teleport(45.6, -22.4, 3.1);
+      go(1);
+      o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
+      // one after the other, never two at once
+      s.S.swamp.pups = [1, 1, 1];
+      m.settle();
+      const homes = [];
+      let n = 0;
+      for (let i = 0; i < 60 * 9; i++) {
+        g.step(1 / 60);
+        const k = s.S.swamp.pups.filter((t) => t === 2).length;
+        if (k !== n) {
+          homes.push([k - n, +(i / 60).toFixed(1)]);
+          n = k;
+        }
       }
-    }
-    o.homes = homes;
-    o.free = m.eggFree && s.reachable(egg) > 0;
-    hold(egg);
-    m.out.start();
-    m.counts.netted++;
-    go(4);
-    o.netted = [egg.at, s.carry === null, m.eggFree];
-    hold(egg);
-    dbg.teleport(-14, -30, 0);
-    s.caught(s.men[1]);
-    go(4);
-    o.caught = egg.at;
-    // granny: two foods, and she does not want the bread
-    s.work = null;
-    rug();
-    s.S.jungle.given = [];
-    s.S.jungle.hat = 'stall';
-    const give = (id) => {
-      s.grace = 99;
+      o.homes = homes;
+      o.free = m.eggFree && s.reachable(egg) > 0;
+      hold(egg);
+      m.out.start();
+      m.counts.netted++;
+      go(4);
+      o.netted = [egg.at, s.carry === null, m.eggFree];
+      hold(egg);
+      dbg.teleport(-14, -30, 0);
+      s.caught(s.men[1]);
+      go(4);
+      o.caught = egg.at;
+      // granny: two foods, and she does not want the bread
+      s.work = null;
       rug();
-      go(0.1);
-      hold(L(id));
-      return drop();
-    };
-    ny = 0.6;
-    o.high = [give('corn'), s.S.jungle.given.length];
-    ny = -1;
-    o.gives = [give('corn'), give('melon'), give('gourd')];
-    o.after3 = [s.S.jungle.given.length, s.S.jungle.hat];
-    o.wig = s.S.jungle.hat;
-    s.S.jungle.given = [];
-    s.S.jungle.hat = 'stall';
-    o.bread = give('loaf');
-    // bread eaten comes back to the window
-    s.S.jungle.given = [];
-    s.S.jungle.hat = 'stall';
-    loaf.home();
-    hold(loaf);
-    s.eat(loaf);
-    dbg.teleport(0, 0.5, 0);
-    go(1);
-    o.eaten = loaf.at;
-    go(25);
-    o.baked = loaf.at;
-    // the hungry one wants nothing else, and then he lets him through
-    const north = (id) => {
-      s.grace = 99;
-      dbg.teleport(19.6, -81.9, 2.95);
-      go(0.3);
-      ny = -0.65;
-      hold(L(id));
-      return drop();
-    };
-    o.level =
-      ((ny = 0),
-      dbg.teleport(19.6, -81.9, 2.95),
-      hold(L('loaf')),
-      (g.override = { ...N, neckY: 0.6 }),
-      go(1),
-      s.letGo(loaf),
-      go(0.2),
-      s.S.caves.fed);
-    /* holding the key never eats it */ s.S.caves.fed = false;
-    loaf.home();
-    dbg.teleport(0, 0.5, 0);
-    hold(loaf);
-    g.override = { ...N, act: true };
-    go(2);
-    g.override = N;
-    go(0.5);
-    o.held = [loaf.at, s.carry === loaf];
-    o.hungry = [s.S.caves.fed, north('corn'), s.S.caves.fed, north('loaf'), s.S.caves.fed];
-    go(9);
-    dbg.teleport(20, -83, 3);
-    dbg.force({ ...N, moveY: 1 });
-    go(4);
-    dbg.force(N);
-    o.inside = s.caves.report().dark;
-    o.rebaked = (dbg.teleport(0, 0.5, 0), go(25), loaf.at);
-    s.S.caves.fed = false;
-    loaf.home();
-    hold(loaf);
-    dbg.teleport(-14, -30, 0);
-    s.trip = -1;
-    s.caught(s.men[1]);
-    go(4);
-    o.breadCaught = loaf.at;
-    // his steps are heard, before his first meal and right after it
-    go(8);
-    s.S.jungle.ate = false;
-    s.S.jungle.hat = 'stall';
-    s.grace = 0;
-    const m0 = s.men[0],
-      hear = m0.hear;
-    let heard = 0;
-    m0.hear = function (...q) {
-      heard++;
-      return hear.apply(this, q);
-    };
-    const run = () => {
-      heard = 0;
-      dbg.teleport(-3, 2, 1.5);
-      g.override = { ...N, moveX: 1, run: true };
+      s.S.jungle.given = [];
+      s.S.jungle.hat = 'stall';
+      const give = (id) => {
+        s.grace = 99;
+        rug();
+        go(0.1);
+        hold(L(id));
+        return drop();
+      };
+      ny = 0.6;
+      o.high = [give('corn'), s.S.jungle.given.length];
+      ny = -1;
+      o.gives = [give('corn'), give('melon'), give('gourd')];
+      o.after3 = [s.S.jungle.given.length, s.S.jungle.hat];
+      o.wig = s.S.jungle.hat;
+      s.S.jungle.given = [];
+      s.S.jungle.hat = 'stall';
+      o.bread = give('loaf');
+      // bread eaten comes back to the window
+      s.S.jungle.given = [];
+      s.S.jungle.hat = 'stall';
+      loaf.home();
+      hold(loaf);
+      s.eat(loaf);
+      dbg.teleport(0, 0.5, 0);
+      go(1);
+      o.eaten = loaf.at;
+      go(25);
+      o.baked = loaf.at;
+      // the hungry one wants nothing else, and then he lets him through
+      const north = (id) => {
+        s.grace = 99;
+        dbg.teleport(19.6, -81.9, 2.95);
+        go(0.3);
+        ny = -0.65;
+        hold(L(id));
+        return drop();
+      };
+      o.level =
+        ((ny = 0),
+        dbg.teleport(19.6, -81.9, 2.95),
+        hold(L('loaf')),
+        (g.override = { ...N, neckY: 0.6 }),
+        go(1),
+        s.letGo(loaf),
+        go(0.2),
+        s.S.caves.fed);
+      /* holding the key never eats it */ s.S.caves.fed = false;
+      loaf.home();
+      dbg.teleport(0, 0.5, 0);
+      hold(loaf);
+      g.override = { ...N, act: true };
       go(2);
       g.override = N;
-      return heard;
-    };
-    const before = run();
-    hold(loaf);
-    s.eat(loaf);
-    o.steps = [before, run()];
-    delete m0.hear;
-    return o;
-  }, [N, RUG]);
+      go(0.5);
+      o.held = [loaf.at, s.carry === loaf];
+      o.hungry = [s.S.caves.fed, north('corn'), s.S.caves.fed, north('loaf'), s.S.caves.fed];
+      go(9);
+      dbg.teleport(20, -83, 3);
+      dbg.force({ ...N, moveY: 1 });
+      go(4);
+      dbg.force(N);
+      o.inside = s.caves.report().dark;
+      o.rebaked = (dbg.teleport(0, 0.5, 0), go(25), loaf.at);
+      s.S.caves.fed = false;
+      loaf.home();
+      hold(loaf);
+      dbg.teleport(-14, -30, 0);
+      s.trip = -1;
+      s.caught(s.men[1]);
+      go(4);
+      o.breadCaught = loaf.at;
+      // his steps are heard, before his first meal and right after it
+      go(8);
+      s.S.jungle.ate = false;
+      s.S.jungle.hat = 'stall';
+      s.grace = 0;
+      const m0 = s.men[0],
+        hear = m0.hear;
+      let heard = 0;
+      m0.hear = function (...q) {
+        heard++;
+        return hear.apply(this, q);
+      };
+      const run = () => {
+        heard = 0;
+        dbg.teleport(-3, 2, 1.5);
+        g.override = { ...N, moveX: 1, run: true };
+        go(2);
+        g.override = N;
+        return heard;
+      };
+      const before = run();
+      hold(loaf);
+      s.eat(loaf);
+      o.steps = [before, run()];
+      delete m0.hear;
+      return o;
+    },
+    [N, RUG],
+  );
   ok('the egg cannot be had before the children are back', r.lockedBefore);
   ok(
     'children go home one by one',

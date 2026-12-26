@@ -485,11 +485,16 @@ const all = {
           if (q === b && (d < 2 || b !== BOWL)) return d < 2 || Math.hypot(b.x - p.x, b.z - p.z) < 45 ? 'there' : [p.x, p.z];
           p = { x: p.x + (q.x - p.x) / d, z: p.z + (q.z - p.z) / d };
           if (p.z < -60 && T.edgeAt(p.x, p.z) > 1.2) return ['off the land', p.x, p.z];
+          if (T.pondDist(p.x, p.z) < 0) return ['through the pond', p.x, p.z];
         }
         return ['round and round', p.x, p.z];
       };
     for (const [n, a, b, s] of [
       ['nest to bowl', { x: 0, z: 0 }, BOWL, false],
+      ['nest to swamp', { x: 0, z: 0 }, croc, false],
+      ['swamp to nest', { x: 36, z: -8 }, { x: 0, z: 0 }, false],
+      ['caves to nest', { x: 16, z: -75 }, { x: 0, z: 0 }, false],
+      ['caves to the drum', { x: 16, z: -75 }, drum, false],
       ['steps to bowl', { x: 24, z: -76 }, BOWL, false],
       ['below the boulder to bowl', { x: 51, z: -83.5 }, BOWL, false],
       ['swamp to bowl', { x: 28, z: -41 }, BOWL, false],
@@ -502,14 +507,14 @@ const all = {
   });
   for (const [k, v] of Object.entries(r)) ok('pointer: ' + k, v === 'there', v);
 };
-/* what is wrong with the ways and the water themselves. For now a list and no failure: the plan's run 3 puts it right (docs/MAP_PLAN.md). Last, because it opens the caves */ all.lines =
+/* the ways and the water: every way begins and ends at a place or on another way, crosses water only at a ford, and nothing solid stands in it. Last, because it opens the caves */ all.lines =
   async () => {
     const r = await page.evaluate(async () => {
       dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true });
       return (await import('/src/dev/atlas.ts')).faults(dbg.game.world.obstacles.filter((o) => !o.push && !o.his));
     });
-    for (const q of r) console.log('note', `${q.id}: ${q.text}`);
-    console.log('note', `${r.length} things wrong with the lines`);
+    for (const q of r) ok(`lines: ${q.id}: ${q.text}`, false);
+    if (!r.length) ok('lines: every way and all the water is as it should be', true);
   };
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));

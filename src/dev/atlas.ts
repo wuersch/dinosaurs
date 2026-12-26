@@ -9,7 +9,8 @@ import * as R from '../world/stone';
 import { SPECIES } from '../world/plants';
 import { streamDist } from '../world/stream';
 import * as K from '../world/lines';
-import { BACK, CAMP, FALLS, FORDS, GATE, GLADE, HOLLOW, PEEK, POND, STALL, SWING, TRAILS, WORLD, type Way } from '../world/lines';
+import { CAMP, FALLS, FORDS, GATE, GLADE, HOLLOW, PEEK, POND, STALL, WORLD, type Way } from '../world/lines';
+import { lineOf } from '../world/ways';
 import { depthAt, edgeAt, edgeOut, heightAt, openness, pondDist } from '../world/terrain';
 
 /** half his width when he bumps into something, as BODY in hero.ts */ const BODY = 0.88;
@@ -20,46 +21,33 @@ export interface Path {
   name: string;
   /** the middle of the trodden ground, a point every metre or so */ line: P2[];
 }
-const dense = (pts: P2[], bend: (p: P2) => P2 = (p) => p, step = 1) => {
+const path = (w: Way): Path => ({
+  id: w.id,
+  name: w.name,
+  line: w.kind === 'bare' ? curveless(w.points) : lineOf(w),
+});
+/** straight from corner to corner, a point every metre */
+const curveless = (pts: P2[]) => {
   const o: P2[] = [];
   pts.slice(1).forEach((b, i) => {
     const a = pts[i]!,
-      n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / step));
-    for (let k = i ? 1 : 0; k <= n; k++) o.push(bend({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }));
+      n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z)));
+    for (let k = i ? 1 : 0; k <= n; k++) o.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
   });
   return o;
 };
-/** a trail of the first clearing, with the sway that openHome gives it */
-const trail = (n: number, to: number) => {
-  const { a } = TRAILS[n]!,
-    c = Math.cos(a),
-    s = Math.sin(a);
-  return Array.from({ length: to + 1 }, (_, l) => {
-    const v = -SWING * Math.sin(l * 0.4);
-    return { x: l * c - v * s, z: l * s + v * c };
-  });
-};
-/** the middle of a way as it is drawn, with its sway */
-const path = (w: Way, points = w.points): Path => ({
-  id: w.id,
-  name: w.name,
-  line: dense(points, (p) => {
-    const q = Math.sin((p.x + p.z) * 0.35),
-      [a, b] = w.sway ?? [0, 0];
-    return { x: p.x - q * a, z: p.z + q * b };
-  }),
-});
 export const PATHS: Path[] = [
-  path(K.TO_SWAMP, [NEST, ...K.TO_SWAMP.points.slice(1)]),
-  { id: 'southeast', name: 'Trail below the pond', line: trail(3, 24) },
-  { id: 'glade', name: 'Way to granny', line: trail(1, 39) },
-  { id: 'camp', name: 'Way to the camp', line: [...trail(2, 31), { x: GATE.x, z: GATE.z }] },
-  path(BACK),
-  path(K.TO_CAVES),
-  path(K.FERNWAY),
-  path(K.THROUGH_HALL),
-  path(K.SLIDE),
-];
+  K.TO_SWAMP,
+  K.TO_GRANNY,
+  K.TO_CAMP,
+  K.BACK,
+  K.TO_CAVES,
+  K.TO_MOUTH,
+  K.FERNWAY,
+  K.THROUGH_HALL,
+  K.SLIDE,
+  ...K.TRAILS,
+].map(path);
 export const REGIONS = [
   { name: 'HOME', x: 0, z: 0, r: WORLD - 3.5 },
   { name: 'CAMP', ...CAMP },
@@ -331,6 +319,8 @@ export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' 
       { name: 'the swamp', ...K.SWAMP },
       { name: 'the steps', ...K.STEPS },
       { name: 'the outlook', ...K.OUTLOOK },
+      { name: 'the mouth of the cave', ...K.MOUTH, r: 1 },
+      { name: 'the pond', x: POND.x, z: POND.z, r: POND.r + 1.6 },
     ],
     out: ReturnType<typeof faults> = [],
     D = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.z - b.z),
@@ -380,6 +370,9 @@ export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' 
   }
   const last = K.COURSE[K.COURSE.length - 1]!,
     gap = Math.min(...Object.values(K.POOLS).map((q) => D({ x: K.SWAMP.x + q.x, z: K.SWAMP.z + q.z }, last) - q.r));
+  const rill = K.RILL[K.RILL.length - 1]!;
+  if (streamDist(rill.x, rill.z) > 0 || D(rill, K.SWAMP) > K.SWAMP.r || depthAt(rill.x, rill.z) < 0.05)
+    out.push({ id: 'rill', what: 'mouth', text: `does not reach the swamp's water, at ${n(rill.x)}, ${n(rill.z)}` });
   if (gap > 0)
     out.push({ id: 'stream', what: 'mouth', text: `stops at ${n(last.x)}, ${n(last.z)}, ${n(gap)} m before the nearest pool` });
   return out;

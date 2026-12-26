@@ -4,7 +4,9 @@ import {
   BARE,
   CAVES_WIDER,
   DOORWAY,
+  CORNER_SOUTH,
   FERNWAY,
+  FORK,
   HALL,
   INN,
   INSIDE,
@@ -16,29 +18,39 @@ import {
   PLUG,
   SLIDE,
   SPRINGS,
+  SWAMP,
   STEPS,
   TO_CAVES,
+  TO_SWAMP,
   TURNS,
   WALL,
-  type Way,
 } from './lines';
+import { wayDist } from './ways';
 /** The caves and the bare rock around them, north of the clearing. Three places in a row: a wide place of bare rock under a waterfall, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only; where they and the ways to them are is in lines.ts. */
 export const FLOOR = 0.3,
   /** pictures lie between these two x on the painted wall and are this high */ MURAL = { x0: 8, x1: 32, h: 7 };
 const WAY = TO_CAVES.points,
-  along = (x: number, z: number, w: P2[]) => Math.min(...w.slice(1).map((b, i) => seg(x, z, w[i]!, b))),
-  way = (x: number, z: number) => along(x, z, WAY);
-/** the next bend of the way to the caves for somebody who is on it and not yet at the steps */
-const onward = (x: number, z: number): P2 | null => {
+  SOUTH = TO_SWAMP.points,
+  NORTHWARD = [...SOUTH].reverse(),
+  way = (x: number, z: number) => wayDist(TO_CAVES, x, z);
+/** the next bend of a way for somebody who is on it or not far from it, and not yet at its end */
+const onward = (x: number, z: number, w = WAY): P2 | null => {
   let k = -1,
     d = 13;
-  WAY.slice(1).forEach((b, i) => {
-    const q = seg(x, z, WAY[i]!, b);
+  w.slice(1).forEach((b, i) => {
+    const q = seg(x, z, w[i]!, b);
     if (q < d) [k, d] = [i + 1, q];
   });
   if (k < 0) return null;
-  const n = WAY[k]!;
-  return Math.hypot(n.x - x, n.z - z) < 7 ? (WAY[k + 1] ?? null) : n;
+  const n = w[k]!;
+  return Math.hypot(n.x - x, n.z - z) < 7 ? (w[k + 1] ?? null) : n;
+};
+const bogged = (p: P2) => Math.hypot(p.x - SWAMP.x, p.z - SWAMP.z) < SWAMP.r;
+/** between the nest and the swamp: round the pond, not through it */
+const roundThePond = (p: P2, to: P2): P2 | null => {
+  if (bogged(to)) return bogged(p) ? null : (onward(p.x, p.z, SOUTH) ?? (p.x < SOUTH[2]!.x ? SOUTH[1]! : null));
+  if (to.x > SOUTH[2]!.x || p.x < SOUTH[2]!.x) return null;
+  return bogged(p) && Math.hypot(p.x - NORTHWARD[0]!.x, p.z - NORTHWARD[0]!.z) > 6 ? NORTHWARD[0]! : onward(p.x, p.z, NORTHWARD);
 };
 /** The next corner on the way between the outside, the hall and the outlook: a pointer must not lead through rock. Null when there is none in between. */
 const zone = (p: P2) =>
@@ -49,12 +61,15 @@ const zone = (p: P2) =>
       : 0;
 export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
   if (p.z > NORTH.z || p.x < NORTH.x) {
+    if (to.z < NORTH.z && p.z < TURNS.start && p.x > FORK.x + 5) return FORK;
     if (to.z < NORTH.z) return onward(p.x, p.z) ?? (p.z > TURNS.start ? WAY[0]! : STEPS);
-    /* going home, or over to the swamp */ return p.z < TURNS.bend
-      ? WAY[2]!
-      : p.z < TURNS.fern.z && to.x > TURNS.fern.x0 && p.x < TURNS.fern.x1
-        ? FERNWAY.points[0]!
-        : null;
+    /* going home, or over to the swamp */ if (p.z < TURNS.bend && p.x > NORTH.x) return FORK;
+    if (p.z < TURNS.fern.z && to.x > TURNS.fern.x0 && p.x < TURNS.fern.x1 && p.x > NORTH.x) return FERNWAY.points[0]!;
+    if (p.x > NORTH.x && p.x < TURNS.fern.x1 && !bogged(p)) {
+      if (p.z < TURNS.corner && to.x < TURNS.fern.x0) return CORNER_SOUTH;
+      /* into the camp only by its gate */ if (p.z < TURNS.camp.z && to.x < TURNS.camp.x && to.z < TURNS.camp.z) return WAY[1]!;
+    }
+    return p.z > TURNS.start ? roundThePond(p, to) : null;
   }
   const a = zone(p),
     b = to.z < NORTH.z ? zone(to) : -1;
@@ -73,8 +88,8 @@ export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
 /** metres to the edge of the two narrow ways and the grass beside them, negative on them. They are kept clear: even low things stand only at their edge. */
 export const bywayEdge = (x: number, z: number) =>
   Math.min(
-    along(x, z, FERNWAY.points) - FERNWAY.lane,
-    along(x, z, SLIDE.points) - SLIDE.lane,
+    wayDist(FERNWAY, x, z) - FERNWAY.lane,
+    wayDist(SLIDE, x, z) - SLIDE.lane,
     ...LAWNS.map((l) => Math.hypot(x - l.x, z - l.z) - l.r),
   );
 export const /** one, in the middle, and everything in the hall is lit by it */ FIRE = { x: 20.5, z: -94.5 },
@@ -121,7 +136,7 @@ export const rockMask = (x: number, z: number) => {
     seg(x, z, HALL.a, HALL.b) - BARE.hall,
     Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - BARE.outlook,
     seg(x, z, HALL.b, OUTLOOK) - BARE.passage,
-    along(x, z, SLIDE.points) - BARE.slide,
+    wayDist(SLIDE, x, z) - BARE.slide,
     /* and all the way to the mountain */ Math.max(z - BARE.beyond.z, BARE.beyond.x - x),
   );
   return 1 - smooth(0, 5.5, bare);
@@ -142,11 +157,7 @@ export const ROCK: Ground = {
   mask: rockMask,
   height: rockHeight,
   level: -Infinity,
-  open(x, z, k) {
-    const wob = Math.sin((x + z) * 0.35),
-      drawn = (w: Way) => 1 - smooth(...w.trod!, along(x + wob * w.sway![0], z, w.points));
-    return Math.max(k, drawn(TO_CAVES), drawn(FERNWAY));
-  },
+  open: (_x, _z, k) => k,
   edge: rockEdge,
 };
 export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));

@@ -196,8 +196,8 @@ export function plantMaterials(l: PlantLook) {
 export const groundMaterial = () =>
   mat({
     uniforms: { uSpring: { value: SPRINGS.map((s) => new THREE.Vector3(s.x, s.z, s.r)) } },
-    vert: /* glsl */ `in vec4 aGround; out vec3 vW,vN; out vec4 vG; void main(){vW=position;vN=normal;vG=aGround;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    frag: /* glsl */ `uniform vec3 uSpring[2]; in vec3 vW,vN; in vec4 vG;
+    vert: /* glsl */ `in vec4 aGround; in vec2 aTrod; out vec3 vW,vN; out vec4 vG; out vec2 vT; void main(){vW=position;vN=normal;vG=aGround;vT=aTrod;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    frag: /* glsl */ `uniform vec3 uSpring[2]; in vec3 vW,vN; in vec4 vG; in vec2 vT;
  void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.045+.21), m=nz(p*.17+.6), f=nz(p*.55); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.a), inf=inkFade(vW,n.a); float r=revealAt(vW.xz); float rv=washIn(r,m.a*.6+n.a*.4);
   float open=smoothstep(.35,.65,vG.x+(m.r-.5)*.5); vec3 ochre=vec3(.90,.77,.54), moss=vec3(.60,.68,.40), deep=vec3(.32,.47,.40);
   float pools=smoothstep(.50,.53,n.b+(m.a-.5)*.22), pools2=smoothstep(.57,.60,m.b+(f.a-.5)*.2);
@@ -213,6 +213,8 @@ export const groundMaterial = () =>
      if(e<.86){ float g=abs(fract(e*3.2-uTime*.22+m.r)-.5); jo=max(jo,(1.-smoothstep(.5*K,1.6*K,g*s.z/3.2*px))*step(.56,f.a)*.6); dq*=1.-.7*smoothstep(.60,.66,nz(vec3(p.x*.2,uTime*.02,p.z*.6)).b); } }
    if(vG.w>0.){ /* the floor of the hall: trodden dust */ float h=vG.w; q=mix(q,mix(vec3(.83,.68,.48),vec3(.66,.54,.44),pools2),h); dq=mix(dq,.34+.22*pools+.2*pools2,h); jo*=1.-.6*h; float fs=fireShade(vW+vec3(0.,.03,0.),m.a,f.a)*mix(1.,.0,smoothstep(2.5,8.,distance(vW.xz,uFire.xz)+(m.r-.5)*4.)*step(uFire.z,vW.z)); { float in_=(1.-uCave)*h, o=min(in_,inRock(vW)); q=mix(q,vec3(.95,.62,.28),(in_-o)*.9); q=mix(q,vec3(.32,.29,.34),o*.85); dq+=o*1.0; jo*=1.-.6*o; } q=mix(q,vec3(.30,.26,.30),fs*.85); dq+=fs*.75; }
    c=mix(c,q,stone); dens=mix(dens,dq,stone)+sh*.12*stone; }
+  if(vT.x>0.){ /* the people's road: brown earth, trodden hard, over grass and rock alike */ float ea=smoothstep(.34,.62,vT.x+(m.r-.5)*.5+(f.a-.5)*.2); vec3 q=mix(vec3(.72,.56,.40),vec3(.58,.43,.31),pools2); float dq=(.44+.20*pools+.18*pools2)*(1.-.45*smoothstep(.56,.64,n.r)); c=mix(c,q,ea*.92); dens=mix(dens,dq,ea); jo*=1.-ea; }
+  if(vT.y>0.){ /* wetter and wetter towards the swamp: first dark patches, then nearly all of it, with a shine on the wettest */ float w=smoothstep(.62,.40,m.a*.55+f.a*.2+n.b*.25+.42-.62*vT.y)*min(1.,vT.y*3.); c=mix(c,vec3(.52,.45,.35),w*.75); dens+=.24*w; dens*=1.-.55*w*smoothstep(.57,.63,nz(vec3(p.x*.16,.4,p.z*.6)).b)*smoothstep(.45,.8,vT.y); }
   float hc=0.; for(int i=0;i<3;i++){vec2 d=vW.xz-uSph[i].xz-vec2(.25,-.1); hc=max(hc,smoothstep(1.15,.25,length(d)));} 
   c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
   float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }
@@ -238,9 +240,9 @@ export const streamMaterial = () =>
   mat({
     side: THREE.DoubleSide,
     vert: /* glsl */ `in vec4 aRun; out vec3 vW; out vec4 vR; void main(){ vW=position; vR=aRun; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    frag: /* glsl */ `in vec3 vW; in vec4 vR; void main(){ if(vW.y>.9&&uGone>.35) discard; vec3 p=vec3(vW.x,0.,vW.z); vec4 m=nz(p*.3), f=nz(p*.95), n=nz(p*.07); float px=pxAt(vW),K=uRes.y/1080., st=vR.w; float e=vR.z+(m.a-.5)*.09+(f.a-.5)*.05; if(e<0.) discard;
+    frag: /* glsl */ `in vec3 vW; in vec4 vR; void main(){ if(vW.y>.9&&uGone>.35) discard; vec3 p=vec3(vW.x,0.,vW.z); vec4 m=nz(p*.3), f=nz(p*.95), n=nz(p*.07); float px=pxAt(vW),K=uRes.y/1080., st=max(0.,vR.w), rest=max(0.,-vR.w); /* in the swamp it goes under the swamp's own water, with a crumbling edge */ if(rest+(m.r-.5)*.5+(f.a-.5)*.2>.62) discard; float e=vR.z+(m.a-.5)*.09+(f.a-.5)*.05; if(e<0.) discard;
   float rv=max(washIn(revealAt(vW.xz),m.a),.3), wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float shore=e/max(fwidth(vR.z),1e-5); float ink=(1.-smoothstep(1.*K,2.6*K,abs(shore-1.6*K)))*smoothstep(.30,.42,m.r)*.95;
-  /* what drifts: long strokes, two speeds */ float a=nz(vec3(vR.x*.115-uTime*.10,vR.y*.95,.2)).b, b=nz(vec3(vR.x*.21-uTime*.17,vR.y*1.7,.7)).a; float g=max(smoothstep(.565,.625,a+(f.r-.5)*.07),.8*smoothstep(.60,.655,b+(m.g-.5)*.06))*smoothstep(.02,.10,e);
+  /* what drifts: long strokes, two speeds */ float a=nz(vec3(vR.x*.115-uTime*.10,vR.y*.95,.2)).b, b=nz(vec3(vR.x*.21-uTime*.17,vR.y*1.7,.7)).a; float g=max(smoothstep(.565,.625,a+(f.r-.5)*.07),.8*smoothstep(.60,.655,b+(m.g-.5)*.06))*smoothstep(.02,.10,e)*(1.-smoothstep(.05,.6,rest));
   float l=abs(fract(vR.y*1.6+.5*nz(vec3(vR.x*.13-uTime*.09,vR.y*.4,.5)).r*2.)-.5)/1.6; ink=max(ink,(1.-smoothstep(.4*K,1.5*K,l*px))*smoothstep(.55,.63,nz(vec3(vR.x*.17-uTime*.13,vR.y*.7,.9)).a)*.6*(1.-st));
   vec3 c=mix(vec3(.55,.76,.78),vec3(.30,.55,.60),smoothstep(.08,.24,e)); c=mix(c,vec3(.45,.60,.44),.5*smoothstep(-62.,-34.,vW.z)); float dens=.34+.34*smoothstep(.05,.24,e)+.16*smoothstep(.5,.54,n.b); float sh=shadowAt(vW,m.a); dens+=.3*sh; c=mix(c,vec3(.20,.38,.44),sh*.4); dens*=1.-.9*g;
   if(st>.01){ /* falling: upright strokes, fast */ float q=nz(vec3(vR.y*1.5,vR.x*.10-uTime*.42,.3)).a, w=nz(vec3(vR.y*3.1,vR.x*.16-uTime*.62,.8)).r; float blue=smoothstep(.52,.58,q+(f.r-.5)*.05); c=mix(c,mix(vec3(.62,.82,.86),vec3(.30,.56,.66),blue),st); dens=mix(dens,.05+.46*blue,st); ink=max(ink,smoothstep(.60,.655,w)*(1.-smoothstep(.67,.70,w))*.8*st); }

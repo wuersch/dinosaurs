@@ -7,7 +7,8 @@ import { edgeAt, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, rockMask } from './stone';
-import { HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, CLIFFS } from './lines';
+import { wayDist, trailDist } from './ways';
+import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -327,7 +328,10 @@ export function cavern(f: Sower) {
       body(s, x, z, k, hard);
     },
     /* the water, the two narrow ways and the bowl of warm stones stay clear */ room = (s: string, x: number, z: number) =>
-      dry(x, z) && bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) && Math.hypot(x - BOWL.x, z - BOWL.z) > 2.7;
+      dry(x, z) &&
+      bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) &&
+      (SMALL.includes(s) || (wayDist(TO_CAVES, x, z) > 2.9 && wayDist(TO_MOUTH, x, z) > 2.4 && trailDist(x, z) > 2)) &&
+      Math.hypot(x - BOWL.x, z - BOWL.z) > 2.7;
   for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
   {
     const f = FIRE;
@@ -390,7 +394,8 @@ export function cavern(f: Sower) {
     [8.6, -76.6, 1.7, 1.2],
     [7.0, -75.0, 0.8, 0.2],
     [10.4, -75.8, 0.5, 2.4],
-    [12.6, -67.6, 0.7, 1.9],
+    /* the road bends round these two: at the signpost, and at its northern end */ [6.4, -45.4, 1.5, 0.9],
+    [13.6, -57.2, 1.6, 2.4],
   ] as const)
     put('block', x, z, k, y);
   // three alone on the way there, each a landmark for the next

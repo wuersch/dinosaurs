@@ -1,6 +1,6 @@
 import { lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground, type P2 } from './ground';
-import { CHANNELS, HOME, LANDING, MOOR, MOUNDS, POOLS, RIM, SWAMP, SWAMP_DRAWN, SWAMP_WIDER, TO_SWAMP } from './lines';
+import { ARM, CHANNELS, LANDING, MOOR, MOUNDS, POOLS, RIM, SWAMP } from './lines';
 /** The swamp, east of the clearing. Shape only, no drawing and no rules: hero, planting, water and game all read these numbers. Its place, its pools and its dry ground are in lines.ts; positions here are relative to its middle; +z is towards the viewer. */
 export const at = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
 export { MOOR };
@@ -28,7 +28,13 @@ export const ROUND = [
   at(4.6, -2.4),
 ];
 /** 1 in the swamp, 0 outside, a few metres of both between them */
-export const marshMask = (x: number, z: number) => 1 - smooth(...RIM, Math.hypot(x - SWAMP.x, z - SWAMP.z));
+export const marshMask = (x: number, z: number) =>
+  Math.max(1 - smooth(...RIM, Math.hypot(x - SWAMP.x, z - SWAMP.z)), 1 - smooth(...ARM_RIM, armDist(x, z)));
+/** metres to the middle of the arm by which the water leaves; the shader in glsl.ts has the same */ export const armDist = (
+  x: number,
+  z: number,
+) => (x < ARM[0]!.x - 7 ? 99 : Math.min(...ARM.slice(1).map((b, i) => seg(x, z, ARM[i]!, b))));
+export const ARM_RIM = [3.2, 6.4] as const;
 /** height of the ground: hummocks and puddles, with deep pools cut into them */
 export function marshHeight(X: number, Z: number) {
   const x = X - SWAMP.x,
@@ -58,26 +64,19 @@ export function marshHeight(X: number, Z: number) {
       to = 1.95;
     }
   }
+  {
+    const t = smooth(3.2, 1.5, armDist(X, Z) + 0.8 * (f - 0.5));
+    if (t > deep) {
+      deep = t;
+      to = 1.2;
+    }
+  }
   return lerp(h, -to + (f - 0.5) * 0.14, deep);
 }
 export const MARSH: Ground = {
   mask: marshMask,
   height: marshHeight,
   level: SWAMP.level,
-  open(x, z, k) {
-    if (k <= 0 && (x <= SWAMP_DRAWN.x0 || x >= SWAMP_DRAWN.x1)) return 0;
-    const wob = Math.sin((x + z) * 0.35),
-      w = TO_SWAMP;
-    return Math.max(
-      k * (0.42 + 0.58 * noise2(x * 0.3, z * 0.3 + 9)),
-      1 - smooth(...w.trod!, seg(x + wob * w.sway![0], z, HOME, SWAMP)),
-    );
-  },
-  edge: (x, z) =>
-    Math.min(
-      seg(x, z, HOME, SWAMP) -
-        TO_SWAMP.lane -
-        (x > SWAMP_WIDER.x ? SWAMP_WIDER.by * Math.min(1, (x - SWAMP_WIDER.x) / SWAMP_WIDER.over) : 0),
-      Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7),
-    ),
+  open: (x, z, k) => (k <= 0 ? 0 : k * (0.42 + 0.58 * noise2(x * 0.3, z * 0.3 + 9))),
+  edge: (x, z) => Math.hypot(x - SWAMP.x, z - SWAMP.z) - SWAMP.r + 1.2 + 0.7 * Math.sin(Math.atan2(z - SWAMP.z, x - SWAMP.x) * 7),
 };

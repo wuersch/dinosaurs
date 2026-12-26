@@ -5,7 +5,7 @@ import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
-import { BOWL, CAMP, FERNWAY, GATE, INN, NODE, RUG as MAT, SLIDE, TO_CAVES } from '../src/world/lines.ts';
+import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NODE, RUG as MAT, SLIDE, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots');
@@ -210,8 +210,9 @@ const HOME = [0, 0.5],
   xz = (p) => [p.x, p.z],
   STALL = xz(NODE.stall),
   /* corners of the ways: to the caves without the steps, from the swamp, down from the outlook */ ROAD = TO_CAVES.points
-    .slice(0, -1)
+    .slice(1, -1)
     .map(xz),
+  /* from where the way from the swamp meets it, north */ NORTH = ROAD.slice(TO_CAVES.points.indexOf(FORK) - 1),
   FERN = FERNWAY.points.map(xz),
   SLOPE = SLIDE.points.map(xz),
   OUTSIDE = C(11.6, 15.4),
@@ -363,7 +364,7 @@ if (does('caves')) {
 }
 if (does('swamp')) {
   await k.go(INN.x, INN.z);
-  await way([[16, -77], ROAD[3], ROAD[2], FERN[1], FERN[0]], { max: 40 });
+  await way([[16, -77], ...[...NORTH].reverse(), ...[...FERN].reverse()], { max: 40 });
   const wet = dodger(neck),
     bog = {
       ...k,
@@ -385,7 +386,7 @@ if (does('swamp')) {
     await neck(0, 0);
     await bog.go(...FERN[0], { near: 1.2, max: 40 });
   }
-  await way([FERN[1], ROAD[2], ROAD[3], [16, -77]], { max: 40 });
+  await way([...FERN.slice(1), ...NORTH.slice(1), [16, -77]], { max: 40 });
   await k.go(INN.x, INN.z);
   await k.go(41, -98);
   await until(() => has('way on'), 12, 'him to make room');

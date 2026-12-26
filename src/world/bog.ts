@@ -1,15 +1,15 @@
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
-import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
+import { armDist, BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
 import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
-import { SLAB, SWAMP, TO_SWAMP } from './lines';
+import { JAM, SLAB, SWAMP, TO_SWAMP } from './lines';
+import { wayDist } from './ways';
 import { dry as offStream } from './dressing';
-import { seg } from './ground';
 import { bywayEdge } from './stone';
 import { SMALL, type Bed, type Sower } from './sow';
 type P3 = [number, number, number];
 /** Bulrushes that hide him; with the numbers the eyes need. Height is above the ground they stand on. */
-export const RUSHES = [at(-4.6, 7.0), at(2.8, -6.8), at(-5.6, -3.6), at(6.6, -5.4), at(-10.6, 13.6)].map((p) => ({
+export const RUSHES = [at(-4.6, 7.0), at(-5.6, -3.6), at(6.6, -5.4), at(-10.6, 13.6)].map((p) => ({
   ...p,
   r: 1.7,
   h: 3.9,
@@ -629,6 +629,69 @@ const BOG: Record<string, Species> = {
       merge(P, Q, -0.3, 2.6, -0.2);
     },
   },
+  // three trunks that came down across the water, with what the water has brought. Lies along (0.48, 0.88), which is across the arm
+  jam: {
+    look: { stiff: 1, tall: 2, veins: 0, hull: 1, lean: -1 },
+    variants: 1,
+    radius: 0,
+    tints: [4],
+    float: true,
+    build: (P, r) => {
+      const trunk = (x: number, z: number, y: number, a: number, L: number, w: number, tilt: number) => {
+        const dx = Math.sin(a),
+          dz = Math.cos(a),
+          q = (t: number, up = 0): P3 => [x + dx * L * t, y + tilt * t + up, z + dz * L * t];
+        P.tube(
+          [q(-0.502), q(-0.5), q(-0.2, 0.06), q(0.15, -0.04), q(0.5), q(0.502)],
+          [0.001, w * 1.35, w * 1.05, w * 0.95, w * 0.7, 0.001],
+          14,
+          4,
+          2,
+          r.next(),
+          0.06,
+        );
+        /* stumps of branches, and moss on the upper side */ for (let k = 0; k < 4; k++) {
+          const t = r.range(-0.3, 0.42),
+            s = r.next() < 0.5 ? -1 : 1,
+            h = r.range(0.5, 1.2),
+            b = q(t, w * 0.6);
+          P.tube(
+            [
+              b,
+              [b[0] + dz * s * h * 0.4, b[1] + h * 0.6, b[2] - dx * s * h * 0.4],
+              [b[0] + dz * s * h * 0.7, b[1] + h, b[2] - dx * s * h * 0.6],
+            ],
+            [w * 0.26, w * 0.17, 0.03],
+            7,
+            4,
+            2,
+            0.3,
+          );
+          const m = q(r.range(-0.42, 0.42), w * 0.85);
+          P.blob(m, [0.55, 0.13, 0.4], r, 0.05, 18, -9, 5, 0.05);
+          beard(P, r, m[0], m[1] - 0.05, m[2] + w * 0.8, 0.5, 0.07);
+        }
+      };
+      trunk(-0.1, -0.2, 0.18, 0.5, 9.4, 0.62, 0.5);
+      trunk(0.9, 0.7, 0.62, 0.16, 7.6, 0.5, -0.7);
+      trunk(-0.6, 0.4, 0.95, 0.95, 6.8, 0.42, 0.5);
+      for (let k = 0; k < 7; k++) {
+        const a = r.range(0, 6.28),
+          t = r.range(-3.6, 3.6);
+        P.tube(
+          [
+            [0.48 * t - 1.1, 0.05, 0.88 * t],
+            [0.48 * t - 1.1 + Math.cos(a) * 0.9, 0.25, 0.88 * t + Math.sin(a) * 0.9],
+          ],
+          [0.09, 0.03],
+          6,
+          4,
+          2,
+          0.3,
+        );
+      }
+    },
+  },
   // the man's gallery: what he says he saw, every time a little bigger
   drawings: {
     look: { stiff: 1, tall: 1.9, veins: 0, hull: 0.8, lean: -1 },
@@ -725,10 +788,10 @@ export function swampland(f: Sower) {
     ],
     clear = (x: number, z: number, d: number) =>
       places.every((p) => Math.hypot(p.x - x, p.z - z) > d) && RUSHES.every((p) => Math.hypot(p.x - x, p.z - z) > d * 0.7),
-    /* metres to the way from the nest */ lane = (x: number, z: number) =>
-      Math.min(...TO_SWAMP.points.slice(1).map((b, i) => seg(x, z, TO_SWAMP.points[i]!, b))),
+    /* metres to the way from the nest */ lane = (x: number, z: number) => wayDist(TO_SWAMP, x, z),
     /* and the reeds before the crocodile's nose: she is to be seen */ room = (s: string, x: number, z: number) =>
       offStream(x, z) &&
+      armDist(x, z) > 2.2 &&
       bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) &&
       !(s === 'bulrush' && Math.hypot(x - CROC.x - 1.2, z - CROC.z - 3.2) < 3.6);
   const LOW = ['knees', 'bulrush', 'umbrella', 'fern', 'broadleaf'],
@@ -844,6 +907,37 @@ export function swampland(f: Sower) {
   sow('pebble', 1, 0.00776, 0.8, [0.6, 2.2], (d) => (d > 1.4 || d < 0.05 ? 0.4 : 0), 1);
   sow('litter', 4, 0.0362, 0.8, [0.8, 1.5], (d) => dry(d), 1);
   sow('mushroom', 3, 0.0294, 1.5, [0.8, 1.3], (d, _z, _x, q) => (d < -0.1 && q > 13 ? 0.6 : 0), 1.5);
+  /* the ground gets wet before the swamp begins, and its plants come to meet him */ for (const [s, dice, tries, gap, size] of [
+    ['sedge', 21, 0.5, 0.8, [0.5, 0.95]],
+    ['bulrush', 22, 0.12, 0.9, [0.45, 0.65]],
+    ['knees', 23, 0.05, 1.2, [0.5, 0.9]],
+  ] as [string, number, number, number, [number, number]][])
+    f.sow({
+      name: 'damp ' + s,
+      dice,
+      tries,
+      area: [12, 32, -12, 12],
+      kinds: s,
+      size,
+      ok: (x, z) => {
+        const d = lane(x, z);
+        return marshMask(x, z) < 0.35 && d > 1.5 && d < 4.4 && offStream(x, z)
+          ? smooth(36, 26, Math.hypot(x - SWAMP.x, z - SWAMP.z))
+          : 0;
+      },
+      gap,
+      put: (_s, x, z, k) => f.grow(s, x, z, k, hue(s, x, z)),
+    });
+  // where the water leaves lie old cypresses, one over the other. He swims up to them and no further
+  put('jam', JAM.x, JAM.z, 1, 0);
+  for (const [x, z, r] of [
+    [-1.7, -2.9, 0.8],
+    [-0.9, -1.4, 0.8],
+    [0, 0, 0.9],
+    [0.8, 1.5, 0.8],
+    [1.6, 3.0, 0.8],
+  ] as const)
+    solid.push({ x: JAM.x + x, z: JAM.z + z, r, big: true, push: false });
   // beyond where he can go the jungle closes again
   for (let i = 0; i < 46; i++) {
     const a = (i / 46) * 6.283,

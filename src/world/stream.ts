@@ -1,6 +1,6 @@
 import { lerp, smooth } from '../core/rng';
-import { noise2, type Ground, type P2 } from './ground';
-import { COURSE, FORDS, VALLEY } from './lines';
+import { curve, noise2, type Ground, type P2 } from './ground';
+import { COURSE, FORDS, MOUTH_WIDE, POND, RILL, SEEP, VALLEY } from './lines';
 /** The stream. Shape only; its course, the fall and the fords are in lines.ts. */
 export interface Bend extends P2 {
   /** metres from the source */ s: number;
@@ -9,18 +9,9 @@ export interface Bend extends P2 {
   /** heading of the water */ dx: number;
   dz: number;
 }
-/** a point every 0.6 m or so */
-export const BENDS: Bend[] = (() => {
-  const o: Bend[] = [],
-    P = [COURSE[0]!, ...COURSE, COURSE[COURSE.length - 1]!];
-  for (let i = 1; i < P.length - 2; i++) {
-    const [a, b, c, d] = [P[i - 1]!, P[i]!, P[i + 1]!, P[i + 2]!],
-      n = Math.max(3, Math.round(Math.hypot(c.x - b.x, c.z - b.z) / 0.6)),
-      f = (p: number, q: number, r: number, s: number, t: number) =>
-        0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t * t * t);
-    for (let k = 0; k < n; k++)
-      o.push({ x: f(a.x, b.x, c.x, d.x, k / n), z: f(a.z, b.z, c.z, d.z, k / n), s: 0, y: 0, w: 1, dx: 0, dz: 1 });
-  }
+/** a point every 0.6 m or so. y: the surface where it begins and ends; w: half its width, s metres from the source and l before the end */
+const run = (course: P2[], [y0, y1]: [number, number], w: (s: number, l: number) => number): Bend[] => {
+  const o = curve(course, 0.6).map((q): Bend => ({ ...q, s: 0, y: 0, w: 1, dx: 0, dz: 1 }));
   let s = 0;
   o.forEach((q, i) => {
     if (i) s += Math.hypot(q.x - o[i - 1]!.x, q.z - o[i - 1]!.z);
@@ -32,30 +23,58 @@ export const BENDS: Bend[] = (() => {
       L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     q.dx = (b.x - a.x) / L;
     q.dz = (b.z - a.z) / L;
-    /* always downhill */ q.y = lerp(0.5, 0.03, q.s / s);
-    q.w = 0.95 + 0.28 * Math.sin(q.s * 0.31) * Math.sin(q.s * 0.13 + 1) + 0.75 * smooth(2.6, 0, q.s);
+    /* always downhill */ q.y = lerp(y0, y1, q.s / s);
+    q.w = w(q.s, s - q.s);
   });
   return o;
-})();
-const near = (x: number, z: number) => {
+};
+export const BENDS = run(
+    COURSE,
+    [0.5, 0.012],
+    (s, l) =>
+      0.95 +
+      0.28 * Math.sin(s * 0.31) * Math.sin(s * 0.13 + 1) +
+      0.75 * smooth(2.6, 0, s) +
+      /* it opens into the frogs' pool */ MOUTH_WIDE.by * smooth(MOUTH_WIDE.over, 0.5, l),
+  ),
+  /** out of the pond at home */ RILLS = [
+    run(RILL, [POND.level - 0.01, 0.012], (s, l) => 0.42 + 0.1 * Math.sin(s * 0.9) + 0.5 * smooth(2.4, 0, l)),
+    run(SEEP, [0.5, POND.level + 0.01], () => 0.3),
+  ];
+const near = (bends: Bend[], x: number, z: number) => {
   let d = Infinity,
     n = 0;
-  for (let i = 0; i < BENDS.length; i++) {
-    const q = BENDS[i]!,
+  for (let i = 0; i < bends.length; i++) {
+    const q = bends[i]!,
       e = (q.x - x) ** 2 + (q.z - z) ** 2;
     if (e < d) [d, n] = [e, i];
   }
-  const q = BENDS[n]!;
+  const q = bends[n]!;
   /* across the water, or past its ends */ const u = (x - q.x) * q.dx + (z - q.z) * q.dz,
     v = Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx);
-  return { q, d: n === 0 || n === BENDS.length - 1 ? Math.sqrt(d) : Math.hypot(v, Math.max(0, Math.abs(u) - 0.4)) };
+  /* it ends as wide as it is, not in a round */ if (n === bends.length - 1 && u > 0)
+    return { q, d: q.w + Math.hypot(Math.max(0, v - q.w), u) };
+  return { q, d: n === 0 ? Math.sqrt(d) : Math.hypot(v, Math.max(0, Math.abs(u) - 0.4)) };
 };
-const here = (x: number, z: number) => x > VALLEY.x0 && x < VALLEY.x1 && z > VALLEY.z0 && z < VALLEY.z1;
-/** metres to its edge, negative in the water */
+type Box = { x0: number; x1: number; z0: number; z1: number };
+const inBox = (b: Box, x: number, z: number) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1,
+  box = (l: P2[], m: number): Box => ({
+    x0: Math.min(...l.map((q) => q.x)) - m,
+    x1: Math.max(...l.map((q) => q.x)) + m,
+    z0: Math.min(...l.map((q) => q.z)) - m,
+    z1: Math.max(...l.map((q) => q.z)) + m,
+  }),
+  RUNS = [{ bends: BENDS, box: VALLEY as Box }, ...RILLS.map((bends) => ({ bends, box: box(bends, 5) }))],
+  /** its edge is not even */ rough = (x: number, z: number) => 1 + 0.16 * (noise2(x * 0.8, z * 0.8) - 0.5);
+/** metres to the edge of the nearest running water, negative in it */
 export const streamDist = (x: number, z: number) => {
-  if (!here(x, z)) return 99;
-  const { q, d } = near(x, z);
-  return d - q.w * (1 + 0.16 * (noise2(x * 0.8, z * 0.8) - 0.5));
+  let e = 99;
+  for (const r of RUNS)
+    if (inBox(r.box, x, z)) {
+      const { q, d } = near(r.bends, x, z);
+      e = Math.min(e, d - q.w * rough(x, z));
+    }
+  return e;
 };
 /** flat stones to step on: place, size */
 export const STEPSTONES = FORDS.flatMap((f, n) =>
@@ -75,23 +94,27 @@ export const STEPSTONES = FORDS.flatMap((f, n) =>
     r: 0.36 + 0.07 * ((i * 5 + n) % 4),
   })),
 );
-export const STREAM: Ground & { surface: (x: number, z: number) => number } = {
+type Brook = Ground & { surface: (x: number, z: number) => number };
+/** wide: metres from the water to where its valley ends; deep: how deep it is */
+const brook = (bends: Bend[], b: Box, wide: [number, number], deep: number, stones: typeof STEPSTONES): Brook => ({
   mask(x, z) {
-    if (!here(x, z)) return 0;
-    const { q, d } = near(x, z),
-      /* its valley runs out where the swamp begins */ end = smooth(14, 2, BENDS[BENDS.length - 1]!.s - q.s);
-    return 1 - smooth(q.w + 1.1 - 0.9 * end, q.w + 6.2 - 5 * end, d);
+    if (!inBox(b, x, z)) return 0;
+    const { q, d } = near(bends, x, z);
+    return 1 - smooth(q.w + wide[0], q.w + wide[1], d);
   },
   height(x, z) {
-    const { q, d } = near(x, z),
-      e = d - q.w * (1 + 0.16 * (noise2(x * 0.8, z * 0.8) - 0.5)),
+    const { q, d } = near(bends, x, z),
+      e = d - q.w * rough(x, z),
       n = noise2(x * 1.3, z * 1.3) - 0.5;
-    let h = q.y + (e < 0 ? Math.max(-0.24, e * 0.75) + 0.05 * n : 0.22 * smooth(0, 0.8, e) + 0.1 * Math.min(4, e) + 0.12 * n);
-    for (const s of STEPSTONES) if (Math.abs(s.x - x) < 0.6 && Math.hypot(s.x - x, s.z - z) < s.r) h = Math.max(h, q.y + 0.07);
+    let h = q.y + (e < 0 ? Math.max(-deep, e * 0.75) + 0.05 * n : 0.22 * smooth(0, 0.8, e) + 0.1 * Math.min(4, e) + 0.12 * n);
+    for (const s of stones) if (Math.abs(s.x - x) < 0.6 && Math.hypot(s.x - x, s.z - z) < s.r) h = Math.max(h, q.y + 0.07);
     return h;
   },
   level: -Infinity,
-  surface: (x, z) => near(x, z).q.y,
+  surface: (x, z) => near(bends, x, z).q.y,
   open: () => 0,
   edge: () => Infinity,
-};
+});
+export const BROOKS = RUNS.map((r, i) =>
+  i ? brook(r.bends, r.box, [0.4, 2.6], 0.15, []) : brook(r.bends, r.box, [1.1, 6.2], 0.24, STEPSTONES),
+);

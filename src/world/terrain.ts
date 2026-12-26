@@ -1,28 +1,14 @@
-import { STREAM } from './stream';
+import { BROOKS } from './stream';
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
-import {
-  BACK,
-  CAMP,
-  CLEARING,
-  GLADE,
-  HOLLOW,
-  HOME as O,
-  LANES,
-  POND,
-  STALL,
-  SWAMP,
-  SWING,
-  TRAILS,
-  TRAIL_END,
-  WORLD,
-} from './lines';
-import { MARSH } from './marsh';
+import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
+import { MARSH, marshMask } from './marsh';
+import { laneEdge, trodden, wayDist } from './ways';
 import { ROCK, darkAt, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
-const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
+const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, ...BROOKS];
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,
@@ -41,10 +27,14 @@ export function heightAt(x: number, z: number) {
     h = h + (floor - h) * (1 - smooth(17, 26, d));
   }
   const p = pondDist(x, z);
-  h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
+  h = lerp(POND.lift, h, smooth(0.2, 3.5, p)) - 0.5 * smooth(0.9, -1.6, p);
   for (const g of GROUNDS) {
     const k = g.mask(x, z);
-    if (k > 0) h = lerp(h, g.height(x, z), k);
+    if (k <= 0) continue;
+    const to = lerp(h, g.height(x, z), k);
+    /* where running water meets the swamp or the pond, the deeper ground wins: it must not fill them up */ h = g.surface
+      ? lerp(to, Math.min(h, to), Math.max(marshMask(x, z), 1 - smooth(-0.2, 0.8, p)))
+      : to;
   }
   return h;
 }
@@ -61,18 +51,13 @@ export const depthAt = (x: number, z: number) => {
   const w = waterAt(x, z, 0);
   return w > -Infinity ? Math.max(0, w - heightAt(x, z)) : 0;
 };
-/** The first clearing with its trails. */
+/** The first clearing. */
 function openHome(x: number, z: number) {
   const r = Math.hypot(x, z),
-    wob = 1 + 0.16 * Math.sin(Math.atan2(z, x) * 5) + 0.1 * Math.sin(Math.atan2(z, x) * 3 + 2);
-  let o = 1 - smooth((CLEARING - 2) * wob, CLEARING * wob, r);
-  for (const t of TRAILS) {
-    const c = Math.cos(t.a),
-      s = Math.sin(t.a),
-      along = x * c + z * s,
-      off = Math.abs(-x * s + z * c + Math.sin(along * 0.4) * SWING);
-    if (along > 0) o = Math.max(o, (1 - smooth(t.w * 0.75, t.w * 1.3, off)) * (1 - smooth(TRAIL_END.from, TRAIL_END.to, along)));
-  }
+    a = Math.atan2(z, x),
+    /* no lobe to the south, it looked like a path that leads nowhere */ south = 1 - 0.85 * smooth(0.55, 0.95, z / (r || 1)),
+    wob = 1 + 0.16 * Math.sin(a * 5) * south + 0.1 * Math.sin(a * 3 + 2),
+    o = 1 - smooth((CLEARING - 2) * wob, CLEARING * wob, r);
   return Math.max(o, 1 - smooth(-0.2, 0.9, pondDist(x, z)));
 }
 /** 0 off the trail .. 1 on it, everywhere. */
@@ -84,26 +69,15 @@ export function openness(x: number, z: number) {
     o,
     1 - smooth(13.4 + w, 16.2 + w, Math.hypot(x - CAMP.x, z - CAMP.z)),
     1 - smooth(5.6 + g, 7.6 + g, Math.hypot(x - GLADE.x, z - GLADE.z)),
-    1 - smooth(2.0, 3.4, Math.hypot(x - STALL.x, z - STALL.z)),
   );
-  for (const t of TRAILS) {
-    if (t.far <= TRAIL_END.to) continue;
-    const c = Math.cos(t.a),
-      s = Math.sin(t.a),
-      l = x * c + z * s;
-    if (l > TRAIL_END.on && l < t.far)
-      o = Math.max(o, 1 - smooth(t.w * 0.75, t.w * 1.3, Math.abs(-x * s + z * c + Math.sin(l * 0.4) * SWING)));
-  }
-  const wob = Math.sin((x + z) * 0.35) * BACK.sway![0];
-  const back = BACK.points;
-  for (let i = 0; i < back.length - 1; i++)
-    o = Math.max(o, 1 - smooth(...BACK.trod!, seg(x + wob, z - wob, back[i]!, back[i + 1]!)));
+  const wob = Math.sin((x + z) * 0.35) * 0.8;
+  o = Math.max(o, trodden(x, z)[0]);
   o = Math.max(o, 1 - smooth(HOLLOW.r - 2, HOLLOW.r - 0.6, Math.hypot(x - HOLLOW.x + wob * 0.4, z - HOLLOW.z)));
   for (const g of GROUNDS) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
-export function edgeAt(x: number, z: number) {
+export function edgeAt(x: number, z: number, trails = true) {
   let d = Math.hypot(x, z) - (WORLD - 3.5);
   d = Math.min(
     d,
@@ -112,9 +86,7 @@ export function edgeAt(x: number, z: number) {
     Math.hypot(x - STALL.x, z - STALL.z) - STALL.r,
     ...Object.values(LANES).map((l) => seg(x, z, O, l.to) - l.r),
   );
-  const back = BACK.points;
-  for (let i = 0; i < back.length - 1; i++) d = Math.min(d, seg(x, z, back[i]!, back[i + 1]!) - BACK.lane);
-  d = Math.min(d, Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
+  d = Math.min(d, laneEdge(x, z, trails), Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
   for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
@@ -123,6 +95,9 @@ export function edgeOut(x: number, z: number) {
   const e = 0.15;
   return Math.atan2(edgeAt(x + e, z) - edgeAt(x - e, z), edgeAt(x, z + e) - edgeAt(x, z - e));
 }
+/** how wet the ground is on the way to the swamp, before the swamp begins: more and more over the last twelve metres */
+export const dampAt = (x: number, z: number) =>
+  smooth(DAMP[0], DAMP[1], Math.hypot(x - SWAMP.x, z - SWAMP.z)) * smooth(4.2, 1.2, wayDist(TO_SWAMP, x, z));
 export function buildTerrain() {
   // same lattice as the first clearing (92 m, 150 cells), grown to the west and north, and to the east for the swamp
   const cell = 92 / 150,
@@ -137,7 +112,8 @@ export function buildTerrain() {
   g.rotateX(-Math.PI / 2);
   g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
   const p = g.attributes.position as THREE.BufferAttribute,
-    o = new Float32Array(p.count * 4);
+    o = new Float32Array(p.count * 4),
+    t = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i);
@@ -146,8 +122,11 @@ export function buildTerrain() {
     o[i * 4 + 1] = pondDist(x, z);
     o[i * 4 + 2] = rockMask(x, z);
     o[i * 4 + 3] = darkAt(x, z);
+    t[i * 2] = trodden(x, z)[1];
+    t[i * 2 + 1] = dampAt(x, z);
   }
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 4));
+  /* the people's brown earth, and how wet it is before the swamp */ g.setAttribute('aTrod', new THREE.BufferAttribute(t, 2));
   g.computeVertexNormals();
   return g;
 }
@@ -155,9 +134,12 @@ export function buildTerrain() {
 export function buildBog() {
   const n = 208,
     L = 52,
-    g = new THREE.PlaneGeometry(L, L, n, n);
+    /* and along the arm that leaves it, in the same squares */ m =
+      n + Math.ceil(((ARM[ARM.length - 1]!.x - 0.6 - SWAMP.x - L / 2) / L) * n),
+    W = (L * m) / n,
+    g = new THREE.PlaneGeometry(W, L, m, n);
   g.rotateX(-Math.PI / 2);
-  g.translate(SWAMP.x, SWAMP.level, SWAMP.z);
+  g.translate(SWAMP.x + (W - L) / 2, SWAMP.level, SWAMP.z);
   const p = g.attributes.position as THREE.BufferAttribute,
     d = new Float32Array(p.count);
   for (let i = 0; i < p.count; i++) d[i] = SWAMP.level - heightAt(p.getX(i), p.getZ(i));

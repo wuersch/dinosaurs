@@ -10,6 +10,7 @@ export interface Item {
   yaw: number;
   tint: number;
   /** which of its kind's shapes */ v: number;
+  /** somebody has pushed it aside for good: this far, in x and z */ lean?: [number, number];
 }
 /** Things that lie low enough to walk over. */
 export const SMALL = ['pebble', 'litter', 'grass', 'flower'];
@@ -66,6 +67,10 @@ export class Sower {
     const r = this.at(x, z, s),
       turn = r.range(0, 6.28);
     this.add({ s, x, z, k, yaw: yaw ?? turn, tint, v: Math.floor(r.next() * SPECIES[s]!.variants) });
+  }
+  /** Pushes aside what was planted last. */
+  lean(x: number, z: number) {
+    this.items[this.items.length - 1]!.lean = [x, z];
   }
   /** Set by hand: its shape goes by the order in which its kind is set, so that neighbours differ. */
   set(s: string, x: number, z: number, k: number, tint: number, yaw: number) {

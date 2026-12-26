@@ -8,7 +8,7 @@ import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMateri
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
 import { furnish } from './dressing';
-import { plantAll } from './homewood';
+import { TRACKS, plantAll } from './homewood';
 import { Sower, spot, type Item } from './sow';
 import { caveRock } from './cavern';
 import { MOOR } from './marsh';
@@ -30,6 +30,7 @@ interface Batch {
   /** soft and low: out of the picture first, a long way off */ brush: boolean;
   /** only the reeds of a hiding place: 0..1, how much each one stays up for him */ hold: Float32Array | null;
   bend: Float32Array;
+  /** how they hang when nobody touches them: x, z */ rest: Float32Array;
   pos: Float32Array;
   rot: Float32Array;
   tall: number;
@@ -53,6 +54,7 @@ export class Clearing {
   private pPos: THREE.InstancedBufferAttribute;
   private pRot: THREE.InstancedBufferAttribute;
   private pI = 0;
+  /** the first so many are not his own, and stay */ private old = 0;
   private rip = 0;
   private rustleAt = 0;
   private revT = 0;
@@ -109,6 +111,7 @@ export class Clearing {
       this.plant(seed);
       return;
     }
+    for (const q of TRACKS) this.mark(this.old++, q.x, q.z, q.yaw, 1);
     this.items = plantAll(seed, this.obstacles);
     buildStream(pipe.scene);
     caveRock(pipe.scene);
@@ -179,7 +182,8 @@ export class Clearing {
     this.batches.push({
       brush,
       hold: sp.hides ? new Float32Array(n) : null,
-      bend: new Float32Array(n * 4),
+      bend: Float32Array.from({ length: n * 4 }, (_, j) => (j % 4 < 2 ? (it[j >> 2]!.lean?.[j % 4] ?? 0) : 0)),
+      rest: Float32Array.from({ length: n * 2 }, (_, j) => it[j >> 1]!.lean?.[j % 2] ?? 0),
       pos,
       rot,
       tall: sp.look.tall,
@@ -335,12 +339,14 @@ export class Clearing {
     }
     if (landing) return;
     for (let q = Math.max(0, this.pI - 24); q < this.pI; q++) {
-      const j = (q % 400) * 4,
+      const j = (this.old + (q % (400 - this.old))) * 4,
         a = this.pPos.array;
       if (Math.hypot(a[j]! - x, a[j + 2]! - z) < 0.42) return;
     } // no cobblestones
-    const i = this.pI++ % 400,
-      e = 0.25;
+    this.mark(this.old + (this.pI++ % (400 - this.old)), x, z, yaw, w);
+  }
+  private mark(i: number, x: number, z: number, yaw: number, w: number) {
+    const e = 0.25;
     this.pPos.setXYZW(i, x, heightAt(x, z), z, yaw);
     this.pRot.setXYZW(
       i,
@@ -391,8 +397,10 @@ export class Clearing {
           x = a[j]!,
           z = a[j + 1]!,
           ux = b.vel[i * 2]!,
-          uz = b.vel[i * 2 + 1]!;
-        if (!hit && Math.abs(x) + Math.abs(z) + Math.abs(ux) + Math.abs(uz) < 0.002) continue;
+          uz = b.vel[i * 2 + 1]!,
+          rx = b.rest[i * 2]!,
+          rz = b.rest[i * 2 + 1]!;
+        if (!hit && Math.abs(x - rx) + Math.abs(z - rz) + Math.abs(ux) + Math.abs(uz) < 0.002) continue;
         const l = Math.hypot(fx, fz),
           c = l > 0.95 ? 0.95 / l : 1,
           K = hit ? 190 : 85,
@@ -403,8 +411,8 @@ export class Clearing {
           A = ux,
           B = uz;
         for (let q = 0; q < 2; q++) {
-          A += (K * (fx * c - X) - D * A) * h;
-          B += (K * (fz * c - Z) - D * B) * h;
+          A += (K * (fx * c + (hit ? 0 : rx) - X) - D * A) * h;
+          B += (K * (fz * c + (hit ? 0 : rz) - Z) - D * B) * h;
           X += A * h;
           Z += B * h;
         }

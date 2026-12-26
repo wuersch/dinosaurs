@@ -4,7 +4,8 @@ import { swampland } from './bog';
 import { brook, meadow } from './brook';
 import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
-import { CAMP, POND, TRAILS } from './lines';
+import { CAMP, NEST_TRAIL, POND } from './lines';
+import { lineOf, trailDist } from './ways';
 import { Sower, type Bed } from './sow';
 import { openness, pondDist } from './terrain';
 const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
@@ -31,9 +32,18 @@ function stage(f: Sower) {
   put('treefern', 9.8, -11.6, 0.95, 1);
   put('treefern', -13.6, -2.6, 0.9, 8);
   put('cycad', 7.2, 6.4, 0.72, 1);
-  put('rock', -5.2, 4.6, 0.95);
+  put('rock', -5.3, 5.0, 0.95);
   put('rock', 6.7, -6.8, 1.35);
-  put('rock', 13.4, 3.9, 0.8);
+  put('rock', 15.4, 7.3, 0.8);
+  /* the spring that feeds the pond comes out under these */ put('rock', 11.2, -8.4, 1.25, 6);
+  put('rock', 12.6, -8.0, 0.7, 6);
+  put('rock', 10.0, -7.7, 0.55, 6);
+  for (const [x, z] of [
+    [10.4, -6.9],
+    [12.2, -6.9],
+    [13.2, -7.2],
+  ] as const)
+    put('horsetail', x, z, 0.8);
   put('rock', -8.3, 7.4, 1.4);
   const log = { x: -10.4, z: -2.6, a: 0.75 };
   put('log', log.x, log.z, 1.0, 4, log.a);
@@ -41,22 +51,22 @@ function stage(f: Sower) {
     f.solid.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5, big: true, push: false });
   for (const [x, z, k] of [
     [-11.4, -5.4, 1.05],
-    [0.9, -11.6, 1.0],
-    [12.6, -8.6, 1.1],
+    [-2.6, -11.4, 1.0],
+    [12.4, -11.2, 1.1],
     [-3.4, -15.2, 1.15],
     [8.0, -15.6, 1.0],
-    [-14.6, 2.2, 0.9],
+    [-14.0, -0.2, 0.9],
     [16.8, -1.4, 0.95],
   ] as const)
     put('youngfern', x, z, k);
   put('broadleaf', -10.6, 7.2, 1.25, 1);
-  put('broadleaf', 9.4, 4.4, 1.15, 0);
+  put('broadleaf', 10.2, 7.0, 1.15, 0);
   put('broadleaf', 1.2, 9.6, 1.0, 1);
   // hiding ferns inside the stage, thick enough to duck a head into
   for (const [cx, cz, n] of [
     [-4.6, 0.6, 6],
     [3.8, 3.9, 5],
-    [2.6, -5.4, 4],
+    [4.7, -4.9, 4],
   ] as const)
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.28 + cx,
@@ -64,18 +74,45 @@ function stage(f: Sower) {
         z = cz + Math.sin(a) * 0.65;
       put('fern', x, z, f.at(x, z).range(0.8, 1.2));
     }
-  // the walkable jungle ends in a hedge, and every path that ends there in something he can see is in the way. Where a way goes on, both make room
+  trace(f);
+  // the walkable jungle ends in a hedge. Where a way or a trail goes on, it makes room
   const row = (s: string, x: number, z: number, k: number) => {
-    if (openness(x, z) < 0.55 && woods(s, x, z)) put(s, x, z, k);
+    if (openness(x, z) < 0.55 && trailDist(x, z) > 1.5 && woods(s, x, z)) put(s, x, z, k);
   };
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * 6.283,
       R = 25.3 + 0.9 * Math.sin(i * 2.4);
     row(['cycad', 'fern', 'broadleaf', 'fern'][i % 4]!, Math.cos(a) * R, Math.sin(a) * R, [1.15, 2.1, 1.7, 1.8][i % 4]!);
   }
-  for (const t of TRAILS)
-    row('rock', Math.cos(t.a) * 25.2 - Math.sin(t.a) * 0.6, Math.sin(t.a) * 25.2 + Math.cos(t.a) * 0.6, 1.5);
 }
+/** Somebody goes to the road this way now and then: ferns on both sides, pushed apart, a pair every few metres. That is all there is to see of it. */
+function trace(f: Sower) {
+  const line = lineOf(NEST_TRAIL);
+  for (let i = 1; i < line.length - 2; i += 3) {
+    const a = line[i]!,
+      b = line[i + 1]!,
+      L = Math.hypot(b.x - a.x, b.z - a.z),
+      nx = -(b.z - a.z) / L,
+      nz = (b.x - a.x) / L;
+    for (const side of [-1, 1]) {
+      const r = f.at(a.x, a.z, 'trace' + side),
+        d = side * r.range(0.95, 1.25),
+        x = a.x + nx * d,
+        z = a.z + nz * d;
+      big(f, 'fern', x, z, i < 6 ? r.range(1.15, 1.4) : r.range(0.8, 1.15), true);
+      f.lean(nx * side * 0.62 + ((b.x - a.x) / L) * 0.25, nz * side * 0.62 + ((b.z - a.z) / L) * 0.25);
+    }
+  }
+}
+/** and his kind's prints in the soft ground where it begins: x, z, heading */
+export const TRACKS = [3, 4, 9].map((i, n) => {
+  const line = lineOf(NEST_TRAIL),
+    a = line[i]!,
+    b = line[i + 1]!,
+    yaw = Math.atan2(b.x - a.x, b.z - a.z),
+    d = n % 2 ? 0.24 : -0.24;
+  return { x: a.x + Math.cos(yaw) * d, z: a.z - Math.sin(yaw) * d, yaw };
+});
 /** The jungle round the nest, up to 33 m. */
 function homewood(f: Sower) {
   const area = [-34, 34, -34, 34] as const,

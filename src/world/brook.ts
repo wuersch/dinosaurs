@@ -3,12 +3,13 @@ import { type Rng, clamp, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
 import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
-import { BENDS, STEPSTONES, streamDist } from './stream';
+import { BENDS, RILLS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
 import type { Sower } from './sow';
 import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
-import { FALLS, FORDS, CROSSPOST, LAWNS } from './lines';
+import { FALLS, FORDS, CROSSPOST, LAWNS, MOUTH_WIDE } from './lines';
+import { trailDist } from './ways';
 const stone = (tall: number, hull = 1) => ({
   stiff: 1,
   tall,
@@ -157,6 +158,7 @@ export function brook(f: Sower) {
   );
   for (const q of STEPSTONES) put('flatstone', q.x, q.z, q.r);
   for (const q of BENDS) {
+    /* where it opens the swamp's own plants take over */ if (marshMask(q.x, q.z) > 0.6) continue;
     const r = f.at(q.x, q.z, BANKS.dice);
     for (let n = Math.floor(BANKS.each + r.next()); n > 0; n--) {
       const side = r.next() < 0.5 ? -1 : 1,
@@ -176,6 +178,19 @@ export function brook(f: Sower) {
         put('fern', ...at(r.range(0.8, 2.4)), r.range(0.5, 1.15), SPECIES.fern!.tints[r.next() < 0.5 ? 0 : 1]!);
       else if (u < 0.84) put('horsetail', ...at(r.range(0.1, 0.7)), r.range(0.6, 1.0));
       else put('grass', ...at(r.range(0.2, 1.2)), r.range(0.8, 1.5));
+    }
+  }
+  /* the rill at home: a stone or a tuft here and there */ for (const q of RILLS[0]!) {
+    const r = f.at(q.x, q.z, BANKS.dice);
+    if (marshMask(q.x, q.z) > 0.5 || q.s < 0.8) continue;
+    for (const side of [-1, 1]) {
+      const u = r.next(),
+        d = q.w + r.range(0.05, 0.5),
+        at = [q.x - q.dz * side * d, q.z + q.dx * side * d] as const;
+      if (u < 0.2) put('rock', ...at, r.range(0.14, 0.3), 6);
+      else if (u < 0.45) put('pebble', ...at, r.range(0.7, 1.5));
+      else if (u < 0.62) put('horsetail', ...at, r.range(0.4, 0.75));
+      else if (u < 0.85) put('grass', ...at, r.range(0.7, 1.2));
     }
   }
 }
@@ -220,7 +235,7 @@ export function meadow(f: Sower) {
           streamDist(x, z) > 0.9 &&
           openness(x, z) < 0.35 &&
           Math.hypot(x - CROSSPOST.x, z - CROSSPOST.z - 1) > 2 &&
-          ok(x, z, edgeAt(x, z))
+          ok(x, z, edgeAt(x, z, false))
             ? 1
             : 0,
         gap: (x, z) =>
@@ -243,7 +258,7 @@ export function meadow(f: Sower) {
     0.0406,
     4.6,
     [0.85, 1.2],
-    (x, z, e) => e > 3 && grove(x, z) && woods('bigtree', x, z),
+    (x, z, e) => e > 3 && trailDist(x, z) > 2.2 && grove(x, z) && woods('bigtree', x, z),
   );
   sow(
     'young trees',
@@ -252,7 +267,7 @@ export function meadow(f: Sower) {
     0.0729,
     2.7,
     [0.8, 1.25],
-    (x, z, e) => e > 1.4 && grove(x, z) && woods('cycad', x, z),
+    (x, z, e) => e > 1.4 && trailDist(x, z) > 2.2 && grove(x, z) && woods('cycad', x, z),
   );
   sow('ferns', ['fern', 'broadleaf', 'fern'], 175, 0.393, 1.75, [0.95, 1.7], (_x, _z, e) => e > 0.5);
   sow('low ferns', ['fern', 'horsetail', 'fern'], 25, 0.319, 1.3, [0.5, 0.95], (_x, _z, e) => e > -0.4 && e < 2.5);
@@ -264,7 +279,7 @@ export function buildStream(scene: THREE.Scene) {
   const pos: number[] = [],
     inf: number[] = [],
     idx: number[] = [],
-    M = 10,
+    M = 16,
     row = (x: number, y: number, z: number, nx: number, nz: number, w: number, s: number, steep: number) => {
       for (let j = 0; j <= M; j++) {
         const u = (j / M) * 2 - 1,
@@ -308,13 +323,26 @@ export function buildStream(scene: THREE.Scene) {
       0.25 + 0.75 * smooth(0.4, 1.6, (a[1] - n[1]) / Math.max(0.1, n[0] - a[0])),
     );
   });
-  const g0 = pos.length / 3 / (M + 1);
   BENDS.forEach((q, i) => {
     const n = -q.dz,
       m = q.dx;
-    row(q.x, q.y, q.z, -n, -m, q.w * 1.55, s + q.s, 0);
-    /* the pool under it is not one skin with the fall */ if (!i) idx.length = (g0 - 1) * M * 6;
+    /* below nothing: how far it has come to rest in the swamp; there it loses its white strokes and then itself */ row(
+      q.x,
+      q.y,
+      q.z,
+      -n,
+      -m,
+      q.w * 1.55,
+      s + q.s,
+      -smooth(MOUTH_WIDE.over + 1, 0, BENDS[BENDS.length - 1]!.s - q.s),
+    );
+    /* the pool under it is not one skin with the fall */ if (!i) idx.length -= M * 6;
   });
+  for (const r of RILLS)
+    r.forEach((q, i) => {
+      row(q.x, q.y, q.z, q.dz, -q.dx, q.w * 1.55, q.s, r === RILLS[0] ? -smooth(1.6, 0, r[r.length - 1]!.s - q.s) : 0);
+      if (!i) idx.length -= M * 6;
+    });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aRun', new THREE.Float32BufferAttribute(inf, 4));

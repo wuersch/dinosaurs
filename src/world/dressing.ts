@@ -1,12 +1,13 @@
 import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import { atWindow, CAVES, CORNER, COVERS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, GRAN } from '../game/layout';
+import { atWindow, CAVES, CORNER, COVERS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
 import { edgeAt, openness, noise2, pondDist } from './terrain';
 import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { rockEdge, rockMask } from './stone';
 import { streamDist } from './stream';
+import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
 /** kinds that need room round them */ export const TREES = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
 const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'],
@@ -18,7 +19,7 @@ const CLEARED = [
   /* a small lawn where the old woman used to sit, beside the wide place */ { x: -9.3, z: -20.8, r: 2.6 },
   { x: STALL.x, z: STALL.z, r: 3 },
   { ...FRUIT, r: 1.4 },
-  { x: GLADE.x + 4.2, z: GLADE.z - 4.4, r: 0.7 },
+  { ...FRUIT2, r: 0.7 },
   ...COVERS.map((c) => ({ x: c.x, z: c.z, r: c.r + 0.2 })),
 ];
 /** The last bit of the way to the gate, between it and whoever looks at it: no trees, no leaves right before it, and round about only small ones. x from, to, z from, to */
@@ -33,7 +34,9 @@ export const dry = (x: number, z: number) => streamDist(x, z) > 0.45 && Math.hyp
 export const woods = (s: string, x: number, z: number) =>
   marshMask(x, z) < 0.35 &&
   rockMask(x, z) < 0.12 &&
-  rockEdge(x, z) > (SMALL.includes(s) ? -1.5 : 0.4) &&
+  /* soft things come right up to the road, or it would lie in a lawn */ rockEdge(x, z) >
+    (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
+  /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
   dry(x, z) &&
   !hers(x, z) &&
   CLEARED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
@@ -170,13 +173,13 @@ export function furnish(f: Sower, gray: boolean) {
   put('woodpile', K.wood.x, K.wood.z, 1, -0.5);
   block(K.wood.x, K.wood.z, 0.55, 0);
   put('vine', FRUIT.x, FRUIT.z, 1, 0);
-  put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2);
+  put('vine', FRUIT2.x, FRUIT2.z, 0.99, 2);
 }
 /** Trees that were set by hand beyond the first clearing, and a ring of mushrooms where hardly anybody goes. Nobody knows why. */
 export function landmarks(f: Sower) {
   for (const [s, x, z, k] of [
     ['bigtree', GLADE.x + 6.2, GLADE.z - 6.6, 1.05],
-    ['bigtree', -8.4, -27.6, 1.0],
+    /* north of the road, between it and the stones */ ['bigtree', -7.3, -33.3, 1.0],
     ['treefern', -4.6, -24.8, 1.0],
     ['bigtree', -49.6, -9, 1.1],
     ['treefern', -42.6, -20, 1],
@@ -224,7 +227,7 @@ export function wilds(f: Sower) {
         size,
         gap,
         apart,
-        ok: (x, z, s) => (belt(x, z) && woods(s, x, z) ? ok(x, z, edgeAt(x, z), openness(x, z)) : 0),
+        ok: (x, z, s) => (belt(x, z) && woods(s, x, z) ? ok(x, z, edgeAt(x, z, false), openness(x, z)) : 0),
         put: (s, x, z, k) => big(f, s, x, z, k, false),
       }),
     wild = (o: number) => 1 - smooth(0.02, 0.4, o),
