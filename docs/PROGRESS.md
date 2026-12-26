@@ -38,6 +38,7 @@ Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every
 No npm script, run with `node tools/<name>.mjs`:
 - `check`: **run this first, 3 s.** Everything that can be checked without playing, and the same game as in the stored trace. Changed the rules on purpose? Look at the differences, then `check --accept`. `--only=men` and so on runs one part. `--only=lines` lists what is wrong with the ways and the water; for now these are notes and no failures.
 - `exact <name>` before and after a change that must not be seen, then `exact --cmp <name> <other>`: 31 pictures, to the pixel.
+- `census <name>` before and after a change to the planting, then `census --cmp <name> <other>`: every kind by region, marked when off by more than 5%. `census --move` moves ways by 5 m in the browser only and says how far the farthest changed plant is.
 - `roam 60`: held run key in 8 directions; seconds running on the spot, longest leg stretch. `--wander` picks a new direction whenever he stops, `--only=E,W` limits it.
 - `cases <tag> [names]`: staged problem spots (stuck, bump, legs, run, trees, faces, foliage). With `BASE=<url of an older build>` it prints before and after.
 - `heads <tag>`: his face from the game camera, 16 views. `prod`: serves `dist/` as plain files and plays it.

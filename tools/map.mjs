@@ -35,8 +35,7 @@ console.log(
         pebble: 'o',
         mushroom: 'm',
       };
-      for (const i of dbg.game.world.items)
-        if (!i.dead && !['grass', 'flower', 'litter'].includes(i.s)) put(g, i.x, i.z, mark[i.s] ?? '*');
+      for (const i of dbg.game.world.items) if (!['grass', 'flower', 'litter'].includes(i.s)) put(g, i.x, i.z, mark[i.s] ?? '*');
       for (const q of L.SIGNS) put(g, q.x, q.z, 'S');
       put(g, GATE.x, GATE.z, 'G');
       put(g, L.RUG.x, L.RUG.z, 'R');

@@ -10,7 +10,9 @@
 
 Controls: W/S walk ahead and back up, A/D turn him (from his point of view, whatever the camera does), Shift run, C sneak, mouse (or a finger, or T/G and Z/X) neck, F mouth, Q/E or dragging with the right button camera, Space or Esc menu. V switches the keys to directions on the screen, where up means away from the camera; the gamepad stick always works that way. The choice is remembered. H in the menu switches between the plain and the easy game.
 
-Adding a plant: one entry in `SPECIES` (`src/world/plants.ts`) and one line in `src/world/clearing.ts`.
+Adding a plant: one entry in `SPECIES` (`src/world/plants.ts`) and one `sow` line in the file of its region: `homewood.ts` (round the nest), `dressing.ts` (the west), `brook.ts` (stream and east), `bog.ts`, `cavern.ts`.
+
+**Sowing by place** (`src/world/sow.ts`): every 2 m square of the ground throws its own dice, so place, size, turn and shape of a plant come from where it stands. A bed says how many tries a square metre gets, and `ok` says where something takes. `ok` may only ask about what is near; then a change to a way moves only the plants beside it. Nothing is planted and taken out again: what must stay clear is said in `woods` (`dressing.ts`) and in `room` of the swamp and the rock. `census` counts kinds by region and compares; `census --move` shows how far a moved way reaches.
 
 ## How much is said: plain and easy
 The user (2026-12-26): too much guidance kills the exploration. So the plain game is the default, and the easy one is for small children. `Session.easy` decides, `Session.pick` takes both versions; it is remembered like the steering, not in the save.
@@ -64,7 +66,7 @@ What is true everywhere is in `src/game/session.ts`: the day, the save, his mout
 1. Its land: a `Ground` (`src/world/ground.ts`) like `MARSH` in `marsh.ts`, added to `GROUNDS` in `terrain.ts`. If it reaches past the present sheet, `buildTerrain` and `Reveal` must grow too.
 2. Its rules and people: a class that implements `Region` (`src/game/region.ts`), added to the list in `regions.ts`. Methods it does not need are left out.
 3. What it remembers: a `Part` with `fresh` and `read`, under its own name in `State` (`save.ts`). `MIGRATE` is not needed for a new part, only when an old field changes its meaning.
-4. Its things in `LOOT`, its people in a table of its own, and its planting, called from `clearing.ts` as `bog.ts` is.
+4. Its things in `LOOT`, its people in a table of its own, and its planting, called from `plantAll` in `homewood.ts` as `bog.ts` is.
 
 Watchers share `watch.ts`, being caught `thrownout.ts`, the hours of night `src/core/clock.ts`.
 

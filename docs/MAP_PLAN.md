@@ -215,6 +215,18 @@ Times are mine, a rough guess from the size of the change and how long the check
 4. `reach` and `slice` pass.
 5. The "before" functions and the plants that are planted and removed again are gone, or each one left is named with its reason.
 
+**Done on 2026-12-26,** the look waits for the user's review. Proof: `census --cmp` (2,894 things before, 2,875 now), `census --move`, `reach`, `check`, `story`, `cheat --part=camp`, and a whole `slice` from a new save with 0 console errors. What is different from the plan, or not quite reached:
+- **Counts:** every kind in every region is within 5%, or within one plant where there are few. One is not: pebbles in the east, 45 instead of 48. The densities and the dice of each bed were searched for by a script until the counts fitted.
+- **Trial move:** four of five trials change nothing more than 8 m away (farthest 7.8 m). The fifth, the bend of the way to the caves at 7, -57, changes 21 plants up to 16.6 m away: the bare rock is measured from that way and moves with it. That ends when the rock belongs to the mountain (runs 5 and 6).
+- **"Before" functions and removed plants:** all gone, none left. The waymark at 20.4, -48.2, which was listed but never shown, is off the list.
+- **Pebbles** are no longer sown and then pushed to a stone; each rock, trunk and boulder throws dice for its own. The few single ones deep in the green are gone.
+- **The old path into the camp** is no longer planted separately. Forest grows there by the common rules.
+- **New rules, because something went wrong without them:** no tree on the friend's straight lines, none before granny's glade, no large leaves before the fisherman's slab.
+- **Trees in the east** beyond the way through the ferns stand in a fixed area. Before, the rule looked 12 m far, which a moved way would have carried along.
+- `exact` has 31 pictures, and `places` 21 of the user's 22 numbered places (12 was never one of its spots); both were taken before and after.
+
+Seen on the way, not touched: the reeds at 49.3, -22.2 in the swamp hide him although none are drawn there, they were taken away before the crocodile. In `slice` the bot is caught four times in the camp while carrying the bread, on the build before this run as well. Trees of the east have no body; they need one before run 7 opens the jungle.
+
 ### Run 3: ways and water
 **Could go wrong:** the frogs' pool gets shallow and the choir breaks; the friend's nodes or the final chase lead along the old lines; the trail at the nest is too easy or too hard to find; the bots walk the old ways.
 **How you see it:** walk from the nest to the swamp without getting wet. Follow the stream to its mouth. Look for the way north without help.

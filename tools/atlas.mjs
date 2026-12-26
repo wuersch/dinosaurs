@@ -145,7 +145,7 @@ const data = await page.evaluate(
       const p = o.geometry?.attributes?.aRock && o.geometry.attributes.position;
       if (p) for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.2 && p.getY(i) < 3) rock.push({ x: p.getX(i), z: p.getZ(i) });
     });
-    /* solid, but nothing drawn there: he would bump into air */ const drawn = g.world.items.filter((i) => !i.dead),
+    /* solid, but nothing drawn there: he would bump into air */ const drawn = g.world.items,
       air = all
         .filter((o) => !o.push && !o.his && o.x > -400 && drawn.every((i) => Math.hypot(i.x - o.x, i.z - o.z) > o.r + 0.9))
         .map((o) => ({ x: +o.x.toFixed(1), z: +o.z.toFixed(1), r: +o.r.toFixed(2) }));
