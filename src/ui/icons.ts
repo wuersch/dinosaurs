@@ -369,6 +369,13 @@ export const ICONS = {
   plus: (g) => {
     g.ink('M50 22L50 78M22 50L78 50', 6);
   },
+  /* his head, and round it goes */ turn: (g) => {
+    g.wash('#b5677f', 'M30 60Q30 40 52 40Q74 40 74 58Q72 74 50 74Q30 74 30 60Z');
+    g.ink('M30 60Q30 40 52 40Q74 40 74 58Q72 74 50 74Q30 74 30 60Z');
+    g.dot(42, 54, 4);
+    g.dot(62, 54, 4);
+    g.ink('M12 58Q8 18 50 14Q92 18 88 56M74 46L89 60L98 42', 7);
+  },
   up: (g) => {
     g.ink('M50 88Q46 50 50 14M26 40L50 12L74 40', 6);
   },
@@ -527,6 +534,7 @@ export type Icon =
   | 'nosleep'
   | 'cave'
   | 'print'
+  | 'turn'
   | 'sign'
   | 'bonk'
   | 'pal'

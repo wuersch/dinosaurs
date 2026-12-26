@@ -254,10 +254,15 @@ export class Session {
   private nearest() {
     let best: { l: Loot; ok: boolean } | null = null,
       d = 99;
-    const h = this.g.hero.spheres[5]!;
+    const h = this.g.hero.spheres[5]!,
+      e = this.thing('stone'),
+      /* she has just given it to him: no frog comes in between */ egg =
+        (e.at === 'place' || e.at === 'ground') &&
+        this.S.swamp.pups.every((q) => q === 2) &&
+        Math.hypot(e.p.x - h.x, e.p.z - h.z) < 7;
     for (const l of this.loot) {
       const r = this.reachable(l);
-      if (!r) continue;
+      if (!r || (l.kind === 'frog' && egg)) continue;
       const q =
         Math.hypot(l.p.x - h.x, l.p.z - h.z) +
         (r === 1 ? 5 : 0) -

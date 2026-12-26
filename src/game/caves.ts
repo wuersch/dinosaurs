@@ -546,9 +546,19 @@ export class Caves implements Region {
     this.callT = 31;
     if (Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 62) this.h.page.ring(STEPS.x, 1.6, STEPS.z, 'geyser');
   }
+  private puzzled = 0;
   private steam() {
     const T = this.h.g.time,
       p = this.h.g.hero.pos;
+    /* too heavy for him: that needs a harder head than his */ if (
+      !this.S.slide &&
+      this.S.bowl !== 'hatched' &&
+      T > this.puzzled &&
+      Math.hypot(p.x - BOULDER.x, p.z - BOULDER.z) < BOULDER.r + 2.4
+    ) {
+      this.puzzled = T + 25;
+      this.h.think(['bonk', 'ask'], 5);
+    }
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
         /* what blows in front of the cliff is not seen through it */ on =
@@ -1167,8 +1177,10 @@ export class Caves implements Region {
         ) {
           const dy = want[6]![1] - me[6]![1] - (want[3]![1] - me[3]![1]),
             looks = Math.sign(me[6]![0] - me[3]![0]);
-          if (looks !== spot.way) pg.bubble('turn', this.h.above, spot.way > 0 ? ['me', 'arrow'] : ['left', 'me'], dt, false, 46);
+          if (looks !== spot.way)
+            pg.bubble('turn', this.h.above, spot.way > 0 ? ['turn', 'arrow'] : ['left', 'turn'], dt, false, 56);
           else if (Math.abs(dy) > 0.6) pg.bubble('fit' + (dy > 0), this.h.above, ['me', dy > 0 ? 'up' : 'down'], dt, false, 46);
+          else if (off > 0.4) pg.bubble('here', this.h.above, ['me', 'arrow', 'slot'], dt, false, 46);
         }
       }
     }

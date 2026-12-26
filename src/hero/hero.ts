@@ -178,6 +178,7 @@ export class Hero {
     }
     this.teleport(0, 0, 0);
   }
+  private turned = 9;
   /** where the player meant him to go. What he goes round must not turn him for good. */ private aim = 0;
   teleport(x: number, z: number, yaw = this.yaw) {
     this.aim = yaw;
@@ -229,7 +230,8 @@ export class Hero {
       deep = depthAt(this.pos.x, this.pos.z),
       inWater = pondDist(this.pos.x, this.pos.z) < 0 || deep > 0.2;
     this.sunk = smooth(0.8, 1.5, deep);
-    if (!own || m < 0.05 || Math.abs(spin) > 0.05) this.aim = this.yaw;
+    /* the turn runs out a little after the key: that still counts */ this.turned = Math.abs(spin) > 0.05 ? 0 : this.turned + dt;
+    if (!own || m < 0.05 || this.turned < 0.35) this.aim = this.yaw;
     const wish = m > 0.05 && !own ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : wrapAngle(this.aim + spin * 0.5),
       way = this.steer(wish, m > 0.05, dt);
     const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'],

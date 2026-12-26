@@ -31,7 +31,7 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
   ],
   along = (x: number, z: number, w: P2[]) => Math.min(...w.slice(1).map((b, i) => seg(x, z, w[i]!, b)));
 /** the next bend of the way to the caves for somebody who is on it and not yet at the steps */
-export const onward = (x: number, z: number): P2 | null => {
+const onward = (x: number, z: number): P2 | null => {
   let k = -1,
     d = 13;
   WAY.slice(1).forEach((b, i) => {
@@ -41,6 +41,23 @@ export const onward = (x: number, z: number): P2 | null => {
   if (k < 0) return null;
   const n = WAY[k]!;
   return Math.hypot(n.x - x, n.z - z) < 7 ? (WAY[k + 1] ?? null) : n;
+};
+/** The next corner on the way between the outside, the hall and the outlook: a pointer must not lead through rock. Null when there is none in between. */
+const zone = (p: P2) =>
+  p.x > 49 && p.z < -87.5 ? 2 : seg(p.x, p.z, HALL.a, HALL.b) < HALL.r + 0.6 || (p.x > 34 && p.z < -92) ? 1 : 0;
+export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
+  if (p.z > -58 || p.x < -4) {
+    if (to.z < -58) return onward(p.x, p.z) ?? (p.z > -30 ? WAY[0]! : STEPS);
+    /* going home, or over to the swamp */ return p.z < -47 ? WAY[2]! : p.z < -36 && to.x > 30 && p.x < 34 ? FERNWAY[0]! : null;
+  }
+  const a = zone(p),
+    b = to.z < -58 ? zone(to) : -1;
+  if (a === b) return null;
+  /* on the short way: down it first */ if (a === 0 && p.x > 22.5 && p.z > -86)
+    return SLIDE.find((q) => q.x < p.x - 1.6) ?? { x: 18, z: -75.5 };
+  if (a === 0) return b < 0 ? (p.z < -66 ? { x: 11, z: -64 } : { x: 7, z: -55 }) : p.z < -85 ? FIRES[1]! : MOUTH;
+  if (a === 1) return b === 2 ? { x: PLUG.x + 6, z: PLUG.z } : p.x > 25 ? FIRES[1]! : { x: 20, z: -83.5 };
+  return slide ? SLIDE[p.z < -89 ? 1 : 3]! : { x: PLUG.x - 1, z: PLUG.z };
 };
 /** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
 export const laterEdge = (x: number, z: number) => Math.min(along(x, z, FERNWAY) - 2.6, along(x, z, SLIDE) - 2.3);

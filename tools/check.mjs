@@ -468,6 +468,38 @@ const all = {
     for (const [k, [v, x]] of Object.entries(r)) ok('men: ' + k, v, x);
   },
 };
+/* whoever follows the pointer arrives: along the ways, through the caves, never through rock */ all.way = async () => {
+  const r = await page.evaluate(async () => {
+    const S = await import('/src/world/stone.ts'),
+      T = await import('/src/world/terrain.ts'),
+      croc = { x: 46, z: -25 },
+      drum = { x: -21.7, z: -42.8 },
+      out = {},
+      walk = (a, b, slide) => {
+        let p = { ...a };
+        for (let i = 0; i < 400; i++) {
+          const q = S.lead(p, b, slide) ?? b,
+            d = Math.hypot(q.x - p.x, q.z - p.z);
+          if (q === b && (d < 2 || b !== S.BOWL)) return d < 2 || Math.hypot(b.x - p.x, b.z - p.z) < 45 ? 'there' : [p.x, p.z];
+          p = { x: p.x + (q.x - p.x) / d, z: p.z + (q.z - p.z) / d };
+          if (p.z < -60 && T.edgeAt(p.x, p.z) > 1.2) return ['off the land', p.x, p.z];
+        }
+        return ['round and round', p.x, p.z];
+      };
+    for (const [n, a, b, s] of [
+      ['nest to bowl', { x: 0, z: 0 }, S.BOWL, false],
+      ['steps to bowl', { x: 24, z: -76 }, S.BOWL, false],
+      ['below the boulder to bowl', { x: 51, z: -83.5 }, S.BOWL, false],
+      ['swamp to bowl', { x: 28, z: -41 }, S.BOWL, false],
+      ['hall to swamp', { x: 24, z: -98 }, croc, false],
+      ['outlook to swamp', { x: 61, z: -97 }, croc, false],
+      ['outlook to drum', { x: 61, z: -97 }, drum, true],
+    ])
+      out[n] = walk(a, b, s);
+    return out;
+  });
+  for (const [k, v] of Object.entries(r)) ok('pointer: ' + k, v === 'there', v);
+};
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

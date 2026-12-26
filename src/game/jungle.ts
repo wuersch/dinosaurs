@@ -11,7 +11,7 @@ import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
 import { SHORE, CROC } from '../world/marsh';
-import { BOULDER, BOWL, MOUTH, STEPS, onward, upNorth } from '../world/stone';
+import { BOULDER, BOWL, MOUTH, lead, upNorth } from '../world/stone';
 import {
   atWindow,
   STOVE,
@@ -393,6 +393,8 @@ export class Jungle implements Region {
         1.8,
       );
     }
+    /* not one of hers, however green */ if (l.kind === 'frog' && Math.hypot(h.pos.x - CROC.x, h.pos.z - CROC.z) < 8)
+      this.s.page.puff('pup', this.tv.set(CROC.x, heightAt(CROC.x, CROC.z) + 3.2, CROC.z), 2.2);
     if (l.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6) {
       const q = this.tv.setFromMatrixPosition(h.mouth);
       return {
@@ -645,6 +647,9 @@ export class Jungle implements Region {
       this.callT = 26;
       if (S.turned || S.ate) this.s.page.ring(GRAN.x, 1.6, GRAN.z, 'hat');
     }
+  }
+  private gateSong(m: Caveman) {
+    return m.gate && !!this.swamp.song;
   }
   private seatFrog() {
     if (this.S.frog) Object.assign(this.s.thing('frog3').spot, FROG_SEAT);
@@ -1176,7 +1181,8 @@ export class Jungle implements Region {
       if (m.signal !== 'calm') drawSignal(pg, id, top, m, dt);
       else if (m.mode === 'puzzled') pg.mark(id, top, 'ask', dt, 1, 50);
       else if (m.mode === 'puff') pg.mark(id, top, 'sweat', dt, 1, 46);
-      else if (m.mode === 'charmed') pg.bubble(id + 'glow', top, ['glowcap', 'heart'], dt, true, 44);
+      else if (m.mode === 'charmed')
+        pg.bubble(id + 'glow', top, this.gateSong(m) ? ['frog', 'heart', 'heart'] : ['glowcap', 'heart'], dt, true, 44);
       else if (m.mode === 'adore') pg.mark(id, top, 'heart', dt, 1, 50);
       else if (m.mode === 'greet') {
         if (m.t < WONDER) pg.mark(id, top, 'ask', dt, 0.5, 54);
@@ -1254,16 +1260,13 @@ export class Jungle implements Region {
       /* along the way, not straight through the rocks */ up = (
         q: { x: number; z: number },
         i: Icon,
-      ): [{ x: number; z: number }, Icon] => [
-        north && Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 9 ? q : (onward(p.x, p.z) ?? (north ? q : STEPS)),
-        i,
-      ];
+      ): [{ x: number; z: number }, Icon] => [lead(p, q, den.slide) ?? q, i];
     if (c?.kind === 'drum') return [NEST, 'nest'];
     if (S.done) return null;
-    if (this.inCamp && c && !S.empty) return [LEDGE, 'down'];
+    if (this.inCamp && c && !S.empty) return [LEDGE, c.kind === 'bread' ? 'print' : 'nest'];
     if (S.pal === 'ally') {
       if (north && !den.slide) return [BOULDER, 'bonk'];
-      return this.friend.visible && this.friend.mode !== 'chased' ? [DRUM, 'drum'] : null;
+      return this.friend.visible && this.friend.mode !== 'chased' ? up(DRUM, 'drum') : null;
     }
     if (c && this.pays(c.kind)) return [RUG, 'hat'];
     if (c?.kind === 'stone') return den.told ? up(BOWL, 'volcano') : null;
@@ -1273,7 +1276,7 @@ export class Jungle implements Region {
     if (den.told) {
       if (this.swamp.inside > 0.5 && !this.loose) return null;
       const l = this.s.thing('stone');
-      return this.loose ? [l.p, 'stone'] : [{ x: CROC.x, z: CROC.z + 3 }, 'croc'];
+      return this.loose ? up(l.p, 'stone') : up({ x: CROC.x, z: CROC.z + 3 }, 'croc');
     }
     if (c?.kind === 'frog' && S.turned) return this.far < 12 ? null : [GATE, 'man'];
     if (c || north) return null;
@@ -1313,6 +1316,24 @@ export class Jungle implements Region {
       else return false;
       return true;
     }
+    /* the way is free: now */ if (
+      this.bar.x < -400 &&
+      S.hat !== 'stall' &&
+      !S.empty &&
+      !this.inCamp &&
+      !c &&
+      this.far < 24 &&
+      !this.s.chased
+    )
+      pg.hint(
+        'gate',
+        V(GATE.x, heightAt(GATE.x, GATE.z) + 0.9, GATE.z),
+        ['arrow', S.pal === 'ally' ? 'drum' : 'bread'],
+        dt,
+        0,
+        0,
+        true,
+      );
     const lunch = this.eater,
       ld = lunch.w.dist(h.pos.x, h.pos.z);
     if (!this.s.knows('sneak') && this.s.knows('act') && (ld < 12 || this.watch) && !this.s.chased)
