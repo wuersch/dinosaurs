@@ -573,14 +573,14 @@ export class Puppet {
       },
       {
         head: [
-          go ? -0.35 + 0.1 * S(t * 12) : sleep ? 0.2 : 0.35 * fear + 0.04 * S(c * 1.1),
+          go ? -0.35 + 0.1 * S(t * 12) : sleep ? 0.34 : 0.06 + 0.3 * fear + 0.04 * S(c * 1.1),
           sleep ? 0.1 : look * 0.42 * (1 - fear),
           sleep ? 0.12 : 0.03 * S(c * 0.9),
         ],
         eyes: [0, sleep ? 0 : 0.22 * S(c * 1.9) + look * 0.2, 0],
-        lids: [sleep || go ? 0.95 : Math.max(blink, 0.75 * fear) * 0.95 - 0.12, 0, 0],
-        paw_L: [go ? 0.9 * S(t * 6) : -0.25 * fear, 0, 0],
-        paw_R: [go ? -0.9 * S(t * 6) : -0.25 * fear, 0, 0],
+        lids: [sleep || go ? 0.95 : Math.max(blink, 0.75 * fear, 0.3 + 0.2 * S(c * 0.35)) * 0.95 - 0.12, 0, 0],
+        paw_L: [go ? 0.45 * S(t * 6) : -0.12 * fear, 0, 0],
+        paw_R: [go ? -0.45 * S(t * 6) : -0.12 * fear, 0, 0],
         tail: [0, -0.1 * fear, 0],
       },
       { eyes: [1, 1 - 0.35 * fear, 1 - 0.35 * fear] },

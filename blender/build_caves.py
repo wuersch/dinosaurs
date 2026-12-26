@@ -10,59 +10,78 @@ def mix(a,b,t): return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
 def cut(o,co,no):
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,clear_outer=True); bm.to_mesh(o.data); bm.free(); return o
 
-# ================================================================= a boulder with a worried face. His tail comes round to the front: the club is his teddy
-AB={'root':((0,0,0),(.2,0,0),None),'body':((0,.4,0),(0,.9,0),'root'),'head':((1.25,.62,0),(1.8,.62,0),'body'),'tail':((-.9,.5,.9),(.6,.3,1.5),'body'),
-    'eyes':((1.86,.86,0),(2.0,.86,0),'head'),'lids':((1.80,.86,0),(2.0,.86,0),'head')}
-for s,n in((1,'L'),(-1,'R')): AB['paw_'+n]=((1.0,.35,s*.62),(1.6,.08,s*.62),'body')
-ank=rig('Anky',AB)
-body=fuse([ell((-.25,.72,0),(1.62,.74,1.18),30,20),ell((.75,.62,0),(.72,.52,.82),24,14),ell((-1.25,.52,.30),(.75,.44,.70),20,12)]+[ell((-.75,.32,s*.98),(.62,.36,.34),16,10) for s in(1,-1)],'ab',.05,6,.35)
+# ================================================================= a hill with plates on it, dead tired. His tail comes round to the front: the club is his teddy
+AB={'root':((0,0,0),(.2,0,0),None),'body':((0,.4,0),(0,.9,0),'root'),'head':((1.45,.80,0),(2.0,.80,0),'body'),'tail':((-1.2,.6,.8),(.3,.3,1.6),'body'),
+    'eyes':((2.20,.955,0),(2.4,.955,0),'head'),'lids':((2.195,.96,0),(2.4,.96,0),'head')}
+for s,n in((1,'L'),(-1,'R')): AB['paw_'+n]=((.95,.75,s*.92),(1.1,.10,s*1.0),'body')
+ank=rig('Anky',AB); STONE=(.40,.43,.44); LICHEN=(.58,.55,.40); HIDE=(.74,.55,.33); DUST=(.88,.76,.54); TIP=(.97,.94,.84)
+# steep and high: his back is level with a sauropod's shoulder
+body=fuse([ell((-.25,.92,0),(1.62,.92,1.20),30,20),ell((-.15,1.22,0),(1.12,.72,.90),26,16),ell((.85,.80,0),(.75,.66,.92),24,16),ell((-1.30,.60,.25),(.70,.50,.72),20,12),tube([(1.0,.92,0,.56,.60),(1.45,.86,0,.42,.46),(1.85,.80,0,.33,.38)],4,18)]
+  +[ell((-.95,.42,s*1.0),(.56,.46,.42),18,12) for s in(1,-1)]+[ell((-.62,.13,s*1.16),(.30,.14,.26),14,8) for s in(1,-1)],'ab',.055,6,.32)
 def hide(f,u,s):
-    c=mix(SAND,BUFF,ss(.55,.18,u)); return mix(c,mix(SAND,RUST,.45),.7) if math.sin(f*4.3+1.1*math.sin(s*5))*math.sin(s*6.1+f)>.55 else c
+    c=mix(DUST,HIDE,ss(.10,.50,u)); return mix(c,LICHEN,.0) if u<.75 or f>1.1 else mix(STONE,LICHEN,.35+.3*math.sin(f*3.1+s*2))
 tint(body,hide); bind(body,ank,'body'); parts=[body]
 from mathutils.bvhtree import BVHTree
 bvh=BVHTree.FromObject(body,bpy.context.evaluated_depsgraph_get())
-def on(f,s,top=3.0):
-    h=bvh.ray_cast(B(f,top,s),Vector((0,0,-1))); return D(h[0]) if h[0] else None
-# plates in rows, like a badly laid roof
-for i,f in enumerate(np.linspace(-1.55,.85,7)):
-    n=5 if i%2 else 4
-    for k in range(n):
-        s=(k-(n-1)/2)*.46; p=on(f,s*(1-.10*abs(i-3)))
-        if not p: continue
-        r=.215-.02*abs(k-(n-1)/2)
-        w=ell((p[0],p[1]-.03,p[2]),(r*1.18,.13+.05*(1-abs(s)),r),12,8,(0,0,.18)); tint(w,mix(SLATE,BONE,.12+.25*((i*3+k*5)%4)/3)); bind(w,ank,'body'); parts.append(w)
-# blunt spikes along his sides
+def out(f,a): # where a line from his middle comes out, and which way the skin looks there
+    d=(0,math.cos(a),math.sin(a)); h=bvh.ray_cast(B(f,.62+3*d[1],3*d[2]),B(0,-d[1],-d[2])); return (Vector(D(h[0])),Vector(D(h[1])).normalized()) if h[0] else (None,None)
+# big uneven plates, five rows along him, and out of each a blunt cone with a pale tip. Smaller towards tail and neck
+rnd=random.Random(4)
+for j,a in enumerate((0,.62,-.62,1.16,-1.16)):
+    for i in range(6 if j%5==0 else 5):
+        f=(-1.42+.44*i) if j==0 else (-1.18+.46*i+(.10 if j>2 else 0)); p,n=out(f,a+rnd.uniform(-.05,.05))
+        if p is None: continue
+        big=(1-.42*abs((f+.2)/1.3)**1.6)*(1.0 if j<3 else .82)*rnd.uniform(.90,1.10)
+        rot=Vector((0,1,0)).rotation_difference(n).to_euler(); w=ell(tuple(p+n*.02),(.33*big+.04,.13,.31*big+.03),11,7,rot); tint(w,mix(STONE,LICHEN,rnd.random()*.6)); bind(w,ank,'body'); parts.append(w)
+        d=(n+Vector((-.32,.10,0))).normalized(); L=.46*big; r=.185*big; q=[p+d*(L*t) for t in(.05,.45,.82,1.0)]
+        w=tube([(*q[0],r*1.15),(*q[1],r*.86),(*q[2],r*.52),(*q[3],r*.16)],2,9); tint(w,lambda f_,u,s_,p=p,L=L,c=mix(STONE,DARK,.12):mix(c,TIP,ss(.50,.78,(Vector((f_,u,s_))-p).length/L))); bind(w,ank,'body'); parts.append(w)
+for f,a,r in((1.02,0,.27),(.95,.62,.24),(.95,-.62,.24),(1.36,0,.19),(1.33,.7,.16),(1.33,-.7,.16)): # and a few small ones over the neck
+    p,n=out(f,a)
+    if p is not None: w=ell(tuple(p+n*.01),(r,.10,r),11,7,Vector((0,1,0)).rotation_difference(n).to_euler()); tint(w,mix(STONE,LICHEN,.35)); bind(w,ank,'body'); parts.append(w)
+# the edge of it all, rolled like a pie's
+rim=[]
+for k in range(25):
+    a=2*math.pi*k/24+math.pi; c=math.cos(a); rim.append((-.28+1.52*c,.70+.30*ss(.45,1,c)-.06*ss(-.4,-1,c),1.27*math.sin(a)*(1-.10*c),.155+.02*math.sin(k*2.3)))
+w=tube(rim,2,9); tint(w,lambda f,u,s:mix(LICHEN,HIDE,.5+.5*math.sin(math.atan2(s,f+.28)*11))); bind(w,ank,'body'); parts.append(w)
 for s in(1,-1):
-    for k in range(6):
-        f=-1.45+.46*k; h=bvh.ray_cast(B(f,.60,s*3),B(0,0,-s))
-        if h[0]:
-            q=D(h[0]); w=tint(tube([(q[0],.60,q[2]-s*.08,.15,.12),(q[0]-.04,.62,q[2]+s*.14,.10,.08),(q[0]-.10,.66,q[2]+s*.34,.012)],3,9),mix(BONE,SLATE,.25)); bind(w,ank,'body'); parts.append(w)
+    for k in range(4):
+        a=.75+.52*k; f,z=-.28+1.60*math.cos(a),s*1.36*math.sin(a); w=tube([(f,.72,z,.15),(f+.05*math.cos(a),.75,z+s*.20,.11),(f+.06*math.cos(a)-.06,.79,z+s*.36,.035)],2,8); tint(w,lambda f_,u,s_,z=z:mix(STONE,TIP,ss(.16,.30,abs(s_-z)))); bind(w,ank,'body'); parts.append(w)
+# forelegs like barrels
 for s,n in((1,'L'),(-1,'R')):
-    a=fuse([tube([(.72,.52,s*.66,.24),(1.10,.24,s*.70,.21),(1.42,.14,s*.60,.17)],4,14),ell((1.50,.13,s*.58),(.24,.13,.20),14,9)],'paw',.03,4,.6); tint(a,SAND); bind(a,ank,'paw_'+n); parts.append(a)
-    for k in range(3): t=tint(ell((1.71,.09,s*.58+(k-1)*.12),(.06,.06,.055),8,6),BONE); bind(t,ank,'paw_'+n); parts.append(t)
-# the tail goes round the left side and ends beside his chin
-t=tube([(-1.35,.46,.42,.34),(-1.45,.36,1.05,.26),(-.95,.28,1.62,.20),(-.15,.25,1.86,.16),(.70,.27,1.74,.14),(1.30,.30,1.42,.13)],8,16); tint(t,lambda f,u,s:mix(SAND,RUST,.35) if math.sin(math.atan2(s,f)*14)>.55 else SAND); bind(t,ank,'tail'); parts.append(t)
-for c,r in(((1.62,.36,1.24),(.36,.32,.34)),((1.50,.36,1.60),(.27,.25,.24)),((1.86,.35,1.02),(.25,.24,.22))): w=tint(ell(c,r,16,11),mix(SLATE,BONE,.35)); bind(w,ank,'tail'); parts.append(w)
+    a=fuse([tube([(.78,.90,s*.86,.34),(1.02,.55,s*1.00,.335),(1.16,.22,s*1.02,.31),(1.20,.05,s*1.02,.33)],4,16),ell((1.28,.13,s*1.02),(.36,.15,.35),16,9)],'paw',.045,4,.5); tint(a,lambda f,u,s_:mix(DUST,HIDE,ss(.05,.45,u))); bind(a,ank,'paw_'+n); parts.append(a)
+    for k in range(3): t=tint(ell((1.60-.06*abs(k-1),.10,s*1.02+(k-1)*.22),(.10,.11,.105),9,6),TIP); bind(t,ank,'paw_'+n); parts.append(t)
+    for k in range(3): t=tint(ell((-.36-.05*abs(k-1),.08,s*1.18+(k-1)*.16),(.08,.085,.075),8,5),TIP); bind(t,ank,'body'); parts.append(t)
+# the tail goes round the left side; the club is his teddy
+t=tube([(-1.55,.62,.35,.42),(-1.78,.46,1.05,.31),(-1.30,.34,1.72,.24),(-.35,.30,1.98,.20),(.65,.30,1.92,.17),(1.45,.33,1.72,.16)],7,14); tint(t,lambda f,u,s:mix(HIDE,STONE,.65) if math.sin(math.atan2(s,f)*15)>.35 else HIDE); bind(t,ank,'tail'); parts.append(t)
+for c,r in(((1.90,.42,1.62),(.44,.40,.40)),((1.80,.36,2.0),(.30,.29,.28)),((2.14,.38,1.28),(.30,.30,.26))): w=tint(ell(c,r,16,11),lambda f,u,s:mix(STONE,TIP,.55*ss(.45,.8,u))); bind(w,ank,'tail'); parts.append(w)
 join(parts,'Anky_Body')
-# head: broad, low, a beak, two little horns at the back
-h=fuse([ell((1.62,.66,0),(.50,.36,.48),24,16),ell((2.02,.54,0),(.30,.23,.32),20,12),ell((1.70,.88,.24),(.20,.15,.17)),ell((1.70,.88,-.24),(.20,.15,.17)),ell((1.20,.62,0),(.36,.34,.42))],'ah',.03,6,.55)
-tint(h,lambda f,u,s:mix(BUFF if u<.52 else SAND,BONE,ss(2.12,2.26,f))); bind(h,ank,'head'); hp=[h]; hv=BVHTree.FromObject(h,bpy.context.evaluated_depsgraph_get())
+# the head: small for all that, low, a beak, and brows like a roof
+h=fuse([ell((1.92,.82,0),(.46,.35,.42),22,14),ell((2.30,.70,0),(.30,.25,.31),20,12),tube([(2.36,.78,0,.17,.21),(2.56,.70,0,.13,.17),(2.66,.55,0,.06,.09),(2.66,.47,0,.02,.03)],3,14)]
+  +[ell((2.05,.63,s*.27),(.30,.21,.17)) for s in(1,-1)],'ah',.032,5,.5)
+tint(h,lambda f,u,s:mix(mix(TIP,DUST,ss(.50,.80,u)),mix(TIP,LICHEN,.35),.9*ss(2.40,2.50,f))); bind(h,ank,'head'); hp=[h]; hv=BVHTree.FromObject(h,bpy.context.evaluated_depsgraph_get())
 for s in(1,-1):
-    w=tint(tube([(1.42,.88,s*.30,.11),(1.26,1.04,s*.44,.075),(1.10,1.14,s*.56,.012)],3,9),BONE); bind(w,ank,'head'); hp.append(w)
-    w=tint(tube([(1.45,.55,s*.40,.10),(1.32,.50,s*.58,.07),(1.20,.48,s*.72,.010)],3,9),BONE); bind(w,ank,'head'); hp.append(w)
-    w=tint(ell((2.29,.62,s*.09),(.02,.03,.03),8,6),DARK); bind(w,ank,'head'); hp.append(w)
-for f,s,r in((1.45,0,.17),(1.66,0,.13),(1.52,.20,.10),(1.52,-.20,.10)):
-    p=hv.ray_cast(B(f,2,s),Vector((0,0,-1)))
-    if p[0]: q=D(p[0]); w=tint(ell((q[0],q[1]-.01,q[2]),(r,r*.5,r),10,7),mix(SLATE,BONE,.3)); bind(w,ank,'head'); hp.append(w)
-def lip(s): # a mouth that wobbles
-    u=.475+.035*math.cos(s*9)-.05*abs(s); q=hv.ray_cast(B(4,u,s*.30),B(-1,0,0)); return (D(q[0])[0]+.010 if q[0] else 2.2,u,s*.30)
-w=tint(tube([(*lip(s),.022-.008*abs(s)) for s in np.linspace(-1,1,13)],2,7),DARK); bind(w,ank,'head'); hp.append(w); join(hp,'Anky_Head')
+    for (f,u,z,L,r) in((1.70,1.02,.30,.30,.13),(1.60,.72,.42,.26,.11)):
+        w=tube([(f,u,s*z,r),(f-.45*L,u+(.6*L if u>.9 else 0),s*(z+.35*L),r*.75),(f-.85*L,u+(1.0*L if u>.9 else -.05),s*(z+.8*L),r*.25)],2,8); tint(w,lambda f_,u_,s_,f=f,L=L:mix(STONE,TIP,ss(f-.3*L,f-.7*L,f_))); bind(w,ank,'head'); hp.append(w)
+    w=tint(tube([(2.27,1.045,s*.06,.040),(2.27,1.10,s*.18,.068),(2.17,1.16,s*.35,.072),(1.98,1.14,s*.47,.040)],3,9),mix(HIDE,STONE,.75)); bind(w,ank,'head'); hp.append(w)
+    w=tint(ell((2.52,.755,s*.115),(.045,.035,.030),8,6),DARK); bind(w,ank,'head'); hp.append(w)
+    for k in(0,1): w=tint(tube([(2.35-.02*k,.795-.05*k,s*(.20+.01*k),.008),(2.32-.03*k,.765-.055*k,s*(.33+.02*k),.016),(2.18-.02*k,.775-.05*k,s*(.44+.02*k),.006)],3,6),mix(HIDE,DARK,.6)); bind(w,ank,'head'); hp.append(w) # he has not slept for years
+for f,z,r in((1.80,0,.19),(2.05,0,.14)):
+    p=hv.ray_cast(B(f,2,z),Vector((0,0,-1)))
+    if p[0]: q=D(p[0]); w=tint(ell((q[0],q[1]-.01,q[2]),(r,r*.55,r),10,7),mix(STONE,LICHEN,.4)); bind(w,ank,'head'); hp.append(w)
+for s in(1,-1): # the mouth goes far back, and down at the corner
+    side=[]
+    for f_,u in((2.60,.560),(2.48,.590),(2.32,.580),(2.14,.555),(2.0,.500)):
+        q=hv.ray_cast(B(f_,u,s*3),B(0,0,-s))
+        if q[0]: side.append((f_,u,D(q[0])[2]+s*.008,.020))
+    if len(side)>2: w=tint(tube(side,3,7),DARK); bind(w,ank,'head'); hp.append(w)
+def lip(s):
+    u=.585-.13*abs(s)**1.8; q=hv.ray_cast(B(4,u,s*.36),B(-1,0,0)); return (D(q[0])[0]+.012 if q[0] else 2.3,u,s*.36)
+w=tint(tube([(*lip(s),.024-.008*abs(s)) for s in np.linspace(-1,1,13)],2,7),DARK); bind(w,ank,'head'); hp.append(w); join(hp,'Anky_Head')
 f=[]
 for s in(1,-1):
-    e=tint(ell((1.80,.90,s*.235),(.135,.150,.135),18,12),PALE); bind(e,ank,'head'); f.append(e)
-    p=tint(ell((1.915,.90,s*.245),(.030,.052,.046),12,8),DARK); bind(p,ank,'eyes'); f.append(p)
-    l=cut(ell((1.795,.91,s*.235),(.155,.170,.155),18,12),(0,0,.945),(0,0,-1)); tint(l,mix(SAND,RUST,.4)); bind(l,ank,'lids'); f.append(l)
-    b=tint(tube([(1.86,1.055,s*.34,.012),(1.92,1.075,s*.25,.026),(1.90,1.13,s*.13,.012)],3,7),mix(DARK,RUST,.25)); bind(b,ank,'head'); f.append(b) # brows that ask whether anybody is there
+    e=tint(ell((2.20,.955,s*.295),(.155,.155,.150),16,11),PALE); bind(e,ank,'head'); f.append(e)
+    p=tint(ell((2.325,.95,s*.335),(.036,.070,.054),12,8),DARK); bind(p,ank,'eyes'); f.append(p)
+    l=cut(ell((2.195,.96,s*.295),(.176,.176,.172),16,11),(0,0,1.0),(0,0,-1)); tint(l,mix(HIDE,STONE,.35)); bind(l,ank,'lids'); f.append(l)
 join(f,'Anky_Face')
 
 # ================================================================= the kitten: two teeth it still has to grow into
