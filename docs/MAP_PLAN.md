@@ -63,7 +63,7 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 Grass, about 19 m across around 18, -75.6. Bare earth only in a flat patch from the hungry one's fire to the mouth. Bare rock ends at the foot of the mountain; the way there is forest. The change from grass to rock takes 4 to 6 m of scree and thinning plants.
 
 ### Camp, ridge and gate
-- **The round ring stays.** The two gaps get a boulder each. The camp is to sit a little higher, above the ridge. That rise is not part of run 5: it is a small run of its own once the ridge stands, with the camp's checks.
+- **The round ring stays.** The two gaps get a boulder each. The camp is to sit a little higher, above the ridge. Its floor rises by about 1.2 m, so the way in at the gate goes level or slightly up instead of down. Gaps, floor and ridge together are run 5b.
 - **Ridge** (H): from -1, -33 to -2, -64.5, about 4 m wide and 3 m high. It is rock that he cannot climb, and it looks like it: steep sides, no slope that invites him. He goes round its south end on the people's road, or round its north end through the forest. The narrow strip between ridge and ring is filled with rubble and thicket, so that it is neither a squeeze nor a dead end.
 - **Outside the gate nobody catches him.** The man at his lunch goes (G), with his melon. Four foods for granny are left outside the camp. Whoever chases him still runs out of the gate and gives up at the leash, as today, but does not lunge out there.
 - **The berries** lie 1.2 m behind the southern stones. Once he can walk outside, his neck would reach them, so they move further in.
@@ -109,7 +109,7 @@ Behind it 10 to 15 m of dense forest, then thinner to the end of the sheet. The 
 | 13 Boulders in a row behind the hall | Go, the mountain stands there | 5 |
 | 13 Mushroom hollow ends for no reason | Stays. It is a secret, and the ring of mushrooms is what is there to find | – |
 | Red 1 to 6, 11, 15, 16, 21, 22 | Gone with rock, shelf and outlook circle | 5, 7 |
-| Red 7 to 10, 14, 17, 19, 20 | Gone with the lanes. Red 10 lies where the ring has its two gaps | 7 |
+| Red 7 to 10, 14, 17, 19, 20 | Gone with the lanes. Red 10 lies where the ring has its two gaps, which are filled in 5b | 5b, 7 |
 | Red 12, 13, 18 | Inside the hall: the wall gets a visible foot | 5 |
 | Worth keeping | The washing in of colour, lower ford, fire seen through the mouth, view of the volcano and the swamp's shore are not touched | – |
 
@@ -162,11 +162,12 @@ A check then says of every way: does it start and end at a place, does it cross 
 - **Why not later:** run 6 sows about as many plants again. Doing it first means judging the forest once, not twice.
 
 ## The runs
-Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look. Runs 5 and 6 also stop once on the way and wait.
+Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look. Runs 5 and 6 also stop once on the way and wait. Run 5b has its number so that the others keep theirs.
 
 **Where I cut differently from your guess:**
 - **The stump and totem come before the mountain** (your f before e). The mountain takes away the boulder that teaches the hard head. The new teacher has to stand first.
 - **The mountain comes before the jungle** (e before d), because without it the hall is open from all sides.
+- **Ridge, camp floor and the two gaps in the ring are a small run of their own (5b),** right after the mountain. It touches the camp, which is tuned for sneaking, so it is proven with the camp's checks and not with the mountain's.
 - **Your d becomes two runs:** first the forest grows, then the border opens. One is a question of look and frame time, the other of rules and reach. If something is wrong afterwards, we know which one did it.
 - **The clearing before the cave** moves from the mountain run to the forest run: it is planting, not rock.
 
@@ -178,7 +179,8 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 2 Sowing by place | Plants only | Medium: five planting files | about 30 min |
 | 3 Ways and water | Lines, and what stands in them | Medium | about 30 min |
 | 4 Stump, totem, nobody caught outside | Things and rules of the story | Small | about 20 min |
-| 5 Mountain and ground | Rock and height | Large | about 50 min |
+| 5 Mountain | Rock and height | Large | about 45 min |
+| 5b Ridge and camp | Rock and height at the camp | Small | about 25 min |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
 
@@ -226,19 +228,30 @@ Times are mine, a rough guess from the size of the change and how long the check
 3. `story` loads the old saves, including one with the melon in his mouth.
 4. Ten chases out of the gate with real keys: caught outside 0 times.
 
-### Run 5: mountain and ground
-Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge. The short way down and its boulder go. **The camera's tilt in the clearing before the cave belongs to this run**, since without it the mountain is not seen. The camp floor does not. **Form only, today's rock look.**
+### Run 5: mountain
+Mountain, tunnel, gate, tarn, cliff edge, height of the outlook. The short way down and its boulder go. **The camera's tilt in the clearing before the cave belongs to this run**, since without it the mountain is not seen. Ridge and camp floor do not, they are run 5b. **Form only, today's rock look.**
 
-**Stop in the middle:** when mountain, tunnel, cliff edge and ridge stand as plain shapes, I show the map from above, the view from the clearing with the camera tilted up, and the outlook. Then I wait for your answer before going on.
+**Stop in the middle:** when mountain, tunnel and cliff edge stand as plain shapes, I show the map from above, the view from the clearing with the camera tilted up, and the outlook. Then I wait for your answer before going on.
 
-**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; the ridge hides him or leaves a gap he can slip through; the tilted camera jumps or loses him in the clearing. This is the riskiest run.
+**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; the tilted camera jumps or loses him in the clearing. This is the riskiest run.
 **How you see it:** stand in front of the cave and see a mountain. Go to the outlook and stop because of the drop.
 
 **Done when**
 1. Pictures of the same six spots before and after: front of the cave, west end, waterfall, hall, exit, outlook with the volcano beyond the edge.
-2. A walk against the rock from every side finds no way in but mouth and tunnel, and no way over or through the ridge, with today's border switched off.
+2. A walk against the rock from every side finds no way in but mouth and tunnel with today's border switched off.
 3. `den`, `slice --from=caves` and `room` pass.
 4. `reserve` before the cave, in the hall, tunnel and at the outlook: below 14 ms.
+
+### Run 5b: ridge and camp
+The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. The border is still the old one, and nothing else in the camp moves.
+**Could go wrong:** the higher floor changes who sees whom, or what his neck reaches at the window; the reeds hide less; the step at the gate stops him or the guard; the ridge hides him or leaves a gap he can slip through; a boulder in the ring stands in somebody's daily round.
+**How you see it:** from the road, a wall of rock with the camp above it. In the camp, everything plays as you know it.
+
+**Done when**
+1. Pictures before and after: map from above, ridge from the road, ridge with the camp above it, both filled gaps.
+2. The stored trace passes in `check`, as it was stored before this run and not recorded anew.
+3. `cheat --part=camp` passes, and so does a walk against ridge and ring from every side: no way over or through, except the gate.
+4. Pictures and a try with real keys at the three places that depend on height: the window (he gets the bread), the reeds (they hide him), the gate (guard, frog, way in and out).
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
@@ -269,7 +282,6 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
 ### Later, not in these runs
-- **Camp floor** about 1.2 m higher, so that the camp sits above the ridge: after run 5, once the user has seen the ridge. Its own small run, proven with `room`, `cheat --part=camp` and `slice`.
 - **Warm pool** below the outlook, its trail and the run-off of the bath: with the run on the volcano's look.
 
 ## Decided in the review (2026-12-26)
@@ -278,6 +290,6 @@ The cut and the order of the runs stay.
 2. **He does not walk over the ridge.** It is rock that he cannot climb and that looks like it. The rule is "no invisible walls", not "no walls": a barrier he can see and understand is fine anywhere.
 3. **Additions:** the pond's rill (S), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (once V on the drawn map) and its trail wait.
 4. **Stump:** the hatchling knocks it over by himself right after hatching, and the key is shown then.
-5. **Camp floor:** a little higher, above the ridge, but not in run 5.
+5. **Ridge, camp floor and the two gaps in the ring:** out of runs 5 and 7, together in run 5b, which is not optional and has to show that the camp plays as before.
 6. **Run 5** stops once in the middle, and the camera's tilt belongs to it.
 7. **Run 6** starts with the nest and the opening view, then waits.
