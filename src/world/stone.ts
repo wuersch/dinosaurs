@@ -70,8 +70,8 @@ export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
         : TURNS.door.out;
   return slide ? SLIDE.points[p.z < TURNS.spring ? 1 : 3]! : { x: PLUG.x - 1, z: PLUG.z };
 };
-/** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
-export const laterEdge = (x: number, z: number) =>
+/** metres to the edge of the two narrow ways and the grass beside them, negative on them. They are kept clear: even low things stand only at their edge. */
+export const bywayEdge = (x: number, z: number) =>
   Math.min(
     along(x, z, FERNWAY.points) - FERNWAY.lane,
     along(x, z, SLIDE.points) - SLIDE.lane,
@@ -100,9 +100,9 @@ export const blowing = (i: number, time: number) => (time + GEYSERS[i]!.off) % G
 export const darkAt = (x: number, z: number) => 1 - smooth(7.6, 11.4, seg(x, z, HALL.a, HALL.b));
 /** out on the bare rock, where the camp's affairs are far away */
 export const upNorth = (p: P2) => p.z < NORTH.z && p.x > NORTH.x;
-export const rockEdge = (x: number, z: number) => Math.min(rockEdgeBefore(x, z), laterEdge(x, z));
-export const rockEdgeBefore = (x: number, z: number) =>
+export const rockEdge = (x: number, z: number) =>
   Math.min(
+    bywayEdge(x, z),
     Math.hypot(x - STEPS.x, z - STEPS.z) - STEPS.r + 0.5 * Math.sin(Math.atan2(z - STEPS.z, x - STEPS.x) * 5),
     way(x, z) - TO_CAVES.lane - CAVES_WIDER.by * smooth(CAVES_WIDER.from, CAVES_WIDER.to, z),
     seg(x, z, STEPS, INN) - DOORWAY,

@@ -1,4 +1,4 @@
-import { clamp, lerp, smooth } from '../core/rng';
+import { lerp, smooth } from '../core/rng';
 import { noise2, type Ground, type P2 } from './ground';
 import { COURSE, FORDS, VALLEY } from './lines';
 /** The stream. Shape only; its course, the fall and the fords are in lines.ts. */
@@ -95,4 +95,3 @@ export const STREAM: Ground & { surface: (x: number, z: number) => number } = {
   open: () => 0,
   edge: () => Infinity,
 };
-export const along = (t: number) => BENDS[Math.round(clamp(t) * (BENDS.length - 1))]!;

@@ -81,26 +81,20 @@ export const TO_SWAMP: Way = {
     lane: 3.2,
   },
   /** it gets wider behind the pond: from this x on, over so many metres, by so much */ SWAMP_WIDER = { x: 13, over: 4, by: 2.4 },
-  /** outside the swamp its path is drawn between these two x */ SWAMP_DRAWN = { x0: 15, x1: 46 },
-  /** what stood here before there was a swamp was taken up */ SWAMP_CUT = { a: { x: 15, z: -7 }, b: LANDING, r: 2.1 };
+  /** outside the swamp its path is drawn between these two x */ SWAMP_DRAWN = { x0: 15, x1: 46 };
 export const BACK: Way = {
-    id: 'back',
-    name: 'Old path to the hollow',
-    kind: 'trodden',
-    points: [
-      { x: -39, z: 11 },
-      { x: -46, z: -6 },
-      { x: -46.5, z: -23 },
-    ],
-    trod: [1.1, 2.1],
-    sway: [0.8, 0.8],
-    lane: 3.0,
-  },
-  /** It once led on into the camp. What was sown along it stays as it was. */ BACK_ONCE: P2[] = [
-    ...BACK.points.slice(0, 2),
-    { x: -46.5, z: -24 },
-    { x: -37, z: -38 },
-  ];
+  id: 'back',
+  name: 'Old path to the hollow',
+  kind: 'trodden',
+  points: [
+    { x: -39, z: 11 },
+    { x: -46, z: -6 },
+    { x: -46.5, z: -23 },
+  ],
+  trod: [1.1, 2.1],
+  sway: [0.8, 0.8],
+  lane: 3.0,
+};
 /** a long way, on purpose: the forest thins out, stone comes through, nobody lives there */
 export const TO_CAVES: Way = {
     id: 'caves',
@@ -164,7 +158,6 @@ export const LAWNS = [
 export const WAYMARKS = [
   { x: 1.6, z: -21.6, yaw: 0.35 },
   { x: 9.4, z: -27.2, yaw: -0.4 },
-  { x: 20.4, z: -48.2, yaw: -0.35 },
   { x: 3.6, z: -59.4, yaw: 0.5 },
 ];
 /** Where the pointer turns, so that it never leads through rock. `lead` in stone.ts says when. */

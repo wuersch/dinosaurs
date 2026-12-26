@@ -1,22 +1,14 @@
 import * as THREE from 'three';
-import type { Obstacle } from '../hero/hero';
-import { Rng, clamp, smooth } from '../core/rng';
+import { type Rng, clamp, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
-import { CROC, marshMask } from './marsh';
+import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
-import { BENDS, STEPSTONES, along, streamDist } from './stream';
+import { BENDS, STEPSTONES, streamDist } from './stream';
+import { woods } from './dressing';
+import type { Sower } from './sow';
 import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
 import { FALLS, FORDS, CROSSPOST, LAWNS } from './lines';
-interface Item {
-  dead?: boolean;
-  s: string;
-  x: number;
-  z: number;
-  k: number;
-  yaw: number;
-  tint: number;
-}
 const stone = (tall: number, hull = 1) => ({
   stiff: 1,
   tall,
@@ -153,104 +145,119 @@ Object.assign(SPECIES, {
     build: (P, r) => P.blob([0, 0.12, 0], [1.12, 0.32, 0.95], r, 0.07, 20, -9, 7, 1),
   },
 } satisfies Record<string, Species>);
-/** What grows and lies along it. More stone at the top, more green towards the swamp. Last of all, by dice of its own. */
-export function brook(items: Item[], solid: Obstacle[], r: Rng) {
-  const wet = (i: { x: number; z: number }) =>
-    streamDist(i.x, i.z) < 0.45 || Math.hypot(i.x - FALLS.x, i.z - FALLS.z - 1.6) < 3.4;
-  for (const i of items)
-    /* and the reeds before the crocodile's nose: she is to be seen */ if (
-      wet(i) ||
-      (i.s === 'bulrush' && Math.hypot(i.x - CROC.x - 1.2, i.z - CROC.z - 3.2) < 3.6)
-    )
-      i.dead = true;
-  for (let i = solid.length - 1; i >= 0; i--) if (wet(solid[i]!)) solid.splice(i, 1);
-  const put = (s: string, x: number, z: number, k: number, yaw = r.range(0, 6.28), tint = SPECIES[s]!.tints[0]!) =>
-    items.push({ s, x, z, k, yaw, tint });
-  put('ledges', FALLS.x, FALLS.z, 1, 0);
+/** What grows and lies along it. More stone at the top, more green towards the swamp. Every piece of the stream throws its own dice. */
+export function brook(f: Sower) {
+  const { solid } = f,
+    put = (s: string, x: number, z: number, k: number, tint = SPECIES[s]!.tints[0]!, yaw?: number) =>
+      f.grow(s, x, z, k, tint, yaw);
+  put('ledges', FALLS.x, FALLS.z, 1, undefined, 0);
   solid.push(
     { x: FALLS.x - 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
     { x: FALLS.x + 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
   );
   for (const q of STEPSTONES) put('flatstone', q.x, q.z, q.r);
-  for (let i = 0; i < 330; i++) {
-    const t = r.next(),
-      q = along(t),
-      side = r.next() < 0.5 ? -1 : 1,
-      green = smooth(0.12, 0.75, t),
-      ford = Math.min(...FORDS.map((f) => Math.hypot(f.x - q.x, f.z - q.z))) < 3.4,
-      at = (d: number): [number, number] => [q.x - q.dz * side * (q.w + d), q.z + q.dx * side * (q.w + d)],
-      u = r.next();
-    if (u < 0.3 - 0.12 * green)
-      put('rock', ...at(r.range(-0.1, 0.35)), ford ? r.range(0.16, 0.26) : r.range(0.2, 0.55), undefined, 6);
-    else if (u < 0.46) put('pebble', ...at(r.range(-0.9, 0.7)), r.range(0.8, 1.8));
-    else if (ford) continue;
-    else if (r.next() > 0.25 + 0.75 * green) {
-      if (r.next() < 0.4) put('grass', ...at(r.range(0.4, 1.4)), r.range(0.7, 1.3));
-    } else if (u < 0.68) put('fern', ...at(r.range(0.8, 2.4)), r.range(0.5, 1.15), undefined, SPECIES.fern!.tints[i % 2]!);
-    else if (u < 0.8) put('horsetail', ...at(r.range(0.1, 0.7)), r.range(0.6, 1.0));
-    else put('grass', ...at(r.range(0.2, 1.2)), r.range(0.8, 1.5));
+  for (const q of BENDS) {
+    const r = f.at(q.x, q.z, BANKS.dice);
+    for (let n = Math.floor(BANKS.each + r.next()); n > 0; n--) {
+      const side = r.next() < 0.5 ? -1 : 1,
+        /* metres from the source */ green = smooth(7, 44, q.s),
+        ford = Math.min(...FORDS.map((f) => Math.hypot(f.x - q.x, f.z - q.z))) < 3.4,
+        at = (d: number): [number, number] => {
+          const l = r.range(-0.3, 0.3);
+          return [q.x - q.dz * side * (q.w + d) + q.dx * l, q.z + q.dx * side * (q.w + d) + q.dz * l];
+        },
+        u = r.next();
+      if (u < 0.26 - 0.05 * green) put('rock', ...at(r.range(-0.1, 0.35)), ford ? r.range(0.16, 0.26) : r.range(0.2, 0.55), 6);
+      else if (u < 0.485) put('pebble', ...at(r.range(-0.9, 0.7)), r.range(0.8, 1.8));
+      else if (ford) continue;
+      else if (r.next() > 0.25 + 0.75 * green) {
+        if (r.next() < 0.4) put('grass', ...at(r.range(0.4, 1.4)), r.range(0.7, 1.3));
+      } else if (u < 0.69)
+        put('fern', ...at(r.range(0.8, 2.4)), r.range(0.5, 1.15), SPECIES.fern!.tints[r.next() < 0.5 ? 0 : 1]!);
+      else if (u < 0.84) put('horsetail', ...at(r.range(0.1, 0.7)), r.range(0.6, 1.0));
+      else put('grass', ...at(r.range(0.2, 1.2)), r.range(0.8, 1.5));
+    }
   }
 }
-/** The way through the ferns was cut later than the forest was sown, and the grass beside it lay bare. Low things where he walks and in front of whoever looks, trees only behind. */
-export function meadow(items: Item[], solid: Obstacle[], r: Rng) {
-  const put = (s: string, x: number, z: number, k: number, tint = SPECIES[s]!.tints[0]!, yaw = r.range(0, 6.28)) => {
-      const i = { s, x, z, k, yaw, tint };
-      items.push(i);
-      here.push(i);
-    },
-    here = items.filter((i) => !i.dead && i.x > 0 && i.x < 66 && i.z > -66 && i.z < -20 && i.s !== 'pebble' && i.s !== 'litter');
-  /* what the forest had put there already, right before the new grass */ for (const i of here)
-    if (
-      SPECIES[i.s]!.look.tall > 2.5 &&
-      SPECIES[i.s]!.look.lean !== -1 &&
-      LAWNS.some((l) => Math.abs(i.x - l.x) < l.r + 3.5 && i.z > l.z - 2 && i.z < l.z + l.r + 7)
-    ) {
-      i.dead = true;
-      const n = solid.findIndex((o) => o.x === i.x && o.z === i.z);
-      if (n >= 0) solid.splice(n, 1);
-    }
-  put('crosspost', CROSSPOST.x, CROSSPOST.z, 1.3, undefined, 0);
+/** things on each piece of its banks */ const BANKS = { dice: 'banks 5163', each: 3.6 };
+/** The forest on both sides of the way through the ferns. Low things where he walks and in front of whoever looks, trees only behind. */
+export function meadow(f: Sower) {
+  const { solid } = f;
+  f.set('crosspost', CROSSPOST.x, CROSSPOST.z, 1.3, SPECIES.crosspost!.tints[0]!, 0);
   solid.push({ x: CROSSPOST.x, z: CROSSPOST.z, r: 0.34, big: false, push: false });
   /* somewhere to look at in the middle of each */ for (const [x, z, k] of [
     [21.6, -41.2, 0.8],
     [41.8, -44.6, 0.9],
   ] as const) {
-    put('rock', x, z, k, 6);
-    put('rock', x + 0.95, z + 0.35, k * 0.5, 6);
+    f.grow('rock', x, z, k, 6);
+    f.grow('rock', x + 0.95, z + 0.35, k * 0.5, 6);
     solid.push({ x, z, r: 0.85 * k, big: false, push: false });
-    for (let i = 0; i < 5; i++) put('mushroom', x - 1 + 0.42 * i, z + 0.85 + 0.2 * Math.sin(i * 2), r.range(0.7, 1.3));
+    for (let i = 0; i < 5; i++) {
+      const mx = x - 1 + 0.42 * i,
+        mz = z + 0.85 + 0.2 * Math.sin(i * 2);
+      f.grow('mushroom', mx, mz, f.at(mx, mz, 'size').range(0.7, 1.3), SPECIES.mushroom!.tints[0]!);
+    }
   }
-  const tints = (s: string) => SPECIES[s]!.tints[Math.floor(r.next() * SPECIES[s]!.tints.length)]!,
-    sow = (
+  const sow = (
+      name: string,
       kinds: string[],
-      n: number,
+      dice: number,
+      tries: number,
       gap: number,
       size: [number, number],
-      ok: (x: number, z: number, e: number, front: boolean) => boolean,
-    ) => {
-      for (let t = 0, c = 0; t < n * 40 && c < n; t++) {
-        const x = r.range(5, 60),
-          z = r.range(-61, -27),
-          u = r.next(),
-          k = r.range(...size);
-        if (rockMask(x, z) > 0.45 || marshMask(x, z) > 0.05 || streamDist(x, z) < 0.9 || openness(x, z) > 0.35) continue;
-        if (Math.hypot(x - CROSSPOST.x, z - CROSSPOST.z - 1) < 2) continue;
-        /* he can walk behind it: it must not hide him */ const front = [3, 6, 9, 12].some((d) =>
-          [-3.5, 0, 3.5].some((s) => edgeAt(x + s, z - d) < 0),
-        );
-        if (!ok(x, z, edgeAt(x, z), front)) continue;
-        if (here.some((i) => Math.hypot(i.x - x, i.z - z) < gap * (['grass', 'flower'].includes(i.s) ? 0.6 : 1))) continue;
-        put(kinds[Math.floor(u * kinds.length)]!, x, z, k, tints(kinds[Math.floor(u * kinds.length)]!));
-        c++;
-      }
-    },
-    lawn = (x: number, z: number) => LAWNS.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + 0.4);
-  sow(['bigtree', 'treefern', 'treefern'], 26, 4.6, [0.85, 1.2], (_x, _z, e, front) => e > 3 && e < 12 && !front);
-  sow(['youngfern', 'cycad'], 40, 2.7, [0.8, 1.25], (_x, _z, e, front) => e > 1.4 && e < 10 && !front);
-  sow(['fern', 'broadleaf', 'fern'], 190, 1.75, [0.95, 1.7], (_x, _z, e) => e > 0.5 && e < 9);
-  sow(['fern', 'horsetail', 'fern'], 70, 1.3, [0.5, 0.95], (_x, _z, e) => e > -0.4 && e < 2.5);
-  sow(['fern'], 14, 2.6, [0.45, 0.7], (x, z, e) => lawn(x, z) && e < -0.6);
-  sow(['grass', 'flower', 'grass', 'flower', 'grass'], 90, 0.95, [0.8, 1.5], (x, z) => lawn(x, z));
+      ok: (x: number, z: number, e: number) => boolean,
+    ) =>
+      f.sow({
+        name: 'east ' + name,
+        dice,
+        tries,
+        area: [5, 60, -61, -27],
+        kinds,
+        size,
+        ok: (x, z) =>
+          rockMask(x, z) < 0.45 &&
+          marshMask(x, z) < 0.05 &&
+          streamDist(x, z) > 0.9 &&
+          openness(x, z) < 0.35 &&
+          Math.hypot(x - CROSSPOST.x, z - CROSSPOST.z - 1) > 2 &&
+          ok(x, z, edgeAt(x, z))
+            ? 1
+            : 0,
+        gap: (x, z) =>
+          !f
+            .near(x, z, gap)
+            .some(
+              (i) =>
+                !['pebble', 'litter'].includes(i.s) &&
+                Math.hypot(i.x - x, i.z - z) < gap * (['grass', 'flower'].includes(i.s) ? 0.6 : 1),
+            ),
+        put: (s, x, z, k, r: Rng) => f.grow(s, x, z, k, r.pick(SPECIES[s]!.tints)),
+      }),
+    lawn = (x: number, z: number) => LAWNS.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + 0.4),
+    /* behind the ways and east of them: a tree further west would stand before him */ grove = (x: number, z: number) =>
+      x > 34 && (z < -48 || x > 46);
+  sow(
+    'trees',
+    ['bigtree', 'treefern', 'treefern'],
+    1,
+    0.0406,
+    4.6,
+    [0.85, 1.2],
+    (x, z, e) => e > 3 && grove(x, z) && woods('bigtree', x, z),
+  );
+  sow(
+    'young trees',
+    ['youngfern', 'cycad'],
+    4,
+    0.0729,
+    2.7,
+    [0.8, 1.25],
+    (x, z, e) => e > 1.4 && grove(x, z) && woods('cycad', x, z),
+  );
+  sow('ferns', ['fern', 'broadleaf', 'fern'], 175, 0.393, 1.75, [0.95, 1.7], (_x, _z, e) => e > 0.5);
+  sow('low ferns', ['fern', 'horsetail', 'fern'], 25, 0.319, 1.3, [0.5, 0.95], (_x, _z, e) => e > -0.4 && e < 2.5);
+  sow('lawn ferns', ['fern'], 9, 0.48, 2.6, [0.45, 0.7], (x, z, e) => lawn(x, z) && e < -0.6);
+  sow('lawns', ['grass', 'flower', 'grass', 'flower', 'grass'], 78, 1.46, 0.95, [0.8, 1.5], (x, z) => lawn(x, z));
 }
 /** One sheet of water: down the cliff in three steps, and away. */
 export function buildStream(scene: THREE.Scene) {

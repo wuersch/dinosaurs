@@ -3,29 +3,20 @@ import { Rng, clamp, smooth } from '../core/rng';
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
-import {
-  heightAt,
-  openness as openAll,
-  openHome as openness,
-  pondDist,
-  buildTerrain,
-  buildBog,
-  depthAt,
-  noise2,
-  Reveal,
-} from './terrain';
+import { heightAt, openness, pondDist, buildTerrain, buildBog, depthAt, Reveal } from './terrain';
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
-import { furnish, makeRoom, overgrow, tidy, wilds, FURNISHED } from './dressing';
-import { swampland } from './bog';
-import { cavern, caveRock } from './cavern';
+import { furnish } from './dressing';
+import { plantAll } from './homewood';
+import { Sower, spot, type Item } from './sow';
+import { caveRock } from './cavern';
 import { MOOR } from './marsh';
 import { addSmoke } from './smoke';
-import { brook, meadow, buildStream } from './brook';
+import { buildStream } from './brook';
 import { BEACON, FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
-import { POND, WORLD, TRAILS, SWAMP, FALLS, BOWL, SPRINGS } from './lines';
+import { POND, WORLD, SWAMP, FALLS, BOWL, SPRINGS } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -54,15 +45,6 @@ interface Batch {
   soft: boolean;
   awake: boolean;
 }
-interface Item {
-  dead?: boolean;
-  s: string;
-  x: number;
-  z: number;
-  k: number;
-  yaw: number;
-  tint: number;
-}
 export class Clearing {
   readonly reveal = new Reveal();
   readonly obstacles: Obstacle[] = [];
@@ -80,12 +62,11 @@ export class Clearing {
     seed: number,
     /** bare shapes on bare ground: the room where the sneaking is tuned */ gray = false,
   ) {
-    const r = new Rng(seed),
-      add = (m: THREE.Object3D) => {
-        m.frustumCulled = false;
-        pipe.scene.add(m);
-        return m;
-      };
+    const add = (m: THREE.Object3D) => {
+      m.frustumCulled = false;
+      pipe.scene.add(m);
+      return m;
+    };
     const terr = buildTerrain();
     add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5;
     U.uReveal.value = this.reveal.tex;
@@ -122,191 +103,25 @@ export class Clearing {
     add(new THREE.Mesh(pg, printMaterial()));
     if (gray) {
       this.reveal.fill(1);
-      const items: Item[] = [];
-      furnish(items, this.obstacles, true);
-      this.plant(items, seed);
+      const f = new Sower(seed, this.obstacles);
+      furnish(f, true);
+      this.items = f.items;
+      this.plant(seed);
       return;
     }
-    // ---- planting. Composition first: a stage, a dark frame behind it, low things in front, three ways out.
-    const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'],
-      hue = (s: string, x: number, z: number) => {
-        const t = SPECIES[s]!.tints,
-          one = r.pick(t);
-        return LEAFY.includes(s)
-          ? t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.13 + 3, z * 0.13 + 7) - 0.5) * 1.5 + 0.5) * t.length))]!
-          : one;
-      }; // neighbours share a colour, so the thicket reads as a few masses
-    const items: Item[] = [],
-      put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => {
-        items.push({ s, x, z, k, yaw: yaw ?? r.range(0, 6.28), tint: tint ?? hue(s, x, z) });
-        const sp = SPECIES[s]!;
-        if (sp.look.stiff >= 0.4 && !['mushroom', 'log', 'pebble'].includes(s))
-          this.obstacles.push({
-            x,
-            z,
-            r: sp.radius * k * (s === 'treefern' || s === 'youngfern' ? 0.8 : 1),
-            big: s === 'bigtree' || (s === 'rock' && k > 0.9),
-            push: !!sp.push,
-            tall: s === 'bigtree',
-            ...(s === 'bigtree' ? { h: 9 } : s === 'rock' ? { h: 0.85 * k } : {}),
-          });
-      };
-    const free = (x: number, z: number, d: number, list: string[]) =>
-      items.every((i) => !list.includes(i.s) || Math.hypot(i.x - x, i.z - z) > d);
-    const big = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
-    put('bigtree', -9.8, -8.2, 1.05, 0);
-    put('bigtree', 4.6, -14.2, 1.15, 8);
-    put('treefern', -5.2, -12.4, 1.0, 0);
-    put('treefern', 9.8, -11.6, 0.95, 1);
-    put('treefern', -13.6, -2.6, 0.9, 8);
-    put('treefern', 17.6, -6.5, 1.05, 0);
-    put('cycad', -7.4, -5.0, 1.0, 0);
-    put('cycad', 7.2, 6.4, 0.72, 1);
-    put('rock', -5.2, 4.6, 0.95);
-    put('rock', 6.7, -6.8, 1.35);
-    put('rock', 13.4, 3.9, 0.8);
-    put('rock', -8.3, 7.4, 1.4);
-    const log = { x: -10.4, z: -2.6, a: 0.75 };
-    put('log', log.x, log.z, 1.0, 4, log.a);
-    for (const o of [-1.8, -0.9, 0, 0.9, 1.8])
-      this.obstacles.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5, big: true, push: false });
-    for (let i = 0; i < 1400 && items.length < 75; i++) {
-      const a = r.range(0, 6.283),
-        d = Math.sqrt(r.range(0.16, 1)) * 34,
-        x = Math.cos(a) * d,
-        z = Math.sin(a) * d;
-      if (openness(x, z) > 0.12 || pondDist(x, z) < 1.5) continue;
-      const south = z > 4 || (z > 0 && Math.abs(x) < 13);
-      if (!free(x, z, south ? 5 : 3.5, big)) continue;
-      put(
-        south ? r.pick(['rock', 'cycad']) : r.pick(['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'rock']),
-        x,
-        z,
-        south ? r.range(0.6, 0.85) : r.range(0.8, 1.2),
-      );
-    }
-    const scatter = (
-      s: string,
-      n: number,
-      gap: number,
-      k: [number, number],
-      ok: (x: number, z: number, d: number) => number,
-      group = [s],
-    ) => {
-      let c = 0;
-      for (let i = 0; i < n * 30 && c < n; i++) {
-        const a = r.range(0, 6.283),
-          d = Math.sqrt(r.next()) * 33,
-          x = Math.cos(a) * d,
-          z = Math.sin(a) * d;
-        if (r.next() > ok(x, z, d) || pondDist(x, z) < 0.35 || !free(x, z, gap, group) || !free(x, z, 0.75, big)) continue;
-        put(s, x, z, r.range(...k));
-        c++;
-      }
-    };
-    const wild = (x: number, z: number) => 1 - smooth(0.02, 0.5, openness(x, z)),
-      clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
-    // paths have shoulders: low things at the edge, tall leaves only a few steps back
-    const deep = (x: number, z: number) =>
-      [
-        [2.3, 0],
-        [-2.3, 0],
-        [0, 2.3],
-        [0, -2.3],
-      ].every(([a, b]) => openness(x + a!, z + b!) < 0.3)
-        ? 1
-        : 0;
-    // big shapes first, then medium, then small, with rests between the groups
-    scatter('broadleaf', 20, 4.2, [1.3, 1.75], (x, z) => wild(x, z) * deep(x, z) * (z > 4 ? 0.12 : 1));
-    scatter('fern', 38, 3.2, [1.5, 2.1], (x, z) => wild(x, z) * deep(x, z) * (z > 6 ? 0.2 : 1), ['fern', 'broadleaf']);
-    scatter('fern', 140, 1.2, [0.5, 1.1], (x, z) => wild(x, z) * (0.06 + 0.94 * clump(x + 3, z, 0.5)) * (z > 7 ? 0.65 : 1));
-    scatter('broadleaf', 46, 1.8, [0.6, 1.0], (x, z) => wild(x, z) * clump(x, z, 0.42) * (z > 6 ? 0.35 : 1));
-    scatter('horsetail', 34, 0.8, [0.6, 1.0], (x, z) => (1 - smooth(0.4, 1.8, pondDist(x, z))) * (z < POND.z + 1 ? 1 : 0.15));
-    scatter(
-      'grass',
-      220,
-      0.7,
-      [0.7, 1.4],
-      (x, z) =>
-        0.02 + 0.98 * smooth(0.1, 0.4, openness(x, z)) * (1 - smooth(0.5, 0.98, openness(x, z))) + 0.02 * clump(x, z, 0.8),
-    );
-    scatter('flower', 30, 0.7, [0.8, 1.2], (x, z, d) =>
-      d > 5 ? 0.8 * smooth(0.15, 0.4, openness(x, z)) * smooth(0.6, 0.95, clump(x + 5, z, 0.42)) : 0,
-    );
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * 6.283;
-      put('mushroom', -9.4 + Math.cos(a) * 1.9 - 7.6, 7.2 + Math.sin(a) * 1.7, r.range(0.8, 1.5));
-      /* they stood in the way; now they are in the west, see tidy */ items[items.length - 1]!.dead = true;
-    }
-    scatter('mushroom', 16, 1.5, [0.7, 1.2], (x, z) => 0.3 * smooth(0.05, 0.4, wild(x, z)));
-    // the stage stays quiet; stones and leaves gather where the ground meets the green
-    const rim = (x: number, z: number) => smooth(0.12, 0.4, openness(x, z)) * (1 - smooth(0.72, 0.97, openness(x, z)));
-    scatter('pebble', 34, 0.7, [0.5, 2.6], (x, z) => rim(x, z) * clump(x, z, 0.7));
-    scatter('litter', 60, 0.6, [0.8, 1.7], (x, z) => rim(x, z) * clump(x + 9, z, 0.5));
-    for (const [x, z, k] of [
-      [-11.4, -5.4, 1.05],
-      [0.9, -11.6, 1.0],
-      [12.6, -8.6, 1.1],
-      [-3.4, -15.2, 1.15],
-      [8.0, -15.6, 1.0],
-      [-14.6, 2.2, 0.9],
-      [16.8, -1.4, 0.95],
-    ] as const)
-      put('youngfern', x, z, k);
-    put('broadleaf', -10.6, 7.2, 1.25, 1);
-    put('broadleaf', 9.4, 4.4, 1.15, 0);
-    put('broadleaf', 1.2, 9.6, 1.0, 1);
-    // the walkable jungle ends in a hedge, and every path in something he can see is in the way
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * 6.283,
-        R = 25.3 + 0.9 * Math.sin(i * 2.4),
-        x = Math.cos(a) * R,
-        z = Math.sin(a) * R;
-      put(['cycad', 'fern', 'broadleaf', 'fern'][i % 4]!, x, z, [1.15, 2.1, 1.7, 1.8][i % 4]!);
-    }
-    for (const t of TRAILS)
-      put('rock', Math.cos(t.a) * 25.2 - Math.sin(t.a) * 0.6, Math.sin(t.a) * 25.2 + Math.cos(t.a) * 0.6, 1.5);
-    // hiding ferns inside the stage, thick enough to duck a head into
-    for (const [cx, cz, n] of [
-      [-4.6, 0.6, 6],
-      [3.8, 3.9, 5],
-      [2.6, -5.4, 4],
-    ] as const)
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.28 + cx;
-        put('fern', cx + Math.cos(a) * 0.8, cz + Math.sin(a) * 0.65, r.range(0.8, 1.2));
-      }
-    // the world has grown past the first clearing: what stood in the new ways out is taken up. It keeps its place in the lists, so nothing else changes its shape.
-    const opened = (x: number, z: number) =>
-      openAll(x, z) > openness(x, z) + 0.25 || FURNISHED.some((f) => Math.hypot(f.x - x, f.z - z) < f.r);
-    for (const i of items) if (opened(i.x, i.z)) i.dead = true;
-    {
-      const keep = this.obstacles.filter((o) => !opened(o.x, o.z));
-      this.obstacles.length = 0;
-      this.obstacles.push(...keep);
-    }
-    furnish(items, this.obstacles, false);
-    const sown = items.length;
-    wilds(items, this.obstacles, new Rng(seed + 500));
-    makeRoom(items, this.obstacles, sown);
-    swampland(items, this.obstacles, new Rng(seed + 900));
-    cavern(items, this.obstacles, new Rng(seed + 1300));
-    overgrow(items, this.obstacles, new Rng(seed + 1700));
-    tidy(items, this.obstacles, sown, new Rng(seed + 2100));
-    brook(items, this.obstacles, new Rng(seed + 2500));
-    meadow(items, this.obstacles, new Rng(seed + 2900));
+    this.items = plantAll(seed, this.obstacles);
     buildStream(pipe.scene);
     caveRock(pipe.scene);
-    this.plant(items, seed);
+    this.plant(seed);
   }
-  private plant(items: Item[], seed: number) {
-    this.items = items;
+  private plant(seed: number) {
+    const { items } = this;
     for (const [name, sp] of Object.entries(SPECIES)) {
       const all = items.filter((i) => i.s === name);
       for (let v = 0; v < sp.variants; v++)
         this.batch(
           sp,
-          all.filter((_, i) => i % sp.variants === v),
+          all.filter((i) => i.v === v),
           new Rng(seed + v * 31 + name.length * 7),
           name === 'log' ? 0 : 1,
           sp.look.stiff < 0.6 && sp.look.tall < 5 && name !== 'flame',
@@ -335,8 +150,8 @@ export class Clearing {
       pos = new Float32Array(n * 4),
       rot = new Float32Array(n * 4);
     it.forEach((i, k) => {
-      pos.set([i.x, i.dead ? -200 : sp.float ? SWAMP.level + 0.015 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4);
-      rot.set([i.yaw, r.next(), i.tint, sway], k * 4);
+      pos.set([i.x, sp.float ? SWAMP.level + 0.015 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4);
+      rot.set([i.yaw, spot(i.x, i.z, 'look').next(), i.tint, sway], k * 4);
     });
     const lod = (): Lod => {
       const q = new THREE.InstancedBufferGeometry();
@@ -530,7 +345,7 @@ export class Clearing {
     this.pRot.setXYZW(
       i,
       0.55 + 0.45 * w,
-      openAll(x, z),
+      openness(x, z),
       (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e),
       (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e),
     );

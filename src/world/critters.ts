@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Rng, clamp, damp } from '../core/rng';
 import type { Bus } from '../core/events';
 import { Pen } from './plants';
-import { heightAt, openHome as openness, pondDist } from './terrain';
+import { heightAt, openness, pondDist } from './terrain';
 import { U, mat } from '../render/glsl';
 /** Small birds that peck about, and butterflies. Birds judge him by speed: sneaking really works on them. */
 interface C {

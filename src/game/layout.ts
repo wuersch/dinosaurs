@@ -55,11 +55,6 @@ export const COVERS: Cover[] = [
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
 export const FORAGER = { x: -9.4, z: -11.0 },
   FORAGER_YAW = Math.atan2(-0.505, -0.863);
-/** where they stood when the jungle was sown: what grows round them stays as it was */ export const COVERS_ONCE = [
-  ...COVERS,
-  { x: -5.0, z: -10.4, r: 2.0 },
-  { x: -17.2, z: -21.4, r: 2.0 },
-];
 /* beside the way, not in it; from the first it is not far to a man at his lunch */ COVERS.push(
   { x: -2.1, z: -11.2, r: 2.0, h: 2.3 },
   { x: -17.2, z: -21.4, r: 2.0, h: 2.3 },

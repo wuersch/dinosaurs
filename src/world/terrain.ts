@@ -4,7 +4,6 @@ import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
 import {
   BACK,
-  BACK_ONCE,
   CAMP,
   CLEARING,
   GLADE,
@@ -20,12 +19,10 @@ import {
   WORLD,
 } from './lines';
 import { MARSH } from './marsh';
-import { ROCK, darkAt, rockEdgeBefore, rockMask } from './stone';
+import { ROCK, darkAt, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
 const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
-/** The world as the older plantings knew it. They are sown by asking the land, so it must keep giving them the same answers when a region is added. */
-const BEFORE: Ground[] = [MARSH];
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,
@@ -64,8 +61,8 @@ export const depthAt = (x: number, z: number) => {
   const w = waterAt(x, z, 0);
   return w > -Infinity ? Math.max(0, w - heightAt(x, z)) : 0;
 };
-/** The first clearing alone, as it was planted. Its layout must not change when the world around it grows. */
-export function openHome(x: number, z: number) {
+/** The first clearing with its trails. */
+function openHome(x: number, z: number) {
   const r = Math.hypot(x, z),
     wob = 1 + 0.16 * Math.sin(Math.atan2(z, x) * 5) + 0.1 * Math.sin(Math.atan2(z, x) * 3 + 2);
   let o = 1 - smooth((CLEARING - 2) * wob, CLEARING * wob, r);
@@ -79,9 +76,7 @@ export function openHome(x: number, z: number) {
   return Math.max(o, 1 - smooth(-0.2, 0.9, pondDist(x, z)));
 }
 /** 0 off the trail .. 1 on it, everywhere. */
-export const openBefore = (x: number, z: number) => openness(x, z, BEFORE);
-export const edgeBefore = (x: number, z: number) => edgeAt(x, z, BEFORE);
-export function openness(x: number, z: number, lands = GROUNDS) {
+export function openness(x: number, z: number) {
   let o = openHome(x, z);
   const w = 0.8 * Math.sin(Math.atan2(z - CAMP.z, x - CAMP.x) * 5),
     g = 0.6 * Math.sin(Math.atan2(z - GLADE.z, x - GLADE.x) * 4);
@@ -100,16 +95,15 @@ export function openness(x: number, z: number, lands = GROUNDS) {
       o = Math.max(o, 1 - smooth(t.w * 0.75, t.w * 1.3, Math.abs(-x * s + z * c + Math.sin(l * 0.4) * SWING)));
   }
   const wob = Math.sin((x + z) * 0.35) * BACK.sway![0];
-  const back = lands === BEFORE ? BACK_ONCE : BACK.points;
+  const back = BACK.points;
   for (let i = 0; i < back.length - 1; i++)
     o = Math.max(o, 1 - smooth(...BACK.trod!, seg(x + wob, z - wob, back[i]!, back[i + 1]!)));
-  if (lands !== BEFORE)
-    o = Math.max(o, 1 - smooth(HOLLOW.r - 2, HOLLOW.r - 0.6, Math.hypot(x - HOLLOW.x + wob * 0.4, z - HOLLOW.z)));
-  for (const g of lands) o = Math.max(o, g.open(x, z, g.mask(x, z)));
+  o = Math.max(o, 1 - smooth(HOLLOW.r - 2, HOLLOW.r - 0.6, Math.hypot(x - HOLLOW.x + wob * 0.4, z - HOLLOW.z)));
+  for (const g of GROUNDS) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
 /** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
-export function edgeAt(x: number, z: number, lands = GROUNDS) {
+export function edgeAt(x: number, z: number) {
   let d = Math.hypot(x, z) - (WORLD - 3.5);
   d = Math.min(
     d,
@@ -118,14 +112,12 @@ export function edgeAt(x: number, z: number, lands = GROUNDS) {
     Math.hypot(x - STALL.x, z - STALL.z) - STALL.r,
     ...Object.values(LANES).map((l) => seg(x, z, O, l.to) - l.r),
   );
-  const back = lands === BEFORE ? BACK_ONCE : BACK.points;
+  const back = BACK.points;
   for (let i = 0; i < back.length - 1; i++) d = Math.min(d, seg(x, z, back[i]!, back[i + 1]!) - BACK.lane);
-  if (lands !== BEFORE) d = Math.min(d, Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
-  for (const g of lands) d = Math.min(d, g.edge(x, z));
+  d = Math.min(d, Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
+  for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
-/** as it was before the two later ways: the caves are sown by it */
-export const edgeOld = (x: number, z: number) => Math.min(edgeBefore(x, z), rockEdgeBefore(x, z));
 /** Heading that leads straight out over the edge. */
 export function edgeOut(x: number, z: number) {
   const e = 0.15;

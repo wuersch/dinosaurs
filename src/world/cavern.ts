@@ -1,35 +1,14 @@
 import * as THREE from 'three';
-import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { cliffMaterial, geyserMaterial, volcanoMaterial } from '../render/materials';
 import { SPECIES, type Species } from './plants';
 import { seg } from './ground';
-import { edgeOld as edgeAt, heightAt, noise2 } from './terrain';
-import {
-  BEACON,
-  BED,
-  FIRE,
-  FLOOR,
-  GEYSERS,
-  HEARTH,
-  SEAT,
-  ROOST,
-  TOY,
-  laterEdge,
-  rockEdgeBefore as rockEdge,
-  rockMask,
-} from './stone';
+import { edgeAt, heightAt, noise2 } from './terrain';
+import { dry } from './dressing';
+import { SMALL, type Sower } from './sow';
+import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, rockMask } from './stone';
 import { HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, CLIFFS } from './lines';
 type P3 = [number, number, number];
-interface Item {
-  dead?: boolean;
-  s: string;
-  x: number;
-  z: number;
-  k: number;
-  yaw: number;
-  tint: number;
-}
 const G = 20,
   B = 21,
   GLOW = 22,
@@ -329,28 +308,26 @@ const KIND: Record<string, Species> = {
   },
 };
 Object.assign(SPECIES, KIND);
-const SMALL = ['pebble', 'litter', 'grass', 'flower'];
 /** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
-export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
-  /* what stood here when all of this was forest */ const away = (x: number, z: number, d: number) =>
-    Math.hypot(x, z) > 18 && (rockMask(x, z) > 0.12 || rockEdge(x, z) < d);
-  for (const i of items) if (away(i.x, i.z, SMALL.includes(i.s) ? -1.6 : 0.4)) i.dead = true;
-  for (let i = solid.length - 1; i >= 0; i--) if (away(solid[i]!.x, solid[i]!.z, 0.4)) solid.splice(i, 1);
-  const mine: Item[] = [],
-    put = (
+export function cavern(f: Sower) {
+  const { solid } = f,
+    body = (s: string, x: number, z: number, k: number, hard: number) => {
+      if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
+    },
+    /** by hand */ put = (
       s: string,
       x: number,
       z: number,
       k = 1,
-      yaw = r.range(0, 6.28),
+      yaw = f.at(x, z).range(0, 6.28),
       tint = SPECIES[s]!.tints[0]!,
       hard = SPECIES[s]!.radius,
     ) => {
-      const it = { s, x, z, k, yaw, tint };
-      items.push(it);
-      mine.push(it);
-      if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
-    };
+      f.set(s, x, z, k, tint, yaw);
+      body(s, x, z, k, hard);
+    },
+    /* the water, the two narrow ways and the bowl of warm stones stay clear */ room = (s: string, x: number, z: number) =>
+      dry(x, z) && bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) && Math.hypot(x - BOWL.x, z - BOWL.z) > 2.7;
   for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
   {
     const f = FIRE;
@@ -410,7 +387,6 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   /* fallen from the cliff, long ago */ for (const [x, z, k, y] of [
     [24.4, -81.4, 2.1, 0.6],
     [26.6, -80.6, 1.0, 2.1],
-    [24.9, -79.3, 0.6, 0.3],
     [8.6, -76.6, 1.7, 1.2],
     [7.0, -75.0, 0.8, 0.2],
     [10.4, -75.8, 0.5, 2.4],
@@ -421,7 +397,6 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   put('dome', 22.6, -52.5, 0.95, -0.5);
   put('dome', -1.6, -66.5, 0.8, 0.7);
   put('juniper', 1.4, -52.6, 1.05, 1.2);
-  put('juniper', 26.8, -78.4, 1.1, 0.2);
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   put('juniper', 50.6, -90.2, 1.0, 0.4);
   const near = (x: number, z: number) =>
@@ -430,54 +405,93 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
     );
   const sow = (
     s: string,
-    n: number,
+    dice: number,
+    tries: number,
     gap: number,
-    k: [number, number],
+    size: [number, number],
     ok: (x: number, z: number, e: number, hall: number) => number,
     hard?: number,
-  ) => {
-    let c = 0;
-    for (let i = 0; i < n * 60 && c < n; i++) {
-      const x = r.range(-6, 78),
-        z = r.range(-118, -44),
-        e = edgeAt(x, z);
-      if (e > 9 || rockMask(x, z) < 0.3 || near(x, z) || r.next() > ok(x, z, e, seg(x, z, HALL.a, HALL.b))) continue;
-      if (mine.some((i) => Math.hypot(i.x - x, i.z - z) < gap + (i.s === 'dome' ? 2 * i.k : 0))) continue;
-      put(s, x, z, r.range(...k), undefined, undefined, hard ?? (e < 1.5 ? SPECIES[s]!.radius : 0));
-      c++;
-    }
-  };
+    name = s,
+  ) =>
+    f.sow({
+      name: 'rock ' + name,
+      dice,
+      tries,
+      area: [-6, 78, -118, -44],
+      kinds: s,
+      size,
+      ok: (x, z) => {
+        if (rockMask(x, z) < 0.3 || near(x, z) || !room(s, x, z)) return 0;
+        const e = edgeAt(x, z);
+        return e > 9 ? 0 : ok(x, z, e, seg(x, z, HALL.a, HALL.b));
+      },
+      gap: (x, z) => !f.near(x, z, gap + 3).some((i) => Math.hypot(i.x - x, i.z - z) < gap + (i.s === 'dome' ? 2 * i.k : 0)),
+      put: (_s, x, z, k) => {
+        f.grow(s, x, z, k, SPECIES[s]!.tints[0]!);
+        body(s, x, z, k, hard ?? (edgeAt(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
+      },
+    });
   const inHall = (h: number) => h < 12.5;
   // what has come down from the cliff lies at its foot
-  for (let i = 0; i < 46; i++) {
-    const x = r.range(-6, 47),
-      z = -58.0 - 28 + 1.6 - Math.abs(x - 20) * -0.05 + r.range(0, 1.9);
-    if (Math.abs(x - MOUTH.x) < 4.6 || Math.hypot(x - HEARTH.x, z - HEARTH.z) < 2.6 || Math.hypot(x - SEAT.x, z - SEAT.z) < 2.2)
-      continue;
-    put('block', x, z, r.range(0.35, 1.5), undefined, undefined, 0);
-  }
+  f.sow({
+    name: 'rock foot',
+    dice: 3,
+    tries: 1.51,
+    area: [-6, 47, -86.4, -83.1],
+    kinds: 'block',
+    size: [0.35, 1.5],
+    ok: (x, z) => {
+      const out = z + 84.4 - Math.abs(x - 20) * 0.05;
+      return out > 0 &&
+        out < 1.9 &&
+        Math.abs(x - MOUTH.x) > 4.6 &&
+        Math.hypot(x - HEARTH.x, z - HEARTH.z) > 2.6 &&
+        Math.hypot(x - SEAT.x, z - SEAT.z) > 2.2 &&
+        room('block', x, z)
+        ? 1
+        : 0;
+    },
+    gap: 0,
+    put: (s, x, z, k) => f.grow(s, x, z, k, SPECIES[s]!.tints[0]!),
+  });
   for (const s of [-1, 1]) {
     put('block', MOUTH.x + 0.3 + s * 4.9, -85.2, 1.9);
     put('block', MOUTH.x + 0.3 + s * 6.3, -84.4, 1.2);
   }
-  sow('block', 62, 1.6, [0.6, 1.7], (_x, _z, e, h) => (!inHall(h) && e > 0.35 && e < 4 ? 0.8 : 0));
-  sow('block', 12, 2.4, [0.5, 0.8], (_x, z, e, h) =>
-    inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 33.5 || _x < 7) ? 1 : 0,
+  sow('block', 1, 0.138, 1.6, [0.6, 1.7], (_x, _z, e, h) => (!inHall(h) && e > 0.35 && e < 4 ? 0.8 : 0));
+  sow(
+    'block',
+    1,
+    0.114,
+    2.4,
+    [0.5, 0.8],
+    (_x, z, e, h) => (inHall(h) && e > -1 && e < 0.8 && (z > -90.5 || _x > 33.5 || _x < 7) ? 1 : 0),
+    undefined,
+    'hall block',
   );
-  sow('spike', 34, 1.3, [0.6, 1.15], (x, z, e, h) =>
+  sow('spike', 1, 0.26, 1.3, [0.6, 1.15], (x, z, e, h) =>
     inHall(h) && e > -1.2 && e < 0.9 && z > WALL + 3.2 && !(x > 12 && x < 28 && z > -92) ? 1 : 0,
   );
-  sow('glowcaps', 5, 2.4, [0.7, 1.2], (x, z, e, h) => (inHall(h) && e > -1.6 && e < 0.4 && x < 9.5 && z < -90 ? 1 : 0), 0);
-  sow('grass', 26, 1.3, [0.6, 1.0], (x, z, e, h) => (!inHall(h) && e > -4 && noise2(x * 0.3, z * 0.3) > 0.55 ? 0.5 : 0), 0);
-  sow('flower', 7, 2.5, [0.7, 0.9], (_x, _z, e, h) => (!inHall(h) && e > -3 && e < 0.5 ? 0.4 : 0), 0);
-  sow('pebble', 60, 0.9, [0.8, 2.6], (_x, _z, e) => (e > -5 ? 0.7 : 0.2), 0);
-  /* two ways and a bowl of rock came later: they take up what is in the way and change nothing else */ const later = (
-    x: number,
-    z: number,
-    d: number,
-  ) => laterEdge(x, z) < d || Math.hypot(x - BOWL.x, z - BOWL.z) < 2.7;
-  for (const i of items) if (later(i.x, i.z, SMALL.includes(i.s) ? -1.4 : 0.5)) i.dead = true;
-  for (let i = solid.length - 1; i >= 0; i--) if (later(solid[i]!.x, solid[i]!.z, 0.5)) solid.splice(i, 1);
+  sow('glowcaps', 1, 0.0, 2.4, [0.7, 1.2], (x, z, e, h) => (inHall(h) && e > -1.6 && e < 0.4 && x < 9.5 && z < -90 ? 1 : 0), 0);
+  sow(
+    'grass',
+    1,
+    0.0646,
+    1.3,
+    [0.6, 1.0],
+    (x, z, e, h) => (!inHall(h) && e > -4 && noise2(x * 0.3, z * 0.3) > 0.55 ? 0.5 : 0),
+    0,
+  );
+  sow('flower', 3, 0.0472, 2.5, [0.7, 0.9], (_x, _z, e, h) => (!inHall(h) && e > -3 && e < 0.5 ? 0.4 : 0), 0);
+  sow(
+    'pebble',
+    1022,
+    0.0347,
+    0.9,
+    [0.8, 2.6],
+    (x, z) => (f.near(x, z, 3.5).some((i) => ['block', 'dome'].includes(i.s)) ? 1 : 0),
+    0,
+  );
 }
 /** A sheet of rock along a line. h = height, foot = where it begins above the ground (over the mouth it is an arch). */
 function sheet(

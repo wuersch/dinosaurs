@@ -159,9 +159,7 @@ export interface Stop {
 const FLAT = ['grass', 'flower', 'litter', 'pebble', 'mushroom', 'flatstone', 'rug', 'lily', 'glowcaps'];
 /** Every border cell of that ground with its reason. rock: points of the cliffs' meshes near the ground. story: solid things that go away later, with names. */
 export function stops(g: Game, f: Floor, rock: P2[], story: { o: Solid; name: string }[]): Stop[] {
-  const items = g.world.items.filter(
-      (i) => !i.dead && !FLAT.includes(i.s) && SPECIES[i.s]!.look.tall * i.k > 0.35 && !SPECIES[i.s]!.float,
-    ),
+  const items = g.world.items.filter((i) => !FLAT.includes(i.s) && SPECIES[i.s]!.look.tall * i.k > 0.35 && !SPECIES[i.s]!.float),
     near = <T extends P2>(l: T[]) => {
       const m = new Map<string, T[]>();
       for (const q of l) {

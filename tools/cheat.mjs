@@ -2,7 +2,7 @@
 // Every try starts from a save as the game writes it, at the place in question.
 import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
-import { BACK, BACK_ONCE, BOULDER, CAMP, GATE, SLIDE } from '../src/world/lines.ts';
+import { BACK, BOULDER, CAMP, GATE, SLIDE } from '../src/world/lines.ts';
 const RATE = Number(process.argv.find((a) => a.startsWith('--rate='))?.slice(7) ?? 2),
   b = await player(`?new&rate=${RATE}`, { w: 1000, h: 600 }),
   { page, see, neck } = b,
@@ -79,7 +79,7 @@ for (const [n, from, to] of on('camp')
       [
         'from the end of the old path in the west',
         xz(BACK.points[2]),
-        [C(-14, 1), C(-12, 3), xz(BACK_ONCE[3]), C(-16, 4), C(-13, -2)],
+        [C(-14, 1), C(-12, 3), C(-13.8, 1.7), C(-16, 4), C(-13, -2)],
       ],
       [
         'along the outside of the south ridge',

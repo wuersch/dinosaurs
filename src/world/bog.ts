@@ -1,19 +1,13 @@
-import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
 import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
 import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
-import { SWAMP, SWAMP_CUT } from './lines';
+import { SWAMP, TO_SWAMP } from './lines';
+import { dry as offStream } from './dressing';
+import { seg } from './ground';
+import { bywayEdge } from './stone';
+import { SMALL, type Bed, type Sower } from './sow';
 type P3 = [number, number, number];
-interface Item {
-  dead?: boolean;
-  s: string;
-  x: number;
-  z: number;
-  k: number;
-  yaw: number;
-  tint: number;
-}
 /** Bulrushes that hide him; with the numbers the eyes need. Height is above the ground they stand on. */
 export const RUSHES = [at(-4.6, 7.0), at(2.8, -6.8), at(-5.6, -3.6), at(6.6, -5.4), at(-10.6, 13.6)].map((p) => ({
   ...p,
@@ -703,93 +697,90 @@ const BOG: Record<string, Species> = {
 };
 Object.assign(SPECIES, BOG);
 /** What stands in the swamp. Trees frame it to the north and at the sides, the south stays low, deep water and everybody's place stay clear. */
-export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
-  const mine: Item[] = [],
-    TALL = ['cypress', 'snag'],
-    put = (s: string, x: number, z: number, k = 1, yaw = r.range(0, 6.28), tint?: number) => {
-      const t = SPECIES[s]!.tints,
-        it = {
-          s,
-          x,
-          z,
-          k,
-          yaw,
-          tint:
-            tint ??
-            t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.15 + 5, z * 0.15 + 2) - 0.5) * 1.7 + 0.5) * t.length))]!,
-        };
-      items.push(it);
-      mine.push(it);
-      if (TALL.includes(s)) solid.push({ x, z, r: SPECIES[s]!.radius * k, big: s === 'cypress', push: false, tall: true, h: 6 });
+export function swampland(f: Sower) {
+  const { solid } = f,
+    TREES = ['cypress', 'snag'],
+    hue = (s: string, x: number, z: number) => {
+      const t = SPECIES[s]!.tints;
+      return t[Math.min(t.length - 1, Math.floor(clamp((noise2(x * 0.15 + 5, z * 0.15 + 2) - 0.5) * 1.7 + 0.5) * t.length))]!;
+    },
+    body = (s: string, x: number, z: number, k: number) => {
+      if (TREES.includes(s)) solid.push({ x, z, r: SPECIES[s]!.radius * k, big: s === 'cypress', push: false, tall: true, h: 6 });
+    },
+    /** by hand */ put = (s: string, x: number, z: number, k = 1, yaw = f.at(x, z).range(0, 6.28), tint = hue(s, x, z)) => {
+      f.set(s, x, z, k, tint, yaw);
+      body(s, x, z, k);
     };
-  const places = [CROC, MOOR, GATE, TURTLE, GALLERY, BONES, PERCH, ...TRAPS, ...PADS],
+  const places = [
+      CROC,
+      MOOR,
+      /* before the slab with the fish */ { x: MOOR.x + 0.9, z: MOOR.z + 3 },
+      GATE,
+      TURTLE,
+      GALLERY,
+      BONES,
+      PERCH,
+      ...TRAPS,
+      ...PADS,
+    ],
     clear = (x: number, z: number, d: number) =>
       places.every((p) => Math.hypot(p.x - x, p.z - z) > d) && RUSHES.every((p) => Math.hypot(p.x - x, p.z - z) > d * 0.7),
-    gap = (x: number, z: number, d: number, list: string[]) =>
-      mine.every((i) => !list.includes(i.s) || Math.hypot(i.x - x, i.z - z) > d),
-    lane = (x: number, z: number) => {
-      const t = clamp((x * SWAMP.x + z * SWAMP.z) / (SWAMP.x ** 2 + SWAMP.z ** 2));
-      return Math.hypot(x - SWAMP.x * t, z - SWAMP.z * t);
-    };
+    /* metres to the way from the nest */ lane = (x: number, z: number) =>
+      Math.min(...TO_SWAMP.points.slice(1).map((b, i) => seg(x, z, TO_SWAMP.points[i]!, b))),
+    /* and the reeds before the crocodile's nose: she is to be seen */ room = (s: string, x: number, z: number) =>
+      offStream(x, z) &&
+      bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) &&
+      !(s === 'bulrush' && Math.hypot(x - CROC.x - 1.2, z - CROC.z - 3.2) < 3.6);
   const LOW = ['knees', 'bulrush', 'umbrella', 'fern', 'broadleaf'],
     /* nothing tall may stand between the viewer and deep water */ fore = (x: number, z: number) =>
       [1.6, 3, 4.4].some((d) => depthAt(x, z - d) > 1.1);
   const sow = (
     s: string,
-    n: number,
-    d: number,
-    k: [number, number],
+    dice: number,
+    tries: number,
+    gap: number,
+    size: [number, number],
     ok: (depth: number, z: number, x: number, rr: number) => number,
-    room = 1.2,
-    group = [s],
+    space = 1.2,
+    apart = [s],
   ) => {
-    let c = 0;
-    for (let i = 0; i < n * 50 && c < n; i++) {
-      const x = SWAMP.x + r.range(-25, 25),
-        z = SWAMP.z + r.range(-25, 25),
-        m = marshMask(x, z);
+    const takes: Bed['ok'] = (x, z) => {
+      const rr = Math.hypot(x - SWAMP.x, z - SWAMP.z);
       if (
-        m < 0.35 ||
-        (LOW.includes(s) && fore(x, z)) ||
-        (lane(x, z) < 2.9 && Math.hypot(x - SWAMP.x, z - SWAMP.z) > 14) ||
-        !clear(x, z, room)
+        marshMask(x, z) < 0.35 ||
+        !clear(x, z, space) ||
+        (lane(x, z) < 2.9 && rr > 14) ||
+        !room(s, x, z) ||
+        (LOW.includes(s) && fore(x, z))
       )
-        continue;
-      if (
-        r.next() >
-          ok(
-            depthAt(x, z) - (depthAt(x, z) ? 0 : heightAt(x, z)),
-            z - SWAMP.z,
-            x - SWAMP.x,
-            Math.hypot(x - SWAMP.x, z - SWAMP.z),
-          ) ||
-        !gap(x, z, d, group)
-      )
-        continue;
-      put(s, x, z, r.range(...k));
-      c++;
-    }
+        return 0;
+      const d = depthAt(x, z);
+      return ok(d || -heightAt(x, z), z - SWAMP.z, x - SWAMP.x, rr);
+    };
+    f.sow({
+      name: 'swamp ' + s,
+      dice,
+      tries,
+      area: [SWAMP.x - 25, SWAMP.x + 25, SWAMP.z - 25, SWAMP.z + 25],
+      kinds: s,
+      size,
+      ok: takes,
+      gap,
+      apart,
+      put: (_s, x, z, k) => {
+        f.grow(s, x, z, k, hue(s, x, z));
+        body(s, x, z, k);
+      },
+    });
   };
-  // the way over from the pond is a way: what stood on it before there was a swamp is gone
-  const onLane = (x: number, z: number, w: number) => {
-    const { a, b } = SWAMP_CUT,
-      dx = b.x - a.x,
-      dz = b.z - a.z,
-      t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
-    return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < w;
-  };
-  for (const i of items) if (onLane(i.x, i.z, SWAMP_CUT.r) && !['pebble', 'litter'].includes(i.s)) i.dead = true;
-  for (let i = solid.length - 1; i >= 0; i--) if (onLane(solid[i]!.x, solid[i]!.z, SWAMP_CUT.r)) solid.splice(i, 1);
   // the frame, set by hand
   for (const [x, z, k] of [
     [-6.2, -15.6, 1.15],
-    [6.6, -15.8, 1.2],
     [-15.6, -11.8, 1.1],
     [18.4, -9.6, 1.15],
     [-19.6, 0.6, 1.0],
     [22.4, -3.4, 0.95],
     [12.4, -16.0, 1.05],
-    [-11.2, -17.0, 1.2],
     [1.6, -18.6, 1.25],
     [-20.4, -7.4, 1.1],
     [16.4, -14.4, 1.2],
@@ -806,13 +797,15 @@ export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
     const p = at(x, z);
     put('snag', p.x, p.z, k, 1.2 + x);
   }
-  sow('cypress', 14, 4.4, [0.85, 1.2], (d, z, _x, q) => (q > 20.8 && z < 1 && d < 0.4 ? 1 : 0), 3.5, TALL);
-  sow('snag', 7, 6, [0.6, 1.0], (d, z) => (d < 0.4 && z < -4 ? 0.6 : 0), 3.2, TALL);
+  sow('cypress', 1, 0.0374, 4.4, [0.85, 1.2], (d, z, _x, q) => (q > 20.8 && z < 1 && d < 0.4 ? 1 : 0), 3.5, TREES);
+  sow('snag', 1, 0.0, 6, [0.6, 1.0], (d, z) => (d < 0.4 && z < -4 ? 0.6 : 0), 3.2, TREES);
   for (const c of RUSHES)
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
         d = 0.54 * Math.sqrt(i);
-      put('bulrush', c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, r.range(0.92, 1.06), undefined, i % 3 === 1 ? 14 : 15);
+      const x = c.x + Math.cos(a) * d,
+        z = c.z + Math.sin(a) * d;
+      if (room('bulrush', x, z)) put('bulrush', x, z, f.at(x, z, 'size').range(0.92, 1.06), undefined, i % 3 === 1 ? 14 : 15);
     }
   put('relative', BONES.x, BONES.z, 1.25, -0.35);
   solid.push({ x: BONES.x, z: BONES.z, r: 1.0, big: true, push: false });
@@ -832,31 +825,33 @@ export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
   const rim = (d: number) => smooth(1.0, 0.45, d) * smooth(-0.05, 0.1, d),
     dry = (d: number) => smooth(0.12, -0.12, d),
     clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
-  sow('bulrush', 60, 0.6, [0.55, 0.9], (d, z, x) => rim(d) * clump(x, z, 0.45) * (z > 10 ? 0.4 : 1), 2.2);
-  sow('umbrella', 40, 1.3, [0.7, 1.25], (d, z, x) => (d < 0.6 ? 1 : 0) * clump(x + 4, z, 0.4) * (z > 9 ? 0.5 : 1), 2.4);
-  sow('knees', 34, 1.0, [0.7, 1.5], (d, _z, x) => (d < 0.4 ? 0.5 + 0.2 * Math.sin(x) : 0), 2.0);
-  sow('sedge', 170, 0.7, [0.6, 1.15], (d, z, x) => dry(d) * (0.12 + 0.88 * clump(x, z, 0.55)), 1.9);
-  sow('cotton', 60, 0.6, [0.8, 1.3], (d, z, x) => dry(d) * clump(x + 9, z + 3, 0.6), 1.7);
-  sow('fern', 34, 1.6, [0.7, 1.4], (d, _z, _x, q) => (d < 0 && q > 18 ? 1 : 0), 2.4);
+  sow('bulrush', 2, 0.82, 0.6, [0.55, 0.9], (d, z, x) => rim(d) * clump(x, z, 0.45) * (z > 10 ? 0.4 : 1), 2.2);
+  sow('umbrella', 1, 0.161, 1.3, [0.7, 1.25], (d, z, x) => (d < 0.6 ? 1 : 0) * clump(x + 4, z, 0.4) * (z > 9 ? 0.5 : 1), 2.4);
+  sow('knees', 19, 0.0708, 1.0, [0.7, 1.5], (d, _z, x) => (d < 0.4 ? 0.5 + 0.2 * Math.sin(x) : 0), 2.0);
+  sow('sedge', 1, 0.545, 0.7, [0.6, 1.15], (d, z, x) => dry(d) * (0.12 + 0.88 * clump(x, z, 0.55)), 1.9);
+  sow('cotton', 3005, 0.19, 0.6, [0.8, 1.3], (d, z, x) => dry(d) * clump(x + 9, z + 3, 0.6), 1.7);
+  sow('fern', 7, 0.0729, 1.6, [0.7, 1.4], (d, _z, _x, q) => (d < 0 && q > 18 ? 1 : 0), 2.4);
   sow(
     'lily',
-    66,
+    1,
+    0.526,
     0.72,
     [0.8, 1.5],
     (d, z, x) => (d > 0.3 && Math.hypot(x - 0.5, z - 2) > 4.6 ? Math.pow(clump(x + 2, z - 1, 0.42), 2) : 0),
     1.5,
   );
-  sow('tangle', 80, 0.9, [0.7, 1.2], (d, z, x) => (d > 1.3 ? 0.15 + 0.85 * clump(x, z, 0.7) : 0), 1.1);
-  sow('pebble', 40, 0.8, [0.6, 2.2], (d) => (d > 1.4 || d < 0.05 ? 0.4 : 0), 1);
-  sow('litter', 30, 0.8, [0.8, 1.5], (d) => dry(d), 1);
-  sow('mushroom', 10, 1.5, [0.8, 1.3], (d, _z, _x, q) => (d < -0.1 && q > 13 ? 0.6 : 0), 1.5);
+  sow('tangle', 4, 0.527, 0.9, [0.7, 1.2], (d, z, x) => (d > 1.3 ? 0.15 + 0.85 * clump(x, z, 0.7) : 0), 1.1);
+  sow('pebble', 1, 0.00776, 0.8, [0.6, 2.2], (d) => (d > 1.4 || d < 0.05 ? 0.4 : 0), 1);
+  sow('litter', 4, 0.0362, 0.8, [0.8, 1.5], (d) => dry(d), 1);
+  sow('mushroom', 3, 0.0294, 1.5, [0.8, 1.3], (d, _z, _x, q) => (d < -0.1 && q > 13 ? 0.6 : 0), 1.5);
   // beyond where he can go the jungle closes again
   for (let i = 0; i < 46; i++) {
     const a = (i / 46) * 6.283,
       R = 22.6 + 1.2 * Math.sin(i * 2.4),
       x = SWAMP.x + Math.cos(a) * R,
       z = SWAMP.z + Math.sin(a) * R;
-    if (edgeAt(x, z) < 1 || (lane(x, z) < 3.4 && x < SWAMP.x)) continue;
-    put(['fern', 'umbrella', 'broadleaf', 'sedge'][i % 4]!, x, z, [1.9, 1.5, 1.6, 1.7][i % 4]!);
+    const s = ['fern', 'umbrella', 'broadleaf', 'sedge'][i % 4]!;
+    if (edgeAt(x, z) < 1 || (lane(x, z) < 3.4 && x < SWAMP.x) || !room(s, x, z)) continue;
+    put(s, x, z, [1.9, 1.5, 1.6, 1.7][i % 4]!);
   }
 }

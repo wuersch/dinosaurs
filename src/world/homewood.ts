@@ -1,0 +1,154 @@
+import type { Obstacle } from '../hero/hero';
+import { smooth } from '../core/rng';
+import { swampland } from './bog';
+import { brook, meadow } from './brook';
+import { cavern } from './cavern';
+import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
+import { CAMP, POND, TRAILS } from './lines';
+import { Sower, type Bed } from './sow';
+import { openness, pondDist } from './terrain';
+const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
+/** Everything that stands and grows in the world. What is set by hand comes first, then every region is sown, large things before small ones. */
+export function plantAll(seed: number, solid: Obstacle[]) {
+  const f = new Sower(seed, solid);
+  stage(f);
+  furnish(f, false);
+  landmarks(f);
+  homewood(f);
+  wilds(f);
+  swampland(f);
+  cavern(f);
+  brook(f);
+  meadow(f);
+  stones(f);
+  return f.items;
+}
+/** Round the nest, by hand. Composition first: a stage, a dark frame behind it, low things in front, three ways out. */
+function stage(f: Sower) {
+  const put = (s: string, x: number, z: number, k: number, tint?: number, yaw?: number) => big(f, s, x, z, k, true, tint, yaw);
+  put('bigtree', -9.8, -8.2, 1.05, 0);
+  put('bigtree', 4.6, -14.2, 1.15, 8);
+  put('treefern', 9.8, -11.6, 0.95, 1);
+  put('treefern', -13.6, -2.6, 0.9, 8);
+  put('cycad', 7.2, 6.4, 0.72, 1);
+  put('rock', -5.2, 4.6, 0.95);
+  put('rock', 6.7, -6.8, 1.35);
+  put('rock', 13.4, 3.9, 0.8);
+  put('rock', -8.3, 7.4, 1.4);
+  const log = { x: -10.4, z: -2.6, a: 0.75 };
+  put('log', log.x, log.z, 1.0, 4, log.a);
+  for (const o of [-1.8, -0.9, 0, 0.9, 1.8])
+    f.solid.push({ x: log.x + o * Math.cos(log.a), z: log.z - o * Math.sin(log.a), r: 0.5, big: true, push: false });
+  for (const [x, z, k] of [
+    [-11.4, -5.4, 1.05],
+    [0.9, -11.6, 1.0],
+    [12.6, -8.6, 1.1],
+    [-3.4, -15.2, 1.15],
+    [8.0, -15.6, 1.0],
+    [-14.6, 2.2, 0.9],
+    [16.8, -1.4, 0.95],
+  ] as const)
+    put('youngfern', x, z, k);
+  put('broadleaf', -10.6, 7.2, 1.25, 1);
+  put('broadleaf', 9.4, 4.4, 1.15, 0);
+  put('broadleaf', 1.2, 9.6, 1.0, 1);
+  // hiding ferns inside the stage, thick enough to duck a head into
+  for (const [cx, cz, n] of [
+    [-4.6, 0.6, 6],
+    [3.8, 3.9, 5],
+    [2.6, -5.4, 4],
+  ] as const)
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.28 + cx,
+        x = cx + Math.cos(a) * 0.8,
+        z = cz + Math.sin(a) * 0.65;
+      put('fern', x, z, f.at(x, z).range(0.8, 1.2));
+    }
+  // the walkable jungle ends in a hedge, and every path that ends there in something he can see is in the way. Where a way goes on, both make room
+  const row = (s: string, x: number, z: number, k: number) => {
+    if (openness(x, z) < 0.55 && woods(s, x, z)) put(s, x, z, k);
+  };
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * 6.283,
+      R = 25.3 + 0.9 * Math.sin(i * 2.4);
+    row(['cycad', 'fern', 'broadleaf', 'fern'][i % 4]!, Math.cos(a) * R, Math.sin(a) * R, [1.15, 2.1, 1.7, 1.8][i % 4]!);
+  }
+  for (const t of TRAILS)
+    row('rock', Math.cos(t.a) * 25.2 - Math.sin(t.a) * 0.6, Math.sin(t.a) * 25.2 + Math.cos(t.a) * 0.6, 1.5);
+}
+/** The jungle round the nest, up to 33 m. */
+function homewood(f: Sower) {
+  const area = [-34, 34, -34, 34] as const,
+    here = (x: number, z: number, s: string) =>
+      Math.hypot(x, z) < 33 && Math.hypot(x - CAMP.x, z - CAMP.z) > 17 && pondDist(x, z) > 0.35 && woods(s, x, z),
+    wild = (x: number, z: number) => 1 - smooth(0.02, 0.5, openness(x, z)),
+    // paths have shoulders: low things at the edge, tall leaves only a few steps back
+    deep = (x: number, z: number) =>
+      [
+        [2.3, 0],
+        [-2.3, 0],
+        [0, 2.3],
+        [0, -2.3],
+      ].every(([a, b]) => openness(x + a!, z + b!) < 0.3)
+        ? 1
+        : 0,
+    sow = (
+      kinds: string | string[],
+      dice: number,
+      tries: number,
+      gap: number,
+      size: [number, number],
+      ok: Bed['ok'],
+      name = [kinds].flat()[0]!,
+      apart = [kinds].flat(),
+    ) =>
+      f.sow({
+        name: 'home ' + name,
+        dice,
+        tries,
+        area,
+        kinds,
+        size,
+        ok: (x, z, s) => (here(x, z, s) ? ok(x, z, s) : 0),
+        gap: (x, z) => f.free(x, z, gap, apart) && (apart === TREES || f.free(x, z, 0.75, TREES)),
+        put: (s, x, z, k) => big(f, s, x, z, k, true),
+      });
+  /* trees in the north and at the sides, in the south only what the camera can look over */ const south = (
+      x: number,
+      z: number,
+    ) => z > 4 || (z > 0 && Math.abs(x) < 13),
+    tall = (x: number, z: number) => (Math.hypot(x, z) > 13.6 && openness(x, z) <= 0.12 && pondDist(x, z) > 1.5 ? 1 : 0);
+  sow(
+    ['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'rock'],
+    158,
+    0.123,
+    3.5,
+    [0.8, 1.2],
+    (x, z) => (south(x, z) ? 0 : tall(x, z)),
+    'trees',
+    TREES,
+  );
+  sow(['rock', 'cycad'], 114, 0.546, 5, [0.6, 0.85], (x, z) => (south(x, z) ? tall(x, z) : 0), 'south', TREES);
+  // big shapes first, then medium, then small, with rests between the groups
+  sow('broadleaf', 8, 0.03, 4.2, [1.3, 1.75], (x, z) => wild(x, z) * deep(x, z) * (z > 4 ? 0.12 : 1), 'large leaves');
+  sow('fern', 18, 0.119, 3.2, [1.5, 2.1], (x, z) => wild(x, z) * deep(x, z) * (z > 6 ? 0.2 : 1), 'large ferns', [
+    'fern',
+    'broadleaf',
+  ]);
+  sow('fern', 28, 0.208, 1.2, [0.5, 1.1], (x, z) => wild(x, z) * (0.06 + 0.94 * clump(x + 3, z, 0.5)) * (z > 7 ? 0.65 : 1));
+  sow('broadleaf', 34, 0.0695, 1.8, [0.6, 1.0], (x, z) => wild(x, z) * clump(x, z, 0.42) * (z > 6 ? 0.35 : 1));
+  sow('horsetail', 2, 0.231, 0.8, [0.6, 1.0], (x, z) => (1 - smooth(0.4, 1.8, pondDist(x, z))) * (z < POND.z + 1 ? 1 : 0.15));
+  sow('grass', 115, 1.22, 0.7, [0.7, 1.4], (x, z) => {
+    const o = openness(x, z);
+    return 0.02 + 0.98 * smooth(0.1, 0.4, o) * (1 - smooth(0.5, 0.98, o)) + 0.02 * clump(x, z, 0.8);
+  });
+  sow('flower', 2, 0.148, 0.7, [0.8, 1.2], (x, z) =>
+    Math.hypot(x, z) > 5 ? 0.8 * smooth(0.15, 0.4, openness(x, z)) * smooth(0.6, 0.95, clump(x + 5, z, 0.42)) : 0,
+  );
+  sow('mushroom', 5, 0.0187, 1.5, [0.7, 1.2], (x, z) => 0.3 * smooth(0.05, 0.4, wild(x, z)));
+  // the stage stays quiet; leaves gather where the ground meets the green
+  sow('litter', 60, 0.439, 0.6, [0.8, 1.7], (x, z) => {
+    const o = openness(x, z);
+    return smooth(0.12, 0.4, o) * (1 - smooth(0.72, 0.97, o)) * clump(x + 9, z, 0.5);
+  });
+}
