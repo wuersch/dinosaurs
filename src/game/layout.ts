@@ -1,6 +1,6 @@
-import { EGG, MOOR, at as bog } from '../world/marsh';
+import { EGG, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
-import { CAMP, GATE, GLADE } from '../world/lines';
+import { CAMP, GATE, GLADE, GRANNY, SLAB } from '../world/lines';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot {
@@ -25,7 +25,7 @@ export const FIRE = C(0, 0),
   POST = C(1.5, -3.1),
   NEST = { x: 0, z: 0.5 },
   FRUIT = { x: -7.4, z: -6.0 },
-  /** the old woman, out in the west where it is quiet */ GRAN = { x: GLADE.x - 1.5, z: GLADE.z - 1.9 };
+  /** the old woman, out in the west where it is quiet */ GRAN = GRANNY;
 export const CAVES: Cave[] = [
   { id: 1, ...C(-1.5, -11.2), r: 3.4, h: 4.2, mouth: 0, hole: 1.25 },
   { id: 2, ...C(-10.4, -3.4), r: 2.4, h: 3.0, mouth: Math.PI / 2, hole: -0.65 },
@@ -94,7 +94,7 @@ export const LOOT: LootSpot[] = [
     camp: false,
   },
   { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
-  { id: 'fish', kind: 'fish', x: MOOR.x + 0.9, z: MOOR.z + 1.4, y: 0.72, camp: false },
+  { id: 'fish', kind: 'fish', ...SLAB, y: 0.72, camp: false },
   { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false },
   { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false },
   /* the one at home: he is what the guard is fond of */ { id: 'frog3', kind: 'frog', x: 7.3, z: -1.3, y: 0.05, camp: false },

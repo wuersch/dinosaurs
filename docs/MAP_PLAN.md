@@ -215,13 +215,13 @@ Times are mine, a rough guess from the size of the change and how long the check
 4. `reach` and `slice` pass.
 5. The "before" functions and the plants that are planted and removed again are gone, or each one left is named with its reason.
 
-**Done on 2026-12-26,** the look waits for the user's review. Proof: `census --cmp` (2,894 things before, 2,875 now), `census --move`, `reach`, `check`, `story`, `cheat --part=camp`, and a whole `slice` from a new save with 0 console errors. What is different from the plan, or not quite reached:
+**Done on 2026-12-26;** the user has looked at it and it is fine. Proof: `census --cmp` (2,894 things before, 2,875 now), `census --move`, `reach`, `check`, `story`, `cheat --part=camp`, and a whole `slice` from a new save with 0 console errors. What is different from the plan, or not quite reached:
 - **Counts:** every kind in every region is within 5%, or within one plant where there are few. One is not: pebbles in the east, 45 instead of 48. The densities and the dice of each bed were searched for by a script until the counts fitted.
 - **Trial move:** four of five trials change nothing more than 8 m away (farthest 7.8 m). The fifth, the bend of the way to the caves at 7, -57, changes 21 plants up to 16.6 m away: the bare rock is measured from that way and moves with it. That ends when the rock belongs to the mountain (runs 5 and 6).
 - **"Before" functions and removed plants:** all gone, none left. The waymark at 20.4, -48.2, which was listed but never shown, is off the list.
 - **Pebbles** are no longer sown and then pushed to a stone; each rock, trunk and boulder throws dice for its own. The few single ones deep in the green are gone.
 - **The old path into the camp** is no longer planted separately. Forest grows there by the common rules.
-- **New rules, because something went wrong without them:** no tree on the friend's straight lines, none before granny's glade, no large leaves before the fisherman's slab.
+- **New rules, because something went wrong without them:** no tree on the friend's straight lines, none before granny's glade, no large leaves before the fisherman's slab. All three read their positions from `lines.ts` (`LINK` and `NODE`, `GRANNY`, `SLAB`), so they move with the places.
 - **Trees in the east** beyond the way through the ferns stand in a fixed area. Before, the rule looked 12 m far, which a moved way would have carried along.
 - `exact` has 31 pictures, and `places` 21 of the user's 22 numbered places (12 was never one of its spots); both were taken before and after.
 
@@ -237,6 +237,7 @@ Seen on the way, not touched: the reeds at 49.3, -22.2 in the swamp hide him alt
 3. `walk` pictures of swamp road, people's road, stream mouth and glade.
 4. `swamp` and `slice` pass from a new save, 0 console errors.
 5. A fresh tester who knows nothing plays from the nest. The report says whether and after how long the trail was found.
+6. The reeds at 49.3, -22.2 in the swamp are looked at: they hide him though none are drawn (found in run 2). Afterwards what hides him there can be seen, or it does not hide him.
 
 ### Run 4: stump, totem, nobody caught outside
 **Could go wrong:** the higher loop is out of reach or gets caught on the way up; old saves look for the forager or his melon; a thick totem stands in the way of cook or chief. He starts his run while the hero is not looking, or something stands between him and the stump. For one run the boulder and the stump both teach the same thing.
@@ -286,6 +287,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 2. Pictures from the ground at 12 spots, he is readable in each.
 3. `reserve` at ten spots, including four in the forest: below 14 ms.
 4. `slice` passes.
+5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
 
 ### Run 7: open the jungle
 The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, the ridge, and other things that are solid and look it.
@@ -298,6 +300,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 3. `cheat` passes with new cases: over the ring from every side, berries and bread from outside.
 4. 40 chases that leave the roads: nobody stuck for more than 3 s, friend never lost; the finale from camp to swamp complete.
 5. A whole `slice` from a new save, and `reserve` below 14 ms at the spots of run 6.
+6. The trees in the east are solid. That is done first, before the jungle is opened; since run 2 it is known that they have no body.
 
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 

@@ -1,10 +1,10 @@
 import { lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground, type P2 } from './ground';
-import { CHANNELS, HOME, LANDING, MOUNDS, POOLS, RIM, SWAMP, SWAMP_DRAWN, SWAMP_WIDER, TO_SWAMP } from './lines';
+import { CHANNELS, HOME, LANDING, MOOR, MOUNDS, POOLS, RIM, SWAMP, SWAMP_DRAWN, SWAMP_WIDER, TO_SWAMP } from './lines';
 /** The swamp, east of the clearing. Shape only, no drawing and no rules: hero, planting, water and game all read these numbers. Its place, its pools and its dry ground are in lines.ts; positions here are relative to its middle; +z is towards the viewer. */
 export const at = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
+export { MOOR };
 export const CROC = at(0.6, -11.6),
-  MOOR = at(17.4, 1.2),
   GATE = LANDING,
   PERCH = at(-4.6, -9.6),
   TURTLE = at(12.4, 11.4),

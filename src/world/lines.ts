@@ -13,7 +13,11 @@ export const /** radius of the first jungle; he can walk to 3.5 m from it */ WOR
 export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },
   STALL = { x: -8.8, z: -21.5, r: 4.2 },
-  HOLLOW = { x: -46.5, z: -23.5, r: 4.7 };
+  HOLLOW = { x: -46.5, z: -23.5, r: 4.7 },
+  /** the old woman in her glade; her things stand round her, see layout.ts */ GRANNY: P2 = {
+    x: GLADE.x - 1.5,
+    z: GLADE.z - 1.9,
+  };
 /** relative to the fire in the camp, and to the middle of the swamp; +z is towards the viewer */
 const C = (x: number, z: number): P2 => ({ x: CAMP.x + x, z: CAMP.z + z }),
   S = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
@@ -23,7 +27,9 @@ export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 },
 export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 },
   /** where the swamp ends: all of it within the first radius, nothing beyond the second */ RIM = [20, 25.5] as const,
   /** where the way from the nest arrives and the fisherman lands */ LANDING = S(-17.6, 5.6),
-  /** where the friend waits, who cannot swim */ SHORE = S(-18.4, 4.6);
+  /** where the friend waits, who cannot swim */ SHORE = S(-18.4, 4.6),
+  /** the fisherman's place, and the slab there with his fish */ MOOR = S(17.4, 1.2),
+  SLAB: P2 = { x: MOOR.x + 0.9, z: MOOR.z + 1.4 };
 /** The caves: a wide place of bare rock, the way in, a hall (everything within r of a line), a passage, and a terrace from which the volcano is seen. */
 export const STEPS = { x: 16, z: -75, r: 9.2 },
   INN: P2 = { x: 20, z: -91 },

@@ -2,7 +2,7 @@ import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
 import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
 import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
-import { SWAMP, TO_SWAMP } from './lines';
+import { SLAB, SWAMP, TO_SWAMP } from './lines';
 import { dry as offStream } from './dressing';
 import { seg } from './ground';
 import { bywayEdge } from './stone';
@@ -714,7 +714,7 @@ export function swampland(f: Sower) {
   const places = [
       CROC,
       MOOR,
-      /* before the slab with the fish */ { x: MOOR.x + 0.9, z: MOOR.z + 3 },
+      /* before the slab with the fish */ { x: SLAB.x, z: SLAB.z + 1.6 },
       GATE,
       TURTLE,
       GALLERY,
@@ -813,8 +813,8 @@ export function swampland(f: Sower) {
   solid.push({ x: TURTLE.x, z: TURTLE.z, r: 2.1, big: true, push: false, h: 3.2 });
   put('drawings', GALLERY.x, GALLERY.z, 1.0, 0.0);
   for (const o of [-1.4, -0.3, 1.1]) solid.push({ x: GALLERY.x + o, z: GALLERY.z, r: 0.3, big: false, push: false });
-  put('slab', MOOR.x + 0.9, MOOR.z + 1.4, 0.8, 0.3);
-  solid.push({ x: MOOR.x + 0.9, z: MOOR.z + 1.4, r: 0.6, big: false, push: false });
+  put('slab', SLAB.x, SLAB.z, 0.8, 0.3);
+  solid.push({ ...SLAB, r: 0.6, big: false, push: false });
   put('pit', MOOR.x + 2.9, MOOR.z + 0.3, 0.8);
   put('flame', MOOR.x + 2.9, MOOR.z + 0.3, 0.5, 2, 5);
   solid.push({ x: MOOR.x + 2.9, z: MOOR.z + 0.3, r: 0.45, big: false, push: false });

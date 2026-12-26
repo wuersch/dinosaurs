@@ -2,7 +2,7 @@ import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 import { atWindow, CAVES, CORNER, COVERS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, GRAN } from '../game/layout';
 import { edgeAt, openness, noise2, pondDist } from './terrain';
-import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
+import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { rockEdge, rockMask } from './stone';
@@ -43,9 +43,9 @@ export const woods = (s: string, x: number, z: number) =>
   !(TALL.includes(s) && inside(GATE_VIEW.trees, x, z)) &&
   /* nor a tree before the old woman, with its shadow on her things */ !(
     TALL.includes(s) &&
-    Math.abs(x - GLADE.x) < 10 &&
-    z > GLADE.z &&
-    z < GLADE.z + 8
+    Math.abs(x - GRANNY.x - 1.5) < 10 &&
+    z > GRANNY.z + 1.9 &&
+    z < GRANNY.z + 9.9
   ) &&
   !(LOW.includes(s) && inside(GATE_VIEW.leaves, x, z)) &&
   !(SPECIES[s]!.look.tall > 2.5 && onLawn(x, z));
