@@ -244,14 +244,18 @@ await neck(0, 0.1);
 await say((await see()).s.carry ? 'has a frog' : 'NO frog');
 await go(...C(10.5, 17.5), { near: 1, max: 60 });
 await neck(0, -0.5);
-await wait(300);
-await tap();
-await wait(500);
+for (let i = 0; i < 4 && (await see()).s.carry; i++) {
+  await wait(300);
+  await tap();
+  await wait(500);
+}
 await go(...C(12.8, 21.5), { near: 1 });
 await neck(0, -0.4);
 const lured = await until(
   async () =>
-    (await see()).s.men.some((m) => m.mode === 'investigate' || m.mode === 'search' || m.mode === 'look' || m.mode === 'curious'),
+    /* at the gate it is the guard: he is fond of frogs */ (await see()).s.men.some((m) =>
+      ['investigate', 'search', 'look', 'curious', 'charmed'].includes(m.mode),
+    ),
   14,
   'somebody to look for the frog',
 );

@@ -162,7 +162,7 @@ const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true }
     caves: { hero: [15, -66, 3], clock: 11, loot: [['loaf', 'ground', 15.4, -69]] },
     swamp: { hero: [30, -98, -1.5], clock: 13, caves: { met: true, fed: true, entered: true, poses: 3, told: true } },
     volcano: {
-      hero: [44, -98, 1.5],
+      /* west of it, so that he comes to the egg facing it */ hero: [40.4, -98, 1.5],
       clock: 15,
       caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true },
       swamp: { entered: true, asked: true, pups: [2, 2, 2] },

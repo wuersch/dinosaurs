@@ -268,7 +268,7 @@ export const LAWNS = [
 /** stones with a red hand on them, along the people's road: somebody lives there */
 export const WAYMARKS = [
   { x: -7.4, z: -30.9, yaw: 0.35 },
-  { x: 10.2, z: -34.6, yaw: -0.4 },
+  /* seen from behind the nest it stands at the end of the trail */ { x: 4.4, z: -35, yaw: 0.1 },
   { x: 5.2, z: -59.8, yaw: 0.5 },
 ];
 /** Where the pointer turns, so that it never leads through rock. `lead` in stone.ts says when. */

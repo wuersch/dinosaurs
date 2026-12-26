@@ -170,8 +170,12 @@ export async function player(query = '', o = {}) {
   /** neck: -1..1 each way, by mouse */
   const neck = (nx, ny) => page.mouse.move(W / 2 + (nx * W) / 2, H / 2 - (ny * H) / 2, { steps: 6 });
   const tap = async (c = MOUTH, ms = 90) => {
+    const n = await page.evaluate(() => dbg.game.frames);
     await k.down(c);
     await wait(ms);
+    /* the key is read once a picture: on a busy machine a short tap would fall between two of them */ await page
+      .waitForFunction((n) => dbg.game.frames > n + 1, n, { timeout: 2000 })
+      .catch(() => {});
     await k.up(c);
   };
   /** stand so that his lowered head is over a place on the ground (or level with a pair of hands: ny), facing it. from: heading in which he stands off it */

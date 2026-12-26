@@ -12,7 +12,7 @@
    "camp.drum": 2,
    "footstep": 91,
    "hero.gait": 4,
-   "foliage.rustle": 21,
+   "foliage.rustle": 19,
    "region.color": 10,
    "critter.flee": 3,
    "caveman.suspicious": 2,
@@ -103,8 +103,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -211,8 +211,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -318,19 +318,19 @@
   ]
  },
  "camp": {
-  "x": -11.633792649950262,
-  "z": -27.042940967550635,
-  "yaw": 2.4464374974015626,
+  "x": -8.884072142935967,
+  "z": -29.961982590082897,
+  "yaw": -2.9440804713433453,
   "head": [
-   -10.294706984805014,
-   5.394368003538624,
-   -27.716380322827547
+   -9.777078605643862,
+   5.472156730261049,
+   -31.201542415994595
   ],
   "events": {
    "camp.drum": 7,
-   "footstep": 169,
+   "footstep": 166,
    "hero.gait": 12,
-   "foliage.rustle": 38,
+   "foliage.rustle": 37,
    "region.color": 21,
    "critter.flee": 3,
    "caveman.suspicious": 3,
@@ -426,8 +426,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -534,8 +534,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -641,21 +641,21 @@
   ]
  },
  "camp, back": {
-  "x": 13.460307859843187,
-  "z": 8.342080437213772,
-  "yaw": 0.32833667787120435,
+  "x": -5.915036379864558,
+  "z": -24.914364853135556,
+  "yaw": 0.6435011087932841,
   "head": [
-   13.8561089762985,
-   3.449094399495276,
-   10.051096133909454
+   -4.874798185212551,
+   4.2958252572178015,
+   -23.465547350725974
   ],
   "events": {
    "camp.drum": 11,
-   "footstep": 259,
-   "hero.gait": 14,
-   "foliage.rustle": 64,
+   "footstep": 198,
+   "hero.gait": 16,
+   "foliage.rustle": 45,
    "region.color": 31,
-   "critter.flee": 6,
+   "critter.flee": 3,
    "caveman.suspicious": 3,
    "quest.step": 1,
    "caveman.giveup": 2,
@@ -664,8 +664,7 @@
    "hero.blink": 6,
    "hero.caught": 1,
    "sign.hammer": 7,
-   "hero.sigh": 1,
-   "fisher.mood": 1
+   "hero.sigh": 2
   },
   "slice": {
    "foods": [],
@@ -750,8 +749,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -780,14 +779,14 @@
     "still": 0,
     "out": -1,
     "fisher": {
-     "mood": "fish",
+     "mood": "pole",
      "sus": 0,
-     "x": 55.8,
-     "z": -7.4,
+     "x": 53.9,
+     "z": -10.6,
      "look": 0.56,
      "gx": 0,
      "gz": 0,
-     "t": 2.93
+     "t": 3.25
     },
     "exposed": {
      "body": 1,
@@ -858,8 +857,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -969,27 +968,26 @@
   "z": -29.994803931072685,
   "yaw": 1.5707963267948972,
   "head": [
-   -20.885682644112435,
-   0.9319848864355857,
-   -29.89881603118811
+   -20.913805533826537,
+   0.9361893793837002,
+   -29.920512508499655
   ],
   "events": {
    "camp.drum": 17,
-   "footstep": 317,
-   "hero.gait": 15,
-   "foliage.rustle": 95,
+   "footstep": 254,
+   "hero.gait": 17,
+   "foliage.rustle": 77,
    "region.color": 40,
-   "critter.flee": 6,
-   "caveman.suspicious": 4,
+   "critter.flee": 3,
+   "caveman.suspicious": 3,
    "quest.step": 1,
    "caveman.giveup": 2,
    "hero.bump": 2,
    "caveman.alarm": 3,
-   "hero.blink": 7,
+   "hero.blink": 9,
    "hero.caught": 1,
    "sign.hammer": 7,
-   "hero.sigh": 1,
-   "fisher.mood": 1
+   "hero.sigh": 2
   },
   "slice": {
    "foods": [],
@@ -1012,11 +1010,11 @@
     {
      "id": "cook",
      "mode": "routine",
-     "act": "walk",
+     "act": "stand",
      "sus": 0,
-     "x": -25.5,
-     "z": -35.1,
-     "yaw": -1.26,
+     "x": -27.5,
+     "z": -34.5,
+     "yaw": -3.13,
      "asleep": false
     },
     {
@@ -1074,8 +1072,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -1104,14 +1102,14 @@
     "still": 0,
     "out": -1,
     "fisher": {
-     "mood": "fish",
+     "mood": "pole",
      "sus": 0,
-     "x": 55.8,
-     "z": -7.4,
+     "x": 53.9,
+     "z": -10.6,
      "look": 0.56,
      "gx": 0,
      "gz": 0,
-     "t": 2.93
+     "t": 3.25
     },
     "exposed": {
      "body": 1,
@@ -1170,7 +1168,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 4
+   "suspicions": 3
   },
   "loot": [
    [
@@ -1182,8 +1180,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -1293,30 +1291,30 @@
   "z": -15.076062106590925,
   "yaw": 1.892546881191538,
   "head": [
-   54.407032440287715,
-   2.9143130097378505,
-   -15.467876767226972
+   54.369250645789066,
+   2.848005023248253,
+   -15.299856962469256
   ],
   "events": {
    "camp.drum": 19,
-   "footstep": 391,
-   "hero.gait": 17,
-   "foliage.rustle": 117,
+   "footstep": 330,
+   "hero.gait": 19,
+   "foliage.rustle": 96,
    "region.color": 48,
-   "critter.flee": 6,
-   "caveman.suspicious": 4,
+   "critter.flee": 3,
+   "caveman.suspicious": 3,
    "quest.step": 2,
    "caveman.giveup": 2,
    "hero.bump": 2,
    "caveman.alarm": 3,
-   "hero.blink": 10,
+   "hero.blink": 11,
    "hero.caught": 1,
    "sign.hammer": 7,
-   "hero.sigh": 1,
-   "fisher.mood": 6,
+   "hero.sigh": 2,
    "region.enter": 1,
    "hero.under": 2,
-   "croc.sing": 1
+   "croc.sing": 1,
+   "fisher.mood": 1
   },
   "slice": {
    "foods": [],
@@ -1341,9 +1339,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -26.4,
-     "z": -36.5,
-     "yaw": 2.3,
+     "x": -24.6,
+     "z": -38.8,
+     "yaw": 3.07,
      "asleep": false
     },
     {
@@ -1401,8 +1399,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -1431,14 +1429,14 @@
     "still": 0,
     "out": -1,
     "fisher": {
-     "mood": "aim",
-     "sus": 1,
-     "x": 54.8,
-     "z": -9.5,
-     "look": -3.05,
+     "mood": "fish",
+     "sus": 0,
+     "x": 55.8,
+     "z": -7.4,
+     "look": 0.56,
      "gx": 0,
      "gz": 0,
-     "t": 0
+     "t": 4.6
     },
     "exposed": {
      "body": 0,
@@ -1497,7 +1495,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 4
+   "suspicions": 3
   },
   "loot": [
    [
@@ -1509,8 +1507,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -1616,35 +1614,34 @@
   ]
  },
  "dive": {
-  "x": 50.79000003932433,
-  "z": -27.085339948676435,
-  "yaw": 1.14680174778624,
+  "x": 58.96441142237906,
+  "z": -15.136903654701413,
+  "yaw": 1.5707963267949145,
   "head": [
-   53.18534255512526,
-   1.0801884425636832,
-   -26.626321076491404
+   61.52199475066685,
+   0.9609964987500028,
+   -15.260430398454659
   ],
   "events": {
    "camp.drum": 20,
-   "footstep": 423,
+   "footstep": 391,
    "hero.gait": 19,
-   "foliage.rustle": 130,
+   "foliage.rustle": 117,
    "region.color": 55,
-   "critter.flee": 6,
-   "caveman.suspicious": 4,
-   "quest.step": 3,
+   "critter.flee": 3,
+   "caveman.suspicious": 3,
+   "quest.step": 2,
    "caveman.giveup": 2,
    "hero.bump": 2,
    "caveman.alarm": 3,
    "hero.blink": 12,
    "hero.caught": 1,
    "sign.hammer": 7,
-   "hero.sigh": 3,
-   "fisher.mood": 10,
+   "hero.sigh": 2,
    "region.enter": 1,
    "hero.under": 4,
    "croc.sing": 2,
-   "fisher.net": 1
+   "fisher.mood": 5
   },
   "slice": {
    "foods": [],
@@ -1729,17 +1726,17 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
    ],
    "swamp": {
     "heavy": 0,
-    "nets": 1,
+    "nets": 0,
     "dodged": 0,
-    "netted": 1,
+    "netted": 0,
     "dunks": 0,
     "pups": [
      0,
@@ -1750,7 +1747,7 @@
     "gasps": 0,
     "landings": 0,
     "entered": true,
-    "asked": true,
+    "asked": false,
     "found": [],
     "inside": 1,
     "under": false,
@@ -1759,14 +1756,14 @@
     "still": 0,
     "out": -1,
     "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 54.7,
-     "z": -9.6,
-     "look": -2.81,
-     "gx": 57.2,
-     "gz": -15,
-     "t": 0.52
+     "mood": "hunt",
+     "sus": 1,
+     "x": 56.3,
+     "z": -8.8,
+     "look": 2.47,
+     "gx": 0,
+     "gz": 0,
+     "t": 1.7
     },
     "exposed": {
      "body": 1,
@@ -1825,7 +1822,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 4
+   "suspicions": 3
   },
   "loot": [
    [
@@ -1837,8 +1834,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -1944,34 +1941,34 @@
   ]
  },
  "up again": {
-  "x": 50.47565329640811,
-  "z": -26.85174531602862,
-  "yaw": -1.849095985800007,
+  "x": 44.03347399200538,
+  "z": -30.55617745657359,
+  "yaw": -1.8490979987743437,
   "head": [
-   49.27970256668911,
-   4.985263082919538,
-   -27.156453269672234
+   42.942069535658156,
+   4.517851520536872,
+   -30.70539294342166
   ],
   "events": {
    "camp.drum": 23,
-   "footstep": 441,
-   "hero.gait": 20,
-   "foliage.rustle": 134,
+   "footstep": 471,
+   "hero.gait": 21,
+   "foliage.rustle": 150,
    "region.color": 66,
-   "critter.flee": 6,
-   "caveman.suspicious": 4,
+   "critter.flee": 3,
+   "caveman.suspicious": 3,
    "quest.step": 3,
    "caveman.giveup": 2,
    "hero.bump": 2,
    "caveman.alarm": 3,
-   "hero.blink": 15,
+   "hero.blink": 16,
    "hero.caught": 1,
    "sign.hammer": 7,
    "hero.sigh": 4,
-   "fisher.mood": 10,
    "region.enter": 1,
    "hero.under": 4,
    "croc.sing": 3,
+   "fisher.mood": 10,
    "fisher.net": 1
   },
   "slice": {
@@ -1997,9 +1994,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -22.7,
-     "z": -42.8,
-     "yaw": 2.95,
+     "x": -20.1,
+     "z": -44.7,
+     "yaw": 2.12,
      "asleep": false
     },
     {
@@ -2057,8 +2054,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -2084,21 +2081,21 @@
     "under": false,
     "breath": 1,
     "heron": "perch",
-    "still": 10.1,
+    "still": 0,
     "out": -1,
     "fisher": {
      "mood": "pole",
      "sus": 0,
-     "x": 44.9,
-     "z": -11.9,
-     "look": -1.5,
-     "gx": 57.2,
-     "gz": -15,
-     "t": 12.18
+     "x": 53.5,
+     "z": -11.7,
+     "look": -2.37,
+     "gx": 56.1,
+     "gz": -16.4,
+     "t": 4.6
     },
     "exposed": {
      "body": 1,
-     "head": 0.4
+     "head": 1
     }
    },
    "caves": {
@@ -2153,7 +2150,7 @@
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 4
+   "suspicions": 3
   },
   "loot": [
    [
@@ -2165,8 +2162,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
@@ -2272,21 +2269,21 @@
   ]
  },
  "night": {
-  "x": -19.85836326617955,
-  "z": -24.22242685224547,
-  "yaw": -2.7643727010425114,
+  "x": -19.859189641717194,
+  "z": -24.224512643974865,
+  "yaw": -2.7693505879116564,
   "head": [
-   -20.72270577806311,
-   5.040838605826378,
-   -25.701610679599884
+   -20.650955447647426,
+   4.950874118352001,
+   -25.816971514551987
   ],
   "events": {
    "camp.drum": 23,
-   "footstep": 524,
-   "hero.gait": 26,
-   "foliage.rustle": 159,
+   "footstep": 554,
+   "hero.gait": 27,
+   "foliage.rustle": 174,
    "region.color": 78,
-   "critter.flee": 12,
+   "critter.flee": 9,
    "caveman.suspicious": 6,
    "quest.step": 3,
    "caveman.giveup": 5,
@@ -2296,10 +2293,10 @@
    "hero.caught": 2,
    "sign.hammer": 14,
    "hero.sigh": 5,
-   "fisher.mood": 10,
    "region.enter": 2,
    "hero.under": 4,
    "croc.sing": 4,
+   "fisher.mood": 10,
    "fisher.net": 1
   },
   "slice": {
@@ -2385,8 +2382,8 @@
      "mode": "routine",
      "act": "sit",
      "sus": 0,
-     "x": -37.8,
-     "z": 12.7,
+     "x": -37.1,
+     "z": 17.3,
      "yaw": 0.05,
      "asleep": false
     }
@@ -2412,21 +2409,21 @@
     "under": false,
     "breath": 1,
     "heron": "perch",
-    "still": 10.1,
+    "still": 0,
     "out": -1,
     "fisher": {
      "mood": "pole",
      "sus": 0,
-     "x": 44.9,
-     "z": -11.9,
-     "look": -1.5,
-     "gx": 57.2,
-     "gz": -15,
-     "t": 12.18
+     "x": 53.5,
+     "z": -11.7,
+     "look": -2.37,
+     "gx": 56.1,
+     "gz": -16.4,
+     "t": 4.6
     },
     "exposed": {
      "body": 1,
-     "head": 0.4
+     "head": 1
     }
    },
    "caves": {
@@ -2493,8 +2490,8 @@
    [
     "fruit2",
     "place",
-    -32.8,
-    10.9
+    -33.6,
+    8.9
    ],
    [
     "lunch",
