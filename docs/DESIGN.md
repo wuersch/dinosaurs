@@ -58,6 +58,8 @@ He cannot sleep because the camp drums. One chain through every area, each step 
 - **Saving:** every few seconds and at each step, never in a chase, in `localStorage` under `sauropod.save`.
 
 ## Regions
+**Lines:** places, ways, water and what stops him have their coordinates in `src/world/lines.ts` and nowhere else. The land files say how the ground is shaped along them. `check --only=lines` lists what is wrong with them.
+
 What is true everywhere is in `src/game/session.ts`: the day, the save, his mouth and what is in it, thoughts, lamps, the sheet on top. What belongs to one place is in its region: `jungle.ts` (clearing, camp, friend, wig, drum, ending) and `swamp.ts`. To add one:
 1. Its land: a `Ground` (`src/world/ground.ts`) like `MARSH` in `marsh.ts`, added to `GROUNDS` in `terrain.ts`. If it reaches past the present sheet, `buildTerrain` and `Reveal` must grow too.
 2. Its rules and people: a class that implements `Region` (`src/game/region.ts`), added to the list in `regions.ts`. Methods it does not need are left out.
@@ -67,7 +69,7 @@ What is true everywhere is in `src/game/session.ts`: the day, the save, his mout
 Watchers share `watch.ts`, being caught `thrownout.ts`, the hours of night `src/core/clock.ts`.
 
 ## The swamp: only his neck
-East of the clearing past the pond; open from the first minute. Places in `src/world/marsh.ts`, planting in `src/world/bog.ts`, rules in `src/game/swamp.ts` (`BOG`), saved under `swamp` in the same save.
+East of the clearing past the pond; open from the first minute. Its place and pools in `src/world/lines.ts`, who and what is where in `src/world/marsh.ts`, planting in `src/world/bog.ts`, rules in `src/game/swamp.ts` (`BOG`), saved under `swamp` in the same save.
 
 - **Mechanic, only possible here:** deep water swallows the body, so the neck is all there is of him. Up: a periscope that sees far and is seen from far. Level or low: hard to see. Down: under, on one breath (11 s, five bubbles), and the water is wiped off the page round him so that the bottom shows. Out of breath he pops up. Rejected: a living island to ride (B: a vehicle, says nothing about the neck) and marsh gas (C: needs a new verb).
 - **The heron:** hold still in deep water and it takes him for a post. With a heron on his head nobody looks twice. The fisherman shows it when he is near: he turns to look and thinks of a post with a heron on it, and a tick. Only sneaking keeps it; walking, running or ducking scares it off, and the key for sneaking says so when it lands, until he has moved with it once.

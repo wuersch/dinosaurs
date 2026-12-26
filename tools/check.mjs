@@ -1,5 +1,5 @@
 // Everything that can be checked without playing: the rules, the tables, saves, and the same game twice. Exits with 1 if something is wrong. About 20 s.
-// usage: check [--only=trace|tables|saves|senses|walker|men|map] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
+// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { URL_, readFileSync, writeFileSync } from './lib.mjs';
@@ -502,6 +502,15 @@ const all = {
   });
   for (const [k, v] of Object.entries(r)) ok('pointer: ' + k, v === 'there', v);
 };
+/* what is wrong with the ways and the water themselves. For now a list and no failure: the plan's run 3 puts it right (docs/MAP_PLAN.md). Last, because it opens the caves */ all.lines =
+  async () => {
+    const r = await page.evaluate(async () => {
+      dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true });
+      return (await import('/src/dev/atlas.ts')).faults(dbg.game.world.obstacles.filter((o) => !o.push && !o.his));
+    });
+    for (const q of r) console.log('note', `${q.id}: ${q.text}`);
+    console.log('note', `${r.length} things wrong with the lines`);
+  };
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

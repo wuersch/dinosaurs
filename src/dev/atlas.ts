@@ -322,4 +322,68 @@ export function survey(p: Path, f: Floor) {
     }
   return { id: p.id, name: p.name, metres: +len.toFixed(1), straight: run, pts };
 }
+/** What is wrong with the lines themselves: a way that begins or ends nowhere, runs through water without a ford, or has something solid in it, and a stream that does not reach the water it runs to. */
+export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' | 'thing' | 'mouth'; text: string }[] {
+  const ENDS: { name: string; x: number; z: number; r: number }[] = [
+      { name: 'the clearing', ...K.HOME, r: K.CLEARING },
+      { name: 'the camp', ...CAMP },
+      { name: "granny's glade", ...GLADE },
+      { name: 'the wide place', ...STALL },
+      { name: 'the hollow', ...HOLLOW },
+      { name: 'the swamp', ...K.SWAMP },
+      { name: 'the steps', ...K.STEPS },
+      { name: 'the outlook', ...K.OUTLOOK },
+    ],
+    out: ReturnType<typeof faults> = [],
+    D = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.z - b.z),
+    n = (v: number) => v.toFixed(1),
+    inPlace = (p: P2) => ENDS.some((e) => D(e, p) < e.r);
+  for (const w of PATHS) {
+    for (const [end, p] of [
+      ['begins', w.line[0]!],
+      ['ends', w.line[w.line.length - 1]!],
+    ] as const) {
+      /* on another way is as good as at a place */ if (
+        inPlace(p) ||
+        PATHS.some((o) => o !== w && o.line.some((q) => D(q, p) < 1.5))
+      )
+        continue;
+      const near = ENDS.reduce((a, b) => (D(a, p) - a.r < D(b, p) - b.r ? a : b));
+      out.push({
+        id: w.id,
+        what: 'nowhere',
+        text: `${end} nowhere, at ${n(p.x)}, ${n(p.z)}: ${n(D(near, p) - near.r)} m from the edge of ${near.name}`,
+      });
+    }
+    /* in the swamp the water is the place */ const wet = w.line.filter(
+      (p) =>
+        D(p, K.SWAMP) > K.SWAMP.r &&
+        FORDS.every((f) => D(f, p) > 2.6) &&
+        (pondDist(p.x, p.z) < 0 || streamDist(p.x, p.z) < 0 || depthAt(p.x, p.z) > 0.2),
+    );
+    if (wet.length) {
+      const a = wet[0]!,
+        b = wet[wet.length - 1]!;
+      out.push({
+        id: w.id,
+        what: 'water',
+        text: `runs through water without a ford, ${n(a.x)}, ${n(a.z)} to ${n(b.x)}, ${n(b.z)}`,
+      });
+    }
+    for (const o of solid) {
+      const d = Math.min(...w.line.slice(1).map((b, i) => seg(o.x, o.z, w.line[i]!, b))) - o.r - BODY;
+      if (d < 0)
+        out.push({
+          id: w.id,
+          what: 'thing',
+          text: `something solid at ${n(o.x)}, ${n(o.z)} (radius ${n(o.r)}) reaches ${n(-d)} m into where he walks`,
+        });
+    }
+  }
+  const last = K.COURSE[K.COURSE.length - 1]!,
+    gap = Math.min(...Object.values(K.POOLS).map((q) => D({ x: K.SWAMP.x + q.x, z: K.SWAMP.z + q.z }, last) - q.r));
+  if (gap > 0)
+    out.push({ id: 'stream', what: 'mouth', text: `stops at ${n(last.x)}, ${n(last.z)}, ${n(gap)} m before the nearest pool` });
+  return out;
+}
 export { edgeAt, edgeOut, openness, heightAt, CELL };

@@ -36,8 +36,8 @@ Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every
 | `compare <out> <tagA> <tagB> <shot,shot>` | side-by-side sheet of two capture tags |
 
 No npm script, run with `node tools/<name>.mjs`:
-- `check`: **run this first, 3 s.** Everything that can be checked without playing, and the same game as in the stored trace. Changed the rules on purpose? Look at the differences, then `check --accept`. `--only=men` and so on runs one part.
-- `exact <name>` before and after a change that must not be seen, then `exact --cmp <name> <other>`: 19 pictures, to the pixel.
+- `check`: **run this first, 3 s.** Everything that can be checked without playing, and the same game as in the stored trace. Changed the rules on purpose? Look at the differences, then `check --accept`. `--only=men` and so on runs one part. `--only=lines` lists what is wrong with the ways and the water; for now these are notes and no failures.
+- `exact <name>` before and after a change that must not be seen, then `exact --cmp <name> <other>`: 31 pictures, to the pixel.
 - `roam 60`: held run key in 8 directions; seconds running on the spot, longest leg stretch. `--wander` picks a new direction whenever he stops, `--only=E,W` limits it.
 - `cases <tag> [names]`: staged problem spots (stuck, bump, legs, run, trees, faces, foliage). With `BASE=<url of an older build>` it prints before and after.
 - `heads <tag>`: his face from the game camera, 16 views. `prod`: serves `dist/` as plain files and plays it.

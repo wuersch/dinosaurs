@@ -10,6 +10,7 @@ Start here, then read `docs/DESIGN.md` and `docs/reviews/TRIAGE.md` (findings ar
 - **Newest (2026-12-26):** `docs/PLAYTEST_PLAN.md` is carried out; deviations at its end.
 - **Before that:** the one chain through every area, see DESIGN, "The chain", and `QUEST_CHAIN_REVIEW.md` for the reasons.
 - **Map survey (2026-12-26):** `docs/MAP_SURVEY.md`, waiting for the user's review. Nothing in the world was changed. `npm run map` draws the world from above, `npm run walk` walks every path.
+- **Map plan (2026-12-26):** `docs/MAP_PLAN.md`, run 1 of 7 is done (one file for the lines, `src/world/lines.ts`) and waits for the user's review.
 - **Next:** the user plays it, then decides about the kitten.
 
 The steps below were written on 2026-12-25, before the chain and the caves. What is still open in them is still open unless it says otherwise.
