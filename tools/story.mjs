@@ -1,5 +1,6 @@
 // The rules the story hangs on, fixed steps, no walking: old saves, what is lost comes back, what granny takes. usage: story
 import { open, readFileSync } from './lib.mjs';
+import { RUG } from '../src/world/lines.ts';
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;
@@ -106,7 +107,7 @@ const loads = async () => {
 };
 const rules = async () => {
   const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 });
-  const r = await page.evaluate((N) => {
+  const r = await page.evaluate(([N, RUG]) => {
     let ny = -1;
     const g = dbg.game,
       s = dbg.story,
@@ -129,7 +130,7 @@ const rules = async () => {
         g.override = N;
         return l.at;
       },
-      rug = () => dbg.teleport(-38.9, 16.9, 3.3);
+      rug = () => dbg.teleport(RUG.x + 0.1, RUG.z + 2.8, 3.3);
     g.frozen = true;
     g.override = N;
     s.noSave();
@@ -265,7 +266,7 @@ const rules = async () => {
     o.steps = [before, run()];
     delete m0.hear;
     return o;
-  }, N);
+  }, [N, RUG]);
   ok('the egg cannot be had before the children are back', r.lockedBefore);
   ok(
     'children go home one by one',

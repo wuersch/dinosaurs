@@ -1,6 +1,7 @@
 import { EGG, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
 import { CAMP, GATE, GLADE, GRANNY, SLAB } from '../world/lines';
+export { RUG } from '../world/lines';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot {
@@ -279,8 +280,6 @@ export const PEOPLE: Person[] = [
     night: [{ x: GRAN.x + 0.7, z: GRAN.z - 0.7, act: 'sit', t: 9999, yaw: 0.05 }],
   },
 ];
-/** the rug in front of her */
-export const RUG = { x: GRAN.x - 0.5, z: GRAN.z + 0.7 };
 /** round her fire, a half ring that is open towards whoever comes */
 export const CORNER = {
   fire: { x: GRAN.x + 2.1, z: GRAN.z + 0.7 },

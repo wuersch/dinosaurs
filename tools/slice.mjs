@@ -5,7 +5,7 @@ import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
-import { BOWL, CAMP, FERNWAY, GATE, INN, NODE, SLIDE, TO_CAVES } from '../src/world/lines.ts';
+import { BOWL, CAMP, FERNWAY, GATE, INN, NODE, RUG as MAT, SLIDE, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots');
@@ -216,8 +216,8 @@ const HOME = [0, 0.5],
   SLOPE = SLIDE.points.map(xz),
   OUTSIDE = C(11.6, 15.4),
   INSIDE = C(8.0, 9.0),
-  RUGAT = [-38.4, 16.6],
-  RUG = [-39.3, 14.2],
+  /* before granny's rug, and where the head goes to put something on it */ RUGAT = [MAT.x + 0.6, MAT.z + 2.5],
+  RUG = [MAT.x - 0.3, MAT.z + 0.1],
   PARTS = ['', 'caves', 'swamp', 'volcano', 'camp'],
   does = (p) => PARTS.indexOf(FROM ?? '') <= PARTS.indexOf(p),
   thing = async (id) => (await loot()).find((q) => q.id === id),

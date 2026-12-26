@@ -1,5 +1,6 @@
 // The places the user photographed on 2026-12-26 (captures/playtest3), as they are now, one picture each; `pics` puts them beside the user's. usage: places <out> [--only=2,9]
 import { open, mkdirSync } from './lib.mjs';
+import { RUG } from '../src/world/lines.ts';
 const out = process.argv[2] ?? 'places',
   only = process.argv
     .find((a) => a.startsWith('--only='))
@@ -13,13 +14,13 @@ const out = process.argv[2] ?? 'places',
     "dbg.story.S.jungle.frog=true;dbg.story.loot.find(q=>q.spot.id==='frog3').at='ground';dbg.game.session.regions[0].settle();",
   P = [
     /* number, x, z, yaw, neck, hour, what is staged, seconds after it */ [2, -13, 7.6, -1.4, 0, 10, '', 1],
-    [3, -36.6, 16.4, -1.4, 0, 10, "dbg.story.S.jungle.given=['fruit'];" + mouth('melon'), 1],
+    [3, RUG.x + 2.4, RUG.z + 2.3, -1.4, 0, 10, "dbg.story.S.jungle.given=['fruit'];" + mouth('melon'), 1],
     [4, -4.6, -8.4, 2.7, 0, 10, '', 1],
     [5, -12.2, -21.4, 2.9, 0, 21, wig + frog, 3],
     [6, -9.4, -20.6, 1.4, -0.7, 21, wig + frog, 3],
     [7, -12.6, -18.6, 3.0, 0.5, 15, 'dbg.game.session.regions[0].settle()', 1],
     [8, -20, 9, 0.4, 0, 10, wig + mouth('loaf'), 1],
-    [9, -36.4, 16.8, 2.6, 0.4, 10, wig, 1],
+    [9, RUG.x + 2.6, RUG.z + 2.7, 2.6, 0.4, 10, wig, 1],
     [10, -20, 9, -0.4, 0.2, 10, wig + mouth('loaf'), 1],
     [11, 16.4, -75, 2.9, 0.3, 10, wig, 1],
     [13, 17.6, -81.6, 1.5, 0.2, 10, wig, 1],

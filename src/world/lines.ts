@@ -18,6 +18,7 @@ export const CAMP = { x: -23.2, z: -39.7, r: 17 },
     x: GLADE.x - 1.5,
     z: GLADE.z - 1.9,
   };
+/** the rug in front of her */ export const RUG: P2 = { x: GRANNY.x - 0.5, z: GRANNY.z + 0.7 };
 /** relative to the fire in the camp, and to the middle of the swamp; +z is towards the viewer */
 const C = (x: number, z: number): P2 => ({ x: CAMP.x + x, z: CAMP.z + z }),
   S = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
