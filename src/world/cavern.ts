@@ -357,10 +357,10 @@ export function cavern(items: Item[], solid: Obstacle[], r: Rng) {
   for (const w of WAYMARKS) put('waymark', w.x, w.z, 1, w.yaw);
   for (const f of FIRES) {
     put('pit', f.x, f.z, 1.7, f.x);
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 5; k++) {
       const a = k * 2.4,
-        d = 0.19 * Math.sqrt(k);
-      put('flame', f.x + Math.cos(a) * d, f.z + Math.sin(a) * d * 0.7, 1.5 - 0.09 * k + 0.12 * Math.sin(k * 5), f.x + k, 5, 0);
+        d = 0.22 * Math.sqrt(k);
+      put('flame', f.x + Math.cos(a) * d, f.z + Math.sin(a) * d * 0.7, 1.5 - 0.15 * k + 0.12 * Math.sin(k * 5), f.x + k, 5, 0);
     }
     solid.push({ x: f.x, z: f.z, r: 1.15, big: true, push: false });
   }

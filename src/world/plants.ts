@@ -1239,7 +1239,7 @@ Object.assign(SPECIES, {
     }
   }),
   flame: {
-    look: { stiff: 0, tall: 1.2, veins: 0, hull: 0 },
+    look: { stiff: 0, tall: 1.21, veins: 0, hull: 0 },
     variants: 2,
     radius: 0,
     tints: [5],
@@ -1250,7 +1250,7 @@ Object.assign(SPECIES, {
           h = r.range(0.55, 1.25) * (1 - d * 1.1),
           x = Math.cos(a) * d,
           z = Math.sin(a) * d,
-          w = r.range(0.1, 0.16);
+          w = r.range(0.15, 0.23);
         P.blade(
           [
             [x, 0.1, z],

@@ -425,7 +425,7 @@ export class Caves implements Region {
       want = this.dark > 0.4 && d[best]! < DEN.near ? best : -1;
     if (this.fire < 0 || this.fireW < 0.03) this.fire = want;
     const stay = this.fire >= 0 && want >= 0 && d[this.fire]! < d[best]! + 0.9 && d[this.fire]! < DEN.near;
-    this.fireW = damp(this.fireW, stay ? 1 : 0, stay ? 5 : 9, dt);
+    this.fireW = damp(this.fireW, stay ? 1 : 0, stay ? 14 : 26, dt);
     if (this.fire < 0) {
       U.uFire.value.w = 0;
       g.pipe.fire = null;
@@ -510,8 +510,13 @@ export class Caves implements Region {
     this.fit = damp(this.fit, k, 7, dt);
     this.hold = k >= 0.6 ? this.hold + dt : Math.max(0, this.hold - dt * 0.8);
     /* beside the outline, never in front of it */ const x0 = Math.max(...want.map((q) => q[0])) + 1.7,
-      hx = this.h.g.hero.headPos.x,
-      /* and out from behind his neck, once he stands still */ x = Math.abs(x0 - hx) < 1.3 ? hx + 1.7 : x0;
+      h = this.h.g.hero,
+      nose = h.pos.x + Math.sin(h.yaw) * 1.4,
+      tail = h.pos.x - Math.sin(h.yaw) * 1.8,
+      lo = Math.min(nose, tail, h.headPos.x) - 1.2,
+      hi = Math.max(nose, tail, h.headPos.x) + 1.2,
+      /* and out from behind him, to whichever side is nearer */ x =
+        x0 > lo && x0 < hi ? (x0 - lo < hi - x0 && lo > 9 ? lo : hi) : x0;
     if (Math.abs(a.x - x) > 0.1) {
       a.x += Math.sign(x - a.x) * Math.min(1.3 * dt, Math.abs(x - a.x));
       a.yaw = Math.PI / 2;
@@ -651,7 +656,7 @@ export class Caves implements Region {
       this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
     }
     r.awake = Math.max(0, r.awake - dt);
-    const ok = d < 2.1 && e.y > ROOST.y - 2.1 && sp < 0.3 && r.awake <= 0;
+    const ok = d < 2.9 && e.y > ROOST.y - 2.1 && sp < 0.3 && r.awake <= 0;
     r.still = ok ? r.still + dt : 0;
     if (r.still > 2.4 && !r.on) {
       r.on = 1;
@@ -753,8 +758,9 @@ export class Caves implements Region {
       a = this.artist,
       da = d(a),
       m4 = new THREE.Matrix4();
-    this.body.show(da < 34, da < 14);
-    this.specs.visible = this.brush.visible = da < 34;
+    /* from outside the hall is dark: nobody floats in it */ const lit = U.uCave.value > 0.04 || this.gone > 0.3;
+    this.body.show(lit && da < 34, da < 14);
+    this.specs.visible = this.brush.visible = lit && da < 34;
     if (da < 34) {
       this.body.puppet.man(dt, a.x, FLOOR + 0.02, a.z, a.yaw, a.act, a.act === 'walk' ? 1.3 : 0, 0.25 * Math.sin(T * 0.8), 0);
       this.specs.follow(this.body.puppet.at('head', m4.makeTranslation(0, 0.21, 0.27), new THREE.Matrix4()));
@@ -793,7 +799,7 @@ export class Caves implements Region {
       );
     const c = this.cat,
       dc = d(c);
-    this.kit.show(dc < 34, dc < 14);
+    this.kit.show(lit && dc < 34, dc < 14);
     if (dc < 34)
       this.kit.puppet.cat(
         dt,
@@ -921,7 +927,7 @@ export class Caves implements Region {
             48,
           );
         else if (this.hold > 0.02) pg.mark('art', at, 'brush', dt, clamp(this.hold / DEN.hold), 74);
-        else if (!this.shade.on && off > 5) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
+        else if (off > 3.5) pg.bubble('art0', at, ['flame', 'arrow', 'me', 'arrow', 'shadow'], dt, false, 50);
         else if (off > 1.3) pg.bubble('art1', at, ['shadow', 'arrow', 'brush'], dt, false, 52);
         /* a ring on the floor: from here it fits */ if (this.hold <= 0.02 && off > 0.7)
           pg.mark('spot', V(spot.x, FLOOR + 0.25, spot.z), 'slot', dt, 1, 74);

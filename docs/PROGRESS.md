@@ -138,6 +138,29 @@ Learned: run at most two game windows at once when measuring, more makes the bot
 - Striped ink-only fronds among coloured ones look like missing colour.
 - GPU time at the 95th percentile varies between 13 and 18 ms from run to run; no frame was dropped on the test machine, but the reserve is thin.
 
+## Stage 4, the caves (branch `caves`, 2026-12-26)
+What it is: `docs/DESIGN.md`, "The caves". Look: `docs/ART_BIBLE.md`, caves colour script. Not pushed.
+
+Tools: `slice --caves` plays camp, bread and caves from a new save; `--from=bread|den|night` starts later; `denstrips` films the big moments; bookmarks `den_*`. After moving a fire or `FLAME`, the outlines in `poses.json` must be measured again.
+
+One fresh playtest (about 55 calls, reached the volcano view, 2 of 4 stars, no errors). Fixed since, not played again by anybody new: the painter shows the place and what is wrong, thresholds are clean, the back door can be seen, bats wake when poked, people step out from behind him.
+
+| Round | Hero | Painterly | Composition | Animation | Movement (from strips) | Density | Humor |
+|---|---|---|---|---|---|---|---|
+| 1 | 8 | 7 | 5.5 | 5.5 | 6 | 6 | 7.5 |
+| 2 | 8.5 | 7.5 | 6.5 | 7 | 6.5 | 8 | 8.5 |
+| 3 | 8.5 | 8 | 7 | 7 | 6.5 | 8 | 8.5 |
+
+Round 3 came before the last fixes (shorter gap when the shadow changes fires, clearer painter bubble), which nobody new has judged.
+
+Shown on the final code: `slice --caves` complete twice from a new save (3 pictures, 4 of 4 secrets, caught 0 times), `swamp` complete twice, `slice` in both orders, `story`, `check`, `reach`, `hints`, `room`, build; 60 fps in the hall, worst frame 17.8 ms; 0 console errors. Home views differ from before only by the cliff and waymarks far off; `bog_dusk` and `bog_under` were changed on purpose.
+
+Found on the way, older than the caves: a fish lost by the dunked fisherman could lie beside the egg and be picked up instead of it, every time. Egg and drum now come first (`Session.nearest`).
+
+Open: composition, animation and movement are below 8. While he walks he can still cover the painter for a moment; small faces clot with ink; the floor shadow away from the wall has hard edges; the cave mouth has no thickness; he does not react to geysers; what the four stars are for is unclear. Not shown: a second fresh playtest, frame times in the caves on the iPad.
+
+Changed in older regions as well: fires everywhere are painted anew (pale heart, red tips), dusk in the swamp is deeper amber, and under water a strip of surface stays along the bank, so it no longer looks like a dry pit.
+
 ## Stage 3, the swamp (branch `slice`, 2026-12-25)
 What it is: `docs/DESIGN.md`, "The swamp". Look: `docs/ART_BIBLE.md`, "Colour script, swamp".
 

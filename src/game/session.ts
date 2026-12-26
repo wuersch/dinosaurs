@@ -258,7 +258,10 @@ export class Session {
     for (const l of this.loot) {
       const r = this.reachable(l);
       if (!r) continue;
-      const q = Math.hypot(l.p.x - h.x, l.p.z - h.z) + (r === 1 ? 5 : 0);
+      const q =
+        Math.hypot(l.p.x - h.x, l.p.z - h.z) +
+        (r === 1 ? 5 : 0) -
+        (l.kind === 'stone' || l.kind === 'drum' ? 3 : 0); /* what the story needs is never hidden by a fish beside it */
       if (q < d) {
         d = q;
         best = { l, ok: r === 2 };
