@@ -12,7 +12,7 @@ const pos = process.argv.slice(2).filter((a) => !a.startsWith('--')),
   PAD = 5,
   side = (TILE + 2 * PAD) * PX;
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip', w: side, h: side });
+const { browser, page, errors } = await open({ query: '?skip', w: side, h: side, steady: true });
 const tiles = await page.evaluate(
   ([X0, X1, Z0, Z1, TILE, PAD, PX]) => {
     const g = dbg.game,
