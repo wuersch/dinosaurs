@@ -338,61 +338,7 @@ const MAKE = {
     }
   },
   // a fur hat with a bone through it and a beard on a string: nobody could be fooled by it
-  hat: (P: Pen, r: Rng) => {
-    P.blob([0, 0.03, -0.06], [0.33, 0.2, 0.36], r, 0.1, 17, -0.05, 5);
-    for (let k = 0; k < 13; k++) {
-      const a = (k / 13) * 6.283;
-      P.tube(
-        [
-          [Math.cos(a) * 0.28, 0.02, Math.sin(a) * 0.32 - 0.06],
-          [Math.cos(a) * 0.37, -0.02, Math.sin(a) * 0.42 - 0.06],
-          [Math.cos(a) * 0.41, -0.13, Math.sin(a) * 0.45 - 0.06],
-        ],
-        [0.09, 0.07, 0.006],
-        6,
-        17,
-      );
-    }
-    P.tube(
-      [
-        [-0.52, 0.16, -0.02],
-        [-0.46, 0.17, -0.02],
-        [0, 0.2, -0.02],
-        [0.46, 0.17, -0.02],
-        [0.52, 0.16, -0.02],
-      ],
-      [0.03, 0.055, 0.035, 0.055, 0.03],
-      8,
-      9,
-    );
-    for (const s of [-1, 1])
-      for (const d of [-0.05, 0.05]) P.blob([s * 0.53, 0.165 + d, -0.02], [0.06, 0.05, 0.05], r, 0, 9, -9, 2);
-    for (const s of [-1, 1])
-      P.tube(
-        [
-          [s * 0.33, -0.05, 0.05],
-          [s * 0.37, -0.3, 0.18],
-          [s * 0.26, -0.53, 0.32],
-        ],
-        [0.014, 0.014, 0.014],
-        5,
-        12,
-      );
-    for (let k = -3; k <= 3; k++) {
-      const x = k * 0.075,
-        L = 0.46 - Math.abs(k) * 0.055;
-      P.tube(
-        [
-          [x, -0.46, 0.36 - Math.abs(k) * 0.02],
-          [x * 1.25, -0.46 - L * 0.55, 0.42],
-          [x * 1.1, -0.46 - L, 0.36],
-        ],
-        [0.085, 0.075, 0.006],
-        7,
-        17,
-      );
-    }
-  },
+  /** comes with him, see fromWig */ hat: () => {},
   // ever bigger, ever crosser: one for each time he was thrown out
   sign1: (P: Pen, r: Rng) => {
     post(P, 0.78);
@@ -1184,6 +1130,16 @@ const MAKE = {
 } satisfies Record<string, (P: Pen, r: Rng) => void>;
 export type PropKind = keyof typeof MAKE;
 const cache = new Map<PropKind, THREE.BufferGeometry>();
+/** What stands on the old woman's stand is what he wears later: the same mesh, moved from his head to the middle of the thing. */
+export function fromWig(g: THREE.BufferGeometry) {
+  const q = new THREE.BufferGeometry();
+  q.setAttribute('position', g.attributes.position!.clone());
+  q.setAttribute('normal', g.attributes.normal!.clone());
+  q.setAttribute('_tint', g.attributes._tint!.clone());
+  q.setIndex(g.index);
+  q.translate(0, -3.76, -1.6);
+  cache.set('hat', q);
+}
 /** One thing that can be carried, worn, or knocked over. */
 export class Prop {
   readonly m = new THREE.Matrix4();

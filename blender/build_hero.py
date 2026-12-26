@@ -141,6 +141,7 @@ for n in LEGS:
 for s,n in ((1,'L'),(-1,'R')):
     c = (EYE[0],EYE[1],s*EYE[2])
     for p in ('lid','bag','eye'): bone(f'{p}_{n}', c, (c[0]+.12,c[1],c[2]+s*.12), 'head')
+bone('wig', (1.60,3.62,0), (1.60,3.95,0), 'head')
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # ---------------------------------------------------------------- weights
@@ -337,13 +338,76 @@ at=ink.data.attributes.new('_nrm','FLOAT_VECTOR','POINT')           # the skin's
 for i,v in enumerate(IN): at.data[i].vector=v
 assign(ink,np.array(IW))
 
+# ---------------------------------------------------------------- the wig, cut to his own head: a mop, whiskers behind the eyes, a beard under the jaw.
+# The same mesh, taken off, is the thing on the stand, on the rug and on the ground (src/game/props.ts takes it from here). Colours: `_tint`, as in build_cast.py.
+FUR=(.42,.30,.24); FURD=(.30,.21,.18); mixc=lambda a,b,t:tuple(a[i]+(b[i]-a[i])*t for i in range(3)); BONEC=(.93,.89,.78)
+hr=random.Random(5); wig=[]
+def tubep(path,seg=9,n=4):
+    """path rows: f,u,s,radius"""
+    q=catmull(path,n); vs=[]; fs=[]; m=len(q)
+    for i in range(m):
+        T=(B(*q[min(m-1,i+1)][:3])-B(*q[max(0,i-1)][:3])).normalized(); X=T.cross(Vector((.31,.2,.93))).normalized(); Y=T.cross(X); c=B(*q[i][:3])
+        for k in range(seg): a=2*math.pi*k/seg; vs.append(c+(X*math.cos(a)+Y*math.sin(a))*max(q[i][3],.002))
+    for i in range(m-1):
+        for k in range(seg): a,b=i*seg+k,i*seg+(k+1)%seg; fs.append((a,b,b+seg,a+seg))
+    fs+=[tuple(range(seg))[::-1],tuple(range((m-1)*seg,m*seg))]; return obj('w',vs,fs,'ink')
+def skull(az,el,r=1.0):
+    """a point on the mop: az 0 = over his nose, el 90 = crown"""
+    a,e=math.radians(az),math.radians(el); return (1.565+.445*r*math.cos(e)*math.cos(a),3.60+.395*r*math.sin(e),.445*r*math.cos(e)*math.sin(a))
+def hairline(az):                                # high over the eyes, down behind them, low in the nape
+    a=abs(az); return float(np.interp(a,[0,48,72,92,120,180],[33,33,18,-22,-38,-44]))
+vs=[];fs=[];A=30;E=9
+for lay in (1.0,.80):
+    for i in range(A):
+        az=-180+360*i/A
+        for k in range(E+1): vs.append(B(*skull(az,hairline(az)+(90-hairline(az))*(k/E)**.9,lay*(1+.035*math.sin(i*2.1+k)))))
+q=lambda l,i,k:l*A*(E+1)+(i%A)*(E+1)+k
+for i in range(A):
+    for k in range(E):
+        for l in (0,1): fs.append((q(l,i,k),q(l,i+1,k),q(l,i+1,k+1),q(l,i,k+1)))
+    fs.append((q(0,i,0),q(0,i+1,0),q(1,i+1,0),q(1,i,0)))
+mop=[obj('m',vs,fs,'ink')]
+locks=[]
+for row,(n,up,out) in enumerate(((19,3,1.10),(15,30,1.09),(9,56,1.05))):       # three rows of locks, the lowest a ragged hem
+    for i in range(n):
+        az=-180+360*(i+.5*(row%2))/n+hr.uniform(-4,4); h0=hairline(az)+up*(1 if row else 1); front=abs(az)<64
+        if h0>80: continue
+        L=(hr.uniform(.05,.09) if front else hr.uniform(.20,.30))*(1 if row==0 else 1.0)+(.10 if row else 0); w=.105 if row else (.085 if front else .10)
+        a=skull(az,min(84,h0+30),.98); b=skull(az,h0+6,out); az2=az+hr.uniform(-9,9); c=skull(az2,h0-(6 if row else 0),out+.10)
+        tip=(c[0]+(.03 if front else 0),max(b[1]-L,skull(az,hairline(az))[1]-(.05 if front else .28)),c[2])
+        locks.append(tubep([(*a,w*.7),(*b,w),((b[0]+c[0])/2,b[1]-L*.45,(b[2]+c[2])/2,w*.72),(*tip,.006)],8,3))
+for s in (1,-1):                                 # whiskers: behind the eye, down to the jaw
+    mop.append(tubep([(1.50,3.62,s*.40,.10),(1.52,3.42,s*.395,.095),(1.58,3.22,s*.365,.10),(1.68,3.08,s*.29,.10)],10,5))
+mop.append(tubep([(1.66,3.08,.31,.09),(1.76,3.02,.20,.125),(1.80,2.99,0,.145),(1.76,3.02,-.20,.125),(1.66,3.08,-.31,.09)],12,5))
+for k in range(9):                               # beard: thick points all along the jaw, the middle ones longest, well behind what he carries
+    s=(k-4)*.082; L=.52-.95*abs(s)+hr.uniform(-.04,.04); r=.095
+    locks.append(tubep([(1.80-.3*abs(s),3.06,s,r*.8),(1.80-.3*abs(s),2.98-L*.35,s*1.05,r),(1.72-.3*abs(s),2.98-L,s*.9+hr.uniform(-.03,.03),.006)],8,3))
+for s in (1,-1):
+    for k in range(3): locks.append(tubep([(1.52+.05*k,3.52-.15*k,s*.43,.06),(1.50+.05*k,3.36-.15*k,s*.465,.085),(1.47+.07*k,3.17-.13*k,s*.455,.006)],8,3))
+bpy.ops.object.select_all(action='DESELECT')
+for o in mop: o.select_set(True)
+bpy.context.view_layer.objects.active=mop[0]; bpy.ops.object.join(); mop=mop[0]
+for t,kw in (('REMESH',dict(mode='VOXEL',voxel_size=.021)),('SMOOTH',dict(factor=.5,iterations=2)),('DECIMATE',dict(ratio=.30))):
+    md=mop.modifiers.new('x',t); [setattr(md,k,v) for k,v in kw.items()]; bpy.ops.object.modifier_apply(modifier='x')
+def paint(o,fn):
+    at=o.data.attributes.new('_tint','FLOAT_VECTOR','POINT')
+    for v in o.data.vertices: at.data[v.index].vector=fn(*D(v.co))
+def strands(f,u,s):
+    a=math.atan2(s,f-1.56); return FURD if math.sin(a*15+3*math.sin(u*5)+(u*9 if u<3.1 else 0))>.35 else FUR
+paint(mop,strands); wig.append(mop)
+for i,o in enumerate(locks): c=mixc(FURD,FUR,(i*7%5)/4); paint(o,lambda f,u,s,c=c:c); wig.append(o)
+bn=[tubep([(1.60,4.05,s0*.58,.03),(1.60,4.06,s0*.50,.062),(1.60,4.09,s0*.2,.046),(1.60,4.09,0,.044)],10,4) for s0 in (1,-1)]
+bn+=[ellipsoid("kn",(1.60+d,4.05+e,s*.60),(.066,.062,.058),'ink',12,9) for s in (1,-1) for d,e in ((.045,.03),(-.045,-.02))]
+for o in bn: paint(o,lambda f,u,s:BONEC); wig.append(o)
+wig=join(wig,'Wig'); rigid(wig,'wig')
+
 # ---------------------------------------------------------------- save + export
 os.makedirs(ROOT+'/public/assets',exist_ok=True)
 bpy.ops.object.select_all(action='DESELECT')
-for o in (rig,body,lids,eyes,pupils,nails,ink): o.select_set(True)
+for o in (rig,body,lids,eyes,pupils,nails,ink,wig): o.select_set(True)
 bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=ROOT+'/public/assets/hero.glb',export_format='GLB',use_selection=True,use_active_scene=True,export_attributes=True,
     export_yup=True,export_animations=False,export_skins=True,export_materials='EXPORT',export_texcoords=False,export_influence_nb=4)
 bpy.data.libraries.write(ROOT+'/blender/hero.blend',{scn},compress=True)
-result=dict(verts={o.name:len(o.data.vertices) for o in (body,lids,eyes,pupils,nails,ink)},tris=sum(len(p.vertices)-2 for o in (body,lids,eyes,pupils,nails,ink) for p in o.data.polygons),
+result=dict(verts={o.name:len(o.data.vertices) for o in (body,lids,eyes,pupils,nails,ink,wig)},tris=sum(len(p.vertices)-2 for o in (body,lids,eyes,pupils,nails,ink) for p in o.data.polygons),
   bones=len(ad.bones),glb=os.path.getsize(ROOT+'/public/assets/hero.glb'),dims=[round(x,2) for x in body.dimensions])

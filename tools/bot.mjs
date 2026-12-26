@@ -178,8 +178,13 @@ export async function player(query = '', o = {}) {
   const over = async (go, x, z, from, ny = -1, off = 2.75) => {
     const s = Math.sin(from),
       c = Math.cos(from);
-    await go(x + s * (off + 1.5), z + c * (off + 1.5), { near: 0.5 });
-    await go(x + s * off, z + c * off, { near: 0.25 });
+    for (let i = 0; i < 5; i++) {
+      await go(x + s * (off + 1.7), z + c * (off + 1.7), { near: 0.5 });
+      await go(x + s * off, z + c * off, { near: 0.45 });
+      const q = await see(),
+        a = Math.atan2(x - q.x, z - q.z) - q.yaw;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.4) break;
+    }
     await neck(0, ny);
   };
   return { browser, page, errors, see, plan, goto, neck, tap, stop, wait, key, steer, over };

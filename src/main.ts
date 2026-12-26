@@ -6,7 +6,8 @@ import { Input, type Intent } from './core/input';
 import { Pipeline } from './render/pipeline';
 import { Sheet } from './render/sheet';
 import { U, makeNoise } from './render/glsl';
-import { heroMaterials } from './render/materials';
+import { castMaterials, heroMaterials } from './render/materials';
+import { fromWig } from './game/props';
 import { Clearing } from './world/clearing';
 import { Critters } from './world/critters';
 import { Hero } from './hero/hero';
@@ -72,21 +73,24 @@ export class Game {
       const m = o as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       let n: THREE.Object3D = m;
-      while (!/^(Body|Ink|Eyes|Pupils|Nails|Lids)/.test(n.name) && n.parent) n = n.parent;
-      const q = heroMaterials(n.name),
+      while (!/^(Body|Ink|Eyes|Pupils|Nails|Lids|Wig)/.test(n.name) && n.parent) n = n.parent;
+      const wig = n.name === 'Wig',
+        q = wig ? castMaterials(0.9) : heroMaterials(n.name),
         dup = (mat: THREE.Material) => {
           const c = new THREE.SkinnedMesh(m.geometry, mat);
           c.bind(m.skeleton, m.bindMatrix);
           c.frustumCulled = false;
           c.matrixAutoUpdate = false;
           extra.push(c);
+          if (wig) this.hero.wig.push(c);
           return c;
         };
-      for (const a of ['_side', '_nrm']) {
+      for (const a of ['_side', '_nrm', '_tint']) {
         const up = m.geometry.attributes[a.toUpperCase()];
         if (m.geometry.attributes[a] === undefined && up) m.geometry.setAttribute(a, up);
       }
       m.visible = false;
+      if (wig) fromWig(m.geometry);
       this.pipe.scene.add(dup(q.main));
       if (q.hull) this.pipe.scene.add(dup(q.hull));
       if (!/Ink|Pupils/.test(n.name)) this.pipe.heroShadow.add(dup(q.depth));

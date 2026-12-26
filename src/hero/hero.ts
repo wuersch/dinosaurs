@@ -136,6 +136,11 @@ export class Hero {
   reachK = 0;
   /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4();
   readonly crown = new THREE.Matrix4();
+  /** the wig: part of his own model, on a bone of its own */ readonly wig: THREE.Object3D[] = [];
+  wigTilt = 0;
+  set wearing(v: boolean) {
+    for (const m of this.wig) m.visible = v;
+  }
   chew = 0;
   onStep?: (x: number, z: number, yaw: number, weight: number, landing: boolean) => void;
 
@@ -752,6 +757,14 @@ export class Hero {
   private flush() {
     this.root.matrixWorld.compose(this.pos, new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), this.yaw), V(1, 1, 1));
     this.root.matrix.copy(this.root.matrixWorld);
+    {
+      const w = this.b.wig,
+        hd = this.b.head!;
+      if (w) {
+        w.p.copy(w.p0).sub(hd.p0).applyQuaternion(hd.q).add(hd.p);
+        w.q.copy(hd.q).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), this.wigTilt));
+      }
+    }
     const t = new THREE.Matrix4(),
       sc = V();
     for (const n in this.b) {

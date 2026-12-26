@@ -545,7 +545,12 @@ export class Jungle implements Region {
                 : near
                   ? 'eyeOpen'
                   : null;
-    this.slip = damp(this.slip, S.hat === 'worn' && (this.slipWhy || hunted) ? 1 : 0, 7, dt);
+    /* it only sits badly where somebody could look at it */ const seen = this.men.some(
+      (m) => !m.aside && m.p.kind !== 'kid' && m.p.kind !== 'granny' && !m.asleep && !m.posting && m.w.dist(p.x, p.z) < 15,
+    );
+    this.slip = damp(this.slip, S.hat === 'worn' && seen && (this.slipWhy || hunted) ? 1 : 0, 7, dt);
+    h.wigTilt = this.slip * (0.17 + 0.025 * Math.sin(this.s.g.time * 16));
+    h.wearing = S.hat === 'worn';
     const nightK = this.s.night(),
       guard = this.guard,
       light = (x: number, z: number) =>
@@ -1185,7 +1190,6 @@ export class Jungle implements Region {
           ),
         );
     }
-    const h = this.s.g.hero;
     for (const q of this.wool) {
       const m = this.men[q.man]!;
       q.p.visible = m.act === 'sleep' && m.asleep && m.w.dist(p.x, p.z) < 38;
@@ -1200,18 +1204,7 @@ export class Jungle implements Region {
     }
     const S = this.S;
     if (S.hat === 'worn') {
-      this.hat.visible = true;
-      this.hat.follow(
-        this.tm
-          .copy(h.crown)
-          .multiply(
-            new THREE.Matrix4()
-              .makeRotationFromEuler(
-                new THREE.Euler(-0.14 * this.slip, 0, this.slip * (0.72 + 0.07 * Math.sin(this.s.g.time * 16))),
-              )
-              .setPosition(-0.16 * this.slip, 0.02 + 0.02 * this.slip, 0.02),
-          ),
-      );
+      this.hat.visible = false;
     } else {
       const [x, z] = this.hatPos();
       this.hat.visible = S.hat !== 'stall' && Math.hypot(x - p.x, z - p.z) < 36;
