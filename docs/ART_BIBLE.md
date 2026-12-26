@@ -7,7 +7,7 @@ Chosen after a spike of two approaches (`captures/spike_A_vs_B.png`):
 - **A, post:** ink from depth/normal/ID edges, Kuwahara washes. Rejected: foliage clogs to black, every edge weighs the same.
 - **B, authored (used):** ink is drawn *inside* each surface. Leaves carry their own across/along coordinates; solids get a hull of varying width; his drawn strokes are ribbons modelled in Blender.
 
-1. **G-buffer (MRT, 4x MSAA):** wash colour + density; ink, two wobble values, hero mask.
+1. **G-buffer (MRT, 2x MSAA):** wash colour + density; ink, two wobble values, hero mask.
 2. **Pigment is optical density,** never light. Overlaps multiply. Half-resolution blur drives pooling at edges, bleeding, and the halo of bare paper round the hero.
 3. **Composite:** the brush misses the line by a few pixels, granulation settles in the paper's valleys, ink goes on last.
 

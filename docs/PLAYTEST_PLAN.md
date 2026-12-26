@@ -1,6 +1,8 @@
 # Plan after the user's playtest of the quest chain
 
-Written 2026-12-26 on branch `quest-chain`, commit e9aed56. Every finding was checked in the code and in the running game. Nothing of it is built yet. Coordinates are world x, z; north is -z, the viewer stands south.
+**Carried out on 2026-12-26, on what is now branch `dev`.** What was built differently is at the end; "today" and "now" in the text mean the state before.
+
+Written 2026-12-26 on commit e9aed56. Every finding was checked in the code and in the running game. Coordinates are world x, z; north is -z, the viewer stands south.
 
 The user's pictures are in `captures/playtest3/<number>.png`, the model references in `captures/playtest3/refs/`. Both are local only (git ignores them). The references are other people's work: look at them, never copy or commit them.
 
@@ -24,7 +26,7 @@ The user's pictures are in `captures/playtest3/<number>.png`, the model referenc
 
 ## Rules for all phases
 - No words in the game. Mauve only for the hero. Nobody hunts in the caves, no new stealth spaces. Prefer what is there to new mechanics.
-- One commit per working state, on `quest-chain`, never pushed. The new models each on their own commit, so that before and after can be compared.
+- One commit per working state, on `dev`, not pushed while the plan was being carried out. The new models each on their own commit, so that before and after can be compared.
 - The dev server on 5173 may be the user's: use it if it runs, never stop it. Vite allows one per project. At most two game windows at once, frame times alone.
 - Before the first change: `node tools/shots.mjs pt3_base`, and `node tools/check.mjs`. Rules changed on purpose: look at the differences, then `check --accept`.
 - Bookmark names stay. Old saves (version 7) must load; raise `VERSION` in `save.ts` only if a field changes its meaning.

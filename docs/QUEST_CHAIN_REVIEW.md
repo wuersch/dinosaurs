@@ -4,6 +4,8 @@ Written 2026-12-26, before building, on commit 01c83b3. Basis: the current game 
 
 **In short:** the chain works, and most of it needs less code than it sounds. Three ideas do not survive contact with the map: the walk home while the egg hatches, a camp with one door and no way out, and a painter who stands 25 m from his paintings.
 
+**Changed again after the user's playtest** (`PLAYTEST_PLAN.md`): the step out of the back of the camp is closed, the guard stays away for good after the first frog, the armoured one makes room without the egg, and a stream has replaced the geysers before the caves. DESIGN says how it is now.
+
 ## Today
 Three blockers stand in a row and nothing needs them: the hungry one wants bread, the armoured one wants a light, and behind them is only a view. The drum is solved with swamp and camp alone. The friend turns up by timer. The wig can be skipped.
 

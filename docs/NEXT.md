@@ -1,26 +1,26 @@
 # Plan for the next session
-**`docs/PLAYTEST_PLAN.md` is carried out** (2026-12-26, branch `quest-chain`, not pushed; deviations at its end). Next: the user plays it, then decides about the kitten. What follows here is older.
-
-**Newest (2026-12-26, branch `quest-chain`):** the one chain through every area, see DESIGN, "The chain", and `QUEST_CHAIN_REVIEW.md` for reasons and deviations. It replaces step 2 below. Waiting for the user's play.
-Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRIAGE.md` (findings are named G, C, P, M there). Tick items off here, and delete this file when it is empty.
+Start here, then read `docs/DESIGN.md` and `docs/reviews/TRIAGE.md` (findings are named G, C, P, M there). Tick items off here, and delete this file when it is empty.
 
 ## Where things stand
 | Branch | Contents | State |
 |---|---|---|
 | `main` | First clearing only | Live. Every push goes live |
-| `dev` | Everything else: camp, swamp, the "now" group of the triage, and the changes from the user's first play of the swamp | The one working branch. Not pushed |
+| `dev` | Everything else: camp, swamp, caves, the one chain to the ending, and the changes from the user's playtest | The one working branch. On GitHub since 2026-12-26; a push to it publishes nothing |
 
-Newest in `dev`. The user has played the fisherman and the concert, **not yet the one story**:
-- **Fisherman:** follows bubbles, waits over them with the net up; the second net sinks. Check: `node tools/fisher.mjs` (at 5 m, staying put ends in the net, swimming off never does). At 8 m, very short peeks still go unpunished.
-- **Frog concert:** call and response. The bubble shows the notes so far and the next move.
-- **One story for camp and swamp** (step 2): egg at the toad mother, bread in the kitchen window, the friend at the water.
+- **Newest (2026-12-26):** `docs/PLAYTEST_PLAN.md` is carried out; deviations at its end.
+- **Before that:** the one chain through every area, see DESIGN, "The chain", and `QUEST_CHAIN_REVIEW.md` for the reasons.
+- **Next:** the user plays it, then decides about the kitten.
+
+The steps below were written on 2026-12-25, before the chain and the caves. What is still open in them is still open unless it says otherwise.
 
 ## Step 1: play and tidy up
 1. Done 2026-12-25: the user played the fisherman and the concert ("fine"). From it: with the heron on his head the fisherman now shows why he does nothing.
 2. Done 2026-12-25: the three rough checks from the triage are now `check` (trace), `exact` (pictures) and `story` (old saves); `tools/triage/` is gone.
 
-## Step 2: one story instead of two (decided by the user)
-Built 2026-12-25, described in DESIGN. Proof: `slice` and `slice --first=swamp` both play to the end, `swamp`, `story` (old saves, lost things, granny's rule), `hints` and `room` are fine.
+## Step 2: one story instead of two (replaced by the chain, 2026-12-26)
+Kept for the reasons only. The toad mother is a crocodile now, the bread goes to the hungry one at the caves and is no food for the wig, and `slice` has no `--first` any more.
+
+Built 2026-12-25. Proof: `slice` and `slice --first=swamp` both play to the end, `swamp`, `story` (old saves, lost things, granny's rule), `hints` and `room` are fine.
 
 **Chain:** friend wants their egg -> the toad mother sits on it -> bring her three tadpoles -> egg to the friend -> friend knocks the drum loose -> carry it home -> sleep.
 

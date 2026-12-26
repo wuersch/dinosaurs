@@ -2,9 +2,11 @@
 
 **Next session: start with `docs/NEXT.md`** (open changes, decisions, order).
 
-**Newest (2026-12-26, branch `quest-chain`, not pushed):** the user's playtest worked through, `PLAYTEST_PLAN.md`; what differs from the plan and why is at its end. Waiting for the user's own play, above all of the kitten (its rules are unchanged on purpose).
+**Newest (2026-12-26, branch `dev`):** the user's playtest worked through, `PLAYTEST_PLAN.md`; what differs from the plan and why is at its end. Waiting for the user's own play, above all of the kitten (its rules are unchanged on purpose).
 
-**Before that:** one chain through every area to the ending, on branch `quest-chain` (local, not pushed). What it is: DESIGN, "The chain". Why it looks as it does, and every deviation from the plan: `QUEST_CHAIN_REVIEW.md`. Waiting for the user's own play.
+**Before that:** one chain through every area to the ending. What it is: DESIGN, "The chain". Why it looks as it does, and every deviation from the plan: `QUEST_CHAIN_REVIEW.md`. Waiting for the user's own play.
+
+Branches: `main` is what is live, `dev` is where the work happens. The branches `slice`, `triage-now`, `caves` and `quest-chain`, named in older texts, are all part of `dev` and gone.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). Keys 2 and 4 switch the anti-aliasing between 2x (default) and 4x until the next reload (dev only; `dbg.aa(2)` in the console does the same). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -17,7 +19,7 @@ Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`)
 - Not tested yet: a real touchpad. The tools move a mouse pointer. A two-finger swipe may make the browser go back a page.
 
 ## Publishing
-Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every push to `main` goes live**, through the workflow in `.github/workflows/`. Do unfinished work on a branch; a pull request gets its own public preview.
+Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every push to `main` goes live**, through the workflow in `.github/workflows/`. Unfinished work goes on `dev`, which publishes nothing; a pull request into `main` gets its own public preview.
 - Azure runs `npm run build` and publishes `dist/`. It takes the Node version from `engines` in `package.json`.
 - The game must sit at the root of a domain: it loads `/assets/hero.glb`.
 - The domain is a CNAME record in Azure DNS. Keep it, the certificate depends on it.
@@ -60,6 +62,7 @@ Added after the user's playtest:
 
 Added with the swamp:
 - `swamp`: the swamp from a new save with real keys and mouse, about 110 s. `--from=secrets|home|gift` runs one part alone (24-45 s). `bogstrips <dir>`: strips of heron, net, catch, dunk, swim.
+- `fisher [metres]`: eight ways to play against the fisherman, fixed steps. Staying put should end in the net, swimming off should not.
 - `spot <out> "x,z,yaw,neckY,hour;..."`: a sheet of any places; a leading `s` means relative to the middle of the swamp. The fisherman stands still there.
 - `perf --at=x,z`: frame times at any spot, without the soak. `shots` now also has nine `bog_*` bookmarks.
 - The slice bot sometimes prints STUCK in the camp: its 10 s limit while sneaking, nobody and nothing in his way. Same on the build before the swamp. How often it is caught varies from 1 to 6 on the same code.
@@ -84,7 +87,7 @@ Added with the swamp:
 
 **The bar of 8 is not met.** Rounds 5-7 all land just under it, so more tuning of the same things is unlikely to help. Movement is no longer scored by reviewers; the user judges it.
 
-## Stage 2, the vertical slice (branch `slice`, local only, not finished)
+## Stage 2, the vertical slice (2026-12-24, not finished)
 Plays from waking up to the ending. Stopped at the turn limit with the bar NOT met.
 
 Shown: `tools/slice.mjs` completes it from a new save with real keys and mouse (last run before the final lens and nest change); one fresh playtest (ending after about 12 minutes, caught 6 times) and its main points fixed, but not played again by anybody new; bookmarks held against `base2`; 60 fps in the home clearing; 0 console errors.
@@ -125,7 +128,7 @@ Open with the user:
 - Another round on the list above?
 - Is about 12 minutes long enough? Proposed if not: a second favor for the friend, no extra fetching.
 
-Tools: `camp` everybody's behaviour with him at nine spots (spinning, walking nowhere), `steer` keys from his point of view (the bots use `?steer=screen`), `slice` whole game by real input (`--from=stone|drum` starts a section), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
+Tools: `camp` everybody's behaviour with him at nine spots (spinning, walking nowhere), `steer` keys from his point of view (the bots use `?steer=screen`), `slice` whole game by real input (`--from` see above), `room` four ways of playing the stealth loop, `reach` can he get everywhere, `touch` iPad input, `chase` filmed sequence, `look` any staged view, `eyes` head close-ups, `soak` 30 real minutes against a built copy (`URL=`). Baseline for comparisons: `captures/base2/` (git-ignored, only on this machine).
 
 Learned: run at most two game windows at once when measuring, more makes the bot late and the numbers wrong. Do not edit `src` during a run, the page reloads.
 
@@ -142,7 +145,9 @@ Learned: run at most two game windows at once when measuring, more makes the bot
 - Striped ink-only fronds among coloured ones look like missing colour.
 - GPU time at the 95th percentile varies between 13 and 18 ms from run to run; no frame was dropped on the test machine, but the reserve is thin.
 
-## The chain (branch `quest-chain`, 2026-12-26)
+## The chain (2026-12-26)
+State before the user's playtest. Since then: the guard leaves for good with his frog, the picture over the free gate and the pointer exist only in the easy game, the armoured one no longer waits for the egg, the step behind the camp is closed, and a stream has replaced the geysers before the caves.
+
 Four fresh playtests with real keys, none of the players had seen code or brief. What came out of them:
 
 | Found | Now |
@@ -162,10 +167,10 @@ Not shown: the state after the last fixes has not been played by anybody new, an
 
 Open from the playtests: he can run on the spot against things hidden by plants; open-looking ground ends without a sign beside the geyser steps; bubbles can cover each other; the step behind the camp looks passable from below; what the stars are for.
 
-## Stage 4, the caves (branch `caves`, 2026-12-26)
-What it is: `docs/DESIGN.md`, "The caves". Look: `docs/ART_BIBLE.md`, caves colour script. Not pushed.
+## Stage 4, the caves (2026-12-26)
+What it is: `docs/DESIGN.md`, "The caves". Look: `docs/ART_BIBLE.md`, caves colour script. State before the chain; the hall has one fire and five secrets now.
 
-Tools: `slice --caves` plays camp, bread and caves from a new save; `--from=bread|den|night` starts later; `denstrips` films the big moments; bookmarks `den_*`. After moving a fire or `FLAME`, the outlines in `poses.json` must be measured again.
+Tools: `slice --from=caves` starts at the caves; `denstrips` films the big moments; bookmarks `den_*`. After moving the fire, the outlines in `poses.json` must be measured again (`poses`).
 
 One fresh playtest (about 55 calls, reached the volcano view, 2 of 4 stars, no errors). Fixed since, not played again by anybody new: the painter shows the place and what is wrong, thresholds are clean, the back door can be seen, bats wake when poked, people step out from behind him.
 
@@ -185,7 +190,7 @@ Open: composition, animation and movement are below 8. While he walks he can sti
 
 Changed in older regions as well: fires everywhere are painted anew (pale heart, red tips), dusk in the swamp is deeper amber, and under water a strip of surface stays along the bank, so it no longer looks like a dry pit.
 
-## Stage 3, the swamp (branch `slice`, 2026-12-25)
+## Stage 3, the swamp (2026-12-25)
 What it is: `docs/DESIGN.md`, "The swamp". Look: `docs/ART_BIBLE.md`, "Colour script, swamp".
 
 Shown on the final code: `swamp` completes from a new save (all goals, 4 of 4 secrets, wool, frog decoy); `slice` completes from a new save with every step; `room` sneaking gets the food 3 of 3, strolling, fleeing and hiding all raise the alarm and get none; everything reachable; 60 fps in the swamp, worst frame 18.7 ms there and in the clearing; 0 console errors; `camp` still reports a child spinning for 2 s; ten old bookmarks held against `base3`, with two intended differences (reflections in the pond; the tree right of the pond is gone, it stood in the way to the swamp).

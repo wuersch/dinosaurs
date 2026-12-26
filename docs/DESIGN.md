@@ -1,4 +1,4 @@
-# Design (current stage: look-and-feel test)
+# Design
 
 - **Neck:** the mouse (or right stick, or T/G and Z/X) says where the head should go; each joint is a spring, softer towards the head. Up stretches him and reveals more of the map. It follows the mouse on screen whichever way he faces, and his chin cannot enter the ground.
 - **Gaits** are data (`src/hero/gaits.ts`): idle, sneak, walk, run. Feet lock to the ground. Phase and gait follow the speed he really has, never the keys. The run is seven hand-set poses (`src/hero/run.ts`).
@@ -8,16 +8,29 @@
 - **Birds judge speed.** Sneaking gets you much closer. First hint of stealth, no UI needed.
 - **Exploring is painting:** colour washes in around body and head; plants plump up as it arrives.
 
-Controls: W/S walk ahead and back up, A/D turn him (from his point of view, whatever the camera does), Shift run, C sneak, mouse (or a finger, or T/G and Z/X) neck, F mouth, Q/E or dragging with the right button camera, Space or Esc menu. V switches the keys to directions on the screen, where up means away from the camera; the gamepad stick always works that way. The choice is remembered.
+Controls: W/S walk ahead and back up, A/D turn him (from his point of view, whatever the camera does), Shift run, C sneak, mouse (or a finger, or T/G and Z/X) neck, F mouth, Q/E or dragging with the right button camera, Space or Esc menu. V switches the keys to directions on the screen, where up means away from the camera; the gamepad stick always works that way. The choice is remembered. H in the menu switches between the plain and the easy game.
 
 Adding a plant: one entry in `SPECIES` (`src/world/plants.ts`) and one line in `src/world/clearing.ts`.
 
+## How much is said: plain and easy
+The user (2026-12-26): too much guidance kills the exploration. So the plain game is the default, and the easy one is for small children. `Session.easy` decides, `Session.pick` takes both versions; it is remembered like the steering, not in the save.
+
+| | Plain | Easy |
+|---|---|---|
+| Pointer at the margin | never | to whatever is next |
+| His thoughts | what he feels or what has just happened | also what to do next |
+| Bubbles over people | what they want | also what for |
+| Key prompts | until used twice, then only for what is new | always |
+| Rings at the margin | sounds of the world, in both | |
+
+New things are hinted at by people, places and pictures in the world first. Only then comes a sign.
+
 ## The chain: getting some sleep
 
-He cannot sleep because the camp drums. One chain through every area, each step made by the one before it. No words anywhere: drawn keys, thought bubbles, marks over heads, and one picture at the margin that points to whatever is next (`where` in `jungle.ts`).
+He cannot sleep because the camp drums. One chain through every area, each step made by the one before it. No words anywhere: drawn keys, thought bubbles, marks over heads, and in the easy game one picture at the margin that points to whatever is next (`where` in `jungle.ts`).
 
 1. **Gate.** The guard fills the only way into the camp and shakes his head, wig or not.
-2. **Granny** in the glade to the west calls. Two foods buy the wig, and she shows what it is for: the bread, and who is waiting for it.
+2. **Granny** in the glade to the west calls. Two foods buy the wig. In the easy game she also shows what it is for: the bread, and who is waiting for it.
 3. **A frog** from any pond, put down within 14 m of the gate, sings: the guard moves out for good and sits with his frog under the trees east of the gate (`FROG_SEAT`). The way into the camp stays open from then on. Bread from the kitchen window. There is one way in and out; the old path in the west ends in a hollow.
 4. **Caves.** Bread for the hungry one. Three children poke the armoured one, who therefore cannot sleep. Three shadow pictures bring them to the fire one by one, and there the shadow tells them the story: egg at the crocodile, warm stones at the volcano, somebody with a hard head, the drum, sleep. The story stays on the wall. As soon as they sleep the armoured one yawns, turns round and lies down by the wall, and the way to the outlook is free.
 5. **Swamp.** Three little crocodiles for the egg.
@@ -29,9 +42,9 @@ He cannot sleep because the camp drums. One chain through every area, each step 
 - **The guard's place** is an obstacle for the hero only (`his`), and gone while he is away. A frog that sings within 14 m draws him off for good, a glowcap in the dark or a loud knock of the friend's head for a while. He steps aside to let the hero out. He never hunts, or the hero himself would be the best lure.
 - **Sleepers** wear wool over their ears and hear nothing. The chief drums day and night.
 - **Senses** (`senses.ts`): body and head are seen separately. Reeds hide what is inside and lower than they are, rock hides everything behind it. At night only firelight gives him away. Running is loud, the drum covers noise.
-- **Disguise:** worn, nobody grows suspicious of him and steps are ignored, as long as he behaves like a person. Running, a neck held high, camp food in the mouth or being closer than 3.4 m gives him away again. Once a hunt is on it does not help. A catch knocks it off; it lies where he is dropped. What tells the player: people who see him wonder for a moment, then wave ("a man, how nice"); over his head stand the wig and a tick, or the wig, what is wrong and an exclamation mark; and the wig slides off to one side as long as something is wrong.
+- **Disguise:** worn, nobody grows suspicious of him and steps are ignored, as long as he behaves like a person. Running, a neck held high, camp food in the mouth or being closer than 3.4 m gives him away again. Once a hunt is on it does not help. A catch knocks it off; it lies where he is dropped. What tells the player: people who see him wonder for a moment, then wave ("a man, how nice"); over his head stands a man (easy: the wig and a tick), or what is wrong and an exclamation mark; and the wig slips a little to one side as long as something is wrong and somebody near can see it.
 - **Finding the way** (`walker.ts`): straight on and round small things; whoever gets nowhere or goes in circles plans a route once.
-- **The friend** (`friend.ts`) hatches from the egg (`caves.brood`), follows, and rams on F: boulders, the post, anything with a knock. Netted or caught, the egg goes back to the crocodile; dropped, it stays where it is, with a mark at the margin.
+- **The friend** (`friend.ts`) hatches from the egg (`caves.brood`), follows, and rams on F: boulders, the post, anything with a knock. Netted or caught, the egg goes back to the crocodile; dropped, it stays where it is.
 - **Granny's corner** (`CORNER`): fire, tent, bench and wig stand, a hide on a frame, stacked wood, in a half ring open to the viewer. Her price: two foods of any kind, but not the bread; she shakes it off with a picture of a melon.
 - **The bread** from the kitchen window belongs to the hungry one at the caves (user, 2026-12-26). The wig makes fetching it much easier but is not enforced. There is only one bread at a time: eaten, she bakes another until he has had his; caught with it, it is back in the window.
 - **The kitchen:** a real room in the rock with a stove whose light jumps on the walls. The girl bakes with her back half turned, and is proud of her loaf: nose over it, hands behind her back. Every few seconds she looks out; if she sees a dinosaur she dives under the sill, if she sees the wig she waves. She is no danger and calls nobody.
@@ -61,8 +74,8 @@ East of the clearing past the pond; open from the first minute. Places in `src/w
 - **The crocodile mother** lies low and heavy on her elbows, has more teeth than anybody and is mostly worried. She calls with her mouth wide open. She misses three children, and for want of them sits on an egg that is not hers. Bubble: three little ones for the egg, a tick for each that is back. They sit in sunk wicker traps marked by red gourd floats; duck and bite. They swim behind him in a row and walk over land. Close to her they go home one after the other. After the third the egg rolls out in front of her.
 - **The fisherman** poles his raft round, is after the monster and has drawn it. Suspicion, alarm, a ring on the water where the net will land, throw. Duck and he hauls in the first one empty. Then he has learned: he follows the bubbles, waits over them with the net up, throws quicker at whoever comes up in front of him, and that net sinks, so the ring has to be left. **Staying put gets him caught, swimming off under water does not.** Bubbles give him away up to 6.5 m; short peeks add up. Caught: a bare page, "not a fish", and he lies on the nearest of three banks; the only cost is what he carried in his mouth (things of the camp are back in their place, his own fruit grows again). No nets near the crocodile mother. Put his own fish down beside him and he is content for 50 s. Come up under the raft and the man goes in the water, stays wet for 15 s and loses a fish.
 - **Secrets (4, counted in stars):** a drowned relative, still standing; four frogs that sing to his neck, up and down nine times (call and response: their bubble shows the notes so far and the next move, a hint over his head shows how); the island that looks back, a staring match; the fisherman's three portraits, each bigger than the last.
-- **What changes elsewhere:** the egg is what the friend comes out of. Frogs can be carried off; put down in the camp one croaks and somebody goes to look, then it hops home. The fish is a fourth kind of food for granny's rug. Her call shows as a crocodile at the margin once the story has been told.
-- The friend does not swim. He waits where the water begins. A way out on the north side (`FERNWAY`) leads over the lower ford straight to the caves.
+- **What changes elsewhere:** the egg is what the friend comes out of. Frogs can be carried off; put down in the camp one croaks and somebody goes to look, then it hops home. The fish is a fourth kind of food for granny's rug. Her call shows as a crocodile in a ring at the margin.
+- The friend does not swim. He waits where the water begins. A way out on the north side (`FERNWAY`) leads over the lower ford straight to the caves. Where it meets the way from the camp (`CROSSPOST`) a signpost shows a cave, bulrushes and a drum.
 
 ## The caves: his shadow is bigger than he is
 `src/world/stone.ts` (shape), `src/world/cavern.ts` (what stands there), `src/game/caves.ts` (rules, all numbers in `DEN`), `src/game/mural.ts` (the painted wall).
