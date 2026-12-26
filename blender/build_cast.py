@@ -83,6 +83,7 @@ def bind(o,r,fn):
         for n,x in w.items():
             if x>1e-3: gs[n].add([v.index],x/t,'REPLACE')
     o.parent=r; m=o.modifiers.new('A','ARMATURE'); m.object=r; o.data.shade_smooth(); return o
+def mix(a,b,t): return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
 def ss(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
 
 # ================================================================= caveman, about 1.5 high, a third of it head
@@ -151,7 +152,12 @@ mop('Man_BeardLong',beard(.34,.055)); mop('Man_BeardShort',beard(.10,.060))
 crown=[tube([(-.02+.25*math.cos(a),1.36+.02*math.cos(a*3),.25*math.sin(a),.028) for a in np.linspace(0,2*math.pi,15)],2,8)]+[lock((-.02+.25*math.cos(a),1.37,.25*math.sin(a)),(-.02+.30*math.cos(a),1.37+(.20 if k%2 else .13),.30*math.sin(a)),.034) for k,a in enumerate(np.linspace(-2.1,2.1,8))]
 c=fuse(crown,'Man_Crown',.017,2,.5); tint(c,BONE); bind(c,man,'head')
 
-# ================================================================= the friend: small, solid, bone-headed, delighted
+# ================================================================= the friend: small, solid, bone-headed, delighted, and an hour old
+# everything below is laid out as for a grown one and then drawn in: short legs, stub of a tail, a head and eyes too big for the rest
+def young(f,u,s):
+    if f<-.3: f=-.3+(f+.3)*.70
+    k=ss(.44,.62,f)*ss(1.04,1.20,u); f,u,s=f+(f-.52)*.30*k,u+(u-1.14)*.30*k,s*(1+.30*k)
+    return f-.05*k,(u*.80 if u<.76 else u-.152),s*(1.06 if k<.01 else 1)
 FS=[('hips',(-.05,.76)),('chest',(.24,.88)),('neck',(.44,1.06)),('head',(.55,1.26)),('head_end',(1.06,1.30))]; FT=[('tail1',(-.32,.74)),('tail2',(-.62,.72)),('tail3',(-.92,.72)),('tail_end',(-1.28,.78))]
 FB={'root':((0,0,0),(.2,0,0),None)}
 for i in range(4): FB[FS[i][0]]=((*FS[i][1],0),(*FS[i+1][1],0),'root' if i==0 else FS[i-1][0])
@@ -159,7 +165,7 @@ for i in range(3): FB[FT[i][0]]=((*FT[i][1],0),(*FT[i+1][1],0),'hips' if i==0 el
 FB['jaw']=((.66,1.24,0),(1.0,1.20,0),'head'); FB['eyes']=((.77,1.41,0),(.87,1.41,0),'head'); FB['lids']=((.77,1.41,0),(.87,1.43,0),'head')
 for s,n in((1,'L'),(-1,'R')):
     FB['thigh_'+n]=((-.02,.72,s*.20),(.06,.42,s*.22),'hips'); FB['shin_'+n]=((.06,.42,s*.22),(-.03,.12,s*.22),'thigh_'+n); FB['foot_'+n]=((-.03,.12,s*.22),(.14,.03,s*.22),'shin_'+n); FB['arm_'+n]=((.32,.90,s*.17),(.46,.76,s*.20),'chest')
-pal=rig('Pal',FB)
+pal=rig('Pal',{n:(young(*a),young(*b),p) if n!='root' else (a,b,p) for n,(a,b,p) in FB.items()})
 rows=[(-1.30,.79,0,.012),(-1.12,.745,0,.055),(-.90,.72,0,.095),(-.62,.72,0,.155),(-.32,.74,0,.265,.25),(-.02,.78,0,.335,.31),(.22,.88,0,.30,.275),(.40,1.03,0,.20,.19),(.50,1.17,0,.17,.165),(.60,1.29,0,.205,.20),(.76,1.325,0,.19,.195),(.92,1.29,0,.135,.15),(1.03,1.275,0,.085,.105),(1.07,1.27,0,.02)]
 body=fuse([tube(rows,4,24)]+[ell((.02,.66,s*.19),(.20,.22,.13)) for s in(1,-1)]+[ell((.74,1.36,s*.12),(.12,.12,.075)) for s in(1,-1)]+[ell((.98,1.345,s*.05),(.05,.035,.035)) for s in(1,-1)],'pb',.026,6,.6)
 segs=[(FT[i+1][1],FT[i][1],FT[i][0]) for i in(2,1,0)]+[(FT[0][1],FS[0][1],'hips')]+[(FS[i][1],FS[i+1][1],FS[i][0]) for i in range(4)]
@@ -189,7 +195,15 @@ dome=fuse([ell((.615,1.50,0),(.205,.175,.185)),ell((.60,1.43,0),(.215,.10,.20))]
 kn=[ell((.60+.225*math.cos(a),1.425,.21*math.sin(a)),(.036,.034,.036),8,6) for a in np.linspace(.75,2*math.pi-.75,11)]
 for o in kn: tint(o,BONE)
 for o in [dome]+kn: bind(o,pal,'head')
-join([dome]+kn,'Pal_Dome')
+# he has kept the lid of his egg on
+EGG=(.93,.83,.66); lid=ell((.580,1.545,.015),(.198,.158,.186),30,18); bm=bmesh.new(); bm.from_mesh(lid.data)
+for v in bm.verts:
+    f,u,s=D(v.co); a=math.atan2(s-.015,f-.575); edge=1.575+.034*(1 if math.sin(a*7+.6)>0 else -1)*abs(math.sin(a*7+.6))**.6
+    if u<edge: v.co=B(f,edge+(u-edge)*.05,s)
+bmesh.ops.delete(bm,geom=[p for p in bm.faces if all(D(v.co)[1]<1.553 for v in p.verts)],context='FACES'); bm.to_mesh(lid.data); bm.free()
+spots=[(.62,1.70,.09),(.50,1.71,-.05),(.68,1.63,-.10),(.44,1.65,.08),(.57,1.64,.17),(.52,1.63,-.16)]
+tint(lid,lambda f,u,s:mix(EGG,SLATE,.75) if any((f-a)**2+(u-b)**2+(s-c)**2<.0019 for a,b,c in spots) else EGG); bind(lid,pal,'head')
+join([dome]+kn+[lid],'Pal_Dome')
 f=[]
 for s in(1,-1):
     e=tint(ell((.775,1.405,s*.150),(.082,.088,.066),16,10),WHITE); bind(e,pal,'head'); f.append(e)
@@ -198,6 +212,8 @@ for s in(1,-1):
     l=ell((.772,1.41,s*.148),(.094,.100,.080),16,10); bm=bmesh.new(); bm.from_mesh(l.data); bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,1.455),plane_no=(0,0,-1),clear_outer=True); bm.to_mesh(l.data); bm.free(); tint(l,OCHRE); bind(l,pal,'lids'); f.append(l)
     t=tint(ell((1.0,1.205,s*.032),(.018,.042,.028),8,6),WHITE); bind(t,pal,'head'); f.append(t)   # two teeth
 join(f,'Pal_Face')
+for n in('Pal_Body','Pal_Dome','Pal_Face'):
+    for v in bpy.data.objects[n].data.vertices: v.co=B(*young(*D(v.co)))
 
 os.makedirs(ROOT+'/public/assets',exist_ok=True); bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=ROOT+'/public/assets/cast.glb',export_format='GLB',use_selection=True,export_attributes=True,export_yup=True,export_animations=False,export_skins=True,export_materials='NONE',export_texcoords=False,export_influence_nb=4)
