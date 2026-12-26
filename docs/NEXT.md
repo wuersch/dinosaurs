@@ -1,4 +1,6 @@
 # Plan for the next session
+**Do this next: `docs/PLAYTEST_PLAN.md`** (2026-12-26, the user's findings after playing the quest chain, checked, with nine phases). What follows here is older.
+
 **Newest (2026-12-26, branch `quest-chain`):** the one chain through every area, see DESIGN, "The chain", and `QUEST_CHAIN_REVIEW.md` for reasons and deviations. It replaces step 2 below. Waiting for the user's play.
 Written 2026-12-25. Start here, then read `docs/DESIGN.md` and `docs/reviews/TRIAGE.md` (findings are named G, C, P, M there). Tick items off here, and delete this file when it is empty.
 
