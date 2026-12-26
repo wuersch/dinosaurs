@@ -13,11 +13,12 @@ The user's pictures are in `captures/playtest3/<number>.png`, the model referenc
 - One fire in the hall, and a smaller hall.
 - No geysers before the caves. A small stream with a pebbled bed, from a waterfall on the cave mountain to the swamp. Not a river.
 - Armoured one bulkier, crocodile new (see Models). Own interpretation, own art direction.
+- Once the frog has lured him away, the guard stays at the side **for good**. The gate is open from then on, in and out.
 - **The cat stays as it is for now.** The user is not convinced by any change yet and wants to play it first.
 
 **Proposed by Claude and not objected to; easy to turn round**
 - Normal mode has no margin pointer at all. It exists only in easy mode.
-- The rear exit of the camp goes. The guard keeps people from getting in, not from getting out (phase 3).
+- The rear exit of the camp goes: with the guard gone for good nobody can be shut in (phase 3).
 - The wig becomes a part of the hero's model instead of a second hero (phase 5).
 - Neck keys move from R/F to T/G.
 
@@ -73,20 +74,23 @@ Today four layers talk at once: bubbles over people, his thoughts, the margin po
 
 ## Phase 3: camp, guard, bread
 **The frog does nothing (pictures 5, 6).** Measured: put down at the guard's feet he moves 0 m, because `Caveman.charmed` stops 1.7 m from the frog; at 5 m he moves 3.6 m. The gate counts as free, but he still stands in it. After 22 s the frog vanishes (`++st.n > 9` in `swamp.frogs`) and comes back about 10 m away at `FROG_SEAT`. Beyond 14 m he does not hear it at all.
-- A frog put down within his hearing sings once, then **hops away in visible hops** to a fixed place in the bushes about 9 m to the side of the gate. He goes after it, crouches, and stays for about 25 s. The way through is clearly empty.
-- It never vanishes in view. It stays there and lives there from then on (`S.frog`, `FROG_SEAT`).
-- Still true: the wig does not get him past the guard, and a light in the dark or a loud knock works too.
+- A frog put down within his hearing sings once, then **hops away in visible hops** to a fixed place in the bushes about 9 m to the side of the gate. He goes after it, sits down beside it, and **stays there for good**, happy. The way through is clearly empty.
+- The frog never vanishes in view and lives there with him from then on (`S.frog`, `FROG_SEAT`). Nobody has to fetch one a second time, also not for the visit with the friend.
+- The gate stays open: after he has been thrown out, after loading, by day and night. Saves with `frog: true` start with the guard at the side. `gatekeep` puts `bar` away for good, and the script and `where()` no longer send anybody for a second frog.
+- A light in the dark or a loud knock still draws him only for a while; only the frog settles it. Until then the wig does not get him past the guard.
+- When the camp runs after the friend (`rout`), he stays with his frog.
+- He does not raise the alarm from there, as now (`sus` stays 0).
 
-**Rear exit (picture 15: he walks through the stones).** It was put there because the guard would shut him in with the bread. Better: **the guard only looks outward.** Whoever comes from inside is let out: he steps aside, scratches his head, looks after him, too late. That needs no wall that is open on one side only, which a playtester tried to climb 45 times.
+**Rear exit (picture 15: he walks through the stones).** It was there because the guard would have shut him in with the bread. With the guard gone for good it has no purpose, and a playtester spent 45 moves trying to climb it.
 - Remove the step: `STEP`, the ridges in `furnish`, the block in `hero.ts` (`pastLedge`, `below`), the leg to `LEDGE` in `where()`. Close the back of the hollow with `CRAGS`, so that it looks shut from both sides.
-- In `gatekeep` the solid circle (`bar`) goes away while he is inside and near, and comes back only when he is outside and more than 4 m off. Check: he cannot slip back in through that.
+- One case is left: whoever got in while a light or a knock held him, and wants out when he is back at his post. From inside he lets everybody out: `bar` is away while the hero is in the camp and comes back only when he is outside and more than 4 m off.
 - The way from the bread to the caves gets shorter (194 m by the step, about 130 m by the gate).
 - The path `BACK` from the glade then ends at rock. Let it end in a small overgrown clearing: the place for the mushroom ring (phase 6).
 
 **The bread (pictures 14, 15).** Holding the key for 0.6 s eats it, with no prompt; new bread stands in the kitchen after 19 s, and the chain falls back to the frog.
 - The bread cannot be eaten: he sniffs at it, his belly rumbles, he sighs. The child does not get it either (`dropped`). `bake` stays as a safety net, and it comes back when he is caught.
 
-**Done when:** a scripted frog test at 1.7, 5, 10 and 13 m clears the gate every time and nothing vanishes in view; the way out works with and without the wig; `cheat` proves that no other way leads in; `reach` and `story` pass; holding the key never loses the bread.
+**Done when:** a scripted frog test at 1.7, 5, 10 and 13 m clears the gate every time, for good, also after being thrown out and after loading, and nothing vanishes in view; `cheat` proves that before the frog no way leads in, and that the drum still needs the friend; `reach` and `story` pass; holding the key never loses the bread.
 
 ## Phase 4: putting down needs the neck
 Files: `session.ts` (`letGo`, `teach`), `wants` in `jungle.ts` and `caves.ts`, `hint(... 'mouth')`.
@@ -180,7 +184,7 @@ Today three flat blobs. A lower half standing in the nest with a jagged edge, th
 ## Final proof
 1. `check`, `story`, `reach`, `hints`, `touch`, `steer`, `npm run build`.
 2. `slice` from a new save in normal mode: complete, with counts and time, 0 console errors.
-3. `cheat`: the camp only through the gate, the drum only with the friend.
+3. `cheat`: the camp only through the gate and only after the frog (or while a light or a knock holds the guard), the drum only with the friend.
 4. A **fresh playtester** (no code, no docs) in normal mode, from a new save, the whole chain if possible in one go. What confused, bored or stopped them is mended, and the mended parts are played again by another one.
 5. `reserve` and `perf` at the clearing, camp, fords, hall, outlook: 60 fps at 1080p. Before this plan: camp edge 13.0 ms, camp middle 12.1 ms.
 6. `shots pt3_final` against `pt3_base`: only what this plan changes looks different.
