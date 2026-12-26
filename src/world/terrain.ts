@@ -17,26 +17,18 @@ export const TRAILS = [
   { a: -2.1, w: 1.7 },
   { a: 0.13, w: 1.5 },
 ];
-/** The caveman camp north-west, the old woman's glade west, a wide place on the way to the camp, and the overgrown path from the back of the camp down to the glade. */
+/** The caveman camp north-west, the old woman's glade west, a wide place on the way to the camp, and an overgrown path north of the glade that ends in a small clearing nobody goes to. */
 export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },
   STALL = { x: -8.8, z: -21.5 },
   BACK: P2[] = [
     { x: -39, z: 11 },
     { x: -46, z: -6 },
-    { x: -46.5, z: -24 },
-    { x: -37, z: -38 },
-  ];
-/** A step in the rock where that path leaves the camp: down it goes by itself, up it does not. (ux, uz) points down. */
-export const LEDGE = (() => {
-  const a = BACK[3]!,
-    b = BACK[2]!,
-    L = Math.hypot(b.x - a.x, b.z - a.z);
-  return { x: a.x + ((b.x - a.x) / L) * 6.1, z: a.z + ((b.z - a.z) / L) * 6.1, ux: (b.x - a.x) / L, uz: (b.z - a.z) / L };
-})();
-/** metres past the ledge, negative in the camp; and metres to the side */
-export const pastLedge = (x: number, z: number) => (x - LEDGE.x) * LEDGE.ux + (z - LEDGE.z) * LEDGE.uz;
-export const besideLedge = (x: number, z: number) => Math.abs((x - LEDGE.x) * LEDGE.uz - (z - LEDGE.z) * LEDGE.ux);
+    { x: -46.5, z: -23 },
+  ],
+  /** where it ends */ HOLLOW = { x: -46.5, z: -23.5, r: 4.7 };
+/** It once led on into the camp. What was sown along it stays as it was. */
+const BACK_ONCE: P2[] = [...BACK.slice(0, 2), { x: -46.5, z: -24 }, { x: -37, z: -38 }];
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,
@@ -53,10 +45,6 @@ export function heightAt(x: number, z: number) {
     /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor =
       0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25;
     h = h + (floor - h) * (1 - smooth(17, 26, d));
-  }
-  {
-    const s = pastLedge(x, z);
-    if (s > 0 && s < 15) h -= 1.2 * smooth(0.1, 0.9, s) * (1 - smooth(6, 15, s)) * (1 - smooth(3.4, 5.6, besideLedge(x, z)));
   }
   const p = pondDist(x, z);
   h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
@@ -110,7 +98,10 @@ export function openness(x: number, z: number, lands = GROUNDS) {
     if (l > 18 && l < 40) o = Math.max(o, 1 - smooth(t.w * 0.75, t.w * 1.3, Math.abs(-x * s + z * c + Math.sin(l * 0.4) * 1.1)));
   }
   const wob = Math.sin((x + z) * 0.35) * 0.8;
-  for (let i = 0; i < BACK.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, BACK[i]!, BACK[i + 1]!)));
+  const back = lands === BEFORE ? BACK_ONCE : BACK;
+  for (let i = 0; i < back.length - 1; i++) o = Math.max(o, 1 - smooth(1.1, 2.1, seg(x + wob, z - wob, back[i]!, back[i + 1]!)));
+  if (lands !== BEFORE)
+    o = Math.max(o, 1 - smooth(HOLLOW.r - 2, HOLLOW.r - 0.6, Math.hypot(x - HOLLOW.x + wob * 0.4, z - HOLLOW.z)));
   for (const g of lands) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
@@ -125,7 +116,9 @@ export function edgeAt(x: number, z: number, lands = GROUNDS) {
     seg(x, z, O, CAMP) - 3.6,
     seg(x, z, O, GLADE) - 3.4,
   );
-  for (let i = 0; i < BACK.length - 1; i++) d = Math.min(d, seg(x, z, BACK[i]!, BACK[i + 1]!) - 3.0);
+  const back = lands === BEFORE ? BACK_ONCE : BACK;
+  for (let i = 0; i < back.length - 1; i++) d = Math.min(d, seg(x, z, back[i]!, back[i + 1]!) - 3.0);
+  if (lands !== BEFORE) d = Math.min(d, Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
   for (const g of lands) d = Math.min(d, g.edge(x, z));
   return d;
 }

@@ -107,6 +107,7 @@ const loads = async () => {
 const rules = async () => {
   const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 });
   const r = await page.evaluate((N) => {
+    let ny = -1;
     const g = dbg.game,
       s = dbg.story,
       m = s.swamp,
@@ -121,11 +122,14 @@ const rules = async () => {
       },
       drop = () => {
         const l = s.carry;
+        g.override = { ...N, neckY: ny };
+        go(1.2);
         s.letGo(l);
         go(1);
+        g.override = N;
         return l.at;
       },
-      rug = () => dbg.teleport(-38.4, 16.8, 2.4);
+      rug = () => dbg.teleport(-38.9, 16.9, 3.3);
     g.frozen = true;
     g.override = N;
     s.noSave();
@@ -172,6 +176,9 @@ const rules = async () => {
       hold(L(id));
       return drop();
     };
+    ny = 0.6;
+    o.high = [give('corn'), s.S.jungle.given.length];
+    ny = -1;
     o.gives = [give('corn'), give('melon'), give('gourd')];
     o.after3 = [s.S.jungle.given.length, s.S.jungle.hat];
     o.wig = s.S.jungle.hat;
@@ -192,11 +199,30 @@ const rules = async () => {
     // the hungry one wants nothing else, and then he lets him through
     const north = (id) => {
       s.grace = 99;
-      dbg.teleport(19, -81.6, 3);
+      dbg.teleport(19.6, -81.9, 2.95);
       go(0.3);
+      ny = -0.65;
       hold(L(id));
       return drop();
     };
+    o.level =
+      ((ny = 0),
+      dbg.teleport(19.6, -81.9, 2.95),
+      hold(L('loaf')),
+      (g.override = { ...N, neckY: 0.6 }),
+      go(1),
+      s.letGo(loaf),
+      go(0.2),
+      s.S.caves.fed);
+    /* holding the key never eats it */ s.S.caves.fed = false;
+    loaf.home();
+    dbg.teleport(0, 0.5, 0);
+    hold(loaf);
+    g.override = { ...N, act: true };
+    go(2);
+    g.override = N;
+    go(0.5);
+    o.held = [loaf.at, s.carry === loaf];
     o.hungry = [s.S.caves.fed, north('corn'), s.S.caves.fed, north('loaf'), s.S.caves.fed];
     go(9);
     dbg.teleport(20, -83, 3);
@@ -249,6 +275,8 @@ const rules = async () => {
   ok('then it can', r.free);
   ok('netted: the egg is back with her, and still his to take', r.netted.join() === 'place,true,true', r.netted);
   ok('caught: the same', r.caught === 'place', r.caught);
+  ok('with the neck up nothing can be given', r.high.join() === 'ground,0' && !r.level, [r.high, r.level]);
+  ok('holding the key never loses the bread', r.held.join() === 'mouth,true', r.held);
   ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,rug', r);
   ok('the bread is not for her', r.bread === 'ground', r.bread);
   ok('the hungry one takes the bread and nothing else', r.hungry.join() === 'false,ground,false,gone,true', r.hungry);

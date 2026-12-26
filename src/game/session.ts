@@ -255,7 +255,8 @@ export class Session {
       this.mouthDo();
     }
     if (c && isFood(c.kind) && it.act && this.down > 0.6 && !press) {
-      this.eat(c);
+      if (c.kind === 'bread') this.longFor();
+      else this.eat(c);
       this.down = -9;
     } else if (c && lift && this.down >= 0 && this.down < 0.6 && !this.justGot) this.letGo(c);
     if (lift) {
@@ -333,18 +334,48 @@ export class Session {
     for (const r of this.regions) r.ate?.();
     this.save();
   }
-  private letGo(l: Loot) {
+  /** The bread is for somebody else, and he knows it. He sniffs at it, and that is all. */
+  private longFor() {
+    const h = this.g.hero;
+    h.sighNow();
+    this.page.puff('bread', h.headPos, 1.6);
+    this.g.bus.emit('belly.rumble', { x: h.pos.x, z: h.pos.z });
+  }
+  /** Who would take it here, and whether his head is where it can change hands: near the ground, or level with the hands. */
+  private taker(l: Loot) {
     for (const r of this.regions) {
       const by = r.wants?.(l);
-      if (by) {
-        this.give = { t: 0, at: by.at, by };
-        return;
-      }
+      if (!by) continue;
+      const h = this.g.hero.spheres[5]!,
+        flat = Math.hypot(h.x - by.at.x, h.z - by.at.z),
+        up = by.low ? h.y - floorAt(by.at.x, by.at.z) : Math.abs(h.y - by.at.y);
+      return { by, flat, ok: flat < 1.8 && up < (by.low ? 2.1 : 1.5), down: by.low || h.y > by.at.y };
     }
+    return null;
+  }
+  private letGo(l: Loot) {
+    const t = this.taker(l);
+    if (t?.ok) {
+      this.give = { t: 0, at: t.by.at, by: t.by };
+      return;
+    }
+    for (const r of this.regions) r.refuse?.(l);
     const h = this.g.hero,
-      m = this.tv.setFromMatrixPosition(h.mouth),
-      at = new THREE.Vector3(m.x + Math.sin(h.yaw) * 0.3, floorAt(m.x, m.z) + l.rest, m.z + Math.cos(h.yaw) * 0.3);
+      m = this.tv.setFromMatrixPosition(h.mouth);
+    /* head up: he just opens his mouth */ if (h.neckY > 0.35) {
+      this.carry = null;
+      l.at = 'ground';
+      l.fall = 0;
+      l.p.set(m.x, m.y - 0.1, m.z);
+      this.laid(l);
+      return;
+    }
+    const at = new THREE.Vector3(m.x + Math.sin(h.yaw) * 0.3, floorAt(m.x, m.z) + l.rest, m.z + Math.cos(h.yaw) * 0.3);
     this.give = { t: 0, at, by: null };
+  }
+  private laid(l: Loot) {
+    this.g.bus.emit('item.place', { kind: l.kind });
+    for (const r of this.regions) r.dropped?.(l);
   }
   /** Caught, by whomever: what belongs to the camp goes back there, the egg to the croc mother, his own fruit grows again, anything else is gone. */
   loseMouthful() {
@@ -356,7 +387,8 @@ export class Session {
   }
   /** a new day: whatever was eaten or carried off has grown, been cooked or been put out again */ morning() {
     for (const r of this.regions) r.morning?.();
-    for (const l of this.loot) if (isFood(l.kind) && l !== this.carry && l.at !== 'rug') l.home();
+    for (const l of this.loot)
+      if (isFood(l.kind) && l !== this.carry && l.at !== 'rug' && !(l.kind === 'bread' && l.at === 'ground')) l.home();
   }
   // ---------------------------------------------------------------- every step
   update(dt: number, it: Intent) {
@@ -448,11 +480,11 @@ export class Session {
         if (v.by) {
           this.counts.given++;
           this.did(v.by.to);
+          this.learn('put');
           this.g.bus.emit('item.give', { kind: l.kind, to: v.by.to });
           v.by.done();
         } else {
-          this.g.bus.emit('item.place', { kind: l.kind });
-          for (const r of this.regions) r.dropped?.(l);
+          this.laid(l);
         }
         this.save();
       }
@@ -569,12 +601,16 @@ export class Session {
       else if (!n.ok && (this.easy || !this.knows('aim')))
         pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
-    if (c && !this.give && !this.grab)
-      if (
-        !this.regions.some((r) => r.hint?.(dt, 'mouth', c)) &&
-        isFood(c.kind) &&
-        (this.down > 0.12 || (!this.knows('eat') && c.kind !== 'bread'))
-      )
+    if (c && !this.give && !this.grab) {
+      const t = this.taker(c);
+      if (t) {
+        const p = t.by.at.clone();
+        p.y += 0.75;
+        pg.shun(h.spheres.slice(0, 7), g.rig.cam);
+        /* the key only when it will work; before that, where his head has to go, until he has done it once */ if (t.ok) {
+          if (this.teaches(t.by.to)) pg.hint('put' + t.by.to, p, [MOUTH_KEY], dt, 0, 0, true, true);
+        } else if (this.easy || !this.knows('put')) pg.hint('putaim', p, [aim, t.down ? 'down' : 'up'], dt, 0, 0, false, true);
+      } else if (isFood(c.kind) && c.kind !== 'bread' && (this.down > 0.12 || !this.knows('eat')))
         pg.hint(
           'eat',
           new THREE.Vector3(h.pos.x, h.pos.y + 0.2, h.pos.z),
@@ -583,6 +619,7 @@ export class Session {
           70,
           this.down > 0.05 && !this.justGot ? clamp(this.down / 0.6) : !this.knows('eat') ? (g.time * 0.7) % 1 : 0,
         );
+    }
     for (const r of this.regions) r.hint?.(dt, 'else', l);
   }
   /** Captures of the first clearing: no scene running, nobody thinking, nothing learnt or waiting to be taught. */

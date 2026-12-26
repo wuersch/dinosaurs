@@ -35,7 +35,7 @@ const r = await page.evaluate(async () => {
       yard: C(3.2, 7.4),
       drum: C(2, -1),
       back1: [T.BACK[1].x, T.BACK[1].z],
-      back3: [T.BACK[3].x, T.BACK[3].z],
+      hollow: [T.HOLLOW.x, T.HOLLOW.z],
     };
   for (const l of L.LOOT) want['loot ' + l.id] ??= [l.x, l.z];
   for (const wide of [0.7, 0.95, 1.2]) {

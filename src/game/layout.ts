@@ -1,4 +1,4 @@
-import { CAMP, GLADE, LEDGE } from '../world/terrain';
+import { CAMP, GLADE } from '../world/terrain';
 import { EGG, MOOR, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
@@ -129,6 +129,10 @@ export const CRAGS: [number, number, number][] = [
   [221, 18.5, 2.4],
   [236, 18.8, 3.0],
   [252, 19.2, 2.1],
+  /* where a path once came in from the west: shut from both sides */ [266, 19.9, 2.5],
+  [279, 20.2, 2.9],
+  [291, 20.0, 2.6],
+  [303, 19.8, 2.2],
 ];
 /** solid camp furniture: [prop, x, z, yaw, height that hides, radius] */
 const F = (
@@ -162,10 +166,12 @@ export const FURNITURE = [
   F('boulder', 1.5, 17.0, 2.6, 1.7, 0.8),
 ];
 /** where the guard stands, and how much of the way he fills */
-/** once the guard has heard him the frog stays here, a few steps from the gate */ export const FROG_SEAT = { ...C(15.6, 19.6) };
+/** once the guard has heard him the frog lives here, in the bushes to the side of the gate, and the guard with him */ export const FROG_SEAT =
+  {
+    x: -5.7,
+    z: -22.4,
+  };
 export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 };
-/** rocks along the step behind the camp */
-export const STEP = [-3.0, -1.5, 0, 1.5, 3.0].map((o) => ({ x: LEDGE.x + LEDGE.uz * o, z: LEDGE.z - LEDGE.ux * o, r: 0.6 }));
 export type Act =
   'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';
 export interface Stop extends Spot {

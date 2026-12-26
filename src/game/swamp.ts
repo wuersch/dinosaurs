@@ -1050,7 +1050,7 @@ export class Swamp implements Region {
     if (this.song && (this.song.t -= dt) < 0) this.song = null;
     const { g, page } = this.h;
     for (const l of this.h.loot) {
-      if (l.kind !== 'frog') continue;
+      if (l.kind !== 'frog' || l === this.moved) continue;
       const st = this.frogState.get(l) ?? { t: 3, n: 0, away: 0 };
       this.frogState.set(l, st);
       l.hop = Math.max(0, l.hop - dt * 2.4);
@@ -1081,13 +1081,18 @@ export class Swamp implements Region {
       g.bus.emit('frog.croak', { x, z });
       this.h.loud(x, z, held ? 5 : 13);
       if (!held) this.song = { x, z, t: 3.2 };
-      if (!held && ++st.n > 9) {
+      /* and home again, but not while anybody looks */ if (
+        !held &&
+        ++st.n > 9 &&
+        Math.hypot(g.hero.pos.x - x, g.hero.pos.z - z) > 24
+      ) {
         l.vanish();
         page.puff('star', V(x, y, z), 0.8);
       }
     }
   }
   /** a frog on the ground, singing */ song: { x: number; z: number; t: number } | null = null;
+  /** the one who has moved in with the guard; the camp looks after him */ moved: Loot | null = null;
   private frogState = new Map<Loot, { t: number; n: number; away: number }>();
   // ---------------------------------------------------------------- bodies
   private hide() {

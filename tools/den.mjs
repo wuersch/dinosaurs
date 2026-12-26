@@ -23,8 +23,8 @@ export async function caves(k, { secrets = true } = {}) {
   // the hungry one, and what he has been waiting for
   if (!(await den()).fed) {
     await k.go(...GATE, { near: 0.9, max: 60 });
-    await k.neck(0, 0);
-    await k.wait(700);
+    await k.over(k.go, 20.2, -85.5, -0.25, -0.65);
+    await k.wait(900);
     await k.tap();
     await k.until(() => k.has('bread'), 6, 'him to take the bread');
     await k.say('bread given');

@@ -74,7 +74,7 @@ for (const [n, hat] of on('camp')
 }
 for (const [n, from, to] of on('camp')
   ? [
-      ['up the step behind the camp', [-44, -28.5], [C(-14, 1), C(-12, 3), [-37, -38], C(-16, 4), C(-13, -2)]],
+      ['from the end of the old path in the west', [-46.5, -23], [C(-14, 1), C(-12, 3), [-37, -38], C(-16, 4), C(-13, -2)]],
       [
         'along the outside of the south ridge',
         C(5, 18.5),

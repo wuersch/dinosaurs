@@ -4,7 +4,7 @@ import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
-import { LEDGE, besideLedge, depthAt, heightAt, pastLedge, pondDist, edgeAt, edgeOut } from '../world/terrain';
+import { depthAt, heightAt, pondDist, edgeAt, edgeOut } from '../world/terrain';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
@@ -182,7 +182,6 @@ export class Hero {
   /** where the player meant him to go. What he goes round must not turn him for good. */ private aim = 0;
   teleport(x: number, z: number, yaw = this.yaw) {
     this.aim = yaw;
-    this.below = pastLedge(x, z) > 0.6;
     this.pos.set(x, heightAt(x, z), z);
     this.vel.set(0, 0, 0);
     this.yaw = yaw;
@@ -892,7 +891,6 @@ export class Hero {
     this.blinkT = this.time + 2.6;
     this.bus.emit('hero.bump', { speed: v, x: this.pos.x, z: this.pos.z });
   }
-  /** which side of the step behind the camp he is on */ private below = false;
   private collide() {
     let w = 0;
     for (const c of this.obstacles)
@@ -911,17 +909,6 @@ export class Hero {
           this.pos.z += (dz / d) * (m - d);
         }
       }
-    {
-      // the step behind the camp: down it he hops, up it is too high
-      const s = pastLedge(this.pos.x, this.pos.z),
-        by = besideLedge(this.pos.x, this.pos.z) < 5.5 && Math.abs(s) < 4;
-      if (!by) this.below = s > 0;
-      else if (!this.below) this.below = s > 1.1;
-      else if (s < 1.15) {
-        this.pos.x += LEDGE.ux * (1.15 - s);
-        this.pos.z += LEDGE.uz * (1.15 - s);
-      }
-    }
     for (let n = 0; n < 2; n++) {
       const r = edgeAt(this.pos.x, this.pos.z);
       if (r > 0) {

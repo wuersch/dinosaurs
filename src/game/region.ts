@@ -10,11 +10,12 @@ export type PutLamp = (seed: number, x: number, y: number, z: number, r: number,
 export interface Taker {
   to: string;
   at: THREE.Vector3;
+  /** on the ground: his head has to be down there. Else in somebody's hands: level with them */ low: boolean;
   as: Where;
   done(): void;
 }
-/** What a hint is about: the thing in front of his mouth, the thing in it, or anything else. */
-export type HintFor = 'near' | 'mouth' | 'else';
+/** What a hint is about: the thing in front of his mouth, or anything else. */
+export type HintFor = 'near' | 'else';
 /**
  * A place with its own people, rules and story. The session asks every region in the order of regions.ts; one that has nothing to say leaves a method out.
  * Its land is a Ground (world/ground.ts), what stands on it is planted by the world.
@@ -39,7 +40,8 @@ export interface Region {
   /** he is about to take this. True when it goes differently */ takes?(l: Loot): boolean;
   /** the action key, and nothing within reach */ pressIdle?(): boolean;
   /** not to be had yet, whatever he does */ guards?(l: Loot): boolean;
-  /** he lets go of it here: who gets it */ wants?(l: Loot): Taker | null;
+  /** who would take it here, if his head were in the right place. Asked every frame */ wants?(l: Loot): Taker | null;
+  /** not wanted, or his head is not where it can be taken */ refuse?(l: Loot): void;
   /** he put it on the ground */ dropped?(l: Loot): void;
   /** he has eaten something */ ate?(): void;
   /** a noise everybody hears */ hear?(x: number, z: number, r: number): void;

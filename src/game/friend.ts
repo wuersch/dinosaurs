@@ -36,7 +36,6 @@ export const LINK: [N, N][] = [
   ['glade', 'b0'],
   ['b0', 'b1'],
   ['b1', 'b2'],
-  ['b2', 'peek'],
   ['home', 'shore'],
   ['stall', 'east'],
   ['east', 'shore'],

@@ -174,5 +174,13 @@ export async function player(query = '', o = {}) {
     await wait(ms);
     await k.up(c);
   };
-  return { browser, page, errors, see, plan, goto, neck, tap, stop, wait, key, steer };
+  /** stand so that his lowered head is over a place on the ground (or level with a pair of hands: ny), facing it. from: heading in which he stands off it */
+  const over = async (go, x, z, from, ny = -1, off = 2.75) => {
+    const s = Math.sin(from),
+      c = Math.cos(from);
+    await go(x + s * (off + 1.5), z + c * (off + 1.5), { near: 0.5 });
+    await go(x + s * off, z + c * off, { near: 0.25 });
+    await neck(0, ny);
+  };
+  return { browser, page, errors, see, plan, goto, neck, tap, stop, wait, key, steer, over };
 }

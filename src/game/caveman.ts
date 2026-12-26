@@ -219,6 +219,7 @@ export class Caveman extends Watcher {
       this.set('curious');
     }
   }
+  /** he has given up his post for what charms him, for good */ moved = false;
   private light: { x: number; z: number } | null = null;
   /** Something glows in the dark, or a frog sings to the guard. Whoever is awake and not after him goes there and looks at nothing else. True while it holds him. */
   charm(at: { x: number; z: number } | null) {
@@ -230,8 +231,8 @@ export class Caveman extends Watcher {
   private charmed(dt: number) {
     const q = this.light;
     if (!q) return;
-    const there = this.w.go(q.x, q.z, RULES.walk * 1.25, dt, 1.7);
-    this.act = there ? 'adore' : 'walk';
+    const there = this.w.go(q.x, q.z, RULES.walk * 1.25, dt, this.moved ? 1.3 : 1.7);
+    this.act = !there ? 'walk' : this.moved ? 'sit' : 'adore';
     if (there) {
       this.w.stop(dt);
       this.w.face(q.x, q.z, dt, 5);

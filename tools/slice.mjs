@@ -212,6 +212,7 @@ const HOME = [0, 0.5],
   OUTSIDE = C(11.6, 15.4),
   INSIDE = C(8.0, 9.0),
   RUGAT = [-38.4, 16.6],
+  RUG = [-39.3, 14.2],
   PARTS = ['', 'caves', 'swamp', 'volcano', 'camp'],
   does = (p) => PARTS.indexOf(FROM ?? '') <= PARTS.indexOf(p),
   thing = async (id) => (await loot()).find((q) => q.id === id),
@@ -226,6 +227,7 @@ const HOME = [0, 0.5],
   k = {
     go: (x, z, q = {}) => go(x, z, { max: 50, ...q }),
     neck,
+    over: b.over,
     tap,
     wait,
     say,
@@ -238,6 +240,13 @@ const HOME = [0, 0.5],
 /** a frog (or a light) beside the gate, round to the other side, and in while the guard is busy with it */
 const pastTheGuard = async (id = 'frog3') => {
   for (let i = 0; i < 5; i++) {
+    if ((await S()).frog) {
+      /* he has moved out, for good */ await way([TRAIL, STALL]);
+      if ((await go(...OUTSIDE, { near: 0.9 })) !== 'there') continue;
+      if ((await go(...INSIDE, { near: 0.9, max: 12 })) !== 'there') continue;
+      await say('through the open gate');
+      return true;
+    }
     if (!(await carrying())) {
       const f = await thing(id);
       if (f.at !== 'place') await wait(8000);
@@ -307,8 +316,7 @@ if (!FROM) {
       if (l.at === 'rug' || l.at === 'gone' || !(await get())) continue;
       await say(`has ${id}`);
       if (id !== 'fruit2') await way([HOME, [-20, 9]]);
-      await go(...RUGAT, { near: 0.8 });
-      await neck(0, -0.4);
+      await b.over(go, ...RUG, 0.15);
       await wait(500);
       await tap();
       await wait(1500);
@@ -323,7 +331,7 @@ if (!FROM) {
   }
   await say((await has('disguise')) ? 'disguised' : 'NO disguise');
   await way([[-20, 9], HOME]);
-  // past the guard, to the window, and down the step behind the camp
+  // past the guard, to the window, and out again by the open gate
   for (let i = 0; i < 6 && (await carrying()) !== 'loaf'; i++) {
     const at = (await S()).hatAt;
     if ((await S()).hat === 'ground') {
@@ -338,17 +346,18 @@ if (!FROM) {
     await quiet((await thing('loaf')).x, (await thing('loaf')).z, 4, 25);
     if (!(await take('loaf', C(-14.4, 0.9), -0.55))) continue;
     await say('has the bread');
-    await way(
-      [
-        [-37, -38],
-        [-44, -28],
-        [-46.5, -20],
-      ],
-      { max: 40 },
-    );
-    await say('down the step');
+    await way([C(-13.4, 6.4), C(-6, 9.4), C(2, 8.6), INSIDE, OUTSIDE, STALL, TRAIL], { max: 40 });
+    await say('out with it');
   }
-  await way([[-46, -6], [-39, 11], [-20, 9], HOME, [3, -19], [9, -31], [14, -44], [7, -57]], { max: 40 });
+  await way(
+    [
+      [3, -19],
+      [9, -31],
+      [14, -44],
+      [7, -57],
+    ],
+    { max: 40 },
+  );
   await k.go(15, -66);
 }
 if (does('caves')) {
@@ -405,8 +414,7 @@ if (does('swamp')) {
 if (does('volcano')) {
   if (FROM === 'volcano') await take('stone', [42.4, -98], -0.7);
   for (let i = 0; i < 4 && !(await has('egg in the warm')); i++) {
-    await k.go(62.4, -96.2, { near: 0.7 });
-    await neck(0, 0);
+    await b.over(k.go, 65.2, -95.4, -1.9);
     await wait(500);
     await tap();
     await wait(1600);
@@ -472,7 +480,8 @@ for (let i = 0; i < 8 && !(await has('drum home')); i++) {
   await say('has the drum');
   if ((await way([INSIDE, OUTSIDE, STALL, TRAIL, HOME])) === 'caught') continue;
   await go(...HOME, { near: 1.2 });
-  await wait(400);
+  await neck(0, -1);
+  await wait(700);
   await tap();
   await wait(1500);
 }

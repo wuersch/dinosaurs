@@ -213,6 +213,7 @@ export class Caves implements Region {
   ];
   private roost = { t: 9, awake: 0, on: 0, still: 0 };
   private soak = 0;
+  /** seconds the bread has lain there */ private lay = 0;
   private runT = 0;
   private won = 0;
   private callT = 14;
@@ -327,17 +328,21 @@ export class Caves implements Region {
     this.h.did('nose');
     return true;
   }
+  /** melon? he has had melon for three weeks */ refuse(l: Loot) {
+    const p = this.h.g.hero.pos,
+      q = this.host;
+    if (!this.S.fed && isFood(l.kind) && l.kind !== 'bread' && Math.hypot(p.x - q.x, p.z - q.z) < 7)
+      this.h.page.puff('bread', V(q.x, FLOOR + 2.6, q.z), 1.8);
+  }
   wants(l: Loot): Taker | null {
     const p = this.h.g.hero.pos,
       q = this.host;
     if (!this.S.fed && Math.hypot(p.x - q.x, p.z - q.z) < 7 && isFood(l.kind)) {
-      if (l.kind !== 'bread') {
-        /* melon? he has had melon for three weeks */ this.h.page.puff('bread', V(q.x, FLOOR + 2.6, q.z), 1.8);
-        return null;
-      }
+      if (l.kind !== 'bread') return null;
       return {
         to: 'hungry',
         at: V(q.x, FLOOR + 1.35, q.z + 0.5),
+        low: false,
         as: 'gone',
         done: () => {
           this.S.fed = true;
@@ -352,6 +357,7 @@ export class Caves implements Region {
     return {
       to: 'bowl',
       at: V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 0.55, BOWL.z),
+      low: true,
       as: 'dome',
       done: () => {
         this.S.bowl = 'egg';
@@ -423,7 +429,8 @@ export class Caves implements Region {
     const turn = (to: number, k: number) => (q.yaw = wrapAngle(q.yaw + wrapAngle(to - q.yaw) * (1 - Math.exp(-k * dt))));
     if (!this.S.fed) {
       /* left lying anywhere near him it does not lie there for long */ const l = this.h.thing('loaf');
-      if (l.at === 'ground' && Math.hypot(l.p.x - q.x, l.p.z - q.z) < 7.5) {
+      this.lay = l.at === 'ground' && Math.hypot(l.p.x - q.x, l.p.z - q.z) < 7.5 ? this.lay + dt : 0;
+      if (this.lay > 4) {
         l.vanish();
         this.S.fed = this.S.met = true;
         q.t = 0;
@@ -946,7 +953,7 @@ export class Caves implements Region {
     const at = lamp ? { x: lamp.p.x, z: lamp.p.z } : null;
     let n = 0;
     for (const m of this.jungle.men) {
-      const here = at && m.w.dist(at.x, at.z) < DEN.lure ? at : null;
+      const here = at && !m.moved && m.w.dist(at.x, at.z) < DEN.lure ? at : null;
       if (m.charm(here ?? (m.gate ? this.jungle.draw_ : null)) && here) n++;
     }
     this.swamp.man.lured = at && this.swamp.man.dist(at.x, at.z) < DEN.lure + 5 ? at : null;
@@ -1247,14 +1254,6 @@ export class Caves implements Region {
   hint(dt: number, about: HintFor, l: Loot | null) {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
-    if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 7) {
-      if (this.h.teaches('hungry')) pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), [MOUTH_KEY], dt);
-      return true;
-    }
-    if (about === 'mouth' && l?.kind === 'stone' && this.S.bowl === 'none' && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 5.5) {
-      pg.hint('bowl', V(BOWL.x, FLOOR + 1.5, BOWL.z), [MOUTH_KEY], dt, 0, 0, true);
-      return true;
-    }
     if (about === 'else' && this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5)
       pg.hint('ask', V(PLUG.x - 2.2, FLOOR + 1.6, PLUG.z + 0.8), [MOUTH_KEY], dt, 0, 0, true);
     if (

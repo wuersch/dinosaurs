@@ -20,7 +20,7 @@ import {
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
-import { furnish, makeRoom, wilds, FURNISHED } from './dressing';
+import { furnish, makeRoom, overgrow, wilds, FURNISHED } from './dressing';
 import { swampland } from './bog';
 import { cavern, caveRock } from './cavern';
 import { SWAMP, MOOR } from './marsh';
@@ -288,6 +288,7 @@ export class Clearing {
     makeRoom(items, this.obstacles, sown);
     swampland(items, this.obstacles, new Rng(seed + 900));
     cavern(items, this.obstacles, new Rng(seed + 1300));
+    overgrow(items, this.obstacles, new Rng(seed + 1700));
     caveRock(pipe.scene);
     this.plant(items, seed);
   }

@@ -1,23 +1,8 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
-import {
-  atWindow,
-  CAVES,
-  COVERS,
-  RIDGES,
-  CRAGS,
-  FURNITURE,
-  FORAGER,
-  RUG,
-  NEST,
-  FRUIT,
-  FIRE,
-  PITS,
-  GRAN,
-  STEP,
-} from '../game/layout';
-import { STALL, CAMP, GLADE, LEDGE, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
+import { atWindow, CAVES, COVERS, RIDGES, CRAGS, FURNITURE, FORAGER, RUG, NEST, FRUIT, FIRE, PITS, GRAN } from '../game/layout';
+import { STALL, CAMP, GLADE, HOLLOW, openness as openNow, openBefore as openness, edgeBefore as edgeAt, noise2 } from './terrain';
 interface Item {
   dead?: boolean;
   s: string;
@@ -111,15 +96,6 @@ export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
   block(GRAN.x + 1.9, GRAN.z - 0.2, 0.3, 0);
   put('flame', GRAN.x + 1.9, GRAN.z - 1.5, 0.5, 2, 5);
   put('pit', GRAN.x + 1.9, GRAN.z - 1.5, 0.8, 0);
-  STEP.forEach((q, i) =>
-    put(
-      'ridge',
-      q.x + LEDGE.ux * 0.55,
-      q.z + LEDGE.uz * 0.55,
-      0.9 + 0.08 * (i % 3),
-      Math.atan2(LEDGE.ux, LEDGE.uz) + (i % 2 ? Math.PI : 0),
-    ),
-  );
   put('vine', FRUIT.x, FRUIT.z, 1, 0);
   put('vine', GLADE.x + 4.2, GLADE.z - 4.4, 0.99, 2);
 }
@@ -234,4 +210,20 @@ export function wilds(items: Item[], solid: Obstacle[], r: Rng) {
   );
   sow('litter', 70, 0.7, [0.8, 1.7], (x, z, _e, o) => smooth(0.12, 0.4, o) * (1 - smooth(0.7, 1, o)) * clump(x + 9, z, 0.5));
   void own;
+}
+/** The path that once came into the camp from the west has grown over; it ends in a small clearing. Sown last, by dice of its own. */
+export function overgrow(items: Item[], solid: Obstacle[], r: Rng) {
+  const inside = (q: { x: number; z: number }) => Math.hypot(q.x - HOLLOW.x, q.z - HOLLOW.z) < HOLLOW.r - 0.5;
+  for (const i of items) if (inside(i)) i.dead = true;
+  for (let i = solid.length - 1; i >= 0; i--) if (inside(solid[i]!)) solid.splice(i, 1);
+  const own: Item[] = [];
+  for (let i = 0; i < 900 && own.length < 34; i++) {
+    const x = r.range(-50, -36),
+      z = r.range(-40, -24);
+    if (openness(x, z) < 0.3 || openNow(x, z) > 0.08 || Math.hypot(x - CAMP.x, z - CAMP.z) < 20.5) continue;
+    const s = ['treefern', 'broadleaf', 'fern', 'youngfern', 'fern', 'rock'][own.length % 6]!;
+    if (own.some((q) => Math.hypot(q.x - x, q.z - z) < (s === 'treefern' || s === 'youngfern' ? 2.4 : 1.2))) continue;
+    own.push({ s, x, z, k: r.range(0.9, 1.4), yaw: r.range(0, 6.28), tint: SPECIES[s]!.tints[0]! });
+  }
+  items.push(...own);
 }
