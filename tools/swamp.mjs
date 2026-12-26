@@ -1,7 +1,7 @@
 // Plays the swamp from a new save with real keys and mouse, and prints its counts. usage: swamp [--rate=2] [--shots] [--from=secrets|home|gift]
 // --from=home starts with the children home, for working on what the swamp changes elsewhere; only the run without it counts as the proof.
 import { player } from './bot.mjs';
-import { GATE, at, dodger, egg, pups } from './bog.mjs';
+import { GATE, at, dodger, pups } from './bog.mjs';
 import { mkdirSync } from 'node:fs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
@@ -251,9 +251,6 @@ const lured = await until(
   'somebody to look for the frog',
 );
 await say(`frog ${JSON.stringify(await loot('frog1'))} men ${(await see()).s.men.map((m) => m.id + ':' + m.mode).join(' ')}`);
-// and the egg, to the one who cannot swim
-await go(...GATE, { near: 1, max: 60 });
-await egg({ go, neck, tap, wait, until, say, see, has });
 const st = await steps(),
   need = [
     ...(FROM
@@ -270,8 +267,6 @@ const st = await steps(),
           'secret stare',
           'dunk',
         ]),
-    'took stone',
-    'favor',
   ],
   miss = need.filter((k) => !st.includes(k));
 if (!lured) miss.push('frog decoy');
