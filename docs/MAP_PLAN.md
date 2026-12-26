@@ -239,6 +239,24 @@ Seen on the way, not touched: the reeds at 49.3, -22.2 in the swamp hide him alt
 5. A fresh tester who knows nothing plays from the nest. The report says whether and after how long the trail was found.
 6. The reeds at 49.3, -22.2 in the swamp are looked at: they hide him though none are drawn (found in run 2). Afterwards what hides him there can be seen, or it does not hide him.
 
+**Carried out on 2026-12-26, one point open, waiting for the user's review.** Proof: `check --only=lines` has no findings and now fails when there is one; `docs/survey/run3_before_after.jpg`; `walk --only=swamp,caves,fernway,glade` gets to every end; `swamp` and `slice` COMPLETE from a new save with 0 console errors; `check`, `reach`, `cheat --part=camp`. Nothing is drawn or planted at 49.3, -22.2 any more, and nothing hides him there.
+
+Two fresh testers, about the trail behind the nest:
+- The first did not find it in 400 s. They crossed its start at 13 s and went after a waymark further east. That waymark now stands at the trail's end (4.4, -35).
+- The second saw single footprints at 55 to 57 s, was unsure of them, lost them among the ferns, saw the waymark at 62 s and was on the people's road at 64 s.
+
+**Open:** the trail along the stream traps people. Its lane opened the rock behind the signpost, where nothing shows the trail, and the old border stands unseen on both sides. The second tester was stuck there for over a minute (15.9, -53 to 20.9, -59.6); before run 3 that place was shut. Proposal: keep the line but leave its lane shut until run 6 draws something there or run 7 takes the border away.
+
+What is different from the plan:
+- The pond's water is raised by 30 cm: it lay 16 cm below the swamp's, and the rill would have run uphill.
+- The rill, the spring and the swamp's arm to the east are built here, since no other run claims them.
+- The signpost stands at the new fork (14.4, -46.4), and each bend of the people's road on the rock has a boulder as its reason.
+- The painted wide place at the old stall is gone. The big tree at the gate, some ferns and some rocks were moved by hand, out of the ways.
+- The friend and the final chase go past the nest and round the pond. The pointer leads to the caves by the camp road and never gives the hidden trail away.
+- `census --move`: moving one corner of the way through the ferns changes 4 plants up to 26.8 m away, in the swamp. Cause not looked into.
+- A new trace is stored, because the ground under the old one moved.
+- Three tools were wrong, not the game: a tap could fall between two pictures (`bot`), `swamp` did not count the charmed guard as lured by the frog, and tried only once to put it down, `slice --from=volcano` began facing away from the egg. The missing frog decoy and the missed egg happen on the code from before run 3 too.
+
 ### Run 4: stump, totem, nobody caught outside
 **Could go wrong:** the higher loop is out of reach or gets caught on the way up; old saves look for the forager or his melon; a thick totem stands in the way of cook or chief. He starts his run while the hero is not looking, or something stands between him and the stump. For one run the boulder and the stump both teach the same thing.
 **How you see it:** hatch the friend and watch: he runs into the stump without being asked, and the key appears. Then stand in front of the totem and know what to do.
