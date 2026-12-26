@@ -457,13 +457,65 @@ const MAKE = {
       0.14,
     );
   },
-  shell: (P: Pen, r: Rng) => {
-    for (const [x, z, a] of [
-      [0.24, 0.1, 0.5],
-      [-0.24, 0, 2.6],
-      [0.05, -0.24, 4.4],
-    ] as const)
-      P.blob([x, 0.07, z], [0.17, 0.09, 0.14], r, 0.25 + a * 0.01, 9, 0, 3);
+  /* what is left of the egg: the lower half, still standing, thick, with a jagged edge, and three pieces */ shell: (
+    P: Pen,
+    r: Rng,
+  ) => {
+    const N = 18,
+      at = (a: number, h: number, R: number): [number, number, number] => {
+        const q = Math.sqrt(Math.max(0, 1 - h * h));
+        return [Math.sin(a) * q * 0.235 * R, h * 0.27 * R, Math.cos(a) * q * 0.235 * R];
+      },
+      face = (a: number[], b: number[], c: number[], d: number[], n: [number, number, number], pal: number) => {
+        type T = [number, number, number];
+        const u = [0, 1, 2].map((i) => c[i]! - a[i]!),
+          v = [0, 1, 2].map((i) => d[i]! - a[i]!),
+          s =
+            (u[1]! * v[2]! - u[2]! * v[1]!) * n[0] +
+            (u[2]! * v[0]! - u[0]! * v[2]!) * n[1] +
+            (u[0]! * v[1]! - u[1]! * v[0]!) * n[2];
+        if (s >= 0) P.quad(a as T, b as T, c as T, d as T, n, pal, 1);
+        else P.quad(a as T, d as T, c as T, b as T, n, pal, 1);
+      },
+      edge = Array.from({ length: N }, (_, k) => (k % 2 ? 0.02 : 0.42) + r.range(-0.12, 0.12)),
+      rows = 5;
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * 6.283,
+        b = ((k + 1) / N) * 6.283,
+        A = edge[k]!,
+        B = edge[(k + 1) % N]!,
+        m = (a + b) / 2;
+      for (let j = 0; j < rows; j++) {
+        const h = (e: number, q: number) => -1 + (e + 1) * (q / rows),
+          y = h((A + B) / 2, j + 0.5),
+          o = Math.sqrt(Math.max(0.02, 1 - y * y));
+        for (const [R, pal, s] of [
+          [1, 9, 1],
+          [0.86, 12, -1],
+        ] as const)
+          face(
+            at(a, h(A, j), R),
+            at(b, h(B, j), R),
+            at(b, h(B, j + 1), R),
+            at(a, h(A, j + 1), R),
+            [Math.sin(m) * o * s, y * s, Math.cos(m) * o * s],
+            pal,
+          );
+      }
+      face(at(a, A, 1), at(b, B, 1), at(b, B, 0.86), at(a, A, 0.86), [0, 1, 0], 9);
+    }
+    for (let i = 0; i < 13; i++) {
+      const p = at(r.range(0, 6.28), r.range(-0.75, -0.05), 0.985);
+      P.blob(p, [0.042, 0.042, 0.042], r, 0.1, 16, -9, 2);
+    }
+    for (const [x, z, s] of [
+      [0.74, 0.32, 1],
+      [-0.6, 0.62, 0.8],
+      [0.22, 0.9, 0.65],
+    ] as const) {
+      P.blob([x, -0.33, z], [0.13 * s, 0.045, 0.1 * s], r, 0.28, 9, -9, 2);
+      P.blob([x + 0.02, -0.295, z], [0.035 * s, 0.02, 0.035 * s], r, 0.1, 16, -9, 2);
+    }
   },
   club: (P: Pen, r: Rng) =>
     P.tube(
