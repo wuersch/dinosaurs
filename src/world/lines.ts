@@ -67,6 +67,7 @@ export interface Way {
   /** between these two z it turns into the people's earth */ soil?: [number, number];
   /** between these two z it gets narrower, to this share of its width */ thin?: { from: number; to: number; k: number };
   /** half the width of the ground he can walk on */ lane: number;
+  /** the line is there and nothing solid is put on it, but he cannot walk it yet */ shut?: true;
 }
 /** The two straight strips of ground he can walk on under the ways to the camp and to granny. */
 export const LANES = { camp: { to: CAMP, r: 3.6 }, glade: { to: GLADE, r: 3.4 } };
@@ -238,6 +239,7 @@ export const NEST_TRAIL: Way = {
       ],
       trod: [0.4, 1.15],
       lane: 2.1,
+      /* over the bare rock nothing shows it yet, and between its unseen edges people got stuck. Run 6 or 7 of docs/MAP_PLAN.md opens it */ shut: true,
     },
   ];
 /** half the width of the way in from the steps, and of the passage from the hall to the outlook */ export const DOORWAY = 2.7,

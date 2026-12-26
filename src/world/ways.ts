@@ -58,7 +58,7 @@ export function trodden(x: number, z: number): [open: number, earth: number] {
   }
   return [open, earth];
 }
-const LANED = [TO_SWAMP, BACK, ...TRAILS].map((w) => LAID.get(w)!);
+const LANED = [TO_SWAMP, BACK, ...TRAILS.filter((t) => !t.shut)].map((w) => LAID.get(w)!);
 /** metres to the edge of the ground he can walk on along the ways, negative on it; without the trails if one asks for what may grow there. Those over the rock are in stone.ts */
 export const laneEdge = (x: number, z: number, trails = true) => {
   let d = 99;

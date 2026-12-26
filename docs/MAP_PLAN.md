@@ -239,13 +239,13 @@ Seen on the way, not touched: the reeds at 49.3, -22.2 in the swamp hide him alt
 5. A fresh tester who knows nothing plays from the nest. The report says whether and after how long the trail was found.
 6. The reeds at 49.3, -22.2 in the swamp are looked at: they hide him though none are drawn (found in run 2). Afterwards what hides him there can be seen, or it does not hide him.
 
-**Carried out on 2026-12-26, one point open, waiting for the user's review.** Proof: `check --only=lines` has no findings and now fails when there is one; `docs/survey/run3_before_after.jpg`; `walk --only=swamp,caves,fernway,glade` gets to every end; `swamp` and `slice` COMPLETE from a new save with 0 console errors; `check`, `reach`, `cheat --part=camp`. Nothing is drawn or planted at 49.3, -22.2 any more, and nothing hides him there.
+**Done on 2026-12-26.** Proof: `check --only=lines` has no findings and now fails when there is one; `docs/survey/run3_before_after.jpg`; `walk --only=swamp,caves,fernway,glade` gets to every end; `swamp` and `slice` COMPLETE from a new save with 0 console errors; `check`, `reach`, `cheat --part=camp`. Nothing is drawn or planted at 49.3, -22.2 any more, and nothing hides him there.
 
 Two fresh testers, about the trail behind the nest:
 - The first did not find it in 400 s. They crossed its start at 13 s and went after a waymark further east. That waymark now stands at the trail's end (4.4, -35).
 - The second saw single footprints at 55 to 57 s, was unsure of them, lost them among the ferns, saw the waymark at 62 s and was on the people's road at 64 s.
 
-**Open:** the trail along the stream traps people. Its lane opened the rock behind the signpost, where nothing shows the trail, and the old border stands unseen on both sides. The second tester was stuck there for over a minute (15.9, -53 to 20.9, -59.6); before run 3 that place was shut. Proposal: keep the line but leave its lane shut until run 6 draws something there or run 7 takes the border away.
+**The trail along the stream is shut (decided by the user).** Its lane had opened the rock behind the signpost, where nothing shows the trail and the old border stands unseen on both sides; the second tester was stuck there for over a minute (15.9, -53 to 20.9, -59.6). The line stays and nothing solid is put on it, but he cannot walk it (`shut` in `lines.ts`). Run 6 or 7 opens it again, see there.
 
 What is different from the plan:
 - The pond's water is raised by 30 cm: it lay 16 cm below the swamp's, and the rill would have run uphill.
@@ -253,7 +253,10 @@ What is different from the plan:
 - The signpost stands at the new fork (14.4, -46.4), and each bend of the people's road on the rock has a boulder as its reason.
 - The painted wide place at the old stall is gone. The big tree at the gate, some ferns and some rocks were moved by hand, out of the ways.
 - The friend and the final chase go past the nest and round the pond. The pointer leads to the caves by the camp road and never gives the hidden trail away.
-- `census --move`: moving one corner of the way through the ferns changes 4 plants up to 26.8 m away, in the swamp. Cause not looked into.
+- `census --move` found two sedges behind the swamp, up to 26.8 m from the moved way through the ferns, that took another shape (none moved). Cause: what is set by hand gets its shape from a running number, and the ring behind the swamp leaves a plant out where there is no room, which shifted the number for all after it. The ring and the fisherman's rushes, the only two set under a condition, now take their shape from the spot. The same trial: farthest change 3.3 m. Place, size and colour of all 3,002 plants stayed; 43 have another shape.
+- **For runs 5 and 6:** the running number still holds for the fixed lists set by hand. Whoever adds or takes out an entry there changes the shape, not the place, of later ones of the same kind.
+- **For run 6, point 5:** `census --move` measures from the straight lines between a way's corner points, but the way is laid as a curve and its next stretch bends too. So it reads up to 9.0 m for two grasses at the first corner of the people's road that stand 2 m from what moved. Measure from the laid line before going by the 8 m.
+- `slice` sometimes misses the bowl with the egg: twice in the runs of this day, with the parts before it played; four repeats passed. Cause not found.
 - A new trace is stored, because the ground under the old one moved.
 - Three tools were wrong, not the game: a tap could fall between two pictures (`bot`), `swamp` did not count the charmed guard as lured by the frog, and tried only once to put it down, `slice --from=volcano` began facing away from the egg. The missing frog decoy and the missed egg happen on the code from before run 3 too.
 
@@ -306,6 +309,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 3. `reserve` at ten spots, including four in the forest: below 14 ms.
 4. `slice` passes.
 5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
+6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
 
 ### Run 7: open the jungle
 The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, the ridge, and other things that are solid and look it.
@@ -319,6 +323,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 4. 40 chases that leave the roads: nobody stuck for more than 3 s, friend never lost; the finale from camp to swamp complete.
 5. A whole `slice` from a new save, and `reserve` below 14 ms at the spots of run 6.
 6. The trees in the east are solid. That is done first, before the jungle is opened; since run 2 it is known that they have no body.
+7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
 
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
