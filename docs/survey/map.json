@@ -1,10 +1,10 @@
 {
  "walkable": {
   "now": 4458,
-  "later": 5836
+  "later": 5831
  },
  "stopsMetres": {
-  "thing": 654,
+  "thing": 660,
   "green": 352.2,
   "nothing": 101.1,
   "cliff": 43.8
@@ -12,7 +12,7 @@
  "stoppedBy": {
   "bigtree": 157,
   "rock": 312,
-  "solid without a plant or rock of its own": 191,
+  "solid without a plant or rock of its own": 211,
   "log": 7,
   "fern": 14,
   "waymark": 37,
@@ -327,6 +327,11 @@
    "x": -21.7,
    "z": -42.8,
    "r": 0.22
+  },
+  {
+   "x": 60.6,
+   "z": -90.2,
+   "r": 0.45
   },
   {
    "x": 65.2,

@@ -270,6 +270,23 @@ What is different from the plan:
 3. `story` loads the old saves, including one with the melon in his mouth.
 4. Ten chases out of the gate with real keys: caught outside 0 times.
 
+**Done on 2026-12-26, waiting for the user's review.** Proof: strips from `moments run4` (stump, totem, loop); `slice --from=volcano` COMPLETE, `cheat --part=drum` all shut; `story` with two saves that hold the melon; `outside --n=10`: ten chases beyond the gate, somebody within reach each time, caught outside 0 times; a whole `slice` from a new save COMPLETE, caught four times, all in the camp with the bread. `check`, `reach` and `census --cmp` pass.
+
+First of all, the missed egg from run 3: the test player came on a heading between two of its eight, stood turned away, and its head hung 1.4 to 2.1 m beside the bowl (the game allows 1.8 m). 3 of 25 missed before, 0 of 16 after. The game was not at fault.
+
+What is different from the plan:
+- **Berries (`wild`) lie where the man had his lunch.** Without his melon, whoever eats the first fruit has only one food left on land for granny. The plan counted four and overlooked that breakfast.
+- **The loop needs the neck right up:** the mouth has to pass 4.75 m, more than the 2 m the plan adds. At 4.4 m it came off with the neck at 0.8.
+- The loop and its rope are drawn now and slide up the totem. Before, nothing of it could be seen.
+- **The hatchling waits** until the whole stump is in the picture (7 s at most), and the camera steps back for it. He goes round the hero if the hero stands in the line.
+- The stump needs no entry in the save: it lies as soon as the friend is his.
+- **Whoever gave up outside the gate** was sent after him again by the next man's alarm. He now stays given up.
+- The man at his lunch is also gone from the sleepers at night, and his clearing has grown over.
+- A new trace is stored, because one man and his melon are missing from it.
+- New tools: `moments` (strips) and `outside` (chases). `HEADLESS=1` plays without a window, for a locked screen, where macOS draws nothing and the game stands still. Two at once were not reliable that way; one at a time was.
+
+Seen on the way, not touched: `camp` reports the kid turning on the spot for 2 s at 3, 5.3 in the camp. Whether it did so before this run was not checked.
+
 ### Run 5: mountain
 Mountain, tunnel, gate, tarn, cliff edge, height of the outlook. The short way down and its boulder go. **The camera's tilt in the clearing before the cave belongs to this run**, since without it the mountain is not seen. Ridge and camp floor do not, they are run 5b. **Form only, today's rock look.**
 
