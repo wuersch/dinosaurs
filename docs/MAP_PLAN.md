@@ -4,6 +4,7 @@ How the world should be, as one place. Nothing in the world was changed for this
 
 - **Before:** [map.jpg](survey/map.jpg). **After:** [map_plan.jpg](survey/map_plan.jpg), same frame and scale. The plan is painted over the old picture by hand: places are right, single plants are not.
 - Letters in brackets, like (K), are the letters on the plan. Positions are x, z in metres; north is negative z.
+- **Reviewed by the user on 2026-12-26;** the answers are worked in, see "Decided in the review" at the end. The drawn map is from before the review: it still shows the warm pool with its trail (V) and the way from the nest to the camp too narrow. Where picture and text differ, the text counts.
 - "Tried" means measured in the running game with the change made in memory only.
 
 ![](survey/map_plan.jpg)
@@ -24,7 +25,7 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 ## Three things you should know first
 1. **The invisible border is all that shuts the hall today.** Without it he walks through the cliffs, which are only pictures. The stone ring of the camp is nearly tight: two gaps of about 2 m, side by side at -34, -29.6 and -36, -30.4. So the mountain has to stand, and those gaps have to be filled, before the jungle is opened. This decides the order of the runs.
 2. **The volcano stands north of the outlook, and the camera always looks north.** Your sketch has the cliff edge in the east, where he would never see the volcano beyond it. In the plan the edge runs round the north, east and south sides (J).
-3. **The camera hardly shows height.** It looks down at him, and the top of the picture is still about 8 degrees below the horizon. A high mountain stays out of the picture on foot. What he sees is its foot, its sides and the shadow. In the clearing before the cave the camera therefore has to tilt up, as it already does at the outlook.
+3. **The camera hardly shows height.** It looks down at him, and the top of the picture is still about 8 degrees below the horizon. A high mountain stays out of the picture on foot. What he sees is its foot, its sides and the shadow. In the clearing before the cave the camera therefore has to tilt up, as it already does at the outlook. That tilt is part of run 5.
 
 ## The places
 
@@ -33,9 +34,10 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 |---|---|---|
 | **People's road** (K), 78 m | Gate -13.6, -28.3; round the ridge's south end; 4.6, -31; 11.4, -44.3; 8.6, -57.5; clearing; cave mouth | Trodden brown earth, 2.8 m wide with ragged edges. The red-hand stones move here. In the clearing it is only a thin worn line |
 | **Swamp road** (A), 34 m | Nest, 5.8, 2.9, 14.8, 3.4, 21.1, 2.2, 28.8, -8.6 | His own way, 2.4 m wide, 4 m clear of the pond. The ground gets wetter over the last 12 m |
-| **Nest to camp, nest to granny, granny to the mushroom ring, swamp to signpost** | As today, no new course | His ways too: narrowed to 1.4 to 1.8 m, winding, green in the middle. Brown earth only on the last steps before the gate |
+| **Nest to camp**, 29 m | As today, no new course | A real path, as clear and as wide as today. Near the nest it is his kind; from about where the keep-out signs stand, -12.6, -21, it turns into the people's trodden earth. So the gate has a proper way leading to it from the south, and the road from the cave from the east |
+| **Nest to granny, granny to the mushroom ring, swamp to signpost** | As today, no new course | His ways too: narrowed to 1.4 to 1.8 m, winding, green in the middle |
 | **Trail from the nest to the road** (B), 31 m | 2, -7; 0.2, -13.4; 5.2, -25; 4.6, -31 | No path. A gap in the ferns behind the nest, bent leaves, a print. No sign and no pointer |
-| **Faint trails** (dotted) | Pond to lower ford; granny's way to the old path; signpost along the stream to the clearing; over the ridge; lower ford to the warm pool (V) | A line of lower plants, 0.9 m wide. Each ends at a place or at another way |
+| **Faint trails** (dotted) | Pond to lower ford; granny's way to the old path; signpost along the stream to the clearing; over the ridge | A line of lower plants, 0.9 m wide. Each ends at a place or at another way |
 
 **The bends have a reason:** the end of the ridge at -1, -33; a rock at the signpost; the foot of the ridge and a boulder at 13, -57; the pond on the way to the swamp.
 
@@ -52,14 +54,14 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 - **Inside:** roof, tunnel and front lift off the page when he is in the hall, as the front does today.
 - **Exit to the volcano** (P): the passage becomes a tunnel of 14 m that climbs 2.5 m and ends in a rock gate at 52, -98. The black wall with its vertical edge goes.
 - **Outlook:** 2.5 m higher than the forest. Its border is the drop, with a broken rim and a few loose stones, seen from the middle. In the north there is haze and the volcano behind it. The only way in is the tunnel.
-- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, runs over the south edge into a small warm pool in the forest (V, my addition). That pool is what the trail there is for.
+- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, keeps its size. Its run-off, the warm pool in the forest below (V) and the trail to it wait for the later run on the volcano's look.
 - **Short way down** (E): shelf, boulder and upper ford go; forest grows there.
 
 ### The clearing before the cave (L, M)
 Grass, about 19 m across around 18, -75.6. Bare earth only in a flat patch from the hungry one's fire to the mouth. Bare rock ends at the foot of the mountain; the way there is forest. The change from grass to rock takes 4 to 6 m of scree and thinning plants.
 
 ### Camp, ridge and gate
-- **The round ring stays.** The two gaps get a boulder each. The camp floor rises by about 1.2 m, so the way in at the gate goes level or slightly up instead of down.
+- **The round ring stays.** The two gaps get a boulder each. The camp floor stays as high as it is. If the user still wants the camp higher once the ridge stands, that becomes a small run of its own with the camp's checks.
 - **Ridge** (H): from -1, -33 to -2, -64.5, 3 m clear of the ring, about 3 m high. He can walk over it: a wall there would break your rule. From its back, with his neck up, he looks into the camp from about 19 m, further than anybody there can see him (14 m).
 - **Outside the gate nobody catches him.** The man at his lunch goes (G), with his melon. Four foods for granny are left outside the camp. Whoever chases him still runs out of the gate and gives up at the leash, as today, but does not lunge out there.
 - **The berries** lie 1.2 m behind the southern stones. Once he can walk outside, his neck would reach them, so they move further in.
@@ -68,7 +70,7 @@ Grass, about 19 m across around 18, -75.6. Bare earth only in a flat patch from 
 Her whole corner moves 0.7 m east and 4.6 m south, granny to -37.8, 18. Every piece then stands at least 3.8 m from the paths. The fruit moves from -32.8, 10.9 to -33.6, 8.9, or it hangs over the way in.
 
 ### Stump and totem
-- **Burnt stump** (Q) at 60.6, -90.2: upright, charred, smoking, about 3 m high, 7 m from the warm stones and 7 m off his line to them. It falls away from the hatchling and stays lying.
+- **Burnt stump** (Q) at 60.6, -90.2: upright, charred, smoking, about 3 m high, 7 m from the warm stones and 7 m off his line to them. It blocks nothing, so nobody has a reason to ram it: the hatchling knocks it over by himself, as the first thing he does after hatching, and the key is shown then. It falls away from him and stays lying.
 - **Totem** (R), where the post is: 3.4 m high, which is his height with a level head. Same upright shape and same broken top as the stump, painted. Rammed, it leans as the post does now, and its top is then at 3.1 m. With his neck right up his head is at 5.2 m, so lifting the loop over the top takes nearly all of it. The lift has to be raised by about 2 m. Rope, chief, drum and order of steps stay.
 
 ### The outer edge (U)
@@ -97,7 +99,7 @@ Behind it 10 to 15 m of dense forest, then thinner to the end of the sheet. The 
 | 8 The path to the caves is a strip | New course, uneven width, bends with a reason. The block at 12.6, -67.6 goes | 3 |
 | 9 Regions packed together | Smaller clearings, 20 m of forest and more between places. The 26 m promised in DESIGN are replaced by "forest between, never clearing to clearing" | 6 |
 | 10 Rock as a carpet on a meadow | Rock only at the mountain, scree over 4 to 6 m | 5, 6 |
-| 11 Outlook without an edge, twin springs | Cliff edge; springs of two sizes, one with a run-off | 5 |
+| 11 Outlook without an edge, twin springs | Cliff edge; springs of two sizes. The run-off waits for the run on the volcano's look | 5, later |
 | 12 Forest is a hem | Forest everywhere. The camp ring stays round, people built it. Its reeds stay for now: they are hiding places tuned for sneaking | 6 |
 | 13 Third stub south of home | Goes | 3 |
 | 13 Swamp, sudden change | Wetter over 12 m, plants of both kinds mixed | 3, 6 |
@@ -158,7 +160,7 @@ A check then says of every way: does it start and end at a place, does it cross 
 - **Why not later:** run 6 sows about as many plants again. Doing it first means judging the forest once, not twice.
 
 ## The runs
-Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look.
+Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look. Runs 5 and 6 also stop once on the way and wait.
 
 **Where I cut differently from your guess:**
 - **The stump and totem come before the mountain** (your f before e). The mountain takes away the boulder that teaches the hard head. The new teacher has to stand first.
@@ -166,7 +168,7 @@ Each run holds one kind of change and leaves a playable game. I would commit aft
 - **Your d becomes two runs:** first the forest grows, then the border opens. One is a question of look and frame time, the other of rules and reach. If something is wrong afterwards, we know which one did it.
 - **The clearing before the cave** moves from the mountain run to the forest run: it is planting, not rock.
 
-Times are mine, a rough guess from the size of the change and how long the checks take. Your playing and looking comes on top.
+Times are mine, a rough guess from the size of the change and how long the checks take. Your playing and looking comes on top, also at the stops in runs 5 and 6.
 
 | Run | Kind of change | Size | My time |
 |---|---|---|---|
@@ -213,18 +215,21 @@ Times are mine, a rough guess from the size of the change and how long the check
 5. A fresh tester who knows nothing plays from the nest. The report says whether and after how long the trail was found.
 
 ### Run 4: stump, totem, nobody caught outside
-**Could go wrong:** the higher loop is out of reach or gets caught on the way up; old saves look for the forager or his melon; a thick totem stands in the way of cook or chief. For one run the boulder and the stump both teach the same thing.
-**How you see it:** hatch the friend and ram the stump. Then stand in front of the totem and know what to do.
+**Could go wrong:** the higher loop is out of reach or gets caught on the way up; old saves look for the forager or his melon; a thick totem stands in the way of cook or chief. He starts his run while the hero is not looking, or something stands between him and the stump. For one run the boulder and the stump both teach the same thing.
+**How you see it:** hatch the friend and watch: he runs into the stump without being asked, and the key appears. Then stand in front of the totem and know what to do.
 
 **Done when**
-1. Strips of three moments: the stump falls, the totem leans, the loop is lifted with the neck right up.
+1. Strips of three moments: the hatchling, just hatched, knocks the stump over with no key pressed, and the key is shown then; the totem leans; the loop is lifted with the neck right up.
 2. `slice --from=volcano` passes, and `cheat --part=drum` shows that the drum still needs the friend.
 3. `story` loads the old saves, including one with the melon in his mouth.
 4. Ten chases out of the gate with real keys: caught outside 0 times.
 
 ### Run 5: mountain and ground
-Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge, camp floor. The short way down and its boulder go. **Form only, today's rock look.**
-**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; sight in the camp changes with its height. This is the riskiest run.
+Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge. The short way down and its boulder go. **The camera's tilt in the clearing before the cave belongs to this run**, since without it the mountain is not seen. The camp floor does not. **Form only, today's rock look.**
+
+**Stop in the middle:** when mountain, tunnel, cliff edge and ridge stand as plain shapes, I show the map from above, the view from the clearing with the camera tilted up, and the outlook. Then I wait for your answer before going on.
+
+**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; the tilted camera jumps or loses him in the clearing. This is the riskiest run.
 **How you see it:** stand in front of the cave and see a mountain. Go to the outlook and stop because of the drop.
 
 **Done when**
@@ -235,6 +240,9 @@ Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge, camp flo
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
+
+**Starts with the nest, then stops:** I shrink the nest clearing and show the opening view with it, before the rest of the forest is sown. Then I wait for your answer.
+
 **Could go wrong:** he disappears behind leaves; the nest loses its light, open stage; frame time.
 **How you see it:** from above, forest without holes. From the nest, trees all round.
 
@@ -258,7 +266,16 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
-## For you to decide
-1. **Is the way from the nest to the camp his or the people's?** I made it his: narrow and pale, with brown earth only at the gate. Your rule ties people's roads to camp and cave. The catch: the brown road then starts at a gate that he first reaches on his own path.
-2. **May he walk over the ridge?** I planned yes. As a wall it would separate better, but it would be a wall inside the jungle.
-3. **My four additions:** the pond's rill (S), the way out of the swamp (T), the warm pool (V), and the kinds of outer edge (U). S and T follow from "water has a source and somewhere to go". V can go without harm, then its trail goes too.
+### Later, not in these runs
+- **Camp floor** about 1.2 m higher: only if the user still wants it once the ridge stands. Its own small run, proven with `room`, `cheat --part=camp` and `slice`.
+- **Warm pool** below the outlook, its trail (V) and the run-off of the bath: with the run on the volcano's look.
+
+## Decided in the review (2026-12-26)
+The cut and the order of the runs stay.
+1. **Nest to camp** is a real path, as clear and as wide as today: his kind near the nest, the people's trodden earth from about the keep-out signs on. The other ways of his may be narrowed as planned.
+2. **He may walk over the ridge.**
+3. **Additions:** the pond's rill (S), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (V) and its trail wait.
+4. **Stump:** the hatchling knocks it over by himself right after hatching, and the key is shown then.
+5. **Camp floor:** out of run 5.
+6. **Run 5** stops once in the middle, and the camera's tilt belongs to it.
+7. **Run 6** starts with the nest and the opening view, then waits.
