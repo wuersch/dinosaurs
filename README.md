@@ -6,7 +6,7 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 
 ![The hero standing in a jungle clearing](captures/final/stage.png)
 
-**Status:** in development. There is a jungle clearing, a caveman camp to rob, a swamp and a cave full of paintings, each with a small story from beginning to end. There is no sound yet.
+**Status:** in development. There is a jungle clearing, a caveman camp to rob, a swamp and a cave full of paintings, tied together by one story from beginning to end. There is no sound yet.
 
 ## What works today
 

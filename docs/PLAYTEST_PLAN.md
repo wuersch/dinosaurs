@@ -197,3 +197,19 @@ Today three flat blobs. A lower half standing in the nest with a jagged edge, th
 - An edit in `src` reloads every page on the dev server, also a tester's.
 - `shots` may fail while putting its sheet together; the single pictures are there.
 - Text changes by regular expression in `props.ts` have destroyed props before.
+
+## Deviations from this plan
+- **Choir and painter:** in the plain game the frogs' "how" bubble only comes for the first two notes. The painter keeps his `shadow, heart` bubble and the arrows in his story, because the story is the one place that says what the egg is for. A thought of his own comes every 45 s at most.
+- **Taking and giving:** whoever takes something has to have the lowered head within 1.8 m, measured flat. The key only shows when it would work.
+- **The hungry one** picks the bread up from the ground after 4 s, so that nobody has to find the exact place.
+- **The guard's seat** is about 10 m east of the gate, not beside it: next to the gate he still looked like a guard. Before the frog he steps aside to let the hero out, or one could be locked in.
+- **The wig as a thing** (on the stand, on the ground) is made from the same mesh as the one on his head, so the two cannot drift apart.
+- **Granny:** tent, bench, wood and hide stand in a half ring open to the camera, the wig stand on the left. The bush went east of the lane. The signs stand in two staggered rows, so that none hides another.
+- **Stream:** it comes out of the cliff at x 33, falls in three steps and ends at the rim of the swamp, just before the singing frogs: further in it would have filled their pool. Ground, water and planting are generated, there is no Blender part.
+- **Outlook:** two springs and two geysers stay there, because the volcano explains them. The bath that is just right moved there from the caves' forecourt.
+- **Hall:** one fire instead of three, about 32 m long instead of 47. Finished pictures are half as big as the shadow and stand side by side; at full size they covered each other. The herd runs above the hands on the left, where nothing is painted over it.
+- **Children** run along the wall between him and his picture and hop there, instead of coming round behind him.
+- **The passage to the outlook** is daylight, with a small fire at its end. Darkened like the hall it was worse to read.
+- **Crocodile mother** lies turned by about 35 degrees, or her long nose points straight at the camera and cannot be seen. The reeds in front of her are gone.
+- **Commits:** home corner, stream and hall share one commit; they changed the same files.
+

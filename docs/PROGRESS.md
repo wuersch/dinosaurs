@@ -2,7 +2,9 @@
 
 **Next session: start with `docs/NEXT.md`** (open changes, decisions, order).
 
-**Now:** one chain through every area to the ending, on branch `quest-chain` (local, not pushed). What it is: DESIGN, "The chain". Why it looks as it does, and every deviation from the plan: `QUEST_CHAIN_REVIEW.md`. Waiting for the user's own play.
+**Newest (2026-12-26, branch `quest-chain`, not pushed):** the user's playtest worked through, `PLAYTEST_PLAN.md`; what differs from the plan and why is at its end. Waiting for the user's own play, above all of the kitten (its rules are unchanged on purpose).
+
+**Before that:** one chain through every area to the ending, on branch `quest-chain` (local, not pushed). What it is: DESIGN, "The chain". Why it looks as it does, and every deviation from the plan: `QUEST_CHAIN_REVIEW.md`. Waiting for the user's own play.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). Keys 2 and 4 switch the anti-aliasing between 2x (default) and 4x until the next reload (dev only; `dbg.aa(2)` in the console does the same). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -51,6 +53,9 @@ Added with the one story for camp and swamp:
 - `reserve`: true ms per frame and what is left of 16.7 at five spots. `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
 - `feel`: how often rocks stop him, from how far his steps wake a sleeper, how often a prompt lies on his body. Fixed steps, 7 s.
 - `story`: old saves (version 3) in six states, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
+
+Added after the user's playtest:
+- `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.
 
 Added with the swamp:
 - `swamp`: the swamp from a new save with real keys and mouse, about 110 s. `--from=secrets|home|gift` runs one part alone (24-45 s). `bogstrips <dir>`: strips of heron, net, catch, dunk, swim.
