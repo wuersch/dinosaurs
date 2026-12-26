@@ -26,7 +26,7 @@ export const MOUNDS: [number, number, number, number][] = [
   [-1.5, 15.6, 3.2, 0.3],
   [-17.5, -4, 2.4, 0.3],
 ];
-export const TOAD = at(0.6, -11.6),
+export const CROC = at(0.6, -11.6),
   MOOR = at(17.4, 1.2),
   GATE = at(-17.6, 5.6),
   PERCH = at(-4.6, -9.6),
@@ -35,7 +35,7 @@ export const TOAD = at(0.6, -11.6),
   GALLERY = at(17.0, -1.6);
 export const TRAPS = [at(-7.2, 10.4), at(5.4, 0.6), at(9.2, -6.0)];
 export const PADS = [at(-13.0, -9.0), at(-11.5, -9.9), at(-9.6, -10.0), at(-8.1, -9.0)];
-/** where the toad mother puts the egg once her three are back; where the friend waits, who cannot swim; and where he tries it all the same: from the shallows to where it gets deep */
+/** where the croc mother puts the egg once her three are back; where the friend waits, who cannot swim; and where he tries it all the same: from the shallows to where it gets deep */
 export const EGG = at(-1.0, -8.9),
   SHORE = at(-18.4, 4.6),
   WADE = at(-14.3, -2.6),

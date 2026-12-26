@@ -136,13 +136,13 @@ const rules = async () => {
     go(1);
     o.lockedBefore = s.reachable(egg) === 0 && !m.eggFree;
     // one after the other, never two at once
-    s.S.swamp.tads = [1, 1, 1];
+    s.S.swamp.pups = [1, 1, 1];
     m.settle();
     const homes = [];
     let n = 0;
     for (let i = 0; i < 60 * 9; i++) {
       g.step(1 / 60);
-      const k = s.S.swamp.tads.filter((t) => t === 2).length;
+      const k = s.S.swamp.pups.filter((t) => t === 2).length;
       if (k !== n) {
         homes.push([k - n, +(i / 60).toFixed(1)]);
         n = k;

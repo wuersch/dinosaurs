@@ -115,7 +115,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -185,7 +185,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 10,
    "clock": 8.4,
@@ -450,7 +450,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -520,7 +520,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 22,
    "clock": 10.4,
@@ -786,7 +786,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -856,7 +856,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 32,
    "clock": 10.8,
@@ -1122,7 +1122,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -1192,7 +1192,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 40,
    "clock": 11.3,
@@ -1364,7 +1364,7 @@
    "fisher.mood": 2,
    "region.enter": 1,
    "hero.under": 2,
-   "toad.sing": 1
+   "croc.sing": 1
   },
   "slice": {
    "foods": [],
@@ -1461,7 +1461,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -1531,7 +1531,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 48,
    "clock": 10.3,
@@ -1703,7 +1703,7 @@
    "fisher.mood": 2,
    "region.enter": 1,
    "hero.under": 4,
-   "toad.sing": 2
+   "croc.sing": 2
   },
   "slice": {
    "foods": [],
@@ -1800,7 +1800,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -1870,7 +1870,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 55,
    "clock": 10.6,
@@ -2042,7 +2042,7 @@
    "fisher.mood": 4,
    "region.enter": 1,
    "hero.under": 4,
-   "toad.sing": 4
+   "croc.sing": 4
   },
   "slice": {
    "foods": [],
@@ -2139,7 +2139,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -2209,7 +2209,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 67,
    "clock": 11,
@@ -2381,7 +2381,7 @@
    "fisher.mood": 4,
    "region.enter": 2,
    "hero.under": 4,
-   "toad.sing": 5
+   "croc.sing": 5
   },
   "slice": {
    "foods": [],
@@ -2478,7 +2478,7 @@
     "dodged": 0,
     "netted": 0,
     "dunks": 0,
-    "tads": [
+    "pups": [
      0,
      0,
      0
@@ -2548,7 +2548,7 @@
    "steps": [
     "turned away",
     "swamp",
-    "met toad"
+    "met croc"
    ],
    "seconds": 78,
    "clock": 22.7,

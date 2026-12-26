@@ -36,7 +36,7 @@ export const fresh = (): State => ({
 });
 /** One step per version, from the number it is filed under to the next. When a field changes its meaning, raise VERSION and add the step here. */
 const MIGRATE: Record<number, (s: Raw) => Raw> = {
-  /* 3 -> 4: the egg is with the toad mother, not in the kitchen; the ear defenders are put away; there is one bread, in the kitchen window. Bread given before still counts. */
+  /* 3 -> 4: the egg is with the croc mother, not in the kitchen; the ear defenders are put away; there is one bread, in the kitchen window. Bread given before still counts. */
   3: (s) => {
     const loot = (Array.isArray(s.loot) ? s.loot : []).filter(Array.isArray).flatMap((l) => {
       if (l[0] === 'pie' || l[0] === 'bread') return l[1] === 'rug' ? [['loaf', ...l.slice(1)]] : [];
@@ -68,6 +68,7 @@ const MIGRATE: Record<number, (s: Raw) => Raw> = {
   6: (s) => {
     const j = (s.jungle ?? {}) as Raw,
       c = (s.caves ?? {}) as Raw,
+      sw = (s.swamp ?? {}) as Raw,
       ally = j.pal === 'ally',
       done = j.done === true;
     return {
@@ -78,7 +79,8 @@ const MIGRATE: Record<number, (s: Raw) => Raw> = {
         .flatMap((l) =>
           l[0] === 'stone' && ally ? [['stone', 'gone', l[2], l[3]]] : l[0] === 'glow' && l[1] === 'rug' ? [] : [l],
         ),
-      jungle: { ...j, pal: ally ? 'ally' : 'none', rope: !done, empty: done, hatAt: j.hatAt },
+      swamp: { ...sw, pups: sw.tads },
+      jungle: { ...j, pal: ally ? 'ally' : 'none', rope: !done, empty: done },
       caves: {
         ...c,
         bowl: ally ? 'hatched' : 'none',

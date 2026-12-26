@@ -1,6 +1,6 @@
-// What slice and swamp both do in the water: three tadpoles to their mother, and the egg she gives up for them. Real keys and mouse, like everything that uses bot.mjs.
+// What slice and swamp both do in the water: three pups to their mother, and the egg she gives up for them. Real keys and mouse, like everything that uses bot.mjs.
 export const at = (x, z) => [46.5 + x, -15.4 + z],
-  TOAD = at(0.6, -11.6),
+  CROC = at(0.6, -11.6),
   TRAPS = [at(-7.2, 10.4), at(5.4, 0.6), at(9.2, -6.0)],
   GATE = at(-17.6, 5.6),
   SHORE = at(-18.4, 4.6);
@@ -23,10 +23,10 @@ export const dodger = (neck) => {
   return f;
 };
 /** o: { go, neck, tap, wait, until, calm, say, see, has } of the script that calls */
-export async function tadpoles({ go, neck, tap, wait, until, calm, say, see, has }) {
+export async function pups({ go, neck, tap, wait, until, calm, say, see, has }) {
   const sw = async () => (await see()).s.swamp;
   for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < 6 && !(await sw()).tads[k]; i++) {
+    for (let i = 0; i < 6 && !(await sw()).pups[k]; i++) {
       const [x, z] = TRAPS[k];
       await go(x - 0.4 + ((i % 3) - 1) * 0.5, z - 1.2, { near: 0.5 });
       await calm();
@@ -37,10 +37,10 @@ export async function tadpoles({ go, neck, tap, wait, until, calm, say, see, has
       await neck(0, 0.2);
       await wait(1200);
     }
-    await say((await sw()).tads[k] ? `tadpole ${k + 1} free` : `tadpole ${k + 1} NOT free`);
+    await say((await sw()).pups[k] ? `pup ${k + 1} free` : `pup ${k + 1} NOT free`);
   }
   for (let i = 0; i < 4 && !(await has('egg free')); i++) {
-    await go(TOAD[0], TOAD[1] + 4.6, { near: 1 });
+    await go(CROC[0], CROC[1] + 4.6, { near: 1 });
     await neck(0, 0.2);
     await until(() => has('egg free'), 12, 'the egg');
   }

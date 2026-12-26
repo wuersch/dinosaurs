@@ -14,7 +14,7 @@ const r = await page.evaluate(async () => {
   const B = await import('/src/world/marsh.ts'),
     want = {
       'bog gate': [B.GATE.x, B.GATE.z],
-      'bog toad': [B.TOAD.x, B.TOAD.z + 4],
+      'bog croc': [B.CROC.x, B.CROC.z + 4],
       'bog moor': [B.MOOR.x, B.MOOR.z],
       'bog gallery': [B.GALLERY.x, B.GALLERY.z + 1.5],
       'bog bones': [B.BONES.x, B.BONES.z + 1.5],

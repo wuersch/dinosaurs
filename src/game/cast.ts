@@ -47,8 +47,8 @@ export class Cast {
       { hair: p.hairC, hide: p.hideC },
     );
   }
-  toad(pipe: Pipeline) {
-    return new Body(this, 'Toad', ['Toad_Body', 'Toad_Face', 'Toad_Hat'], pipe, 1.12, 3, {});
+  croc(pipe: Pipeline) {
+    return new Body(this, 'Croc', ['Croc_Body', 'Croc_Face', 'Croc_Hat'], pipe, 1.12, 3, {});
   }
   heron(pipe: Pipeline) {
     return new Body(this, 'Heron', ['Heron_Body'], pipe, 1.25, 5, {});

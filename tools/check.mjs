@@ -180,7 +180,7 @@ const all = {
             [f.jungle, q.state.jungle],
             [f.swamp, q.state.swamp],
           ].every(([a, b]) => Object.keys(a).every((k) => b[k] !== undefined && !Number.isNaN(b[k]))) &&
-          q.state.swamp.tads.length === f.swamp.tads.length;
+          q.state.swamp.pups.length === f.swamp.pups.length;
       const full = {
           ...f,
           clock: 21.5,
@@ -197,7 +197,7 @@ const all = {
           learn: ['neck'],
           loot: [['corn', 'rug', 1, 2]],
           seconds: 99,
-          swamp: { ...f.swamp, entered: true, tads: [2, 1, 0], found: ['choir'] },
+          swamp: { ...f.swamp, entered: true, pups: [2, 1, 0], found: ['choir'] },
           caves: { ...f.caves, bowl: 'hatched' },
         },
         out = {};
@@ -206,8 +206,9 @@ const all = {
       for (const k of Object.keys(f)) if (k !== 'v') out['playable without ' + k] = whole(read(without(k)));
       /* version 4 had the camp's fields at the top */ const { jungle, ...rest } = full;
       out['version 4 is carried over whole'] =
-        JSON.stringify(Object.entries(read({ ...rest, ...jungle, v: 4 }).state).sort()) ===
-        JSON.stringify(Object.entries(full).sort());
+        JSON.stringify(
+          Object.entries(read({ ...rest, ...jungle, v: 4, swamp: { ...full.swamp, tads: full.swamp.pups } }).state).sort(),
+        ) === JSON.stringify(Object.entries(full).sort());
       for (const part of ['jungle', 'swamp'])
         out['playable with nonsense in ' + part] = whole(
           read({ ...f, [part]: Object.fromEntries(Object.keys(f[part]).map((k) => [k, '?'])) }),
@@ -215,7 +216,7 @@ const all = {
       out['playable with nonsense in every field'] = whole(
         read(Object.fromEntries(Object.keys(f).map((k) => [k, k === 'v' ? f.v : '?']))),
       );
-      out['playable with too few tadpoles'] = whole(read({ ...f, swamp: { ...f.swamp, tads: [2] } }));
+      out['playable with too few pups'] = whole(read({ ...f, swamp: { ...f.swamp, pups: [2] } }));
       out['loot in an unknown place is dropped'] =
         read({
           ...f,

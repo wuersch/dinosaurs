@@ -8,7 +8,7 @@ import { U } from '../render/glsl';
 import type { Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
-import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, TOAD, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
 import type { Person } from './layout';
 import { Prop } from './props';
@@ -42,22 +42,22 @@ export const BOG = {
   heronBears: 1.45,
   secrets: 4,
 };
-/** What is worth remembering between visits. tads: 0 in its trap, 1 swimming behind him, 2 home */
+/** What is worth remembering between visits. pups: 0 in its trap, 1 swimming behind him, 2 home */
 export interface SwampState {
   entered: boolean;
-  tads: number[];
+  pups: number[];
   asked: boolean;
   found: string[];
   nets: number;
   dunks: number;
 }
 export const SWAMP_PART: Part<SwampState> = {
-  fresh: () => ({ entered: false, tads: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 }),
+  fresh: () => ({ entered: false, pups: [0, 0, 0], asked: false, found: [], nets: 0, dunks: 0 }),
   read(s) {
-    const tads = Array.isArray(s.tads) ? s.tads : [];
+    const pups = Array.isArray(s.pups) ? s.pups : [];
     return {
       entered: flag(s.entered, false),
-      tads: TRAPS.map((_, i) => (tads[i] === 1 || tads[i] === 2 ? tads[i] : 0)),
+      pups: TRAPS.map((_, i) => (pups[i] === 1 || pups[i] === 2 ? pups[i] : 0)),
       asked: flag(s.asked, false),
       found: words(s.found),
       nets: num(s.nets, 0),
@@ -83,7 +83,7 @@ type Mood =
 const BACK = [
   { x: GATE.x + 0.4, z: GATE.z + 0.6 },
   { x: SWAMP.x - 1.5, z: SWAMP.z + 15.4 },
-  { x: TOAD.x + 3.6, z: TOAD.z - 0.2 },
+  { x: CROC.x + 3.6, z: CROC.z - 0.2 },
 ];
 /** notes in the frogs' song */
 const SONG = 5;
@@ -345,7 +345,7 @@ export class Swamp implements Region {
   readonly name = 'swamp';
   readonly man: Fisher;
   private body!: Body;
-  private toad!: Body;
+  private croc!: Body;
   private bird!: Body;
   private old!: Body;
   private raft!: Prop;
@@ -354,7 +354,7 @@ export class Swamp implements Region {
   private net!: Prop;
   private floats: Prop[] = [];
   private traps: Prop[] = [];
-  private tads: { p: Prop; tail: Prop; x: number; z: number; y: number; yaw: number; ph: number }[] = [];
+  private pups: { p: Prop; tail: Prop; x: number; z: number; y: number; yaw: number; ph: number }[] = [];
   private choir: Prop[] = [];
   private wisps: Prop[] = [];
   get crowned() {
@@ -406,7 +406,7 @@ export class Swamp implements Region {
   private frogT = 0;
   private dry = true;
   private teach = 0;
-  counts = { heavy: 0, nets: 0, dodged: 0, netted: 0, dunks: 0, tads: 0, secrets: 0, gasps: 0, landings: 0 };
+  counts = { heavy: 0, nets: 0, dodged: 0, netted: 0, dunks: 0, pups: 0, secrets: 0, gasps: 0, landings: 0 };
   constructor(
     private h: Session,
     round: { x: number; z: number }[],
@@ -419,8 +419,8 @@ export class Swamp implements Region {
         h.loseMouthful();
         this.man.set('shrug');
         this.man.sus = 0;
-        this.tads.forEach((q, i) => {
-          if (h.S.swamp.tads[i] !== 1) return;
+        this.pups.forEach((q, i) => {
+          if (h.S.swamp.pups[i] !== 1) return;
           q.x = b.x + 3 + i;
           q.z = b.z + 1;
         });
@@ -437,7 +437,7 @@ export class Swamp implements Region {
     const p = this.h.g.pipe,
       one = (k: ConstructorParameters<typeof Prop>[1]) => new Prop(p, k);
     this.body = cast.person(MAN, p, 21);
-    this.toad = cast.toad(p);
+    this.croc = cast.croc(p);
     this.bird = cast.heron(p);
     this.old = cast.turtle(p);
     this.raft = one('raft');
@@ -447,7 +447,7 @@ export class Swamp implements Region {
     TRAPS.forEach((q, i) => {
       this.floats.push(one('float'));
       this.traps.push(one('trap'));
-      this.tads.push({ p: one('tad'), tail: one('tadtail'), x: q.x, z: q.z, y: 0, yaw: i * 2, ph: i * 2.1 });
+      this.pups.push({ p: one('pup'), tail: one('puptail'), x: q.x, z: q.z, y: 0, yaw: i * 2, ph: i * 2.1 });
     });
     for (const _ of PADS) this.choir.push(one('frog'));
     for (let i = 0; i < 7; i++) {
@@ -462,14 +462,14 @@ export class Swamp implements Region {
     const S = this.h.S.swamp,
       h = this.h.g.hero.pos;
     this.eggT = this.all ? 9 : 0;
-    this.tads.forEach((t, i) => {
-      if (S.tads[i] === 1) {
+    this.pups.forEach((t, i) => {
+      if (S.pups[i] === 1) {
         t.x = h.x - 1 - i;
         t.z = h.z + 1;
       }
-      if (S.tads[i] === 2) {
-        t.x = TOAD.x - 1.5 + i * 1.5;
-        t.z = TOAD.z + 4.4;
+      if (S.pups[i] === 2) {
+        t.x = CROC.x - 1.5 + i * 1.5;
+        t.z = CROC.z + 4.4;
       }
     });
   }
@@ -485,7 +485,7 @@ export class Swamp implements Region {
   /** nothing else going on that he should attend to */ private get quiet() {
     return !this.h.chased && !this.h.busy && !this.h.gray;
   }
-  /** the egg is still with the toad mother */ private get eggHere() {
+  /** the egg is still with the croc mother */ private get eggHere() {
     return this.h.thing('stone').at === 'place';
   }
   /** he has seen on the wall where it wants to go */ private get known() {
@@ -509,7 +509,7 @@ export class Swamp implements Region {
     l.fall = 0;
   }
   private get all() {
-    return this.h.S.swamp.tads.every((t) => t === 2);
+    return this.h.S.swamp.pups.every((t) => t === 2);
   }
   /** she has given it up: it lies in front of her */ get eggFree() {
     return this.all && this.eggT > 2;
@@ -517,8 +517,8 @@ export class Swamp implements Region {
   /** Where the egg is while it is hers: peeping out from under her, then rolling to him. Returns how far it has turned. */
   private layEgg(p: THREE.Vector3) {
     const k = smooth(0.8, 2, this.eggT),
-      x = TOAD.x - 0.8,
-      z = TOAD.z + 1.35;
+      x = CROC.x - 0.8,
+      z = CROC.z + 1.35;
     p.set(x + (EGG.x - x) * k, 0, z + (EGG.z - z) * k);
     p.y = Math.max(heightAt(p.x, p.z), SWAMP.level - 0.16) + 0.26 + 0.12 * Math.abs(Math.sin(k * 9)) * (1 - k);
     return k * 7;
@@ -562,7 +562,7 @@ export class Swamp implements Region {
     let best = -1,
       d = 3.1;
     TRAPS.forEach((p, i) => {
-      if (S.tads[i]) return;
+      if (S.pups[i]) return;
       const l = Math.min(Math.hypot(p.x - q.x, p.z - q.z), Math.hypot(p.x - b.x, p.z - b.z) + 0.6);
       if (l < d) {
         d = l;
@@ -674,7 +674,7 @@ export class Swamp implements Region {
       head: wet || sat || (rush && sp < 1.4) ? 0 : (0.25 + 0.75 * low) * (this.stillT > 1.2 ? 0.4 : 1) * (sp > 2.6 ? 1.5 : 1),
     };
     {
-      /* nobody throws a net at a mother's feet */ if (Math.hypot(p.x - TOAD.x, p.z - TOAD.z) < 7.8 || this.joy > 0) safe = true;
+      /* nobody throws a net at a mother's feet */ if (Math.hypot(p.x - CROC.x, p.z - CROC.z) < 7.8 || this.joy > 0) safe = true;
     }
     const f = this.man,
       seen =
@@ -717,14 +717,14 @@ export class Swamp implements Region {
     const { g, page } = this.h,
       S = this.h.S.swamp,
       p = g.hero.pos,
-      d = Math.hypot(p.x - TOAD.x, p.z - TOAD.z);
+      d = Math.hypot(p.x - CROC.x, p.z - CROC.z);
     this.callT -= dt;
     if (this.callT < 0 && this.quiet) {
       this.callT = d < 20 ? 9 : S.entered ? 45 : 24;
       if (d < 66 || near) {
         this.singT = 0;
-        g.bus.emit('toad.sing', { x: TOAD.x, z: TOAD.z });
-        page.ring(TOAD.x, 1.6, TOAD.z, 'toad');
+        g.bus.emit('croc.sing', { x: CROC.x, z: CROC.z });
+        page.ring(CROC.x, 1.6, CROC.z, 'croc');
       }
     }
     if (this.singT >= 0) {
@@ -874,19 +874,19 @@ export class Swamp implements Region {
       b.t += dt;
       h.reach.set(q.x, y + 0.75, q.z);
       h.reachK = b.t < 0.55 ? smooth(0, 0.4, b.t) : 1 - smooth(0.6, 0.95, b.t);
-      if (b.t > 0.5 && !S.tads[b.i]) {
-        S.tads[b.i] = 1;
-        this.counts.tads++;
-        const t = this.tads[b.i]!;
+      if (b.t > 0.5 && !S.pups[b.i]) {
+        S.pups[b.i] = 1;
+        this.counts.pups++;
+        const t = this.pups[b.i]!;
         t.x = q.x;
         t.z = q.z;
         t.y = y + 0.5;
-        g.bus.emit('tad.free', { n: b.i });
-        this.h.step(`tad ${S.tads.filter(Boolean).length}`);
+        g.bus.emit('pup.free', { n: b.i });
+        this.h.step(`pup ${S.pups.filter(Boolean).length}`);
         page.puff('heart', V(q.x, 0.6, q.z), 1.4);
         page.puff('star', V(q.x, 0.4, q.z), 1);
         this.breath = Math.max(this.breath, 0.35);
-        if (!S.asked) this.h.think(['tad', 'arrow', 'toad'], 6);
+        if (!S.asked) this.h.think(['pup', 'arrow', 'croc'], 6);
         this.h.save();
       }
       if (b.t > 0.95) {
@@ -894,17 +894,17 @@ export class Swamp implements Region {
         h.reachK = 0;
       }
     }
-    const d = Math.hypot(p.x - TOAD.x, p.z - TOAD.z);
+    const d = Math.hypot(p.x - CROC.x, p.z - CROC.z);
     if (d < 9 && !S.asked) {
       S.asked = true;
-      this.h.step('met toad');
+      this.h.step('met croc');
       this.callT = Math.min(this.callT, 0.5);
       this.h.save();
     }
     // they swim behind him in a row, and hop where there is no water
     let lead = { x: p.x - Math.sin(h.yaw) * 1.5, z: p.z - Math.cos(h.yaw) * 1.5 };
-    this.tads.forEach((t, i) => {
-      const s = S.tads[i];
+    this.pups.forEach((t, i) => {
+      const s = S.pups[i];
       t.ph += dt * 7;
       if (s === 0) {
         const q = TRAPS[i]!;
@@ -916,24 +916,24 @@ export class Swamp implements Region {
       }
       // close to her, one after the other: each has its moment, and its tick
       if (s === 1 && d < 6.4 && this.handT <= 0) {
-        S.tads[i] = 2;
-        const n = S.tads.filter((q) => q === 2).length;
+        S.pups[i] = 2;
+        const n = S.pups.filter((q) => q === 2).length;
         this.handT = 1.7;
         this.cheer = 1.3;
         this.singT = 0;
-        g.bus.emit('tad.home', { n: i });
+        g.bus.emit('pup.home', { n: i });
         this.h.step(`home ${n}`);
         for (let j = 0; j < 2; j++) page.puff(j ? 'star' : 'heart', V(t.x + 0.4 * j, 0.7, t.z), 1.5);
         if (this.all) {
           this.joy = 6;
           this.eggT = 0;
-          page.ring(TOAD.x, 1.6, TOAD.z, 'toad');
-          for (let j = 0; j < 4; j++) page.puff('heart', V(TOAD.x + (j - 1.5) * 0.9, 1.6, TOAD.z + 1), 1.4 + j * 0.3);
-        } else if (!S.tads.includes(1)) this.h.think(['trap', 'arrow', 'tad'], 6);
+          page.ring(CROC.x, 1.6, CROC.z, 'croc');
+          for (let j = 0; j < 4; j++) page.puff('heart', V(CROC.x + (j - 1.5) * 0.9, 1.6, CROC.z + 1), 1.4 + j * 0.3);
+        } else if (!S.pups.includes(1)) this.h.think(['trap', 'arrow', 'pup'], 6);
         this.h.save();
       }
       const a = g.time * 0.5 + i * 2.1,
-        want = s === 2 ? { x: TOAD.x + Math.sin(a) * 2.4, z: TOAD.z + 4.5 + Math.cos(a) * 0.9 } : lead,
+        want = s === 2 ? { x: CROC.x + Math.sin(a) * 2.4, z: CROC.z + 4.5 + Math.cos(a) * 0.9 } : lead,
         dx = want.x - t.x,
         dz = want.z - t.z,
         l = Math.hypot(dx, dz),
@@ -1089,7 +1089,7 @@ export class Swamp implements Region {
   private frogState = new Map<Loot, { t: number; n: number; away: number }>();
   // ---------------------------------------------------------------- bodies
   private hide() {
-    for (const b of [this.body, this.toad, this.bird, this.old]) b.show(false, false);
+    for (const b of [this.body, this.croc, this.bird, this.old]) b.show(false, false);
     for (const q of [
       this.raft,
       this.hat,
@@ -1097,7 +1097,7 @@ export class Swamp implements Region {
       this.net,
       ...this.floats,
       ...this.traps,
-      ...this.tads.flatMap((t) => [t.p, t.tail]),
+      ...this.pups.flatMap((t) => [t.p, t.tail]),
       ...this.choir,
       ...this.wisps,
     ])
@@ -1178,24 +1178,24 @@ export class Swamp implements Region {
       }
     }
     // the lady of the house
-    const td = Math.hypot(p.x - TOAD.x, p.z - TOAD.z);
-    this.toad.show(td < 36, td < 7);
+    const td = Math.hypot(p.x - CROC.x, p.z - CROC.z);
+    this.croc.show(td < 36, td < 7);
     if (td < 36)
-      this.toad.puppet.toad(
+      this.croc.puppet.croc(
         dt,
-        TOAD.x,
-        heightAt(TOAD.x, TOAD.z) - 0.04,
-        TOAD.z,
+        CROC.x,
+        heightAt(CROC.x, CROC.z) - 0.04,
+        CROC.z,
         0.12,
-        this.joy > 0 || this.cheer > 0 ? 'joy' : S.tads.every((t) => t === 2) ? 'calm' : 'sad',
+        this.joy > 0 || this.cheer > 0 ? 'joy' : S.pups.every((t) => t === 2) ? 'calm' : 'sad',
         this.sing,
-        clamp(Math.atan2(p.x - TOAD.x, p.z - TOAD.z + 0.01), -1, 1) * (td < 14 ? 1 : 0.2),
+        clamp(Math.atan2(p.x - CROC.x, p.z - CROC.z + 0.01), -1, 1) * (td < 14 ? 1 : 0.2),
       );
     TRAPS.forEach((q, i) => {
       const s = seen(q.x, q.z),
         y = heightAt(q.x, q.z),
-        t = this.tads[i]!,
-        st = S.tads[i]!,
+        t = this.pups[i]!,
+        st = S.pups[i]!,
         sn = seen(t.x, t.z);
       this.floats[i]!.visible = s;
       if (s)
@@ -1275,7 +1275,7 @@ export class Swamp implements Region {
   }
   private wisp(i: number, T: number) {
     const a = T * (0.13 + 0.02 * i) + i * 2.4,
-      c = i < 4 ? PADS[i]! : i === 4 ? TOAD : i === 5 ? TURTLE : GATE;
+      c = i < 4 ? PADS[i]! : i === 4 ? CROC : i === 5 ? TURTLE : GATE;
     return V(c.x + Math.sin(a * 2) * 1.6, 0.9 + 0.5 * Math.sin(a * 3 + i), c.z + 1 + Math.cos(a * 1.7) * 1.3);
   }
   /** Lights on the water at night: his lantern, his fire, and what dances over the pads. */
@@ -1352,7 +1352,7 @@ export class Swamp implements Region {
       pg.point(V(f.x, 1, f.z), f.mood === 'lurk' || f.mood === 'aim' || f.mood === 'throw' ? 'net' : 'bang', p);
     if (!free) return;
     const i = this.near(),
-      known = S.tads.some(Boolean);
+      known = S.pups.some(Boolean);
     if (this.under || this.breath < 0.4) pg.breath(V(h.headPos.x, 0.35, h.headPos.z), this.breath);
     if (this.won4 > 0)
       pg.bubble(
@@ -1407,36 +1407,36 @@ export class Swamp implements Region {
       );
       if (!this.speaking && f.mood !== 'aim') pg.bubble('sing' + next, above, [aim, next], dt, false, 58);
     }
-    const td = Math.hypot(p.x - TOAD.x, p.z - TOAD.z),
-      tt = V(TOAD.x, 2.75, TOAD.z);
+    const td = Math.hypot(p.x - CROC.x, p.z - CROC.z),
+      tt = V(CROC.x, 2.75, CROC.z);
     if (td < 11) {
-      const n = S.tads.filter((t) => t === 2).length,
+      const n = S.pups.filter((t) => t === 2).length,
         egg = this.eggHere;
       /* what she wants, a tick for each that is back, and what it is worth */ if (n < 3 || egg)
         pg.bubble(
-          'toad' + n,
+          'croc' + n,
           tt,
-          [...S.tads.map((_, q) => (q < n ? 'tick' : 'tad') as Icon), 'arrow', egg ? 'stone' : 'heart'],
+          [...S.pups.map((_, q) => (q < n ? 'tick' : 'pup') as Icon), 'arrow', egg ? 'stone' : 'heart'],
           dt,
           false,
           52,
         );
-      else if (this.joy > 0) pg.mark('toadj', tt, 'heart', dt, 1, 66);
+      else if (this.joy > 0) pg.mark('crocj', tt, 'heart', dt, 1, 66);
     }
     // where to, at the margin
     if (!f.hunting && !this.all && this.inside > 0.5) {
-      if (S.tads.some((t) => t === 1)) pg.point(V(TOAD.x, 0, TOAD.z), 'toad', p);
+      if (S.pups.some((t) => t === 1)) pg.point(V(CROC.x, 0, CROC.z), 'croc', p);
       if (S.asked || known) {
         let q = -1,
           l = 1e9;
         TRAPS.forEach((w, n) => {
           const m = Math.hypot(w.x - p.x, w.z - p.z);
-          if (!S.tads[n] && m < l) {
+          if (!S.pups[n] && m < l) {
             l = m;
             q = n;
           }
         });
-        if (q >= 0) pg.point(V(TRAPS[q]!.x, 0, TRAPS[q]!.z), 'tad', p);
+        if (q >= 0) pg.point(V(TRAPS[q]!.x, 0, TRAPS[q]!.z), 'pup', p);
       }
     }
   }

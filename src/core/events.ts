@@ -25,10 +25,10 @@ export interface GameEvents {
   'hero.disguise': { on: boolean };
   'hero.under': { on: boolean };
   'hero.gasp': Record<string, never>;
-  'toad.sing': { x: number; z: number };
+  'croc.sing': { x: number; z: number };
   'frog.croak': { x: number; z: number };
-  'tad.free': { n: number };
-  'tad.home': { n: number };
+  'pup.free': { n: number };
+  'pup.home': { n: number };
   'fisher.mood': { mode: string };
   'fisher.net': { hit: boolean };
   'fisher.dunked': Record<string, never>;

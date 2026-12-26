@@ -1,7 +1,7 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
-import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, TOAD, TRAPS, TURTLE, at, marshMask } from './marsh';
+import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
 import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
 type P3 = [number, number, number];
 interface Item {
@@ -721,7 +721,7 @@ export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
       mine.push(it);
       if (TALL.includes(s)) solid.push({ x, z, r: SPECIES[s]!.radius * k, big: s === 'cypress', push: false, tall: true, h: 6 });
     };
-  const places = [TOAD, MOOR, GATE, TURTLE, GALLERY, BONES, PERCH, ...TRAPS, ...PADS],
+  const places = [CROC, MOOR, GATE, TURTLE, GALLERY, BONES, PERCH, ...TRAPS, ...PADS],
     clear = (x: number, z: number, d: number) =>
       places.every((p) => Math.hypot(p.x - x, p.z - z) > d) && RUSHES.every((p) => Math.hypot(p.x - x, p.z - z) > d * 0.7),
     gap = (x: number, z: number, d: number, list: string[]) =>
@@ -827,7 +827,7 @@ export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
   solid.push({ x: MOOR.x + 2.9, z: MOOR.z + 0.3, r: 0.45, big: false, push: false });
   put('stool', MOOR.x + 0.3, MOOR.z - 0.6, 1);
   for (const p of PADS) put('bigpad', p.x, p.z, 1.05);
-  solid.push({ x: TOAD.x, z: TOAD.z - 0.2, r: 1.45, big: true, push: false, h: 1.8 });
+  solid.push({ x: CROC.x, z: CROC.z - 0.2, r: 1.45, big: true, push: false, h: 1.8 });
   // big shapes, then middling, then small, with bare water between
   const rim = (d: number) => smooth(1.0, 0.45, d) * smooth(-0.05, 0.1, d),
     dry = (d: number) => smooth(0.12, -0.12, d),

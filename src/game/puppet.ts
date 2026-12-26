@@ -484,8 +484,8 @@ export class Puppet {
     P.lids = [lid * 1.15 - 0.25, 0, 0];
     this.apply(dt, x, y, z, yaw, o, P, G, rate);
   }
-  /** The toad mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 fills her throat. */
-  toad(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number) {
+  /** The croc mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 fills her throat. */
+  croc(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number) {
     const { t, c } = this.timing(act, dt, 0, 1),
       S = Math.sin,
       P: Record<string, E3> = {},

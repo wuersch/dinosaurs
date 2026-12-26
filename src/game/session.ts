@@ -302,7 +302,7 @@ export class Session {
       at = new THREE.Vector3(m.x + Math.sin(h.yaw) * 0.3, floorAt(m.x, m.z) + l.rest, m.z + Math.cos(h.yaw) * 0.3);
     this.give = { t: 0, at, by: null };
   }
-  /** Caught, by whomever: what belongs to the camp goes back there, the egg to the toad mother, his own fruit grows again, anything else is gone. */
+  /** Caught, by whomever: what belongs to the camp goes back there, the egg to the croc mother, his own fruit grows again, anything else is gone. */
   loseMouthful() {
     const l = this.carry;
     if (!l) return;

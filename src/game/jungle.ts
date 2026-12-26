@@ -10,7 +10,7 @@ import { Friend } from './friend';
 import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
-import { SHORE, TOAD } from '../world/marsh';
+import { SHORE, CROC } from '../world/marsh';
 import { BOULDER, BOWL, MOUTH, STEPS, upNorth } from '../world/stone';
 import {
   atWindow,
@@ -89,7 +89,7 @@ const CREDITS: Icon[][] = [
   ['frog', 'heart', 'man'],
   ['bread', 'heart', 'man'],
   ['anky', 'brush', 'cat'],
-  ['tad', 'toad', 'tad'],
+  ['pup', 'croc', 'pup'],
   ['volcano', 'stone', 'pal'],
   ['drum', 'nest'],
   ['me', 'sleep', 'pal'],
@@ -869,7 +869,7 @@ export class Jungle implements Region {
       c = this.s.carry?.kind,
       den = this.s.S.caves,
       bog = this.s.S.swamp,
-      home = bog.tads.every((t) => t === 2);
+      home = bog.pups.every((t) => t === 2);
     if (c === 'drum') return ['drum', 'arrow', 'nest'];
     if (S.done) return [];
     if (S.empty) return ['drum', 'plus', 'up'];
@@ -879,9 +879,9 @@ export class Jungle implements Region {
     if (den.bowl === 'hatched') return ['volcano', 'arrow', 'pal'];
     if (den.bowl === 'egg') return ['stone', 'plus', 'moon'];
     if (this.swamp.inside > 0.5 && !home)
-      return bog.tads.includes(1) ? ['tad', 'arrow', 'toad'] : bog.asked ? ['trap', 'arrow', 'tad'] : ['toad', 'ask'];
+      return bog.pups.includes(1) ? ['pup', 'arrow', 'croc'] : bog.asked ? ['trap', 'arrow', 'pup'] : ['croc', 'ask'];
     /* up there he thinks of other things */ if (upNorth(this.s.g.hero.pos) || c === 'glowcap') return [];
-    if (den.told) return this.loose ? ['stone', 'arrow', 'volcano'] : ['toad', 'arrow', 'stone'];
+    if (den.told) return this.loose ? ['stone', 'arrow', 'volcano'] : ['croc', 'arrow', 'stone'];
     if (den.fed) return ['cave', 'ask'];
     if (c === 'bread') return ['bread', 'arrow', 'cave'];
     if (S.hat === 'stall')
@@ -1254,7 +1254,7 @@ export class Jungle implements Region {
     if (den.told) {
       if (this.swamp.inside > 0.5 && !this.loose) return null;
       const l = this.s.thing('stone');
-      return this.loose ? [l.p, 'stone'] : [{ x: TOAD.x, z: TOAD.z + 3 }, 'toad'];
+      return this.loose ? [l.p, 'stone'] : [{ x: CROC.x, z: CROC.z + 3 }, 'croc'];
     }
     if (c || north) return null;
     if (S.hat === 'rug') return [RUG, 'hat'];

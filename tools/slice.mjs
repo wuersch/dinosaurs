@@ -1,7 +1,7 @@
 // Plays the whole chain from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--night] [--from=caves|swamp|volcano|camp]
 // --from starts in the middle, from a save as the game writes it, for working on one part; only the run without it counts as the proof. --night waits for the dark before the last visit and lures the guard with a light.
 import { player } from './bot.mjs';
-import { TOAD, dodger, tadpoles } from './bog.mjs';
+import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
@@ -165,7 +165,7 @@ const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true }
       hero: [42, -98, 1.5],
       clock: 15,
       caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true },
-      swamp: { entered: true, asked: true, tads: [2, 2, 2] },
+      swamp: { entered: true, asked: true, pups: [2, 2, 2] },
       loot: [['stone', 'ground', 43, -96.6]],
     },
     camp: {
@@ -173,7 +173,7 @@ const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true }
       clock: 15,
       jungle: { pal: 'ally' },
       caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true, bowl: 'hatched', slide: true },
-      swamp: { entered: true, asked: true, tads: [2, 2, 2] },
+      swamp: { entered: true, asked: true, pups: [2, 2, 2] },
       loot: [['stone', 'gone', 0, 0]],
     },
   };
@@ -383,10 +383,10 @@ if (does('swamp')) {
         return go(x, z, { max: 30, each: wet, ...q });
       },
     };
-  await tadpoles(bog);
+  await pups(bog);
   for (let i = 0; i < 6 && (await see()).z > -30; i++) {
     for (let j = 0; j < 4 && (await carrying()) !== 'stone'; j++) {
-      await bog.go(TOAD[0] - 1.2 + 0.4 * j, TOAD[1] + 4.4, { near: 0.6 });
+      await bog.go(CROC[0] - 1.2 + 0.4 * j, CROC[1] + 4.4, { near: 0.6 });
       await neck(0, -0.4);
       await wait(900);
       await tap();

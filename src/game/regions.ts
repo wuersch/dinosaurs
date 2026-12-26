@@ -8,5 +8,5 @@ import { Swamp } from './swamp';
 export function regions(s: Session): Region[] {
   const swamp = new Swamp(s, ROUND),
     jungle = new Jungle(s, swamp);
-  /* the egg the camp's story needs is with the toad mother */ return [jungle, swamp, new Caves(s, jungle, swamp)];
+  /* the egg the camp's story needs is with the croc mother */ return [jungle, swamp, new Caves(s, jungle, swamp)];
 }

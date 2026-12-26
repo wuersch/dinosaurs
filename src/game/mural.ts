@@ -15,7 +15,7 @@ export type Shape = [number, number, number][];
 /** icon, place and size in a square of a hundred */
 export const TALE: [Icon, number, number, number][][] = [
   [
-    ['toad', 4, 26, 0.62],
+    ['croc', 4, 26, 0.62],
     ['stone', 58, 52, 0.4],
   ],
   [

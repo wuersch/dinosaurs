@@ -1,7 +1,7 @@
 // Plays the swamp from a new save with real keys and mouse, and prints its counts. usage: swamp [--rate=2] [--shots] [--from=secrets|home|gift]
 // --from=home starts with the children home, for working on what the swamp changes elsewhere; only the run without it counts as the proof.
 import { player } from './bot.mjs';
-import { GATE, at, dodger, egg, tadpoles } from './bog.mjs';
+import { GATE, at, dodger, egg, pups } from './bog.mjs';
 import { mkdirSync } from 'node:fs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
@@ -92,7 +92,7 @@ if (FROM) {
         hero: from === 'home' ? [0, 0.5, 1.2] : [28.9, -9.8, 1.4],
         clock: 10,
         jungle: { ...S.jungle, ate: true },
-        swamp: { ...S.swamp, entered: true, asked: true, tads: [2, 2, 2] },
+        swamp: { ...S.swamp, entered: true, asked: true, pups: [2, 2, 2] },
       };
     dbg.story.noSave();
     localStorage.setItem('sauropod.save', JSON.stringify(s));
@@ -119,7 +119,7 @@ if (!FROM) {
   }
   await say('heron');
   // three children, one breath each
-  await tadpoles({ go, neck, tap, wait, until, calm, say, see, has });
+  await pups({ go, neck, tap, wait, until, calm, say, see, has });
 }
 if (FROM === 'gift') {
   // his own fish, given back
@@ -261,7 +261,7 @@ const st = await steps(),
       : [
           'swamp',
           'heron',
-          'tad 3',
+          'pup 3',
           'home 3',
           'egg free',
           'secret choir',

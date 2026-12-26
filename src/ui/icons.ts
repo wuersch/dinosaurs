@@ -195,19 +195,24 @@ export const ICONS = {
     g.ink('M50 14Q86 14 86 50Q86 86 50 86Q14 86 14 50Q14 14 50 14Z', 3);
     g.c.setLineDash([]);
   },
-  toad: (g) => {
-    g.wash('#8f9a44', 'M8 78Q6 46 26 38Q22 16 38 18Q48 20 48 32L56 32Q56 18 66 18Q80 18 76 38Q96 48 92 78Q50 92 8 78Z');
-    g.ink('M8 78Q6 46 26 38Q22 16 38 18Q48 20 48 32L56 32Q56 18 66 18Q80 18 76 38Q96 48 92 78Q50 92 8 78ZM20 58Q50 74 82 58');
-    g.dot(37, 28, 5);
-    g.dot(66, 28, 5);
+  croc: (g) => {
+    const p = 'M3 70Q6 48 26 46Q28 28 42 30Q52 32 54 44Q74 40 92 45Q99 52 93 60L56 64Q50 82 26 82Q8 82 3 70Z';
+    g.wash('#7f9a55', p);
+    g.ink(p);
+    g.wash('#f7ead0', 'M56 64L93 60Q90 72 72 74Q60 74 56 64Z');
+    g.ink('M56 64Q74 78 92 61M60 63L64 70L68 62L72 69L76 61L80 68L84 61L88 66', 3.4);
+    g.wash('#ffffff', 'M36 34Q48 32 48 42Q42 48 34 43Z');
+    g.dot(42, 40, 4);
+    g.ink('M10 54L14 44L20 50M88 47L90 42', 3.4);
   },
-  tad: (g) => {
-    g.wash('#4f9a6c', 'M34 30Q62 18 74 44Q78 72 50 74Q26 74 24 58Q14 66 4 88Q2 62 20 48Q24 36 34 30Z');
-    g.ink('M34 30Q62 18 74 44Q78 72 50 74Q26 74 24 58Q14 66 4 88Q2 62 20 48Q24 36 34 30Z');
-    g.wash('#ffffff', 'M58 34Q74 34 72 48Q62 56 54 46Z');
-    g.ink('M58 34Q74 34 72 48Q62 56 54 46Z', 3);
-    g.dot(65, 43, 4.5);
-    g.ink('M52 64Q60 66 66 60', 3);
+  pup: (g) => {
+    const p = 'M4 88Q0 60 22 54Q22 26 42 28Q56 30 57 48L82 50Q92 56 84 65L56 69Q48 82 28 78Q12 76 4 88Z';
+    g.wash('#8fb45e', p);
+    g.ink(p);
+    g.wash('#ffffff', 'M34 36Q50 30 51 44Q44 54 33 48Z');
+    g.ink('M34 36Q50 30 51 44Q44 54 33 48Z', 3);
+    g.dot(44, 43, 4.5);
+    g.ink('M58 62Q68 66 82 61M66 63L68 68L71 63M30 78L28 88M46 77L48 87', 3.4);
   },
   trap: (g) => {
     g.wash('#c39a5d', 'M14 88Q8 52 40 24L60 24Q92 52 86 88Z');
@@ -448,33 +453,6 @@ export const ICONS = {
     g.dot(54, 46, 3, '#fff');
     g.ink('M13 44L26 48L31 44M14 62L27 58M87 42L74 46L69 42M86 62L74 58M36 82L40 72M64 82L61 73', 2.6, '#c0402c');
   },
-  /* where the egg is: somebody is sitting on it */ brood: (g) => {
-    const c = g.c;
-    c.save();
-    c.translate(3, -6);
-    c.scale(0.94, 0.86);
-    ICONS.toad!(g);
-    c.restore();
-    c.save();
-    c.translate(28, 54);
-    c.scale(0.46, 0.46);
-    ICONS.stone!(g);
-    c.restore();
-  },
-  /* the small one, up to his nose, and no */ noswim: (g) => {
-    const c = g.c,
-      w = 'M4 62Q16 52 28 62Q40 72 52 62Q64 52 76 62Q88 72 97 62L97 92Q50 98 4 92Z';
-    c.save();
-    c.translate(6, -14);
-    c.scale(0.86, 0.86);
-    ICONS.bonk!(g);
-    c.restore();
-    g.wash('#ffffff', w);
-    g.wash('#7fb6c4', w);
-    g.wash('#7fb6c4', w);
-    g.ink('M4 62Q16 52 28 62Q40 72 52 62Q64 52 76 62Q88 72 97 62M10 78Q20 70 32 78Q42 86 54 78Q66 70 88 80', 4.4, '#2f6474');
-    g.ink('M12 12L90 90', 8, '#c0402c');
-  },
   man: (g) => {
     g.wash('#efc6a0', 'M26 42Q24 88 50 90Q76 88 74 42Z');
     g.wash('#6b4a38', 'M20 48Q14 10 50 10Q86 10 80 48L68 34L56 42L46 32L34 42Z');
@@ -499,8 +477,8 @@ export const ICONS = {
   keyT: cap('T'),
 } satisfies Record<string, Draw> as Record<string, Draw>;
 export type Icon =
-  | 'toad'
-  | 'tad'
+  | 'croc'
+  | 'pup'
   | 'trap'
   | 'wool'
   | 'fish'
@@ -528,8 +506,6 @@ export type Icon =
   | 'clock'
   | 'dial'
   | 'awake'
-  | 'brood'
-  | 'noswim'
   | 'fruit'
   | 'melon'
   | 'corn'

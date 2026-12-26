@@ -36,7 +36,7 @@ const start = async (hero, q = {}) => {
             ...q.jungle,
           },
           caves: { ...S.caves, fed: false, told: false, open: false, bowl: 'none', slide: false, poses: 0, ...q.caves },
-          swamp: { ...S.swamp, tads: [0, 0, 0] },
+          swamp: { ...S.swamp, pups: [0, 0, 0] },
           loot: q.loot ?? [],
         }),
       );
