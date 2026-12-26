@@ -199,9 +199,9 @@ Times are mine, a rough guess from the size of the change and how long the check
 **Done on 2026-12-26.** Proof: `map.jpg` and `map.json` the same to the byte before and after, all pictures of `exact` the same, `check` with the stored trace and `reach` pass. What is different from the plan:
 - `exact` takes 31 pictures by now, not 19. All were compared.
 - The land files keep their formulas and read the numbers from `lines.ts`. Moving the formulas as well would have risked other rounding, and with it other plants.
-- `map.jpg` only needed the same start every time. It is repeatable since then; the picture in `docs/survey` is still the one from before.
+- `map.jpg` only needed the same start every time. The pictures in `docs/survey` were redrawn with it: whoever draws them again on the same code gets the same bytes.
 - Coordinates of *things* stay with the things: people, furniture, fires, plants set by hand, and the areas in which plants are sown or taken out. The boulders beside the gate are furniture in `layout.ts`, although they help to close the ring (run 5b).
-- Several tools still carry the middle of the camp or the swamp as numbers of their own (`slice`, `cheat`, `swamp`, `chase`, `room`, `camp`, `bog`, `spot`, `models`). No place moves in this plan, so they were left alone. `cheat` also knows the place of the boulder that goes in run 5.
+- `slice`, `cheat`, `swamp`, `chase`, `room`, `camp`, `bog`, `spot` and `models` read their positions from `lines.ts` too. Node reads the file directly, which needs 22.18 or newer. `den.mjs` still has its own numbers for the steps, the way in and the warm spring.
 - The line check finds more than the four known mistakes: also solid things that reach into a path as it is drawn, among them the block at 12.6, -67.6 and the rocks at the gate. It measures against the drawn middle line, so a touch of 0.1 to 0.3 m is not worth a move.
 
 ### Run 2: sowing by place

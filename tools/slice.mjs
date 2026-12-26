@@ -5,6 +5,7 @@ import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
+import { BOWL, CAMP, FERNWAY, GATE, INN, NODE, SLIDE, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots');
@@ -15,9 +16,7 @@ const FROM = arg('from'),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
   tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
-  CX = -23.2,
-  CZ = -39.7,
-  C = (x, z) => [CX + x, CZ + z],
+  C = (x, z) => [CAMP.x + x, CAMP.z + z],
   t0 = Date.now();
 let lastPos = null,
   shot = 0,
@@ -208,7 +207,13 @@ if (FROM) {
 }
 const HOME = [0, 0.5],
   /* round the one at his lunch, in a wide bow */ TRAIL = [-1.8, -14.6],
-  STALL = [-12.2, -20.1],
+  xz = (p) => [p.x, p.z],
+  STALL = xz(NODE.stall),
+  /* corners of the ways: to the caves without the steps, from the swamp, down from the outlook */ ROAD = TO_CAVES.points
+    .slice(0, -1)
+    .map(xz),
+  FERN = FERNWAY.points.map(xz),
+  SLOPE = SLIDE.points.map(xz),
   OUTSIDE = C(11.6, 15.4),
   INSIDE = C(8.0, 9.0),
   RUGAT = [-38.4, 16.6],
@@ -266,7 +271,7 @@ const pastTheGuard = async (id = 'frog3') => {
       !(await until(
         async () => {
           const g = (await see()).s.men.find((m) => m.id === 'guard');
-          return Math.hypot(g.x - C(9.55, 11.4)[0], g.z - C(9.55, 11.4)[1]) > 3.4;
+          return Math.hypot(g.x - GATE.x, g.z - GATE.z) > 3.4;
         },
         16,
         'the guard to leave his post',
@@ -349,15 +354,7 @@ if (!FROM) {
     await way([C(-13.4, 6.4), C(-6, 9.4), C(2, 8.6), INSIDE, OUTSIDE, STALL, TRAIL], { max: 40 });
     await say('out with it');
   }
-  await way(
-    [
-      [3, -19],
-      [9, -31],
-      [14, -44],
-      [7, -57],
-    ],
-    { max: 40 },
-  );
+  await way(ROAD, { max: 40 });
   await k.go(15, -66);
 }
 if (does('caves')) {
@@ -365,17 +362,8 @@ if (does('caves')) {
   await caves(k);
 }
 if (does('swamp')) {
-  await k.go(20, -91);
-  await way(
-    [
-      [16, -77],
-      [7, -57],
-      [14, -44],
-      [28, -41],
-      [42.5, -33.6],
-    ],
-    { max: 40 },
-  );
+  await k.go(INN.x, INN.z);
+  await way([[16, -77], ROAD[3], ROAD[2], FERN[1], FERN[0]], { max: 40 });
   const wet = dodger(neck),
     bog = {
       ...k,
@@ -395,18 +383,10 @@ if (does('swamp')) {
     }
     await say((await carrying()) === 'stone' ? 'has the egg' : 'could not take the egg');
     await neck(0, 0);
-    await bog.go(42.5, -33.6, { near: 1.2, max: 40 });
+    await bog.go(...FERN[0], { near: 1.2, max: 40 });
   }
-  await way(
-    [
-      [28, -41],
-      [14, -44],
-      [7, -57],
-      [16, -77],
-    ],
-    { max: 40 },
-  );
-  await k.go(20, -91);
+  await way([FERN[1], ROAD[2], ROAD[3], [16, -77]], { max: 40 });
+  await k.go(INN.x, INN.z);
   await k.go(41, -98);
   await until(() => has('way on'), 12, 'him to make room');
   await say('he makes room for the egg');
@@ -414,7 +394,7 @@ if (does('swamp')) {
 if (does('volcano')) {
   if (FROM === 'volcano') await take('stone', [42.4, -98], -0.7);
   for (let i = 0; i < 4 && !(await has('egg in the warm')); i++) {
-    await b.over(k.go, 65.2, -95.4, -1.9);
+    await b.over(k.go, BOWL.x, BOWL.z, -1.9);
     await wait(500);
     await tap();
     await wait(1600);
@@ -433,18 +413,7 @@ if (does('volcano')) {
     await until(() => has('short cut'), 6, 'the boulder to break');
   }
   await say((await has('short cut')) ? 'the boulder is gone' : 'NO short cut');
-  await way(
-    [
-      [52, -83.5],
-      [38, -77],
-      [24, -76.5],
-      [7, -57],
-      [14, -44],
-      [9, -31],
-      [3, -19],
-    ],
-    { max: 40 },
-  );
+  await way([SLOPE[1], SLOPE[3], SLOPE[5], ...[...ROAD].reverse()], { max: 40 });
 }
 // the camp again, with a friend
 for (let i = 0; i < 8 && !(await has('drum home')); i++) {

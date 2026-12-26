@@ -1,11 +1,12 @@
 // Watches everybody in the camp, with him far away and then standing at eight spots around and in it, and lists odd behaviour: turning on the spot, walking without getting anywhere, marching in place at a stop. usage: camp [game minutes per spot=4]
 import { open } from './lib.mjs';
+import { CAMP } from '../src/world/lines.ts';
 const MIN = Number(process.argv[2] ?? 4),
   SPOTS = [null, [7.6, 8.5], [6.2, 9.6], [11.2, 4.6], [-2.6, 9.4], [-10.2, 7.8], [-13.4, 1.2], [5.2, -10.6], [4.6, 3.9]];
 const watch = async (spots) => {
   const { browser, page, errors } = await open({ query: '?skip&new', w: 960, h: 540 }),
     out = await page.evaluate(
-      ([MIN, spots]) => {
+      ([MIN, spots, CAMP]) => {
         const all = {};
         for (const spot of spots)
           for (const sneak of spot ? [true, false] : [false]) {
@@ -16,7 +17,7 @@ const watch = async (spots) => {
               hist = s.men.map(() => []),
               odd = {};
             dbg.freeze();
-            if (spot) dbg.trial(spot[0] - 23.2, spot[1] - 39.7);
+            if (spot) dbg.trial(spot[0] + CAMP.x, spot[1] + CAMP.z);
             dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: sneak ? -0.8 : 0, sneak, run: false, camX: 0, act: false });
             for (let i = 0; i < MIN * 3600; i++) {
               g.step(D);
@@ -45,8 +46,8 @@ const watch = async (spots) => {
                   k = `${q.p.id} ${why} ${q.mode} stop ${q.stop} ${st.act} clock~${Math.round(g.clock / 6) * 6}`,
                   o = (odd[k] ??= {
                     seconds: 0,
-                    at: [+(m.w.x + 23.2).toFixed(1), +(m.w.z + 39.7).toFixed(1)],
-                    goal: [+(st.x + 23.2).toFixed(1), +(st.z + 39.7).toFixed(1)],
+                    at: [+(m.w.x - CAMP.x).toFixed(1), +(m.w.z - CAMP.z).toFixed(1)],
+                    goal: [+(st.x - CAMP.x).toFixed(1), +(st.z - CAMP.z).toFixed(1)],
                   });
                 o.seconds++;
               });
@@ -57,7 +58,7 @@ const watch = async (spots) => {
           }
         return all;
       },
-      [MIN, spots],
+      [MIN, spots, CAMP],
     );
   await browser.close();
   return { out, errors };

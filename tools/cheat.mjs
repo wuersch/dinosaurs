@@ -2,12 +2,14 @@
 // Every try starts from a save as the game writes it, at the place in question.
 import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
+import { BACK, BACK_ONCE, BOULDER, CAMP, GATE, SLIDE } from '../src/world/lines.ts';
 const RATE = Number(process.argv.find((a) => a.startsWith('--rate='))?.slice(7) ?? 2),
   b = await player(`?new&rate=${RATE}`, { w: 1000, h: 600 }),
   { page, see, neck } = b,
   PART = process.argv.find((a) => a.startsWith('--part='))?.slice(7),
   on = (n) => !PART || PART === n,
-  C = (x, z) => [-23.2 + x, -39.7 + z],
+  C = (x, z) => [CAMP.x + x, CAMP.z + z],
+  xz = (p) => [p.x, p.z],
   wait = (ms) => b.wait(ms / RATE);
 let bad = 0;
 const ok = (n, good, x) => {
@@ -74,7 +76,11 @@ for (const [n, hat] of on('camp')
 }
 for (const [n, from, to] of on('camp')
   ? [
-      ['from the end of the old path in the west', [-46.5, -23], [C(-14, 1), C(-12, 3), [-37, -38], C(-16, 4), C(-13, -2)]],
+      [
+        'from the end of the old path in the west',
+        xz(BACK.points[2]),
+        [C(-14, 1), C(-12, 3), xz(BACK_ONCE[3]), C(-16, 4), C(-13, -2)],
+      ],
       [
         'along the outside of the south ridge',
         C(5, 18.5),
@@ -128,7 +134,7 @@ async function lured() {
   await b.goto(...C(11.6, 15.4), { near: 0.8, max: 4 / RATE });
   for (let i = 0; i < 90; i++) {
     const g = (await see()).s.men.find((m) => m.id === 'guard');
-    if (Math.hypot(g.x - C(9.55, 11.4)[0], g.z - C(9.55, 11.4)[1]) > 3.4) break;
+    if (Math.hypot(g.x - GATE.x, g.z - GATE.z) > 3.4) break;
     await b.wait(100);
   }
   await b.goto(...C(8, 9), { near: 0.9, max: 6 / RATE });
@@ -151,14 +157,8 @@ if (on('caves')) {
     [54, -98],
   ]);
   ok('past the armoured one before the story', p[0] < 38, p);
-  await start([38, -77, 1.5], { caves: { met: true, fed: true, entered: true } });
-  p = await push([
-    [48, -81],
-    [54.6, -85.2],
-    [60, -89],
-    [56, -87],
-    [60, -92],
-  ]);
+  await start([...xz(SLIDE.points[3]), 1.5], { caves: { met: true, fed: true, entered: true } });
+  p = await push([[48, -81], xz(BOULDER), [60, -89], [56, -87], [60, -92]]);
   ok('up the short way, past the boulder', p[0] < 55.5, p);
 }
 console.log(bad ? `${bad} OPEN` : 'all shut', '| console errors', b.errors.length, b.errors.join('\n').slice(0, 1500));

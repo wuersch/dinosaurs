@@ -4,6 +4,7 @@ import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 import { GATE, at, dodger, pups } from './bog.mjs';
 import { mkdirSync } from 'node:fs';
+import { CAMP, SWAMP } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots'),
@@ -14,7 +15,7 @@ const b = await player(`?new&rate=${RATE}`, { w: 1280, h: 720 }),
   wait = (ms) => b.wait(ms / RATE),
   tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
   t0 = Date.now(),
-  C = (x, z) => [-23.2 + x, -39.7 + z];
+  C = (x, z) => [CAMP.x + x, CAMP.z + z];
 let shot = 0,
   over = false,
   old = [];
@@ -30,7 +31,7 @@ const say = async (m) => {
   const s = await see(),
     q = s.s.swamp;
   console.log(
-    `${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s game ${s.t.toFixed(0).padStart(4)} clock ${s.clock.toFixed(1)} me ${(s.x - 46.5).toFixed(1)},${(s.z + 15.4).toFixed(1)} breath ${q.breath} man ${q.fisher.mood} nets ${q.nets} netted ${q.netted}  ${m}`,
+    `${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s game ${s.t.toFixed(0).padStart(4)} clock ${s.clock.toFixed(1)} me ${(s.x - SWAMP.x).toFixed(1)},${(s.z - SWAMP.z).toFixed(1)} breath ${q.breath} man ${q.fisher.mood} nets ${q.nets} netted ${q.netted}  ${m}`,
   );
   if (SHOTS)
     await page.screenshot({
@@ -86,18 +87,21 @@ const finish = async (why) => {
 };
 setTimeout(() => finish('OUT OF TIME'), 540000 / Math.max(1, RATE / 2));
 if (FROM) {
-  await page.evaluate((from) => {
-    const S = dbg.story.S,
-      s = {
-        ...S,
-        hero: from === 'home' ? [0, 0.5, 1.2] : [28.9, -9.8, 1.4],
-        clock: 10,
-        jungle: { ...S.jungle, ate: true },
-        swamp: { ...S.swamp, entered: true, asked: true, pups: [2, 2, 2] },
-      };
-    dbg.story.noSave();
-    localStorage.setItem('sauropod.save', JSON.stringify(s));
-  }, FROM);
+  await page.evaluate(
+    ([from, GATE]) => {
+      const S = dbg.story.S,
+        s = {
+          ...S,
+          hero: from === 'home' ? [0, 0.5, 1.2] : [...GATE, 1.4],
+          clock: 10,
+          jungle: { ...S.jungle, ate: true },
+          swamp: { ...S.swamp, entered: true, asked: true, pups: [2, 2, 2] },
+        };
+      dbg.story.noSave();
+      localStorage.setItem('sauropod.save', JSON.stringify(s));
+    },
+    [FROM, GATE],
+  );
   await page.goto(
     page
       .url()

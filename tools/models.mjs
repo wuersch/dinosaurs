@@ -1,5 +1,6 @@
 // The big ones as the player sees them, cut out and enlarged: awake, asleep, singing, glad. usage: models <tag> [--only=anky|croc|shell]
 import { open, sheet, mkdirSync } from './lib.mjs';
+import { BOWL } from '../src/world/lines.ts';
 const tag = process.argv[2] ?? 'models',
   only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
   { browser, page, errors } = await open({ query: '?skip' }),
@@ -24,7 +25,7 @@ const V = [
     'shell',
     'shell',
     [62.4, -93.2, 2.3],
-    [65.2, 0.5, -95.4],
+    [BOWL.x, 0.5, BOWL.z],
     "c.stage({fed:true,poses:3,told:true,open:true});c.S.bowl='hatched'",
   ],
 ];

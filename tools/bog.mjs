@@ -1,9 +1,10 @@
 // What slice and swamp both do in the water: three pups to their mother, and the egg she gives up for them. Real keys and mouse, like everything that uses bot.mjs.
-export const at = (x, z) => [46.5 + x, -15.4 + z],
+import { LANDING, SHORE as WAITS, SWAMP } from '../src/world/lines.ts';
+export const at = (x, z) => [SWAMP.x + x, SWAMP.z + z],
   CROC = at(0.6, -11.6),
   TRAPS = [at(-7.2, 10.4), at(5.4, 0.6), at(9.2, -6.0)],
-  GATE = at(-17.6, 5.6),
-  SHORE = at(-18.4, 4.6);
+  GATE = [LANDING.x, LANDING.z],
+  SHORE = [WAITS.x, WAITS.z];
 /** what a person does who has understood the net: head under while it is in the air, up again to breathe */
 export const dodger = (neck) => {
   let low = null;

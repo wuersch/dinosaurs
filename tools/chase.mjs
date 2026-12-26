@@ -1,8 +1,9 @@
 // A sequence for reviewers: seen, shouted at, chased, out of sight, searched for. usage: chase <out.png>
 import { player } from './bot.mjs';
 import { sheet, SNEAK } from './lib.mjs';
+import { CAMP } from '../src/world/lines.ts';
 const b = await player('?new&skip', { w: 1920, h: 1080 }),
-  C = (x, z) => [-23.2 + x, -39.7 + z],
+  C = (x, z) => [CAMP.x + x, CAMP.z + z],
   cells = [];
 await b.page.evaluate(
   ([x, z]) => {

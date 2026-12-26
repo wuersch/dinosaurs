@@ -3,6 +3,7 @@
 import { MOUTH, SNEAK } from './lib.mjs';
 import { player } from './bot.mjs';
 import { spawn } from 'node:child_process';
+import { CAMP as C } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   ONLY = arg('way'),
   TRACE = process.argv.includes('--trace');
@@ -17,7 +18,6 @@ if (!ONLY) {
 }
 const RATE = 2,
   N = Number(process.argv[2]) || 3,
-  C = { x: -23.2, z: -39.7 },
   P = (x, z) => [C.x + x, C.z + z],
   tally = {};
 const b = await player(`?gray&skip&rate=${RATE}`, { w: 960, h: 540 });

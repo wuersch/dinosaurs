@@ -1,5 +1,6 @@
 // Quick look at any places, one window, one sheet. usage: spot out "x,z,yaw,neckY,hour;..." [--reveal] ; swamp-relative with a leading s: "s0,3,1"
 import { open, sheet } from './lib.mjs';
+import { SWAMP } from '../src/world/lines.ts';
 const [out, list] = process.argv.slice(2),
   { browser, page, errors } = await open({ query: '?skip' }),
   cells = [];
@@ -22,7 +23,7 @@ for (const q of list.split(';')) {
       dbg.step(1);
       dbg.game.render();
     },
-    [x + (rel ? 46.5 : 0), z - (rel ? 15.4 : 0), yaw, ny, hour, secs],
+    [x + (rel ? SWAMP.x : 0), z + (rel ? SWAMP.z : 0), yaw, ny, hour, secs],
   );
   cells.push({ png: await page.screenshot(), label: q });
 }
