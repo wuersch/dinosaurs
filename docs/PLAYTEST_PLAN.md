@@ -213,3 +213,8 @@ Today three flat blobs. A lower half standing in the nest with a jagged edge, th
 - **Crocodile mother** lies turned by about 35 degrees, or her long nose points straight at the camera and cannot be seen. The reeds in front of her are gone.
 - **Commits:** home corner, stream and hall share one commit; they changed the same files.
 
+### After the first fresh playtest
+
+- **Caught while pulling at the drum:** his neck went on reaching for the drum for minutes, wherever he was. Mended. What he learns from the rope (post, bump, question) comes again outside, after the sign is hammered in, and the key is shown at the drum during a chase too.
+- **The egg in his own nest:** it is a good guess and used to get no answer. Now he thinks: egg, fire, question.
+- **Left as it is:** the player was caught about seven times in the camp by day and found that tiresome. The rules of the camp are not part of this plan, so that is for the review.

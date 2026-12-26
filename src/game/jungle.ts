@@ -288,10 +288,8 @@ export class Jungle implements Region {
     if (this.S.rope) {
       this.S.tugged = true;
       this.s.grab = { l, t: 0, got: false, by: (t) => this.tug(l, t) };
-      this.s.think(this.friend.visible ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['post', 'arrow', 'bonk', 'ask'], 7, [
-        'drum',
-        'ask',
-      ]);
+      this.pulled = true;
+      this.ropeHolds();
       this.s.loud(DRUM.x, DRUM.z, 4);
       return true;
     }
@@ -299,6 +297,16 @@ export class Jungle implements Region {
     this.upT = -1;
     this.s.grab = { l, t: 0, got: false, by: (t) => this.lift(l, t) };
     return true;
+  }
+  /** he has pulled at the rope since he was last carried out */ private pulled = false;
+  /** most pulls end in somebody's arms: he thinks of it again outside, when the hammering is over */ private remind = false;
+  /** not him: something has to run into that post */
+  private ropeHolds() {
+    this.s.think(this.friend.visible ? ['pal', 'arrow', 'bonk', 'arrow', 'post'] : ['post', 'arrow', 'bonk', 'ask'], 7, [
+      'post',
+      'bonk',
+      'ask',
+    ]);
   }
   private upT = -1;
   /** The loop hangs on what is left of the post. He holds on, and up with the neck. */
@@ -421,6 +429,14 @@ export class Jungle implements Region {
   }
   /** food in front of the child is as good as eaten */
   dropped(l: Loot) {
+    /* his own nest is a good idea, but a cold one */ if (
+      l.kind === 'stone' &&
+      Math.hypot(l.p.x - NEST.x, l.p.z - NEST.z) < 3.2
+    ) {
+      this.s.g.hero.sighNow();
+      this.s.think(this.s.S.caves.told ? ['stone', 'arrow', 'volcano'] : ['stone', 'flame', 'ask'], 7, ['stone', 'flame', 'ask']);
+      return;
+    }
     const kid = this.men.find((m) => m.p.kind === 'kid')!;
     if (!isFood(l.kind) || l.kind === 'bread' || kid.w.dist(l.p.x, l.p.z) >= 4.5) return;
     l.vanish();
@@ -806,6 +822,7 @@ export class Jungle implements Region {
     this.S.caught++;
     this.s.g.bus.emit('hero.caught', { by: m.p.id });
     this.s.grab = this.s.give = null;
+    /* or his neck goes on reaching for the drum from wherever he is */ this.s.g.hero.reachK = 0;
     for (let i = 0; i < 3; i++)
       this.s.page.puff('star', this.tv.copy(this.s.g.hero.headPos).add(new THREE.Vector3(0, 0.2 * i, 0)), 1 + i * 0.3);
     if (this.S.hat === 'worn') this.s.g.bus.emit('hero.disguise', { on: false });
@@ -838,7 +855,11 @@ export class Jungle implements Region {
       up: 3.1,
       plate: { icons: ['sign'] as Icon[], from: 1.5, to: 2.6 },
     };
-    return new ThrownOut(this.s.g, this.s.page, when, put, () => this.s.save());
+    return new ThrownOut(this.s.g, this.s.page, when, put, () => {
+      this.s.save();
+      this.remind = this.pulled && this.S.rope;
+      this.pulled = false;
+    });
   }
   /** out: 1 = only just stuck in the ground, 0 = all the way in */
   private plantSign(i: number, out = 0, shake = 0) {
@@ -979,6 +1000,9 @@ export class Jungle implements Region {
     if (this.work) {
       this.s.idle = 0;
       this.s.thought = null;
+    } else if (this.remind && !this.trip.on) {
+      this.remind = false;
+      this.ropeHolds();
     }
   }
   /** the drum is all he ever hears */ mood(): Icon[] {

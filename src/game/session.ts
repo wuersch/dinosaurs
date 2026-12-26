@@ -592,7 +592,7 @@ export class Session {
       n = c || this.grab || this.give ? null : this.nearest(),
       l = n?.l ?? null;
     if (!this.knows('move') || this.walked < 3) pg.wasd(h.pos.clone(), dt);
-    if (!this.regions.some((r) => r.hint?.(dt, 'near', l)) && n && !this.chased) {
+    if (!this.regions.some((r) => r.hint?.(dt, 'near', l)) && n && (!this.chased || n.l.kind === 'drum')) {
       const p = n.l.p.clone();
       p.y += n.l.kind === 'drum' ? 1.2 : 0.62;
       pg.shun(h.spheres.slice(0, 7), g.rig.cam);
