@@ -1253,7 +1253,6 @@ export class Caves implements Region {
       da = Math.hypot(p.x - a.x, p.z - a.z);
     if (this.dark > 0.5 && da < 16) {
       if (this.fin >= 0) pg.mark('art', at, 'heart', dt, 1, 66);
-      else if (a.v > 2) pg.mark('art', at, 'sweat', dt, 1, 56);
       else if (S.poses === 3 && !S.told && this.panels)
         pg.bubble(
           'tale' + this.panels,
