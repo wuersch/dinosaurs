@@ -1,0 +1,264 @@
+# Map plan, 2026-12-26
+
+How the world should be, as one place. Nothing in the world was changed for this. It answers [MAP_SURVEY.md](MAP_SURVEY.md) and follows the user's decisions of the same day.
+
+- **Before:** [map.jpg](survey/map.jpg). **After:** [map_plan.jpg](survey/map_plan.jpg), same frame and scale. The plan is painted over the old picture by hand: places are right, single plants are not.
+- Letters in brackets, like (K), are the letters on the plan. Positions are x, z in metres; north is negative z.
+- "Tried" means measured in the running game with the change made in memory only.
+
+![](survey/map_plan.jpg)
+
+## The world in short
+A deep jungle between a mountain in the north and a swamp in the east. People have trodden one road through it, from the camp to the cave. He has worn his own ways from the nest. Water comes down from the mountain, runs through the forest into the swamp, and leaves it in the east.
+
+| | Today | Plan |
+|---|---|---|
+| Ground he can walk on | 5,600 m², everything | about 10,900 m² for jungle and swamp alone, trees not taken off |
+| Nest clearing to camp / to swamp | 5.5 m / 4.5 m | 20 m / 23 m of forest, no place moved |
+| Camp to the clearing at the cave | 8.4 m to the bare rock | 25 m, with the ridge between |
+| Nest to cave on foot | 94 m | about 89 m |
+| Border with nothing to see | 97 m | 0 m |
+
+The distances grow because the open ground shrinks: the nest clearing goes from a disc of 23.5 m that he can walk in to a real clearing of about 13 by 9 m.
+
+## Three things you should know first
+1. **The invisible border is all that shuts the hall today.** Without it he walks through the cliffs, which are only pictures. The stone ring of the camp is nearly tight: two gaps of about 2 m, side by side at -34, -29.6 and -36, -30.4. So the mountain has to stand, and those gaps have to be filled, before the jungle is opened. This decides the order of the runs.
+2. **The volcano stands north of the outlook, and the camera always looks north.** Your sketch has the cliff edge in the east, where he would never see the volcano beyond it. In the plan the edge runs round the north, east and south sides (J).
+3. **The camera hardly shows height.** It looks down at him, and the top of the picture is still about 8 degrees below the horizon. A high mountain stays out of the picture on foot. What he sees is its foot, its sides and the shadow. In the clearing before the cave the camera therefore has to tilt up, as it already does at the outlook.
+
+## The places
+
+### Ways
+| Way | Course | What he sees |
+|---|---|---|
+| **People's road** (K), 78 m | Gate -13.6, -28.3; round the ridge's south end; 4.6, -31; 11.4, -44.3; 8.6, -57.5; clearing; cave mouth | Trodden brown earth, 2.8 m wide with ragged edges. The red-hand stones move here. In the clearing it is only a thin worn line |
+| **Swamp road** (A), 34 m | Nest, 5.8, 2.9, 14.8, 3.4, 21.1, 2.2, 28.8, -8.6 | His own way, 2.4 m wide, 4 m clear of the pond. The ground gets wetter over the last 12 m |
+| **Nest to camp, nest to granny, granny to the mushroom ring, swamp to signpost** | As today, no new course | His ways too: narrowed to 1.4 to 1.8 m, winding, green in the middle. Brown earth only on the last steps before the gate |
+| **Trail from the nest to the road** (B), 31 m | 2, -7; 0.2, -13.4; 5.2, -25; 4.6, -31 | No path. A gap in the ferns behind the nest, bent leaves, a print. No sign and no pointer |
+| **Faint trails** (dotted) | Pond to lower ford; granny's way to the old path; signpost along the stream to the clearing; over the ridge; lower ford to the warm pool (V) | A line of lower plants, 0.9 m wide. Each ends at a place or at another way |
+
+**The bends have a reason:** the end of the ridge at -1, -33; a rock at the signpost; the foot of the ridge and a boulder at 13, -57; the pond on the way to the swamp.
+
+**No path crosses water** except the way from the swamp, at the lower ford. The upper ford goes with the short way down. He can wade the stream anywhere, it is ankle deep.
+
+### Water
+- **Source:** a small tarn on the mountain (O) feeds the waterfall over a visible upper lip.
+- **Mouth** (C): the stream runs 4 m further, to 35.8, -26.6, spreads from 2 m to about 8 m, gets slow and loses its white streaks. Where swamp and stream overlap the deeper ground wins. So the frogs' pool is not filled up, which was the reason for the early end.
+- **The swamp needs a way out** (T, my addition): a slow arm to the east through the outer edge, behind a jam of fallen cypresses that he cannot pass.
+- **The pond at home** (S, my addition): a seep under the rock on its north shore, and a rill you can step over that runs to the swamp. It explains the pond and follows the line of today's wrong road.
+
+### The mountain (D) and the outlook
+- **Form:** one body from -21 to 52 in x and from the cliff to beyond -114 in z. The front stays where the cliff is, 11 to 13 m high. Behind it, two steps up to about 22 m over the back of the hall. In the west it falls into the forest as scree and single blocks, without a square end.
+- **Inside:** roof, tunnel and front lift off the page when he is in the hall, as the front does today.
+- **Exit to the volcano** (P): the passage becomes a tunnel of 14 m that climbs 2.5 m and ends in a rock gate at 52, -98. The black wall with its vertical edge goes.
+- **Outlook:** 2.5 m higher than the forest. Its border is the drop, with a broken rim and a few loose stones, seen from the middle. In the north there is haze and the volcano behind it. The only way in is the tunnel.
+- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, runs over the south edge into a small warm pool in the forest (V, my addition). That pool is what the trail there is for.
+- **Short way down** (E): shelf, boulder and upper ford go; forest grows there.
+
+### The clearing before the cave (L, M)
+Grass, about 19 m across around 18, -75.6. Bare earth only in a flat patch from the hungry one's fire to the mouth. Bare rock ends at the foot of the mountain; the way there is forest. The change from grass to rock takes 4 to 6 m of scree and thinning plants.
+
+### Camp, ridge and gate
+- **The round ring stays.** The two gaps get a boulder each. The camp floor rises by about 1.2 m, so the way in at the gate goes level or slightly up instead of down.
+- **Ridge** (H): from -1, -33 to -2, -64.5, 3 m clear of the ring, about 3 m high. He can walk over it: a wall there would break your rule. From its back, with his neck up, he looks into the camp from about 19 m, further than anybody there can see him (14 m).
+- **Outside the gate nobody catches him.** The man at his lunch goes (G), with his melon. Four foods for granny are left outside the camp. Whoever chases him still runs out of the gate and gives up at the leash, as today, but does not lunge out there.
+- **The berries** lie 1.2 m behind the southern stones. Once he can walk outside, his neck would reach them, so they move further in.
+
+### Granny's glade (F)
+Her whole corner moves 0.7 m east and 4.6 m south, granny to -37.8, 18. Every piece then stands at least 3.8 m from the paths. The fruit moves from -32.8, 10.9 to -33.6, 8.9, or it hangs over the way in.
+
+### Stump and totem
+- **Burnt stump** (Q) at 60.6, -90.2: upright, charred, smoking, about 3 m high, 7 m from the warm stones and 7 m off his line to them. It falls away from the hatchling and stays lying.
+- **Totem** (R), where the post is: 3.4 m high, which is his height with a level head. Same upright shape and same broken top as the stump, painted. Rammed, it leans as the post does now, and its top is then at 3.1 m. With his neck right up his head is at 5.2 m, so lifting the loop over the top takes nearly all of it. The lift has to be raised by about 2 m. Rope, chief, drum and order of steps stay.
+
+### The outer edge (U)
+420 m long. What stops him, and why it looks like it:
+
+| Side | What stands there |
+|---|---|
+| North | The mountain; west of it a rock step that comes down from it |
+| West | The same rock step, 1.5 to 2 m, with roots over it |
+| South | Fallen giant trunks and thorns. Low, because the camera looks over it |
+| East | The far shore of the swamp with dead cypresses, the log jam, then the crag under the outlook |
+
+Behind it 10 to 15 m of dense forest, then thinner to the end of the sheet. The ground sheet is big enough already.
+
+## Every entry of the survey, answered
+
+| Entry | Answer | Run |
+|---|---|---|
+| 1 Pond on the road, dead end beside it | Swamp road round the south side, the old line grows over, the dead end becomes the real way | 3 |
+| 2 The road north begins nowhere | It begins at the camp gate. From the nest only a hidden trail | 3 |
+| 3 Short way down | Goes, with boulder, ford and the 32 m of invisible border there | 5 |
+| 4 Cave without a mountain | Mountain, tarn, tunnel, rock gate | 5 |
+| 5 Stream stops before the swamp | Mouth into the frogs' pool | 3 |
+| 6 Granny's corner in the way | Moves into the south half | 3 |
+| 7 The man at his lunch | Goes. The signs stay: whoever catches him inside the camp still puts them up | 4 |
+| 8 The path to the caves is a strip | New course, uneven width, bends with a reason. The block at 12.6, -67.6 goes | 3 |
+| 9 Regions packed together | Smaller clearings, 20 m of forest and more between places. The 26 m promised in DESIGN are replaced by "forest between, never clearing to clearing" | 6 |
+| 10 Rock as a carpet on a meadow | Rock only at the mountain, scree over 4 to 6 m | 5, 6 |
+| 11 Outlook without an edge, twin springs | Cliff edge; springs of two sizes, one with a run-off | 5 |
+| 12 Forest is a hem | Forest everywhere. The camp ring stays round, people built it. Its reeds stay for now: they are hiding places tuned for sneaking | 6 |
+| 13 Third stub south of home | Goes | 3 |
+| 13 Swamp, sudden change | Wetter over 12 m, plants of both kinds mixed | 3, 6 |
+| 13 He stops at low plants (red 7, 8, 9) | No border there any more | 7 |
+| 13 Boulders in a row behind the hall | Go, the mountain stands there | 5 |
+| 13 Mushroom hollow ends for no reason | Stays. It is a secret, and the ring of mushrooms is what is there to find | – |
+| Red 1 to 6, 11, 15, 16, 21, 22 | Gone with rock, shelf and outlook circle | 5, 7 |
+| Red 7 to 10, 14, 17, 19, 20 | Gone with the lanes. Red 10 lies where the ring has its two gaps | 7 |
+| Red 12, 13, 18 | Inside the hall: the wall gets a visible foot | 5 |
+| Worth keeping | The washing in of colour, lower ford, fire seen through the mouth, view of the volcano and the swamp's shore are not touched | – |
+
+## The two checks you asked for
+
+### Frame time with more forest in view: fits
+Tried with 2,734 more plants, sown to the whole outer edge and denser than today's belt. Middle cost of a frame in ms at 1080p on this MacBook Air; the limit is 16.7.
+
+| Spot | Today | Deep forest |
+|---|---|---|
+| Home | 10.4 | 10.3 |
+| Camp edge | 12.9 | 12.3 |
+| Stall | 10.4 | 11.1 |
+| Forest west, -28, -5 | 11.0 | 12.0 |
+| Forest between nest and road, 16, -24 | 9.0 | 11.0 |
+| Forest south of the nest | 7.2 | 9.2 |
+| By the stream | 8.8 | 9.6 |
+| Before the cave | 6.5 | 6.8 |
+
+- **Why so little:** only what lies within 26 to 36 m and in the picture is drawn. At most 75 things more were drawn at these spots.
+- **How exact:** the same spot varies by 1 to 5 ms between two measurements, so a difference below 1 ms means nothing.
+- **Not covered:** the mountain, running, the iPad. A camera that tilts up in the clearing sees further and has to be measured in run 5.
+- The forest reads as deep from the ground, and he stays easy to see: ![](survey/plan_forest_try.jpg)
+
+### Finding the way off the roads: works, with one rule to keep
+Tried with the game's own walking code in a forest with 983 solid things instead of 370. That is a somewhat thinner forest than the one for the frame times (1,391), so run 7 has to repeat it in the real one.
+
+| Who | Arrived | Detour |
+|---|---|---|
+| Caveman at a run, 8 to 22 m | 250 of 250 | 3% in the middle, 9% for the slowest tenth |
+| Caveman, 26 to 45 m | 247 of 250 | 2%, 10% |
+| Friend, 8 to 22 m | 250 of 250 | 6%, 14% |
+| Friend behind a running hero, 640 s | Never more than 5 m behind | – |
+
+- **Limit:** planning a way covers 48 m around the middle of the trip. Longer legs, such as the whole camp running to the water at the end, need way points at least every 25 m. They get them from the lines file.
+- **Water:** the walking code does not know water. A chase ends 25 m from the middle of the camp, which does not reach pond, stream or swamp, so it does not matter now. The friend already waits at the swamp's shore; that has to be checked on all its sides.
+- **Not covered:** real chases with sight and hiding. Run 7 has to show them.
+
+## The code
+
+### First step: one file for the lines
+`src/world/lines.ts` holds places, ways (points, width, kind), water courses and barriers. `openness`, `edgeAt`, `lead`, the friend's nodes, the signpost, `atlas.ts` and `reach` read from it. In run 1 it holds **today's** lines, mistakes included, and the "before" functions stay.
+
+A check then says of every way: does it start and end at a place, does it cross water without a ford, does something solid stand in it. In run 1 it only lists what is wrong today.
+
+### Sowing by place: yes, right after it
+- **Why then:** each later run changes land. Sown in order, every run would either move plants in the whole world or add the next exception; 326 plants are already planted and taken out again. Sown by place, a change moves only what stands within a few metres of it. Then the pictures before and after show the change and nothing else.
+- **What it means:** each cell of the ground throws its own dice. Kind, size, turn and leaf shape come from the position too; today the leaf shape depends on the number in the list. Things placed by hand stay exactly where they are.
+- **The price:** all sown plants change once. The rules for density and mixture stay, so the look should be the same with other plants. You judge that once, in run 2, before anything else moves.
+- **Why not later:** run 6 sows about as many plants again. Doing it first means judging the forest once, not twice.
+
+## The runs
+Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look.
+
+**Where I cut differently from your guess:**
+- **The stump and totem come before the mountain** (your f before e). The mountain takes away the boulder that teaches the hard head. The new teacher has to stand first.
+- **The mountain comes before the jungle** (e before d), because without it the hall is open from all sides.
+- **Your d becomes two runs:** first the forest grows, then the border opens. One is a question of look and frame time, the other of rules and reach. If something is wrong afterwards, we know which one did it.
+- **The clearing before the cave** moves from the mountain run to the forest run: it is planting, not rock.
+
+Times are mine, a rough guess from the size of the change and how long the checks take. Your playing and looking comes on top.
+
+| Run | Kind of change | Size | My time |
+|---|---|---|---|
+| 1 Lines file | Code only | Medium: four land files, about 26 that ask them | about 25 min |
+| 2 Sowing by place | Plants only | Medium: five planting files | about 30 min |
+| 3 Ways and water | Lines, and what stands in them | Medium | about 30 min |
+| 4 Stump, totem, nobody caught outside | Things and rules of the story | Small | about 20 min |
+| 5 Mountain and ground | Rock and height | Large | about 50 min |
+| 6 Deep forest | Plants only | Medium | about 30 min |
+| 7 Open the jungle | Border and rules | Medium | about 35 min |
+
+### Run 1: one file for the lines
+**Could go wrong:** a small difference in a number moves every plant, since the dice ask the land. That is also why the proof is sharp.
+**How you see it:** you see nothing, and that is the point.
+**First:** `map.jpg` is not repeatable today. Two runs on the same code differ, while `map.json` is the same to the byte. Clock and smoke have to stand still for the picture, before anything is rebuilt.
+
+**Done when**
+1. `map.jpg` is the same to the byte twice on the old code, and the same again on the new code. `map.json` too.
+2. `exact --cmp`: all 19 pictures are the same.
+3. `check` with the stored trace passes unchanged.
+4. A search shows no coordinates of ways, water or borders outside `lines.ts`.
+5. The new line check lists today's known mistakes: pond, stub, dead end, stream.
+
+### Run 2: sowing by place
+**Could go wrong:** plants stand in rows, clumps get lost, a tree hides something that matters, a hand-made corner loses its composition.
+**How you see it:** same places, other leaves. No spot should look emptier or fuller.
+
+**Done when**
+1. Counts per kind and region are within 5% of today, shown in a table.
+2. A trial move of one way by 5 m, taken back afterwards, changes no plant more than 8 m from it.
+3. A sheet of the 19 places, before and after, for you to judge. Then new reference pictures and trace.
+4. `reach` and `slice` pass.
+5. The "before" functions and the plants that are planted and removed again are gone, or each one left is named with its reason.
+
+### Run 3: ways and water
+**Could go wrong:** the frogs' pool gets shallow and the choir breaks; the friend's nodes or the final chase lead along the old lines; the trail at the nest is too easy or too hard to find; the bots walk the old ways.
+**How you see it:** walk from the nest to the swamp without getting wet. Follow the stream to its mouth. Look for the way north without help.
+
+**Done when**
+1. The line check has no findings: every way starts and ends at a place, water is crossed only at a ford, nothing solid stands in a way.
+2. `map` before and after, side by side.
+3. `walk` pictures of swamp road, people's road, stream mouth and glade.
+4. `swamp` and `slice` pass from a new save, 0 console errors.
+5. A fresh tester who knows nothing plays from the nest. The report says whether and after how long the trail was found.
+
+### Run 4: stump, totem, nobody caught outside
+**Could go wrong:** the higher loop is out of reach or gets caught on the way up; old saves look for the forager or his melon; a thick totem stands in the way of cook or chief. For one run the boulder and the stump both teach the same thing.
+**How you see it:** hatch the friend and ram the stump. Then stand in front of the totem and know what to do.
+
+**Done when**
+1. Strips of three moments: the stump falls, the totem leans, the loop is lifted with the neck right up.
+2. `slice --from=volcano` passes, and `cheat --part=drum` shows that the drum still needs the friend.
+3. `story` loads the old saves, including one with the melon in his mouth.
+4. Ten chases out of the gate with real keys: caught outside 0 times.
+
+### Run 5: mountain and ground
+Mountain, tunnel, gate, tarn, cliff edge, height of the outlook, ridge, camp floor. The short way down and its boulder go. **Form only, today's rock look.**
+**Could go wrong:** roof or front hide him in the hall; the big shadow on the painted wall changes; the edge of the ground sheet shows in the north; the hungry one or the pictures lose their light; sight in the camp changes with its height. This is the riskiest run.
+**How you see it:** stand in front of the cave and see a mountain. Go to the outlook and stop because of the drop.
+
+**Done when**
+1. Pictures of the same six spots before and after: front of the cave, west end, waterfall, hall, exit, outlook with the volcano beyond the edge.
+2. A walk against the rock from every side finds no way in but mouth and tunnel, with today's border switched off.
+3. `den`, `slice --from=caves` and `room` pass.
+4. `reserve` before the cave, in the hall, tunnel and at the outlook: below 14 ms.
+
+### Run 6: deep forest
+Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
+**Could go wrong:** he disappears behind leaves; the nest loses its light, open stage; frame time.
+**How you see it:** from above, forest without holes. From the nest, trees all round.
+
+**Done when**
+1. `map` before and after, with the forest between places measured: nest to camp and to swamp at least 18 m.
+2. Pictures from the ground at 12 spots, he is readable in each.
+3. `reserve` at ten spots, including four in the forest: below 14 ms.
+4. `slice` passes.
+
+### Run 7: open the jungle
+The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, and solid things.
+**Could go wrong:** a way round the guard; food taken over the stones; sight and alarms through the ring from outside; places where he gets stuck; the easy game's pointer leads through trees; the share of painted ground falls because there is more of it.
+**How you see it:** leave any path anywhere and keep walking. You only stop at things you saw coming.
+
+**Done when**
+1. `map` says: border with nothing to see 0 m. The rule of thumb is tightened so that low plants and single ferns do not count as something.
+2. `reach` floods from the nest: all of the jungle in one piece, the camp only through the gate, the hall only through its mouth.
+3. `cheat` passes with new cases: over the ring from every side, berries and bread from outside.
+4. 40 chases that leave the roads: nobody stuck for more than 3 s, friend never lost; the finale from camp to swamp complete.
+5. A whole `slice` from a new save, and `reserve` below 14 ms at the spots of run 6.
+
+After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
+
+## For you to decide
+1. **Is the way from the nest to the camp his or the people's?** I made it his: narrow and pale, with brown earth only at the gate. Your rule ties people's roads to camp and cave. The catch: the brown road then starts at a gate that he first reaches on his own path.
+2. **May he walk over the ridge?** I planned yes. As a wall it would separate better, but it would be a wall inside the jungle.
+3. **My four additions:** the pond's rill (S), the way out of the swamp (T), the warm pool (V), and the kinds of outer edge (U). S and T follow from "water has a source and somewhere to go". V can go without harm, then its trail goes too.
