@@ -65,6 +65,56 @@ const leaf = (P: Pen, x: number, y: number, z: number, yaw: number, L: number, p
     pal,
     1,
   );
+/** A trunk that has lost its top, 3.4 m high: burnt it is the stump at the warm stones, painted it is the totem in the camp. The same outline on purpose: what fell over there will fall over here. */
+const SNAG = 3.4,
+  snag = (P: Pen, wood: number, inside: number) => {
+    P.tube(
+      [
+        [0, -0.05, 0],
+        [0.02, 0.5, 0],
+        [0.03, 1.5, 0.02],
+        [-0.02, 2.4, 0.01],
+        [0, 2.86, 0],
+      ],
+      [0.4, 0.33, 0.3, 0.29, 0.31],
+      12,
+      wood,
+      1,
+      0.5,
+      0.04,
+    );
+    P.tube(
+      [
+        [0, 2.84, 0],
+        [0, 2.9, 0],
+        [0, 2.92, 0],
+      ],
+      [0.3, 0.26, 0.01],
+      12,
+      inside,
+    );
+    /* broken, not sawn: one long splinter, the others lower and lower round about */ for (const [a, h] of [
+      [2.6, SNAG],
+      [3.7, 3.22],
+      [1.6, 3.12],
+      [4.8, 3.04],
+      [0.5, 3.0],
+      [5.8, 3.08],
+    ] as const) {
+      const x = Math.cos(a) * 0.21,
+        z = Math.sin(a) * 0.21;
+      P.tube(
+        [
+          [x, 2.7, z],
+          [x * 1.05, 2.88, z * 1.05],
+          [x * 1.1, h, z * 1.1],
+        ],
+        [0.13, 0.12, 0.012],
+        6,
+        wood,
+      );
+    }
+  };
 const post = (P: Pen, h: number, x = 0) =>
   P.tube(
     [
@@ -1123,26 +1173,112 @@ const MAKE = {
     }
     P.blob([0, 0.1, 0], [0.85, 0.2, 0.85], r, 0.1, 4, 0, 3);
   },
-  /* what the drum is tied to, and what it looks like afterwards */ stake: (P: Pen) => {
+  /* what the drum is tied to: somebody looks out of it, and he is not pleased */ totem: (P: Pen, r: Rng) => {
+    snag(P, 4, 10);
+    for (const [y, w, pal] of [
+      [0.62, 0.35, 11],
+      [0.8, 0.345, 7],
+      [1.5, 0.325, 3],
+      [2.72, 0.325, 11],
+    ] as const)
+      P.tube(
+        [
+          [0.02, y - 0.09, 0],
+          [0.02, y - 0.08, 0],
+          [0.02, y + 0.08, 0],
+          [0.02, y + 0.09, 0],
+        ],
+        [w - 0.03, w, w, w - 0.03],
+        12,
+        pal,
+      );
+    const Z = 0.27;
+    for (const s of [-1, 1]) {
+      P.blob([s * 0.14, 2.32, Z], [0.115, 0.13, 0.07], r, 0, 15, -9, 5);
+      P.blob([s * 0.12, 2.29, Z + 0.06], [0.045, 0.055, 0.03], r, 0, 13, -9, 4);
+      /* brows, like a V */ P.tube(
+        [
+          [s * 0.03, 2.44, Z + 0.06],
+          [s * 0.27, 2.56, Z],
+        ],
+        [0.04, 0.045],
+        6,
+        13,
+      );
+      /* ears, or wings */ P.tube(
+        [
+          [s * 0.28, 2.2, 0],
+          [s * 0.46, 2.36, 0],
+          [s * 0.62, 2.62, 0],
+        ],
+        [0.1, 0.09, 0.02],
+        7,
+        7,
+      );
+    }
+    P.blob([0, 2.12, Z + 0.06], [0.09, 0.15, 0.11], r, 0.03, 5, -9, 5);
+    P.blob([0, 1.86, Z], [0.2, 0.09, 0.07], r, 0, 13, -9, 5);
+    for (const x of [-0.11, 0, 0.11]) P.blob([x, 1.885, Z + 0.06], [0.04, 0.05, 0.02], r, 0, 15, -9, 3);
+  },
+  /* the same tree without the paint. What stays in the ground is `stub` */ stump: (P: Pen, r: Rng) => {
+    snag(P, 17, 5);
+    for (const [x, y, z] of [
+      [0.2, 2.1, 0.24],
+      [-0.12, 1.2, 0.29],
+      [0.06, 0.7, 0.32],
+    ] as const)
+      P.blob([x, y, z], [0.05, 0.16, 0.03], r, 0.1, 6, -9, 4);
     P.tube(
       [
-        [0, 0, 0],
-        [0.02, 0.6, 0],
-        [0, 1.25, 0.02],
+        [-0.22, 1.9, 0],
+        [-0.5, 2.1, 0.03],
+        [-0.62, 2.36, 0.02],
       ],
-      [0.2, 0.17, 0.18],
-      9,
-      4,
+      [0.12, 0.09, 0.02],
+      7,
+      17,
     );
+  },
+  stub: (P: Pen) => {
     P.tube(
       [
-        [0, 1.24, 0.02],
-        [0, 1.3, 0.02],
+        [0, -0.3, 0],
+        [0, 0.05, 0],
+        [0, 0.3, 0],
+        [0, 0.31, 0],
       ],
-      [0.19, 0.15],
-      9,
-      9,
+      [0.56, 0.46, 0.38, 0.01],
+      12,
+      17,
+      1,
+      0.5,
+      0.12,
     );
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.257 + 0.3;
+      P.tube(
+        [
+          [Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3],
+          [Math.cos(a) * 0.62, 0.04, Math.sin(a) * 0.62],
+          [Math.cos(a) * 0.95, -0.12, Math.sin(a) * 0.95],
+        ],
+        [0.16, 0.11, 0.03],
+        6,
+        17,
+      );
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.047;
+      P.tube(
+        [
+          [Math.cos(a) * 0.27, 0.2, Math.sin(a) * 0.27],
+          [Math.cos(a) * 0.28, 0.42 + 0.06 * (k % 3), Math.sin(a) * 0.28],
+        ],
+        [0.09, 0.01],
+        5,
+        k % 2 ? 4 : 17,
+      );
+    }
   },
   wool: (P: Pen, r: Rng) => {
     const y = -0.17,
@@ -1178,18 +1314,17 @@ const MAKE = {
   wisp: (P: Pen, r: Rng) => {
     P.blob([0, 0, 0], [0.05, 0.05, 0.05], r, 0, 7, -9, 2);
   },
-  rope: (P: Pen) => {
+  /* one metre of cord along z, hanging through; stretched to where it is needed */ rope: (P: Pen) => {
     P.tube(
-      [
-        [0, 0.45, 0],
-        [0.4, 0.22, -0.1],
-        [0.85, 0.2, -0.3],
-        [1.25, 0.5, -0.4],
-      ],
-      [0.025, 0.025, 0.025, 0.025],
+      Array.from({ length: 9 }, (_, i) => [0, -Math.sin((i / 8) * Math.PI), i / 8] as C3),
+      Array(9).fill(0.028),
       6,
       12,
     );
+  },
+  /* it goes round the totem */ loop: (P: Pen) => {
+    ring(P, 0.43, 0, 0.045, 12, 18);
+    ring(P, 0.42, 0.075, 0.035, 12, 18);
   },
 } satisfies Record<string, (P: Pen, r: Rng) => void>;
 export type PropKind = keyof typeof MAKE;

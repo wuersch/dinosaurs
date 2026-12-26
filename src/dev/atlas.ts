@@ -2,7 +2,7 @@
 import type { Game } from '../main';
 import { BOG } from '../game/swamp';
 import { RULES } from '../game/caveman';
-import { FORAGER, FROG_SEAT, FRUIT, GRAN, NEST, PEOPLE, POST, CAVES, SIGNS, CORNER, atWindow } from '../game/layout';
+import { FROG_SEAT, FRUIT, GRAN, NEST, PEOPLE, POST, CAVES, SIGNS, CORNER, atWindow } from '../game/layout';
 import { seg, type P2 } from '../world/ground';
 import * as M from '../world/marsh';
 import * as R from '../world/stone';
@@ -62,12 +62,11 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'nest', ...NEST },
   { name: 'pond (first frog)', x: POND.x, z: POND.z },
   { name: 'high fruit', ...FRUIT },
-  { name: 'lunch and forager', ...FORAGER },
   { name: 'old stall place', ...STALL },
   { name: '4 keep-out signs', x: (SIGNS[0]!.x + SIGNS[3]!.x) / 2, z: (SIGNS[0]!.z + SIGNS[3]!.z) / 2 },
   { name: 'frog seat', ...FROG_SEAT },
   { name: 'gate and guard', x: GATE.x, z: GATE.z },
-  { name: 'drum and post', ...POST },
+  { name: 'drum and totem', ...POST },
   { name: 'kitchen window', ...atWindow(2, 0.6) },
   { name: 'peephole', ...PEEK },
   { name: 'cave 1', ...CAVES[0]! },
@@ -91,6 +90,7 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'big fire', ...R.FIRE },
   { name: 'armoured one', ...K.PLUG },
   { name: 'boulder', ...K.BOULDER },
+  { name: 'burnt stump', ...K.STUMP },
   { name: 'warm stones', ...K.BOWL },
   { name: 'view of the volcano', ...K.VIEW },
 ];

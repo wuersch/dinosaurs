@@ -55,9 +55,7 @@ export const COVERS: Cover[] = [
   [4.6, 3.9],
   /* well away from the rocks beside the gate, or it looks like a second way in */ [4.4, 19.6],
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
-export const FORAGER = { x: -9.4, z: -11.0 },
-  FORAGER_YAW = Math.atan2(-0.505, -0.863);
-/* beside the way, not in it; from the first it is not far to a man at his lunch */ COVERS.push(
+/* beside the way to the camp, not in it */ COVERS.push(
   { x: -2.1, z: -11.2, r: 2.0, h: 2.3 },
   { x: -17.2, z: -21.4, r: 2.0, h: 2.3 },
 );
@@ -73,7 +71,6 @@ export interface LootSpot extends Spot {
 export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false },
   { id: 'fruit2', kind: 'fruit', ...FRUIT2, y: 4.9, camp: false },
-  { id: 'lunch', kind: 'melon', x: FORAGER.x + 0.95, z: FORAGER.z + 0.55, y: 0.24, camp: false },
   { id: 'corn', kind: 'corn', ...C(7.6, 2.0), y: 2.15, camp: true },
   { id: 'slab', kind: 'gourd', ...C(-5.4, 4.4), y: 1.0, camp: true },
   { id: 'berries', kind: 'berries', ...C(-9.4, 10.2), y: 0.3, camp: true },
@@ -161,7 +158,7 @@ const at = (x: number, z: number, act: Act, t: number, yaw?: number): Stop => ({
 });
 export interface Person {
   id: string;
-  kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'forager' | 'kid' | 'granny' | 'girl' | 'fisher' | 'painter' | 'hungry';
+  kind: 'chief' | 'cook' | 'sweeper' | 'guard' | 'kid' | 'granny' | 'girl' | 'fisher' | 'painter' | 'hungry';
   /** stands that much above the ground */ lift?: number;
   size: number;
   hair: string;
@@ -235,17 +232,6 @@ export const PEOPLE: Person[] = [
     tool: 'spear',
     /* nobody gets past him; but he is fond of frogs */ day: [{ x: GATE.x, z: GATE.z, act: 'look', t: 9999, yaw: GATE.yaw }],
     night: [{ x: GATE.x, z: GATE.z, act: 'look', t: 9999, yaw: GATE.yaw }],
-  },
-  {
-    id: 'forager',
-    kind: 'forager',
-    size: 0.98,
-    hair: 'HairMop',
-    beard: 'BeardLong',
-    hairC: [0.72, 0.42, 0.22],
-    hideC: [0.5, 0.58, 0.62],
-    day: [{ ...FORAGER, act: 'sit', t: 9999, yaw: FORAGER_YAW }],
-    night: [at(-3.2, 2.9, 'sleep', 999, 0.6)],
   },
   {
     id: 'kid',

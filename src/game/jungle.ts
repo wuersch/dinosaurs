@@ -34,7 +34,13 @@ import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { CAMP, STALL, SHORE, BOULDER, BOWL, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
+import { CAMP, STALL, SHORE, BOULDER, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
+/** The totem: how high it is, by how much it leans once it is hit, and where to: away from the drum, or the loop would fall off by itself. How high his mouth has to go to lift the loop over the top */
+const TOP = 3.4,
+  LEAN = 0.42,
+  LEANS = 1.95,
+  LIFT = 4.75,
+  UP = new THREE.Vector3(0, 1, 0);
 const far2 = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** What the camp's story remembers between visits. */
@@ -110,7 +116,12 @@ export class Jungle implements Region {
   private hat!: Prop;
   private ropeProp!: Prop;
   private signs: Prop[] = [];
-  private stake!: Prop;
+  private loop!: Prop;
+  private totem!: Prop;
+  /** 0..1, how far the loop has been lifted up the leaning totem */ private raised = 0;
+  /** the burnt stump has been hit: caves.ts lets it fall. yaw: away from him */ felled: { yaw: number } | null = null;
+  /** seconds for which the key is shown after that */ private keyT = 0;
+  /** seconds the player has been near enough to see him in his egg */ private seenT = 0;
   /** wool over the ears of whoever sleeps beside a drum */ private wool: { p: Prop; man: number }[] = [];
   /** the guard, as he stands in the way */ private bar = { x: -500, z: GATE.z, r: GATE.r, big: true, push: false, his: true };
   private knock: { x: number; z: number; t: number } | null = null;
@@ -119,7 +130,6 @@ export class Jungle implements Region {
   private trip!: ThrownOut;
   private chief!: Caveman;
   private guard!: Caveman;
-  private eater!: Caveman;
   private nap = -1;
   private intro = -1;
   private fin = -1;
@@ -148,8 +158,9 @@ export class Jungle implements Region {
     this.blaze = new Prop(pipe, 'blaze');
     this.blaze.shadow = false;
     PEOPLE.forEach((p, i) => {
-      this.men.push(new Caveman(p, world.obstacles, bus, new Rng(40 + i)));
-      this.bodies.push(cast.person(p, pipe, i));
+      /* number 4 has left; the others keep their faces and their dice */ const n = i < 4 ? i : i + 1;
+      this.men.push(new Caveman(p, world.obstacles, bus, new Rng(40 + n)));
+      this.bodies.push(cast.person(p, pipe, n));
       const t = p.tool;
       if (t) this.tools.push({ p: new Prop(pipe, t), man: i, flame: false });
     });
@@ -160,14 +171,14 @@ export class Jungle implements Region {
     };
     this.chief = who('chief');
     this.guard = who('guard');
-    this.eater = who('forager');
     this.trip = this.tripOut();
     this.tools.push({ p: new Prop(pipe, 'torch'), man: this.men.indexOf(this.guard), flame: true });
     this.friend = new Friend(world.obstacles, bus);
     this.pal = cast.friend(pipe);
     this.hat = new Prop(pipe, 'hat');
     this.ropeProp = new Prop(pipe, 'rope');
-    this.stake = new Prop(pipe, 'stake');
+    this.loop = new Prop(pipe, 'loop');
+    this.totem = new Prop(pipe, 'totem');
     this.men.forEach((m, i) => {
       if (m.p.night.some((q) => q.act === 'sleep')) this.wool.push({ p: new Prop(pipe, 'wool'), man: i });
     });
@@ -193,6 +204,11 @@ export class Jungle implements Region {
         this.rout();
         this.s.step('rope');
         this.s.save();
+      }
+      if (t === STUMP) {
+        this.felled = { yaw: Math.atan2(t.x - this.friend.w.x, t.z - this.friend.w.z) };
+        this.keyT = 16;
+        this.s.step('stump');
       }
       const den = this.s.S.caves;
       if (!den.slide && Math.hypot(t.x - BOULDER.x, t.z - BOULDER.z) < 1) {
@@ -237,6 +253,10 @@ export class Jungle implements Region {
     const s = this.S,
       { x, z } = this.s.g.hero.pos;
     this.swamp.moved = null;
+    this.felled = null;
+    this.keyT = this.seenT = this.raised = 0;
+    this.friend.first = false;
+    this.friend.next = null;
     if (s.frog) this.seat();
     let laid = 0;
     for (const l of this.s.loot) if (l.at === 'rug') this.onRug(l, laid++);
@@ -265,10 +285,14 @@ export class Jungle implements Region {
     return this.watch && !!this.slipWhy;
   }
   get room() {
-    return this.s.hunted ? 4 : this.far < 19 ? 2.6 : 0;
+    return this.s.hunted ? 4 : this.far < 19 ? 2.6 : this.hatching ? 8 : 0;
   }
   steer(it: Intent): Intent {
     return this.busy ? { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: it.neckX * 0.3, neckY: 0 } : it;
+  }
+  /** from the first look into the egg until he has seen stars: the picture has to hold the egg and the stump */ get hatching() {
+    const f = this.friend;
+    return f.mode === 'nest' || f.first;
   }
   /** the wig, before anything else */
   press() {
@@ -294,7 +318,7 @@ export class Jungle implements Region {
       return true;
     }
     if (l.at !== 'place') return false;
-    this.upT = -1;
+    this.upT = 0;
     this.s.grab = { l, t: 0, got: false, by: (t) => this.lift(l, t) };
     return true;
   }
@@ -308,29 +332,42 @@ export class Jungle implements Region {
       'ask',
     ]);
   }
-  private upT = -1;
-  /** The loop hangs on what is left of the post. He holds on, and up with the neck. */
+  private upT = 0;
+  /** The loop hangs round the totem, and it leans. He holds on to the drum, and up with the neck: only right at the top does the loop come free. */
   private lift(l: Loot, t: number) {
     const q = this.s.grab!,
       h = this.s.g.hero,
       y = heightAt(DRUM.x, DRUM.z);
-    h.reach.copy(l.p);
-    h.reach.y += 0.6;
-    h.reachK = smooth(0, 0.3, t);
-    if (h.neckY < 0.3 || t < 0.4) this.upT = t;
-    l.p.y = y + 0.9 * smooth(0, 0.6, t - this.upT);
-    if (t - this.upT > 0.6) {
+    const dt = Math.max(0, t - this.upT),
+      m = this.tv.setFromMatrixPosition(h.mouth);
+    this.upT = t;
+    this.raised = damp(this.raised, t < 0.4 ? 0 : smooth(0.1, 0.8, h.neckY), 5, dt);
+    /* as he lifts, the drum comes away from the ground and hangs from his mouth, and the neck goes where it goes by itself */ const k =
+      smooth(0, 0.45, this.raised);
+    h.reach.set(DRUM.x, y + 0.6, DRUM.z);
+    h.reachK = smooth(0, 0.3, t) * (1 - k);
+    l.p.set(DRUM.x + (m.x - DRUM.x) * k, y + (m.y - 0.6 - y) * k, DRUM.z + (m.z - DRUM.z) * k);
+    if (this.raised > 0.97 && m.y - y > LIFT) {
       q.by = undefined;
       q.t = 0.24;
+      this.raised = 0;
       this.s.learn('lift');
-      this.s.page.puff('star', this.tv.set(POST.x, y + 1.4, POST.z), 1.2);
+      const o = this.onTotem(TOP + 0.1);
+      for (let i = 0; i < 3; i++) this.s.page.puff('star', this.tv.set(o.x + (i - 1) * 0.3, o.y, o.z), 1.2);
       return false;
     }
     if (t < 7) return true;
+    this.raised = 0;
     l.home();
     this.s.grab = null;
     h.reachK = 0;
     return true;
+  }
+  /** a point of the totem, so far along it, as it stands or leans */
+  private onTotem(s: number) {
+    const a = this.S.rope ? 0 : LEAN,
+      r = s * Math.sin(a);
+    return V(POST.x + r * Math.sin(LEANS), heightAt(POST.x, POST.z) - 0.05 + s * Math.cos(a), POST.z + r * Math.cos(LEANS));
   }
   private tug(l: Loot, t: number) {
     if (!this.S.rope) return false;
@@ -364,10 +401,12 @@ export class Jungle implements Region {
       this.s.g.bus.emit('hero.sleep', {});
       return true;
     }
-    if (f.ready && f.w.dist(h.pos.x, h.pos.z) < 8) {
+    if ((f.ready || this.keyT > 0) && f.w.dist(h.pos.x, h.pos.z) < 8) {
       const t = this.bonkTarget();
       if (t) {
-        f.bonk(t);
+        /* he has not got over his first one yet: then the next follows straight away */ if (f.mode === 'dizzy') f.next = t;
+        else f.bonk(t);
+        this.keyT = 0;
         this.s.learn('bonk');
         this.s.did(this.target(t));
         return true;
@@ -595,6 +634,7 @@ export class Jungle implements Region {
       men: this.men,
       decoy,
       safe,
+      out: !this.inCamp,
       robbed: this.s.thing('loaf').at !== 'place',
       caught: (m) => this.caught(m),
       missing: (m) => {
@@ -605,13 +645,6 @@ export class Jungle implements Region {
         return !!l;
       },
     };
-    {
-      const eater = this.eater;
-      if (!eater.robbed && eater.calm && this.s.thing('lunch').at !== 'place' && (this.robT += dt) > 9) {
-        eater.robbed = true;
-        eater.set('puzzled');
-      }
-    }
     // far away they are looked after less often, by steps and never by pictures, and get all the time that has passed
     const active = far < 46 || p.z < -6;
     for (const m of this.men) {
@@ -776,7 +809,7 @@ export class Jungle implements Region {
     this.S.empty = true;
     let n = 0;
     for (const m of this.men) {
-      if (['granny', 'girl', 'forager'].includes(m.p.kind) || (m === this.guard && this.S.frog) || (m.asleep && !at)) continue;
+      if (['granny', 'girl'].includes(m.p.kind) || (m === this.guard && this.S.frog) || (m.asleep && !at)) continue;
       const i = n++;
       m.rush([...ROUT, { x: SHORE.x - 1.2 + 0.5 * (i % 2), z: SHORE.z - 3.4 + 1.5 * i }], i * 0.22);
       if (at) m.reset();
@@ -798,11 +831,6 @@ export class Jungle implements Region {
   private boom() {
     this.s.g.bus.emit('camp.drum', { x: DRUM.x, z: DRUM.z });
     this.s.page.ring(DRUM.x, heightAt(DRUM.x, DRUM.z) + 0.6, DRUM.z);
-  }
-  private robT = 0;
-  morning() {
-    this.robT = 0;
-    for (const m of this.men) m.robbed = false;
   }
   private caught(m: Caveman) {
     if (this.trip.on) return;
@@ -1097,6 +1125,11 @@ export class Jungle implements Region {
       this.s.save();
     }
   }
+  /** whether a point so far above the ground is on the page, and not right at its edge */
+  private inPicture(p: { x: number; z: number }, up: number) {
+    const v = this.tv.set(p.x, heightAt(p.x, p.z) + up, p.z).project(this.s.g.rig.cam);
+    return v.z < 1 && Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9;
+  }
   private friendMoves(dt: number, it: Intent, sp: number) {
     const f = this.friend,
       h = this.s.g.hero,
@@ -1107,13 +1140,20 @@ export class Jungle implements Region {
       f.set('nest');
       this.s.step('hatched');
     }
-    if (f.mode === 'nest' && !this.s.busy && f.w.dist(h.pos.x, h.pos.z) < 6.5 && f.t > 1.4) {
-      S.pal = 'ally';
-      f.set('greet');
-      this.s.step('met friend');
-      this.s.think(['pal', 'heart', 'me'], 5, ['pal', 'heart']);
-      this.s.save();
+    this.keyT = Math.max(0, this.keyT - dt);
+    if (f.mode === 'nest') {
+      this.seenT = !this.s.busy && f.w.dist(h.pos.x, h.pos.z) < 6.5 ? this.seenT + dt : 0;
+      /* he looks out of the egg, sees a stump, and off he goes; but not before the player can see it too, and not through him */ if (
+        this.seenT > 1.4 &&
+        (this.seenT > 7 || (this.inPicture(STUMP, 0.2) && this.inPicture(STUMP, TOP - 0.4))) &&
+        f.dash(STUMP, h.pos)
+      ) {
+        S.pal = 'ally';
+        this.s.step('met friend');
+        this.s.save();
+      }
     }
+    if (f.mode === 'greet' && f.t < dt * 1.5) this.s.think(['pal', 'heart', 'me'], 5, ['pal', 'heart']);
     if (this.fin >= 0) return;
     const near = this.men
         .filter((m) => !m.aside && !m.asleep && m.mode !== 'after')
@@ -1230,14 +1270,52 @@ export class Jungle implements Region {
         this.hat.place(q.x, heightAt(q.x, q.z) + 1.32, q.z, 0.35);
       }
     }
-    this.ropeProp.visible = S.rope && this.drum.at === 'place' && Math.hypot(DRUM.x - p.x, DRUM.z - p.z) < 36;
-    if (this.ropeProp.visible) this.ropeProp.place(DRUM.x + 0.1, heightAt(DRUM.x, DRUM.z), DRUM.z + 0.02, 0, 0);
-    this.stake.visible = Math.hypot(POST.x - p.x, POST.z - p.z) < 36;
-    if (this.stake.visible) {
-      const bent = S.rope ? (this.s.grab?.by && this.s.grab.l.kind === 'drum' ? 0.05 * Math.sin(this.s.g.time * 40) : 0) : 0.42;
-      this.stake.place(POST.x, heightAt(POST.x, POST.z) - 0.05, POST.z, 0.6, bent);
+    const by = Math.hypot(POST.x - p.x, POST.z - p.z) < 36,
+      drum = this.drum;
+    this.totem.visible = by;
+    if (by) {
+      const tug = S.rope && this.s.grab?.by && this.s.grab.l.kind === 'drum',
+        a = S.rope ? (tug ? 0.03 * Math.sin(this.s.g.time * 40) : 0) : LEAN;
+      this.totem.follow(
+        this.tm
+          .makeRotationAxis(new THREE.Vector3(Math.cos(LEANS), 0, -Math.sin(LEANS)), a)
+          .multiply(new THREE.Matrix4().makeRotationY(0.12))
+          .setPosition(POST.x, heightAt(POST.x, POST.z) - 0.05, POST.z),
+      );
+    }
+    /* the loop: round the totem, or, once it is off, on its cord under the drum */ const held = drum.at === 'mouth',
+      tied = by && drum.at === 'place';
+    this.loop.visible = this.ropeProp.visible = tied || held;
+    if (tied) {
+      const s = 0.5 + (TOP - 0.45) * smooth(0.05, 1, this.raised),
+        o = this.onTotem(s),
+        tilt = S.rope ? 0 : LEAN * (1 - 0.6 * this.raised);
+      this.loop.follow(
+        this.tm
+          .makeRotationAxis(new THREE.Vector3(Math.cos(LEANS), 0, -Math.sin(LEANS)), tilt)
+          .setPosition(o.x, o.y, o.z),
+      );
+      const from = V(drum.p.x, drum.p.y + 0.5, drum.p.z),
+        to = o.clone();
+      from.lerp(to, 0.42 / Math.max(0.5, from.distanceTo(to)));
+      to.lerp(from, 0.4 / Math.max(0.5, from.distanceTo(to)));
+      this.cord(from, to, 0.28 * (1 - smooth(0, 0.3, this.raised)));
+    } else if (held) {
+      const m = this.tv.setFromMatrixPosition(this.s.g.hero.mouth),
+        o = V(m.x + 0.06 * Math.sin(this.s.g.time * 3), m.y - 1.5, m.z);
+      this.cord(V(m.x, m.y - 0.6, m.z), o, 0);
+      this.loop.place(o.x, o.y - 0.42, o.z, this.s.g.hero.yaw, 1.5, 0.95);
     }
     this.s.brow = S.hat === 'worn' ? 0.35 : 0;
+  }
+  /** the cord, from here to there, hanging through by so much */
+  private cord(a: THREE.Vector3, b: THREE.Vector3, sag: number) {
+    const d = b.clone().sub(a),
+      x = new THREE.Vector3().crossVectors(UP, d);
+    if (x.lengthSq() < 1e-4) x.set(1, 0, 0);
+    x.normalize();
+    const y = new THREE.Vector3().crossVectors(d, x).normalize();
+    this.ropeProp.follow(new THREE.Matrix4().makeBasis(x, y.multiplyScalar(Math.max(0.01, sag)), d).setPosition(a));
   }
   lamps(put: PutLamp, n: number) {
     const guard = this.guard;
@@ -1467,9 +1545,7 @@ export class Jungle implements Region {
         0,
         true,
       );
-    const lunch = this.eater,
-      ld = lunch.w.dist(h.pos.x, h.pos.z);
-    if (!this.s.knows('sneak') && this.s.knows('act') && (ld < 12 || this.watch) && !this.s.chased)
+    if (!this.s.knows('sneak') && this.s.knows('act') && this.watch && !this.s.chased)
       pg.hint('sneak', mid, ['keyC', 'plus', g.input.touch ? 'hand' : 'mouse', 'down', 'eyeShut'], dt, 74);
     if (this.s.grab?.by && !S.rope && this.s.grab.l.kind === 'drum')
       pg.hint(
@@ -1484,7 +1560,10 @@ export class Jungle implements Region {
     if (this.s.S.caves.bowl === 'egg' && !this.s.carry && Math.hypot(h.pos.x - BOWL.x, h.pos.z - BOWL.z) < 4.4)
       pg.hint('brood', V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 1.5, BOWL.z), [MOUTH_KEY, 'clock'], dt, 0, 0, true);
     if (this.s.chased && !this.s.knows('run')) pg.hint('run', mid, ['keyShift'], dt, 74, 0, true);
-    if (f.ready && S.pal === 'ally' && !this.s.carry && fd < 8 && !l && !this.hatNear()) {
+    /* he has just shown what his head is for: that is the moment for the key */ if (this.keyT > 0) {
+      if (f.mode !== 'charge' && !this.s.carry && fd < 8 && this.bonkTarget())
+        pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), [MOUTH_KEY, 'bonk'], dt, 0, 0, true);
+    } else if (f.ready && S.pal === 'ally' && !this.s.carry && !this.s.grab && fd < 8 && !l && !this.hatNear()) {
       const t = this.bonkTarget();
       if (t && this.s.teaches(this.target(t)) && (!this.s.knows('bonk') || this.target(t) !== 'bonk')) {
         pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), [MOUTH_KEY, 'bonk'], dt);

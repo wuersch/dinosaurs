@@ -65,6 +65,7 @@ export interface Ctx {
   missing: (m: Caveman) => boolean;
   caught: (m: Caveman) => void;
   safe: boolean;
+  /** he is outside the camp: there they run after him, but nobody lays a hand on him */ out: boolean;
   /** the bread is gone from the window */ robbed: boolean;
 }
 export class Caveman extends Watcher {
@@ -88,7 +89,6 @@ export class Caveman extends Watcher {
   private n = 0;
   beat = 0;
   frozen = false;
-  /** nothing left to stay out for: he goes home */ robbed = false;
   constructor(
     readonly p: Person,
     solid: Obstacle[],
@@ -247,7 +247,7 @@ export class Caveman extends Watcher {
     const w = this.w,
       h = c.hero,
       R = RULES,
-      plan = c.night || this.robbed ? this.p.night : this.p.day;
+      plan = c.night ? this.p.night : this.p.day;
     this.t += dt;
     this.wary = Math.max(0, this.wary - dt);
     this.cool -= dt;
@@ -314,8 +314,7 @@ export class Caveman extends Watcher {
     this.range = this.asleep
       ? 0
       : (R.nightRange + (R.range - R.nightRange) * lit) *
-        (this.wary > 0 ? 1.12 : 1) *
-        (this.p.kind === 'forager' && !c.night ? 0.36 : 1); // he is at lunch and has eyes for little else
+        (this.wary > 0 ? 1.12 : 1);
     if (this.n++ % 3 === 0)
       this.seen =
         this.asleep || c.safe
@@ -340,7 +339,6 @@ export class Caveman extends Watcher {
         (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) *
         (c.busy ? 1.4 : 1) *
         (this.wary > 0 ? 1.5 : 1) *
-        (this.p.kind === 'forager' ? 0.42 : 1) *
         R.notice;
       this.weigh(gain > 0.02 ? gain : 0, R.forget, 0.8, dt);
       if (sees) this.noted(h.pos);
@@ -519,6 +517,7 @@ export class Caveman extends Watcher {
     }
     const d = w.dist(p.x, p.z);
     if (c.safe) return this.set('shrug');
+    /* he has seen him off, and that is all he wanted */ if (c.out && d < RULES.lungeAt) return this.set('puff');
     if (d < RULES.lungeAt && this.unseen < 0.4 && Math.abs(wrapAngle(Math.atan2(p.x - w.x, p.z - w.z) - w.yaw)) < 0.7)
       return this.set('lunge');
     const arrived = w.go(
@@ -527,10 +526,8 @@ export class Caveman extends Watcher {
         RULES.run * (0.96 + 0.05 * Math.sin(this.p.size * 40)) * (1 - 0.26 * smooth(1.5, 7, this.chaseT)),
         dt,
         0.8,
-      ) /* they start hot and run out of puff */,
-      leash = this.p.kind === 'forager' && !c.night ? 8 : RULES.leash,
-      hx = this.p.kind === 'forager' && !c.night ? this.p.day[0]! : CAMP;
-    if (Math.hypot(w.x - hx.x, w.z - hx.z) > leash || this.chaseT > RULES.breath) return this.set('puff');
+      ); /* they start hot and run out of puff */
+    if (Math.hypot(w.x - CAMP.x, w.z - CAMP.z) > RULES.leash || this.chaseT > RULES.breath) return this.set('puff');
     if (this.unseen > RULES.lose || (arrived && this.unseen > 0.4)) {
       this.pokes = c.senses.covers
         .filter((q) => Math.hypot(q.x - this.last.x, q.z - this.last.z) < 7)
@@ -547,7 +544,7 @@ export class Caveman extends Watcher {
       w.speed = RULES.lungeSpeed * (1 - this.t * 0.9);
       w.x += Math.sin(w.yaw) * w.speed * dt;
       w.z += Math.cos(w.yaw) * w.speed * dt;
-      if (this.t > 0.12 && w.dist(p.x, p.z) < RULES.grab && !c.safe) {
+      if (this.t > 0.12 && w.dist(p.x, p.z) < RULES.grab && !c.safe && !c.out) {
         c.caught(this);
         return;
       }

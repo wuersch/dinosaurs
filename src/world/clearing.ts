@@ -16,7 +16,7 @@ import { addSmoke } from './smoke';
 import { buildStream } from './brook';
 import { BEACON, FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
-import { POND, WORLD, SWAMP, FALLS, BOWL, SPRINGS } from './lines';
+import { POND, WORLD, SWAMP, FALLS, BOWL, STUMP, SPRINGS } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -87,6 +87,7 @@ export class Clearing {
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
       { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
       { ...BEACON, size: 0.42, rise: 4, n: 6 },
+      /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
       /* spray */ { x: FALLS.x, z: FALLS.z + 3.6, size: 0.6, rise: 0.9, n: 7 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
       ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),

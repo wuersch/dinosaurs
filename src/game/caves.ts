@@ -34,7 +34,7 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { BOULDER, BOWL, INSIDE, PLUG, STEPS, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
+import { BOULDER, BOWL, INSIDE, PLUG, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow */ near: 10.8,
@@ -158,6 +158,7 @@ const HUNGRY: Person = {
   day: [],
   night: [],
 };
+/** from the egg to the stump, and on */ const FELL = Math.atan2(STUMP.x - BOWL.x, STUMP.z - BOWL.z);
 const POSTED = { x: 20.2, z: -86.0 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   /** where the kitten sits: behind its toy, not in it */ LAIR = {
@@ -210,6 +211,10 @@ export class Caves implements Region {
   private panels = 0;
   private rock!: Prop;
   private bowl!: Prop;
+  private stump!: Prop;
+  private stub!: Prop;
+  /** the burnt stump: angle from upright and how fast it is falling, and where to. It lies as soon as the friend is his */ private fall = { a: 0, v: 0, yaw: 0 };
+  private log = [1.1, 2.2].map(() => ({ x: -500, z: STUMP.z, r: 0.32, big: false, push: false }));
   private shell!: Prop;
   private lastClock = -1;
   private slab = {
@@ -269,6 +274,8 @@ export class Caves implements Region {
     this.wall = new Mural();
     this.rock = new Prop(p, 'rock');
     this.bowl = new Prop(p, 'bowl');
+    this.stump = new Prop(p, 'stump');
+    this.stub = new Prop(p, 'stub');
     this.shell = new Prop(p, 'shell');
     KIDS.forEach((k, i) =>
       this.kids.push({
@@ -281,7 +288,7 @@ export class Caves implements Region {
         leg: 3,
       }),
     );
-    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, this.slab, { ...BOWL, r: 1.05, big: true, push: false });
+    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, this.slab, { ...STUMP, big: true, push: false }, ...this.log, { ...BOWL, r: 1.05, big: true, push: false });
   }
   private perch(i: number) {
     const u = (i - (BATS - 1) / 2) * 0.46;
@@ -311,6 +318,9 @@ export class Caves implements Region {
     this.plug.k = this.S.open ? 1 : 0;
     this.movePlug();
     this.slab.x = this.S.slide ? -500 : BOULDER.x;
+    /* as if he had come straight from the egg */ const down = this.h.S.jungle.pal === 'ally';
+    this.fall = { a: down ? this.lying(FELL) : 0, v: 0, yaw: FELL };
+    this.layLog();
     this.lastClock = this.h.g.clock;
     this.tale = -1;
     this.fin = -1;
@@ -457,6 +467,7 @@ export class Caves implements Region {
     this.brood();
     if (!this.near) return this.hide();
     this.steam();
+    this.topple(dt);
     this.shadow(dt);
     this.pose(dt);
     this.children(dt);
@@ -623,6 +634,39 @@ export class Caves implements Region {
     }
   }
   private puzzled = 0;
+  /** the angle at which its top is on the ground, on whatever slope */
+  private lying(yaw: number) {
+    const y = heightAt(STUMP.x, STUMP.z) + 0.3,
+      t = heightAt(STUMP.x + Math.sin(yaw) * 3, STUMP.z + Math.cos(yaw) * 3) + 0.26;
+    return Math.PI / 2 + Math.atan2(y - t, 3);
+  }
+  private layLog() {
+    const q = this.fall,
+      down = q.a > 1.2;
+    this.log.forEach((l, i) => {
+      l.x = down ? STUMP.x + Math.sin(q.yaw) * 1.1 * (i + 1) : -500;
+      l.z = STUMP.z + Math.cos(q.yaw) * 1.1 * (i + 1);
+    });
+  }
+  /** Slowly at first, then all at once, and it bounces a little. */
+  private topple(dt: number) {
+    const q = this.fall,
+      hit = this.jungle.felled;
+    if (!hit) return;
+    if (!q.a) Object.assign(q, { a: 0.06, v: 0.5, yaw: hit.yaw });
+    const end = this.lying(q.yaw);
+    q.v += 7.5 * Math.sin(Math.min(q.a, 1.57)) * dt;
+    q.a += q.v * dt;
+    if (q.a < end) return;
+    q.a = end;
+    if (q.v > 1) {
+      this.h.loud(STUMP.x, STUMP.z, 14);
+      for (let i = 1; i < 4; i++)
+        this.h.page.puff('star', V(STUMP.x + Math.sin(q.yaw) * i, 0.8 + heightAt(STUMP.x, STUMP.z), STUMP.z + Math.cos(q.yaw) * i), 0.9);
+      this.layLog();
+      q.v *= -0.22;
+    } else this.jungle.felled = null;
+  }
   private steam() {
     const T = this.h.g.time,
       p = this.h.g.hero.pos;
@@ -990,7 +1034,8 @@ export class Caves implements Region {
     const o = Math.hypot(p.x - VIEW.x, p.z - VIEW.z);
     this.look = damp(
       this.look,
-      !(h.lie && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 6) && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0,
+      !this.jungle.hatching &&
+        !(h.lie && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 6) && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0,
       1.4,
       dt,
     );
@@ -1044,7 +1089,7 @@ export class Caves implements Region {
     this.shown = false;
     for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b), ...this.kids.map((q) => q.b)])
       b.show(false, false);
-    this.rock.visible = this.bowl.visible = this.shell.visible = false;
+    this.rock.visible = this.bowl.visible = this.shell.visible = this.stump.visible = this.stub.visible = false;
     this.specs.visible = this.brush.visible = false;
     this.shade.on = false;
   }
@@ -1081,6 +1126,18 @@ export class Caves implements Region {
       this.rock.visible = !S.slide && d(BOULDER) < 36;
       if (this.rock.visible) this.rock.place(BOULDER.x, heightAt(BOULDER.x, BOULDER.z) - 0.15, BOULDER.z, 0.7);
       this.slab.x = S.slide ? -500 : BOULDER.x;
+      const st = d(STUMP) < 36;
+      this.stump.visible = this.stub.visible = st;
+      if (st) {
+        const sy = heightAt(STUMP.x, STUMP.z);
+        this.stub.place(STUMP.x, sy, STUMP.z, 0.4);
+        this.stump.follow(
+          m4
+            .makeRotationAxis(V(Math.cos(this.fall.yaw), 0, -Math.sin(this.fall.yaw)), this.fall.a)
+            .scale(V(0.88, 0.88, 0.88))
+            .setPosition(STUMP.x, sy + 0.3 * smooth(0, 0.3, this.fall.a), STUMP.z),
+        );
+      }
       this.bowl.visible = by;
       if (by) this.bowl.place(BOWL.x, y, BOWL.z, 0.4);
       this.shell.visible = by && S.bowl === 'hatched';

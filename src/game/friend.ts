@@ -48,6 +48,9 @@ export class Friend {
   private path: { x: number; z: number }[] = [];
   private a = 0;
   target: { x: number; z: number; r: number } | null = null;
+  /** just hatched: the first thing he does is run into something, and only then he looks who is there */ first = false;
+  /** where he goes round to before he runs, when somebody stands in his way */ private via: { x: number; z: number } | null = null;
+  /** the key was pressed while he was still seeing stars */ next: { x: number; z: number; r: number } | null = null;
   /** what he has just hit has woken everybody */ rouse = false;
   onHit?: (t: { x: number; z: number }) => void;
   constructor(
@@ -93,6 +96,24 @@ export class Friend {
   bonk(t: { x: number; z: number; r: number }) {
     this.target = t;
     this.set('windup');
+  }
+  /** False while there is no clear run: then he waits, unless he can go round to one side. */
+  dash(t: { x: number; z: number; r: number }, hero: { x: number; z: number }) {
+    const w = this.w,
+      clear = (a: { x: number; z: number }, b: { x: number; z: number }) => {
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          k = Math.max(0, Math.min(1, ((hero.x - a.x) * dx + (hero.z - a.z) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(a.x + dx * k - hero.x, a.z + dz * k - hero.z) > 1.7;
+      },
+      a = Math.atan2(w.x - t.x, w.z - t.z),
+      at = [0, 0.7, -0.7, 1.2, -1.2].map((q) => ({ x: t.x + Math.sin(a + q) * 5.2, z: t.z + Math.cos(a + q) * 5.2 })),
+      i = at.findIndex((q, i) => clear(q, t) && (!i || clear(w, q)));
+    if (i < 0 || (!i && !clear(w, t))) return false;
+    this.first = true;
+    this.bonk(t);
+    this.via = i ? at[i]! : null;
+    return true;
   }
   update(dt: number, c: FriendCtx) {
     const w = this.w,
@@ -149,6 +170,14 @@ export class Friend {
         return;
       }
       case 'windup':
+        if (this.via) {
+          this.act = 'run';
+          if (w.go(this.via.x, this.via.z, 5.4, dt, 0.6) || this.t > 4) {
+            this.via = null;
+            this.t = 0;
+          }
+          return;
+        }
         this.act = 'bow';
         w.stop(dt);
         w.face(this.target!.x, this.target!.z, dt, 9);
@@ -156,6 +185,7 @@ export class Friend {
         return;
       case 'charge':
         this.act = 'ram';
+        /* held up on the way to his first: once more, it must not fall by itself */ if (this.first && this.t > 2.5) return this.set('windup');
         if (w.go(this.target!.x, this.target!.z, 7.5, dt, this.target!.r + 0.95) || this.t > 2.5) {
           this.onHit?.(this.target!);
           this.bus.emit('friend.bonk', { x: this.target!.x, z: this.target!.z });
@@ -165,7 +195,11 @@ export class Friend {
       case 'dizzy':
         this.act = 'dizzy';
         w.stop(dt);
-        if (this.t > 1.7) this.set(this.rouse ? 'chased' : c.danger ? 'decoy' : 'follow');
+        if (this.t < 1.7) return;
+        if (this.next) this.bonk(this.next);
+        else this.set(this.rouse ? 'chased' : this.first ? 'greet' : c.danger ? 'decoy' : 'follow');
+        this.first = false;
+        this.next = null;
         return;
       case 'decoy':
         this.act = 'run';

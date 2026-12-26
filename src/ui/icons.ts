@@ -188,9 +188,15 @@ export const ICONS = {
     g.ink('M50 88Q8 58 14 32Q30 8 50 34Q70 8 86 32Q92 58 50 88Z');
   },
   post: (g) => {
-    g.wash('#a97b4f', 'M40 10L60 10L62 90L38 90Z');
-    g.ink('M40 10Q50 4 60 10L62 90L38 90Z');
-    g.ink('M36 40Q50 48 64 40M36 48Q50 56 64 48M36 56Q50 64 64 56M64 50Q84 54 94 76', 4.4, '#7b5a2c');
+    /* the totem: broken off at the top, a face, and the loop round its foot */ const p =
+      'M34 24L40 5L46 19L52 12L57 21L65 16L66 92L34 92Z';
+    g.wash('#a97b4f', p);
+    g.wash('#c8553a', 'M34 24L66 24L66 31L34 31ZM34 60L66 60L66 67L34 67Z');
+    g.ink(p);
+    g.dot(43, 41, 4);
+    g.dot(57, 41, 4);
+    g.ink('M36 33L47 38M64 33L53 38M41 53Q50 48 59 53', 3.6);
+    g.ink('M30 76Q50 86 70 76M30 82Q50 92 70 82M70 79Q86 80 96 90', 4.4, '#7b5a2c');
   },
   nest: (g) => {
     g.wash('#c8ac5d', 'M6 58Q50 40 94 58Q90 88 50 88Q10 88 6 58Z');

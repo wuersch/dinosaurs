@@ -189,7 +189,7 @@ if (FROM) {
           jungle: { ...S.jungle, ...base, ...q.jungle },
           swamp: { ...S.swamp, ...q.swamp },
           caves: { ...S.caves, ...q.caves },
-          loot: [['lunch', 'gone', 0, 0], ['fruit2', 'gone', 0, 0], ...(q.loot ?? [])],
+          loot: [['fruit2', 'gone', 0, 0], ...(q.loot ?? [])],
         };
       dbg.story.noSave();
       localStorage.setItem('sauropod.save', JSON.stringify(s));
@@ -206,7 +206,7 @@ if (FROM) {
   await say(`from ${FROM}`);
 }
 const HOME = [0, 0.5],
-  /* round the one at his lunch, in a wide bow */ TRAIL = [-1.8, -14.6],
+  TRAIL = [-1.8, -14.6],
   xz = (p) => [p.x, p.z],
   STALL = xz(NODE.stall),
   /* corners of the ways: to the caves without the steps, from the swamp, down from the outlook */ ROAD = TO_CAVES.points
@@ -301,16 +301,18 @@ if (!FROM) {
   await say('turned away');
   // two foods for the old woman
   const foods = {
-    lunch: async () => {
-      const l = await thing('lunch');
-      await way([STALL, [-4.5, -8.2]]);
-      return take('lunch', [l.x + 1.6, l.z + 1.4], -0.7, { sneak: true });
-    },
     fruit2: async () => {
       const l = await thing('fruit2');
       return take('fruit2', [l.x + 1.3, l.z + 1.2], 1);
     },
     fruit: async () => {
+      /* he had it for breakfast. After a night in his nest there is a new one */ for (let i = 0; i < 4 && (await thing('fruit')).at !== 'place'; i++) {
+        await go(...HOME, { near: 0.6 });
+        await wait(600);
+        await tap();
+        await wait(7000);
+        await calm();
+      }
       const l = await thing('fruit');
       return l.at === 'place' && take('fruit', [l.x + 1.4, l.z + 0.9], 1);
     },
@@ -413,6 +415,8 @@ if (does('volcano')) {
   await say('hatched');
   await until(() => has('met friend'), 10, 'the small one');
   await say('met the small one');
+  await until(() => has('stump'), 14, 'him to run into the stump');
+  await say('the stump is down, and nobody pressed anything');
   await until(async () => (await see()).friend.mode === 'follow', 14, 'him to calm down');
   for (let i = 0; i < 4 && !(await has('short cut')); i++) {
     await k.go(57.4, -88.2, { near: 0.8 });
@@ -440,7 +444,7 @@ for (let i = 0; i < 8 && !(await has('drum home')); i++) {
     await wait(600);
     await tap();
     await until(async () => !(await S()).rope, 8, 'the bonk');
-    await say('the post cracks');
+    await say('the totem leans');
     await wait(2600);
     await say('everybody after him');
   }

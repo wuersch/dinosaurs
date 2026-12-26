@@ -264,7 +264,7 @@ const data = await page.evaluate(
     for (const w of watch)
       if (w.watches && !said.has(w.name)) {
         said.add(w.name);
-        if (w.name !== 'forager') text(w.name, w.x, w.z, 25, '#b35400', true);
+        text(w.name, w.x, w.z, 25, '#b35400', true);
       }
     const g0 = {};
     for (const s of gates) (g0[s.what] ??= []).push(s);

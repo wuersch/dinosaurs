@@ -386,7 +386,6 @@ export class Session {
     this.carry = null;
   }
   /** a new day: whatever was eaten or carried off has grown, been cooked or been put out again */ morning() {
-    for (const r of this.regions) r.morning?.();
     for (const l of this.loot)
       if (isFood(l.kind) && l !== this.carry && l.at !== 'rug' && !(l.kind === 'bread' && l.at === 'ground')) l.home();
   }
@@ -458,7 +457,7 @@ export class Session {
         this.justGot = true;
         this.did(q.l.kind);
         if (this.aimed === q.l) this.learn('aim');
-        if (q.l.spot.camp || q.l.spot.id === 'lunch') this.counts.stolen++;
+        if (q.l.spot.camp) this.counts.stolen++;
         this.g.bus.emit('item.grab', { kind: q.l.kind });
         this.step(q.l.kind === 'drum' || q.l.kind === 'stone' ? 'took ' + q.l.kind : 'took food');
       }

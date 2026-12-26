@@ -24,7 +24,6 @@ const r = await page.evaluate(async () => {
       'bog choir': [B.PADS[2].x, B.PADS[2].z + 2],
       ...Object.fromEntries(B.TRAPS.map((q, i) => ['bog trap ' + i, [q.x, q.z]])),
       fruit: [L.FRUIT.x, L.FRUIT.z],
-      lunch: [L.FORAGER.x, L.FORAGER.z],
       rug: [L.RUG.x, L.RUG.z],
       glade: [K.GLADE.x, K.GLADE.z],
       gate: at(K.NODE.gate),

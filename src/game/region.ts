@@ -26,7 +26,6 @@ export interface Region {
   /** the state is there, new or from a save: everybody to where it says */ settle(): void;
   /** a new game begins, with him asleep or not */ begin?(asleep: boolean): void;
   /** he was saved here and may not wake up here: where instead */ shelter?(x: number, z: number): [number, number] | null;
-  /** a new day */ morning?(): void;
 
   /** a scene plays by itself, the player waits */ readonly busy: boolean;
   /** in the middle of something no save may remember */ readonly midway: boolean;

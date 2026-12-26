@@ -436,6 +436,11 @@ export const RIDGES: [P2, P2][] = [
   [C(14.4, 1.6), C(15.0, -4.6)],
   [C(14.0, 7.4), C(14.4, 4.0)],
 ];
+/** a burnt tree beside the warm stones, off his way to them. The small one runs into it as soon as he is out of the egg */ export const STUMP = {
+  x: 60.6,
+  z: -90.2,
+  r: 0.45,
+};
 /** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 };
 /** the painted wall is flat and stands here */ export const WALL = -107.5;
 /** The sheets of rock, only drawn: what stops him there is the edge of the land. */

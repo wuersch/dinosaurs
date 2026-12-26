@@ -8,7 +8,8 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, CLIFFS } from './lines';
+import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL,
+  STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -405,7 +406,7 @@ export function cavern(f: Sower) {
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   put('juniper', 50.6, -90.2, 1.0, 0.4);
   const near = (x: number, z: number) =>
-    [...SPRINGS, ...GEYSERS, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
+    [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
       (q) => Math.hypot(q.x - x, q.z - z) < 3.4,
     );
   const sow = (
