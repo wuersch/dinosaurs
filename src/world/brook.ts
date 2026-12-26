@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Obstacle } from '../hero/hero';
 import { Rng, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
+import { CROC } from './marsh';
 import { SPECIES, type Species } from './plants';
 import { BENDS, FALLS, FORDS, STEPSTONES, along, streamDist } from './stream';
 import { heightAt } from './terrain';
@@ -14,7 +15,13 @@ interface Item {
   yaw: number;
   tint: number;
 }
-const stone = (tall: number, hull = 1) => ({ stiff: 1, tall, veins: 0, hull, lean: -1 });
+const stone = (tall: number, hull = 1) => ({
+  stiff: 1,
+  tall,
+  veins: 0,
+  hull,
+  lean: -1,
+});
 /** out from the cliff and up: the line the water takes down it. lip = where it leaves the rock */
 const DROP: [number, number, number][] = [
   /* out, height, half width */ [-0.9, 7.5, 0.5],
@@ -69,7 +76,12 @@ Object.assign(SPECIES, {
 export function brook(items: Item[], solid: Obstacle[], r: Rng) {
   const wet = (i: { x: number; z: number }) =>
     streamDist(i.x, i.z) < 0.45 || Math.hypot(i.x - FALLS.x, i.z - FALLS.z - 1.6) < 3.4;
-  for (const i of items) if (wet(i)) i.dead = true;
+  for (const i of items)
+    /* and the reeds before the crocodile's nose: she is to be seen */ if (
+      wet(i) ||
+      (i.s === 'bulrush' && Math.hypot(i.x - CROC.x - 1.2, i.z - CROC.z - 3.2) < 3.6)
+    )
+      i.dead = true;
   for (let i = solid.length - 1; i >= 0; i--) if (wet(solid[i]!)) solid.splice(i, 1);
   const put = (s: string, x: number, z: number, k: number, yaw = r.range(0, 6.28), tint = SPECIES[s]!.tints[0]!) =>
     items.push({ s, x, z, k, yaw, tint });

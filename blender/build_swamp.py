@@ -10,63 +10,63 @@ def mix(a,b,t): return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
 def cut(o,co,no):
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,clear_outer=True); bm.to_mesh(o.data); bm.free(); return o
 
-# ================================================================= the crocodile mother: a great many teeth, and all of them worried
-TB={'root':((0,0,0),(.2,0,0),None),'body':((-.1,.35,0),(-.1,.8,0),'root'),'head':((.20,.95,0),(.7,1.0,0),'body'),'throat':((.55,.84,0),(1.6,.80,0),'head'),
-    'eyes':((.72,1.56,0),(.95,1.56,0),'head'),'lids':((.62,1.56,0),(.9,1.56,0),'head')}
-for s,n in((1,'L'),(-1,'R')): TB['arm_'+n]=((.40,.62,s*.70),(.62,.1,s*.92),'body')
-croc=rig('Croc',TB); LEAF=(.47,.60,.34); FERN=(.33,.47,.31)
-TAIL=[(-.95,.56,.0,.46,.62),(-1.45,.46,.22,.36,.46),(-1.80,.37,.72,.28,.34),(-1.84,.30,1.30,.21,.25),(-1.50,.23,1.82,.15,.17),(-.98,.17,2.12,.09,.10),(-.52,.14,2.20,.02,.02)]
-body=fuse([ell((-.42,.62,0),(1.10,.62,.98),28,18),ell((.10,.72,0),(.62,.56,.80),24,16),tube(TAIL,5,18),ell((.52,1.10,0),(.62,.44,.66),24,16)]
-  +[tube([(.55,1.08,0,.36,.60),(1.0,1.02,0,.27,.50),(1.5,.99,0,.20,.40),(1.95,1.01,0,.19,.37),(2.20,1.03,0,.13,.27),(2.28,1.03,0,.03,.08)],4,22)]
-  +[ell((.62,1.44,s*.36),(.27,.25,.24)) for s in(1,-1)]+[ell((2.05,1.20,s*.15),(.12,.075,.085),12,8) for s in(1,-1)]
-  +[ell((-.66,.36,s*.88),(.52,.36,.28),18,12,(0,0,.25)) for s in(1,-1)]+[ell((-.30+.14*math.cos(k*1.2),.06,s*(1.08+.13*k)),(.24,.055,.06)) for s in(1,-1) for k in range(3)],'cb',.042,6,.5)
+# ================================================================= the crocodile mother: low, heavy, a great many teeth, and all of them worried
+TB={'root':((0,0,0),(.2,0,0),None),'body':((-.1,.35,0),(-.1,.8,0),'root'),'head':((.35,.62,0),(.9,.7,0),'body'),'throat':((.70,.50,0),(1.6,.35,0),'head'),
+    'eyes':((1.10,1.06,0),(1.3,1.06,0),'head'),'lids':((1.09,1.07,0),(1.3,1.07,0),'head')}
+for s,n in((1,'L'),(-1,'R')): TB['arm_'+n]=((.20,.72,s*.85),(.6,.15,s*1.2),'body')
+croc=rig('Croc',TB); MUD=(.27,.39,.20); FERN=(.13,.22,.14); BELLY=(.91,.79,.52); GUM=(.74,.36,.30); TOOTH=(.97,.94,.82)
+TAIL=[(-1.25,.58,.0,.50,.74),(-1.85,.48,.30,.42,.54),(-2.16,.40,.92,.34,.41),(-2.02,.34,1.58,.26,.31),(-1.45,.27,2.06,.20,.22),(-.80,.20,2.22,.14,.15),(-.28,.17,2.05,.09,.09),(-.12,.18,1.76,.03,.03)]
+TOP=[(.55,.80,0,.42,.66),(1.0,.78,0,.31,.55),(1.5,.70,0,.225,.45),(1.95,.67,0,.20,.40),(2.28,.70,0,.215,.42),(2.50,.70,0,.17,.34),(2.60,.69,0,.04,.12)]
+body=fuse([ell((-.60,.64,0),(1.25,.68,1.08),28,18),ell((.05,.68,0),(.78,.62,.98),26,16),ell((.62,.74,0),(.60,.50,.70),22,14),tube(TAIL,5,18),tube(TOP,4,22),ell((2.30,.84,0),(.27,.17,.34),18,11)]
+  +[ell((2.40,.95,s*.17),(.13,.085,.115),12,8) for s in(1,-1)]+[ell((.90,1.00,s*.40),(.30,.23,.25)) for s in(1,-1)]+[ell((.80,.50,s*.52),(.44,.27,.20),16,10,(0,0,-.1)) for s in(1,-1)]
+  +[ell((-1.05,.40,s*1.02),(.60,.42,.34),18,12,(0,0,.2)) for s in(1,-1)]+[ell((-.52+.12*math.cos(k*1.2),.07,s*(1.16+.15*k)),(.30,.07,.075)) for s in(1,-1) for k in range(3)],'cb',.046,6,.45)
 def hide(f,u,s):
-    belly=ss(.50,.28,u)*ss(-1.2,-.4,f); lip=ss(.98,.90,u-.02*math.sin(f*9))*ss(.55,.9,f); c=mix(mix(LEAF,FERN,.8*ss(.75,1.15,u-.12*math.sin(f*3.1))*ss(.7,.2,f)),CREAM,max(belly,.75*lip))
-    band=math.sin(f*7.5+1.2*math.sin(s*2.6)+s*1.2)
-    if band>.62 and u>.34 and f<.35: c=mix(c,FERN,.85)
-    if f>.6 and u>1.1 and math.sin(f*14)*math.sin(s*13+1.3)>.55: c=mix(c,FERN,.6)
+    c=mix(MUD,FERN,.75*ss(.75,1.15,u)); band=math.sin(f*6.2+1.0*math.sin(s*2.4)+s*1.1)
+    if band>.55 and u>.40 and f<.35: c=mix(c,FERN,.9)
+    b=ss(.46,.34,u)*ss(-1.6,-.8,f)*ss(.75,.55,f); c=mix(c,mix(BELLY,HAY,.7) if math.sin(f*17)>.45 else BELLY,b)
+    if f>.85 and u<.585 and abs(s)<.40: c=GUM
+    if f>.5 and u>.86 and math.sin(f*13)*math.sin(s*12+1.3)>.5: c=mix(c,FERN,.7)
     return c
-tint(body,hide); bind(body,croc,lambda f,u,s:{'head':ss(.05,.45,f)*ss(.62,.86,u),'body':1-ss(.05,.45,f)*ss(.62,.86,u)}); parts=[body]
+HAY=(.74,.62,.38)
+turn=lambda f,u,s:ss(.10,.62,f)*ss(.30,.52,u)
+tint(body,hide); bind(body,croc,lambda f,u,s:{'head':turn(f,u,s),'body':1-turn(f,u,s)}); parts=[body]
 from mathutils.bvhtree import BVHTree
 bvh=BVHTree.FromObject(body,bpy.context.evaluated_depsgraph_get())
 def on(f,s,top=3.0):
     h=bvh.ray_cast(B(f,top,s),Vector((0,0,-1))); return D(h[0]) if h[0] else None
-# two rows of plates down the back, one row down the tail
-ridge=[(f,q*.30,.15) for f in np.arange(-1.15,.12,.24) for q in(1,-1)]+[(*[float(np.interp(k,range(len(TAIL)),[t[i] for t in TAIL])) for i in(0,2)],.13-.012*k) for k in np.arange(1,5.4,.45)]
+# plates down the back: big, leaning, no two alike; two rows, then one down the tail
+rnd=random.Random(3)
+ridge=[(f,q*.27,.27*(1-.35*abs(f+.5))) for f in np.arange(-1.35,.30,.33) for q in(1,-1)]+[(*[float(np.interp(k,range(len(TAIL)),[t[i] for t in TAIL])) for i in(0,2)],.25-.028*k) for k in np.arange(.8,6.4,.52)]
 for f,s_,r in ridge:
-    p=on(f,s_)
-    if p: w=tint(lock((p[0],p[1]-.05,p[2]),(p[0]-.05,p[1]+r,p[2]),r*.72),mix(FERN,RUST,.35)); bind(w,croc,'body'); parts.append(w)
-# the lower jaw goes down when she sings
-jaw=fuse([tube([(.50,.80,0,.17,.50),(1.0,.77,0,.13,.44),(1.5,.76,0,.11,.35),(1.95,.78,0,.09,.31),(2.15,.80,0,.03,.12)],4,20)],'j',.03,4,.5)
-tint(jaw,lambda f,u,s:mix(CREAM,PINK,.45*ss(.76,.86,u))); bind(jaw,croc,'throat'); parts.append(jaw)
-# teeth outside, every one of them: she could, and would not dream of it
-def lipside(f): return float(np.interp(f,[.9,1.5,1.95,2.15],[.50,.395,.365,.27]))
-for k,f in enumerate(np.linspace(1.0,2.12,7)):
-    for s in(1,-1): w=tint(lock((f,.93,s*lipside(f)),(f+.01,.74+.03*(k%2),s*(lipside(f)+.02)),.050),WHITE); bind(w,croc,'head'); parts.append(w)
+    p=on(f,s_); r*=rnd.uniform(.85,1.15)
+    if p: w=tint(lock((p[0]+.05,p[1]-.06,p[2]),(p[0]-.12,p[1]+r*1.15,p[2]),r*.72),lambda f_,u,s__,p=p,r=r:mix(FERN,HAY,.65*ss(p[1]+r*.35,p[1]+r,u))); bind(w,croc,'body'); parts.append(w)
+# the lower jaw: heavy, jowled, nearly on the ground
+jaw=fuse([tube([(.55,.42,0,.24,.60),(1.0,.34,0,.20,.55),(1.5,.31,0,.17,.43),(2.0,.32,0,.16,.37),(2.32,.35,0,.13,.30),(2.44,.38,0,.03,.10)],4,20)]+[ell((.85,.36,s*.42),(.36,.24,.20)) for s in(1,-1)],'j',.036,4,.5)
+tint(jaw,lambda f,u,s:GUM if u>.455 and abs(s)<.36 and f>.8 else mix(BELLY,HAY,.7) if math.sin(f*15)>.6 else BELLY); bind(jaw,croc,'throat'); parts.append(jaw)
+tongue=tint(ell((1.35,.46,0),(.70,.07,.24),16,8),(.86,.50,.42)); bind(tongue,croc,'throat'); parts.append(tongue)
+# single teeth, crooked, over the lip: she could, and would not dream of it
+def side(f): return float(np.interp(f,[.9,1.5,1.95,2.28,2.5],[.55,.45,.40,.40,.30]))
+for s,row in((1,((1.12,.17),(1.42,.12),(1.80,.20),(2.20,.14),(2.42,.19))),(-1,((1.22,.13),(1.62,.20),(1.92,.12),(2.12,.18),(2.44,.13)))):
+    for k,(f,L) in enumerate(row): w=tint(lock((f,.60,s*side(f)),(f+.05*(-1)**k,.60-L-.08,s*(side(f)+.05)),.062),TOOTH); bind(w,croc,'head'); parts.append(w)
+for s,f,L in((1,2.02,.27),(-1,2.30,.24),(1,1.25,.20),(-1,1.05,.18)): w=tint(lock((f,.42,s*(side(f)-.01)),(f-.04,.44+L,s*(side(f)+.06)),.058),TOOTH); bind(w,croc,'throat'); parts.append(w)
 for s in(1,-1):
-    parts.append(tint(tube([(.62,.97,s*.60,.012),(.95,.895,s*.515,.020),(1.5,.90,s*.41,.020),(1.95,.92,s*.385,.018),(2.2,.945,s*.24,.014)],4,7),DARK)); bind(parts[-1],croc,'head')
-    n=tint(ell((2.135,1.215,s*.15),(.03,.035,.035),8,6),DARK); bind(n,croc,'head'); parts.append(n)
+    w=tint(tube([(.60,.38,s*.66,.010),(.66,.47,s*.715,.026),(.80,.545,s*.70,.026),(1.05,.57,s*.56,.022),(1.5,.525,s*.445,.020),(1.95,.52,s*.405,.020),(2.28,.545,s*.41,.018),(2.52,.60,s*.24,.012)],4,7),DARK); bind(w,croc,'head'); parts.append(w)
+    n=tint(ell((2.485,.965,s*.18),(.055,.040,.060),9,7),DARK); bind(n,croc,'head'); parts.append(n)
 for s,n in((1,'L'),(-1,'R')):
-    a=fuse([tube([(.25,.74,s*.62,.10),(.38,.60,s*.78,.19),(.55,.36,s*.92,.145),(.64,.16,s*.90,.12),(.72,.07,s*.86,.09)],4,14)]+[ell((.86+.05*math.cos(k*1.4),.05,s*(.70+.115*k)),(.15,.045,.045)) for k in range(4)],'arm',.026,4,.6)
-    tint(a,lambda f,u,s_:mix(LEAF,CREAM,ss(.82,.95,f))); bind(a,croc,lambda f,u,s_,n=n:{'arm_'+n:ss(.80,.58,u),'body':1-ss(.80,.58,u)}); parts.append(a)
+    fing=[(math.cos(a),math.sin(a)) for a in(-.35,.05,.45,.90)]
+    a=fuse([tube([(.10,.78,s*.78,.26),(.02,.52,s*1.08,.28),(.08,.24,s*1.28,.23),(.55,.17,s*1.26,.20),(.92,.12,s*1.16,.15)],4,16)]+[tube([(.90,.10,s*1.15,.12),(.90+.24*c,.09,s*(1.15+.24*z),.085),(.90+.40*c,.06,s*(1.15+.40*z),.06)],3,10) for c,z in fing],'arm',.032,4,.5)
+    tint(a,lambda f,u,s_:mix(MUD,FERN,.8 if math.sin(f*9+u*7)>.6 else .1)); bind(a,croc,lambda f,u,s_,n=n:{'arm_'+n:ss(.86,.60,u),'body':1-ss(.86,.60,u)}); parts.append(a)
+    for c,z in fing: t=tint(lock((.90+.38*c,.08,s*(1.15+.38*z)),(.90+.56*c,.03,s*(1.15+.56*z)),.050),TOOTH); bind(t,croc,'arm_'+n); parts.append(t)
 join(parts,'Croc_Body')
 f=[]
 for s in(1,-1):
-    e=tint(ell((.70,1.54,s*.37),(.215,.225,.205),20,14),(.97,.88,.52)); bind(e,croc,'head'); f.append(e)
-    p=tint(ell((.895,1.545,s*.395),(.035,.115,.045),14,9),DARK); bind(p,croc,'eyes'); f.append(p)
-    l=cut(ell((.69,1.55,s*.37),(.245,.255,.235),20,14),(0,0,1.61),(0,0,-1)); tint(l,mix(LEAF,FERN,.5)); bind(l,croc,'lids'); f.append(l)
-    for k in range(3): w=tint(tube([(.86-.03*k,1.70-.02*k,s*(.36+.10*k),.020),(.97-.03*k,1.78-.01*k,s*(.40+.13*k),.005)],2,6),DARK); bind(w,croc,'lids'); f.append(w)
+    e=tint(ell((1.10,1.06,s*.43),(.195,.185,.185),18,12),(.95,.83,.46)); bind(e,croc,'head'); f.append(e)
+    p=tint(ell((1.262,1.055,s*.485),(.045,.100,.055),12,8),DARK); bind(p,croc,'eyes'); f.append(p)
+    l=cut(ell((1.09,1.07,s*.43),(.220,.212,.212),18,12),(0,0,1.13),(0,0,-1)); tint(l,mix(MUD,FERN,.5)); bind(l,croc,'lids'); f.append(l)
+    # brows like two loaves, up in the middle: where are they
+    b=tint(tube([(1.12,1.42,s*.15,.040),(1.12,1.40,s*.25,.080),(1.07,1.335,s*.44,.085),(.93,1.22,s*.64,.045)],3,10),(.25,.33,.16)); bind(b,croc,'head'); f.append(b)
+    b=tint(tube([(1.29,.92,s*.36,.010),(1.27,.865,s*.48,.022),(1.13,.87,s*.61,.010)],3,7),(.25,.33,.16)); bind(b,croc,'head'); f.append(b)
 join(f,'Croc_Face')
-# her hat: a water lily on its pad, a little to one side
-pad=[]; P0=(.18,1.60,.06)
-v=[B(P0[0],P0[1],P0[2])]+[B(P0[0]+.52*math.cos(a)*(1+.03*math.sin(a*7)),P0[1]-.05-.07*math.sin(a*2)**2,P0[2]+.60*math.sin(a)) for a in np.linspace(.22,2*math.pi-.22,30)]
-top=obj('pad',v+[x+Vector((0,0,-.035)) for x in v],[(0,i,i+1) for i in range(1,30)]+[(31,31+i+1,31+i) for i in range(1,30)]+[(i,31+i,32+i,i+1) for i in range(1,30)]); pad.append(tint(top,(.42,.62,.40)))
-for ring_,(n,r,up,w) in enumerate(((8,.27,.10,.085),(7,.18,.20,.075),(5,.09,.25,.06))):
-    for k in range(n):
-        a=2*math.pi*(k+.5*(ring_%2))/n; c=(P0[0]+.06*math.cos(a),P0[1]+.03,P0[2]+.06*math.sin(a)); t=(P0[0]+r*math.cos(a),P0[1]+.03+up,P0[2]+r*math.sin(a)); pad.append(tint(tube([(*c,.03),((c[0]+t[0])/2,c[1]+up*.38,(c[2]+t[2])/2,w,w*.55),(*t,.008)],4,9),(.98,.96,.88)))
-pad.append(tint(ell((P0[0],P0[1]+.12,P0[2]),(.06,.08,.06),10,8),STRAW))
-for o in pad: bind(o,croc,'head')
-join(pad,'Croc_Hat')
 
 # ================================================================= the heron: all legs and disapproval
 HB={'root':((0,0,0),(.2,0,0),None),'body':((0,.62,0),(.25,.66,0),'root'),'neck':((.20,.74,0),(.24,1.0,0),'body'),'head':((.20,1.17,0),(.4,1.17,0),'neck')}

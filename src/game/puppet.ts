@@ -484,7 +484,7 @@ export class Puppet {
     P.lids = [lid * 1.15 - 0.25, 0, 0];
     this.apply(dt, x, y, z, yaw, o, P, G, rate);
   }
-  /** The croc mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 fills her throat. */
+  /** The croc mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 opens her mouth as far as it goes. */
   croc(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number) {
     const { t, c } = this.timing(act, dt, 0, 1),
       S = Math.sin,
@@ -492,15 +492,32 @@ export class Puppet {
       G: Record<string, E3> = {},
       br = 0.5 + 0.5 * S(c * 1.5),
       joy = act === 'joy' ? Math.abs(S(t * 5)) : 0;
-    P.head = [act === 'sad' ? 0.1 : -0.1 * sing, look * 0.16, act === 'joy' ? 0.1 * S(t * 5) : 0];
+    /* the chin stays where it is, everything above it goes up */ P.head = [
+      (act === 'sad' ? 0.03 * S(c * 0.7) : -0.04) - 0.52 * sing - 0.16 * joy,
+      look * 0.16,
+      act === 'joy' ? 0.1 * S(t * 5) : 0,
+    ];
+    P.throat = [0.02 * br + 0.56 * sing + 0.2 * joy + 0.02 * sing * S(c * 40), 0, 0];
     P.arm_L = [-0.5 * joy, 0, 0.12 * joy];
     P.arm_R = [-0.5 * joy, 0, -0.12 * joy];
-    G.throat = [1 + 0.06 * br + 0.55 * sing, 1 + 0.1 * br + 1.1 * sing, 1 + 0.06 * br + 0.8 * sing];
     P.eyes = [0, look * 0.28, 0];
     const blink = S(c * 0.55) > 0.985 ? 1 : 0,
-      lids = act === 'sad' ? 0.34 : act === 'joy' ? 0.75 : 0.1;
+      lids = act === 'sad' ? 0.22 : act === 'joy' ? 0.8 : 0.42;
     P.lids = [Math.max(blink, lids, sing * 0.8) * 0.85, 0, 0];
-    this.apply(dt, x, y, z, yaw, { squash: 1 + 0.018 * S(c * 1.5) + 0.07 * sing + 0.09 * joy, y: 0.12 * joy }, P, G, 12);
+    this.apply(
+      dt,
+      x,
+      y,
+      z,
+      yaw,
+      {
+        squash: 1 + 0.018 * S(c * 1.5) + 0.04 * sing + 0.05 * joy,
+        y: 0.06 * joy,
+      },
+      P,
+      G,
+      12,
+    );
   }
   /** The heron. fold 1 = wings away, 0 = spread. */
   heron(dt: number, x: number, y: number, z: number, yaw: number, act: string, fold: number) {

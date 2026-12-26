@@ -48,7 +48,7 @@ export class Cast {
     );
   }
   croc(pipe: Pipeline) {
-    return new Body(this, 'Croc', ['Croc_Body', 'Croc_Face', 'Croc_Hat'], pipe, 1.12, 3, {});
+    return new Body(this, 'Croc', ['Croc_Body', 'Croc_Face'], pipe, 1.12, 3, {});
   }
   heron(pipe: Pipeline) {
     return new Body(this, 'Heron', ['Heron_Body'], pipe, 1.25, 5, {});
@@ -102,7 +102,12 @@ export class Cast {
         mk(q.depth, pipe.shadowScene, far);
       }
     }
-    return { puppet: new Puppet([...bones.values()], rest, this.up.get(rig)!, size, seed), view, near, far };
+    return {
+      puppet: new Puppet([...bones.values()], rest, this.up.get(rig)!, size, seed),
+      view,
+      near,
+      far,
+    };
   }
 }
 export class Body {
