@@ -276,6 +276,17 @@ export function install(game: Game) {
     if (e.code === 'Digit4') api.aa(4);
   });
   (window as unknown as { dbg: typeof api }).dbg = api;
+  /* ?skip&kitten: in the hall, three pictures on the wall, to try the kitten. Nothing is saved */ if (
+    new URLSearchParams(location.search).has('kitten')
+  ) {
+    api.story.noSave();
+    api.setTime(10);
+    game.world.reveal.fill(1);
+    api.teleport(18, -98.6, 1.5);
+    game.session.regions
+      .find((r) => r instanceof Caves)!
+      .stage({ fed: true, open: false, told: true, seen: false, cat: false, poses: 3 });
+  }
 }
 /** the tools read the camp's part without its name */ const story = ({ jungle, ...r }: Record<string, unknown>) => ({
   ...(jungle as object),

@@ -55,7 +55,8 @@ Added with the one story for camp and swamp:
 - `story`: old saves (version 3) in six states, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
 
 Added after the user's playtest:
-- `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.
+- **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
+- `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `places <dir>`: the places the user photographed, as they are now. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.
 
 Added with the swamp:
 - `swamp`: the swamp from a new save with real keys and mouse, about 110 s. `--from=secrets|home|gift` runs one part alone (24-45 s). `bogstrips <dir>`: strips of heron, net, catch, dunk, swim.

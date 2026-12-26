@@ -105,7 +105,7 @@ export class Clearing {
       { ...CORNER.fire, size: 0.5, rise: 3.6, n: 7 },
       { ...BOWL, size: 0.6, rise: 2.6, n: 8 },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
-      { ...DEN_FIRE, size: 0.5, rise: 5, n: 8 },
+      { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
       { ...BEACON, size: 0.42, rise: 4, n: 6 },
       /* spray */ { x: FALLS.x, z: FALLS.z + 3.6, size: 0.6, rise: 0.9, n: 7 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },

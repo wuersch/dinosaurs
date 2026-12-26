@@ -48,12 +48,18 @@ await strip(
 await strip(
   'bats',
   'den_bats',
-  'dbg.teleport(9, -98.4, -1.5);' + walk.replace('MX', '-1').replace('NY', '0.2'),
+  'dbg.teleport(14, -98.4, -1.5);' + walk.replace('MX', '-1').replace('NY', '0.2'),
   14,
   12,
   'dbg.game.override.run = i < 5; if (i > 5) dbg.game.override.moveX = 0;',
 );
-await strip('sleep', 'den_plug', hand('glow'), 28, 12, press);
-await strip('geyser', 'den_steps', '', 22, 16);
+await strip(
+  'child',
+  'den_hall',
+  'dbg.teleport(17.4, -101.4, -1.5708); dbg.story.caves.stage({ fed: true, poses: 0 }); dbg.game.override.moveX = 0;',
+  40,
+  16,
+);
+await strip('room', 'den_plug', 'dbg.story.caves.stage({ fed: true, poses: 3, told: true });', 30, 12);
 console.log('console errors', errors.length, errors.join('\n').slice(0, 1500));
 await browser.close();
