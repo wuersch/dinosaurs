@@ -774,6 +774,8 @@ export function swampland(f: Sower) {
       f.set(s, x, z, k, tint, yaw);
       body(s, x, z, k);
     };
+  /* in a set place, but only if there is room: its shape comes from the spot. By a running number, one that is left out would change the shape of all that follow */ const grown =
+    (s: string, x: number, z: number, k: number, tint = hue(s, x, z)) => f.grow(s, x, z, k, tint, f.at(x, z).range(0, 6.28));
   const places = [
       CROC,
       MOOR,
@@ -868,7 +870,7 @@ export function swampland(f: Sower) {
         d = 0.54 * Math.sqrt(i);
       const x = c.x + Math.cos(a) * d,
         z = c.z + Math.sin(a) * d;
-      if (room('bulrush', x, z)) put('bulrush', x, z, f.at(x, z, 'size').range(0.92, 1.06), undefined, i % 3 === 1 ? 14 : 15);
+      if (room('bulrush', x, z)) grown('bulrush', x, z, f.at(x, z, 'size').range(0.92, 1.06), i % 3 === 1 ? 14 : 15);
     }
   put('relative', BONES.x, BONES.z, 1.25, -0.35);
   solid.push({ x: BONES.x, z: BONES.z, r: 1.0, big: true, push: false });
@@ -946,6 +948,6 @@ export function swampland(f: Sower) {
       z = SWAMP.z + Math.sin(a) * R;
     const s = ['fern', 'umbrella', 'broadleaf', 'sedge'][i % 4]!;
     if (edgeAt(x, z) < 1 || (lane(x, z) < 3.4 && x < SWAMP.x) || !room(s, x, z)) continue;
-    put(s, x, z, [1.9, 1.5, 1.6, 1.7][i % 4]!);
+    grown(s, x, z, [1.9, 1.5, 1.6, 1.7][i % 4]!);
   }
 }

@@ -72,7 +72,7 @@ export class Sower {
   lean(x: number, z: number) {
     this.items[this.items.length - 1]!.lean = [x, z];
   }
-  /** Set by hand: its shape goes by the order in which its kind is set, so that neighbours differ. */
+  /** Set by hand: its shape goes by the order in which its kind is set, so that neighbours differ. Only for what always stands there: whatever is left out where there is no room must be grown. */
   set(s: string, x: number, z: number, k: number, tint: number, yaw: number) {
     const n = (this.made[s] = (this.made[s] ?? -1) + 1);
     this.add({ s, x, z, k, yaw, tint, v: n % SPECIES[s]!.variants });
