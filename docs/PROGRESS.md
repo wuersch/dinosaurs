@@ -2,9 +2,7 @@
 
 **Next session: start with `docs/NEXT.md`** (open changes, decisions, order).
 
-**Now:** steps 1 to 5 of `docs/NEXT.md` are done: one story for camp and swamp, small fixes, frame time, checks, and the code cut into a session and regions (DESIGN, "Regions"). Before that: three reviews were triaged and the "now" group is done. All work is on one branch, `dev` (local, never pushed); the older branches named below (`slice`, `triage-now`) were merged into it. Results, before and after, decisions and what comes next: `docs/reviews/TRIAGE.md`. Waiting for the user's review.
-
-Before that: stage 3, the swamp, on branch `slice` (local, never pushed). Built, playable from a new save, committed; see "Stage 3" below. The bar of 8 on every rubric line is not met, neither for the slice nor for the swamp. Waiting for the user's own play of both. Stage 1 (the look test) is approved and live on `main`.
+**Now:** one chain through every area to the ending, on branch `quest-chain` (local, not pushed). What it is: DESIGN, "The chain". Why it looks as it does, and every deviation from the plan: `QUEST_CHAIN_REVIEW.md`. Waiting for the user's own play.
 
 Play: `http://localhost:5173/?new` (fresh save). Other flags: `?skip` no intro, `?gray` gray room, `?seed=`, `?rate=2` double speed (dev only). Keys 2 and 4 switch the anti-aliasing between 2x (default) and 4x until the next reload (dev only; `dbg.aa(2)` in the console does the same). The dev server on port 5173 is usually the user's own: use it, don't stop it.
 
@@ -137,6 +135,19 @@ Learned: run at most two game windows at once when measuring, more makes the bot
 - Soft ferns can still cross his chest for a moment in dense planting.
 - Striped ink-only fronds among coloured ones look like missing colour.
 - GPU time at the 95th percentile varies between 13 and 18 ms from run to run; no frame was dropped on the test machine, but the reserve is thin.
+
+## The chain (branch `quest-chain`, 2026-12-26)
+Three fresh playtests with real keys, none of the players had seen code or brief. What came out of them:
+
+| Found | Now |
+|---|---|
+| Thrown out of the camp 8 times, a new frog from the pond each time | The frog moves in beside the gate once the guard has heard it; the camp looks away longer after a catch, the wig stands a closer look |
+| Obstacles turned him round for good | He keeps the heading the player gave him (`Hero.aim`) |
+| Pointer at the margin too small, and it led through rock, to a dead end with the egg | Larger, on paper, comes in big; follows the ways and the caves (`lead` in `stone.ts`); `check --only=way` walks it |
+| "Bread to cave" was taken for the cave in the camp | A stone with a red hand, as they stand along the way |
+| Signs stood in the gate, reeds beside it looked like a second one | Both moved |
+| Nobody saw that the guard had left | A picture over the free gate |
+| A frog taken for a little crocodile, or picked up instead of the egg | The mother shakes it off; the egg comes first |
 
 ## Stage 4, the caves (branch `caves`, 2026-12-26)
 What it is: `docs/DESIGN.md`, "The caves". Look: `docs/ART_BIBLE.md`, caves colour script. Not pushed.

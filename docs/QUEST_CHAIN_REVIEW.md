@@ -96,4 +96,5 @@ What was built differently from `QUEST_CHAIN.md`, and why.
 | Glowing mushroom for the armoured one | He makes room as soon as nobody pokes him | The children are the reason he is awake |
 | Credits | Small pictures of everybody he met | Nothing needs text |
 | Friend as he was | He can no longer swim badly, ask or carry the egg on his head | He has only just hatched |
+| Not in the plan | After its first job the frog lives beside the gate | A playtester fetched it from the pond six times |
 | Not in the plan | Two new ways: swamp to geyser steps, outlook to the wood | Otherwise he crosses the home clearing three times for nothing |
