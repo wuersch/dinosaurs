@@ -1,6 +1,6 @@
-import { CAMP, GLADE } from '../world/terrain';
 import { EGG, MOOR, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
+import { CAMP, GATE, GLADE } from '../world/lines';
 /** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot {
@@ -64,14 +64,6 @@ export const FORAGER = { x: -9.4, z: -11.0 },
   { x: -2.1, z: -11.2, r: 2.0, h: 2.3 },
   { x: -17.2, z: -21.4, r: 2.0, h: 2.3 },
 );
-/** Ridges of boulders: from, to. The body stays out, the neck does not. */
-export const RIDGES: [Spot, Spot][] = [
-  [C(-6.0, 13.0), C(1.5, 14.4)],
-  [C(1.5, 14.4), C(6.0, 13.6)],
-  [C(-10.0, 11.2), C(-7.4, 12.5)],
-  [C(14.4, 1.6), C(15.0, -4.6)],
-  [C(14.0, 7.4), C(14.4, 4.0)],
-];
 export type FoodKind = 'fruit' | 'melon' | 'corn' | 'bread' | 'berries' | 'gourd' | 'fish';
 export type LootKind = FoodKind | 'stone' | 'hat' | 'drum' | 'frog' | 'glowcap';
 export interface LootSpot extends Spot {
@@ -121,25 +113,6 @@ export const LOOT: LootSpot[] = [
   },
 ];
 export const PRICE = 2;
-/** the rim of the hollow: [heading in degrees, distance, size] */
-export const CRAGS: [number, number, number][] = [
-  [74, 18.6, 1.9],
-  [92, 18.4, 2.5],
-  [108, 18.8, 2.9],
-  [124, 18.6, 2.3],
-  [140, 19.0, 3.2],
-  [156, 18.6, 2.6],
-  [172, 19.2, 3.3],
-  [189, 18.8, 2.7],
-  [205, 19.0, 3.1],
-  [221, 18.5, 2.4],
-  [236, 18.8, 3.0],
-  [252, 19.2, 2.1],
-  /* where a path once came in from the west: shut from both sides */ [266, 19.9, 2.5],
-  [279, 20.2, 2.9],
-  [291, 20.0, 2.6],
-  [303, 19.8, 2.2],
-];
 /** solid camp furniture: [prop, x, z, yaw, height that hides, radius] */
 const F = (
   s: string,
@@ -171,13 +144,11 @@ export const FURNITURE = [
   F('boulder', 1.6, 15.6, 0.7, 1.7, 0.8),
   F('boulder', 1.5, 17.0, 2.6, 1.7, 0.8),
 ];
-/** where the guard stands, and how much of the way he fills */
 /** once the guard has heard him the frog lives here, in the bushes to the side of the gate, and the guard with him */ export const FROG_SEAT =
   {
     x: -4.9,
     z: -20.4,
   };
-export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 };
 export type Act =
   'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';
 export interface Stop extends Spot {
@@ -324,8 +295,7 @@ export const CORNER = {
   bench: { x: GRAN.x + 5.0, z: GRAN.z - 0.7 },
   wood: { x: GRAN.x + 3.5, z: GRAN.z - 1.9 },
 };
-export const PEEK = C(-15.4, 1.4),
-  /** her stove */ STOVE = atWindow(2, 0.65, -0.55);
+/** her stove */ export const STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [
   /* on open ground to the right of the way to the gate, all four seen at once from where he lands */ {

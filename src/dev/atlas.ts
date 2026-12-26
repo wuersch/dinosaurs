@@ -2,28 +2,15 @@
 import type { Game } from '../main';
 import { BOG } from '../game/swamp';
 import { RULES } from '../game/caveman';
-import { FORAGER, FROG_SEAT, FRUIT, GATE, GRAN, NEST, PEEK, PEOPLE, POST, CAVES, SIGNS, CORNER, atWindow } from '../game/layout';
+import { FORAGER, FROG_SEAT, FRUIT, GRAN, NEST, PEOPLE, POST, CAVES, SIGNS, CORNER, atWindow } from '../game/layout';
 import { seg, type P2 } from '../world/ground';
 import * as M from '../world/marsh';
 import * as R from '../world/stone';
 import { SPECIES } from '../world/plants';
-import { FALLS, FORDS, streamDist } from '../world/stream';
-import {
-  BACK,
-  CAMP,
-  GLADE,
-  HOLLOW,
-  POND,
-  STALL,
-  TRAILS,
-  WORLD,
-  depthAt,
-  edgeAt,
-  edgeOut,
-  heightAt,
-  openness,
-  pondDist,
-} from '../world/terrain';
+import { streamDist } from '../world/stream';
+import * as K from '../world/lines';
+import { BACK, CAMP, FALLS, FORDS, GATE, GLADE, HOLLOW, PEEK, POND, STALL, SWING, TRAILS, WORLD, type Way } from '../world/lines';
+import { depthAt, edgeAt, edgeOut, heightAt, openness, pondDist } from '../world/terrain';
 
 /** half his width when he bumps into something, as BODY in hero.ts */ const BODY = 0.88;
 const CELL = 0.4;
@@ -48,44 +35,40 @@ const trail = (n: number, to: number) => {
     c = Math.cos(a),
     s = Math.sin(a);
   return Array.from({ length: to + 1 }, (_, l) => {
-    const v = -1.1 * Math.sin(l * 0.4);
+    const v = -SWING * Math.sin(l * 0.4);
     return { x: l * c - v * s, z: l * s + v * c };
   });
 };
-const wob = (p: P2, k: number) => Math.sin((p.x + p.z) * 0.35) * k;
+/** the middle of a way as it is drawn, with its sway */
+const path = (w: Way, points = w.points): Path => ({
+  id: w.id,
+  name: w.name,
+  line: dense(points, (p) => {
+    const q = Math.sin((p.x + p.z) * 0.35),
+      [a, b] = w.sway ?? [0, 0];
+    return { x: p.x - q * a, z: p.z + q * b };
+  }),
+});
 export const PATHS: Path[] = [
-  { id: 'swamp', name: 'Way to the swamp', line: dense([NEST, M.SWAMP], (p) => ({ x: p.x - wob(p, 0.48), z: p.z })) },
+  path(K.TO_SWAMP, [NEST, ...K.TO_SWAMP.points.slice(1)]),
   { id: 'southeast', name: 'Trail below the pond', line: trail(3, 24) },
   { id: 'glade', name: 'Way to granny', line: trail(1, 39) },
   { id: 'camp', name: 'Way to the camp', line: [...trail(2, 31), { x: GATE.x, z: GATE.z }] },
-  { id: 'back', name: 'Old path to the hollow', line: dense(BACK, (p) => ({ x: p.x - wob(p, 0.8), z: p.z + wob(p, 0.8) })) },
-  { id: 'caves', name: 'Way to the caves', line: dense(R.WAY, (p) => ({ x: p.x - wob(p, 0.7), z: p.z })) },
-  { id: 'fernway', name: 'Swamp to caves', line: dense(R.FERNWAY, (p) => ({ x: p.x - wob(p, 0.7), z: p.z })) },
-  {
-    id: 'hall',
-    name: 'Through the hall to the outlook',
-    line: dense([
-      R.STEPS,
-      { x: 20, z: -88 },
-      { x: 16, z: -92.5 },
-      { x: 17, z: -98 },
-      { x: 27, z: -98.5 },
-      R.PLUG,
-      { x: 50, z: -97 },
-      R.OUTLOOK,
-    ]),
-  },
-  { id: 'slide', name: 'Short way down', line: dense(R.SLIDE) },
+  path(BACK),
+  path(K.TO_CAVES),
+  path(K.FERNWAY),
+  path(K.THROUGH_HALL),
+  path(K.SLIDE),
 ];
 export const REGIONS = [
   { name: 'HOME', x: 0, z: 0, r: WORLD - 3.5 },
   { name: 'CAMP', ...CAMP },
   { name: "GRANNY'S GLADE", ...GLADE },
   { name: 'HOLLOW', ...HOLLOW },
-  { name: 'SWAMP', ...M.SWAMP },
-  { name: 'BARE ROCK', ...R.STEPS },
-  { name: 'HALL', x: 20.75, z: -98, r: 0, line: [R.HALL.a, R.HALL.b], w: R.HALL.r },
-  { name: 'OUTLOOK', ...R.OUTLOOK },
+  { name: 'SWAMP', ...K.SWAMP },
+  { name: 'BARE ROCK', ...K.STEPS },
+  { name: 'HALL', x: 20.75, z: -98, r: 0, line: [K.HALL.a, K.HALL.b], w: K.HALL.r },
+  { name: 'OUTLOOK', ...K.OUTLOOK },
 ];
 export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'nest', ...NEST },
@@ -104,7 +87,7 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'granny', ...GRAN },
   { name: 'wig stand', ...CORNER.stand },
   { name: 'mushroom ring', x: HOLLOW.x, z: HOLLOW.z },
-  { name: 'signpost', ...R.CROSSPOST },
+  { name: 'signpost', ...K.CROSSPOST },
   { name: 'lower ford', x: FORDS[1]!.x, z: FORDS[1]!.z },
   { name: 'upper ford', x: FORDS[0]!.x, z: FORDS[0]!.z },
   { name: 'waterfall', ...FALLS },
@@ -116,12 +99,12 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'the island', ...M.TURTLE },
   { name: 'portraits', ...M.GALLERY },
   ...M.TRAPS.map((q, i) => ({ name: `trap ${i + 1}`, ...q })),
-  { name: 'cave mouth (hungry one)', ...R.MOUTH },
+  { name: 'cave mouth (hungry one)', ...K.MOUTH },
   { name: 'big fire', ...R.FIRE },
-  { name: 'armoured one', ...R.PLUG },
-  { name: 'boulder', ...R.BOULDER },
-  { name: 'warm stones', ...R.BOWL },
-  { name: 'view of the volcano', ...R.VIEW },
+  { name: 'armoured one', ...K.PLUG },
+  { name: 'boulder', ...K.BOULDER },
+  { name: 'warm stones', ...K.BOWL },
+  { name: 'view of the volcano', ...K.VIEW },
 ];
 
 type Solid = Game['world']['obstacles'][number];

@@ -8,7 +8,7 @@ const { browser, page, errors } = await open({ query: '?skip&new' }),
     .split(',') ?? [''];
 const rows = await page.evaluate(
   async ([all, at]) => {
-    const T = await import('/src/world/terrain.ts'),
+    const T = await import('/src/world/lines.ts'),
       g = dbg.game,
       gl = g.r.getContext(),
       px = new Uint8Array(4),

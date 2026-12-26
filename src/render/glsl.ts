@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RIM, SWAMP } from '../world/marsh';
+import { RIM, SWAMP } from '../world/lines';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
 export function makeNoise() {
   const N = 64,

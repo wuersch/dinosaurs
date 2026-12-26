@@ -8,7 +8,7 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
-import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
 import type { Person } from './layout';
 import { Prop } from './props';
@@ -17,6 +17,7 @@ import type { PutLamp, Region } from './region';
 import type { Session } from './session';
 import { ThrownOut } from './thrownout';
 import { Watcher, drawSignal, fanStrength, type Signal } from './watch';
+import { SWAMP } from '../world/lines';
 /** Every number that decides how the swamp plays. */
 export const BOG = {
   breath: 11,

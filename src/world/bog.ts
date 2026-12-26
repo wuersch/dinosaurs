@@ -1,8 +1,9 @@
 import type { Obstacle } from '../hero/hero';
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
-import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
+import { BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
 import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
+import { SWAMP, SWAMP_CUT } from './lines';
 type P3 = [number, number, number];
 interface Item {
   dead?: boolean;
@@ -771,15 +772,14 @@ export function swampland(items: Item[], solid: Obstacle[], r: Rng) {
   };
   // the way over from the pond is a way: what stood on it before there was a swamp is gone
   const onLane = (x: number, z: number, w: number) => {
-    const ax = 15,
-      az = -7,
-      dx = GATE.x - ax,
-      dz = GATE.z - az,
-      t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-    return Math.hypot(x - ax - dx * t, z - az - dz * t) < w;
+    const { a, b } = SWAMP_CUT,
+      dx = b.x - a.x,
+      dz = b.z - a.z,
+      t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
+    return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < w;
   };
-  for (const i of items) if (onLane(i.x, i.z, 2.1) && !['pebble', 'litter'].includes(i.s)) i.dead = true;
-  for (let i = solid.length - 1; i >= 0; i--) if (onLane(solid[i]!.x, solid[i]!.z, 2.1)) solid.splice(i, 1);
+  for (const i of items) if (onLane(i.x, i.z, SWAMP_CUT.r) && !['pebble', 'litter'].includes(i.s)) i.dead = true;
+  for (let i = solid.length - 1; i >= 0; i--) if (onLane(solid[i]!.x, solid[i]!.z, SWAMP_CUT.r)) solid.splice(i, 1);
   // the frame, set by hand
   for (const [x, z, k] of [
     [-6.2, -15.6, 1.15],

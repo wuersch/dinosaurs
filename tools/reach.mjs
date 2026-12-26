@@ -7,8 +7,10 @@ const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 })
 const r = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     L = await import('/src/game/layout.ts'),
+    K = await import('/src/world/lines.ts'),
     solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
-    C = (x, z) => [T.CAMP.x + x, T.CAMP.z + z],
+    C = (x, z) => [K.CAMP.x + x, K.CAMP.z + z],
+    at = (p) => [p.x, p.z],
     cell = 0.4,
     out = {};
   const B = await import('/src/world/marsh.ts'),
@@ -24,18 +26,18 @@ const r = await page.evaluate(async () => {
       fruit: [L.FRUIT.x, L.FRUIT.z],
       lunch: [L.FORAGER.x, L.FORAGER.z],
       rug: [L.RUG.x, L.RUG.z],
-      glade: [T.GLADE.x, T.GLADE.z],
-      gate: C(11, 14.6),
-      bowl: [66.8, -93.4],
-      slide: [45, -79.5],
-      fern: [28, -41],
-      west: C(-15.4, 5.4),
-      peek: [L.PEEK.x, L.PEEK.z],
+      glade: [K.GLADE.x, K.GLADE.z],
+      gate: at(K.NODE.gate),
+      bowl: [K.BOWL.x + 1.6, K.BOWL.z + 2],
+      slide: at(K.SLIDE.points[2]),
+      fern: at(K.FERNWAY.points[1]),
+      west: at(K.NODE.west),
+      peek: [K.PEEK.x, K.PEEK.z],
       egg: C(-14.4, 0.9),
-      yard: C(3.2, 7.4),
+      yard: at(K.NODE.yard),
       drum: C(2, -1),
-      back1: [T.BACK[1].x, T.BACK[1].z],
-      hollow: [T.HOLLOW.x, T.HOLLOW.z],
+      back1: at(K.BACK.points[1]),
+      hollow: [K.HOLLOW.x, K.HOLLOW.z],
     };
   for (const l of L.LOOT) want['loot ' + l.id] ??= [l.x, l.z];
   for (const wide of [0.7, 0.95, 1.2]) {
@@ -71,7 +73,7 @@ const r = await page.evaluate(async () => {
 // the friend leads along these; a detour here means the lead walks through a gap that is too narrow for him
 const legs = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
-    F = await import('/src/game/friend.ts'),
+    F = await import('/src/world/lines.ts'),
     solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
     c = 0.4,
     out = [];

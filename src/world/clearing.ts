@@ -8,13 +8,10 @@ import {
   openness as openAll,
   openHome as openness,
   pondDist,
-  POND,
-  WORLD,
   buildTerrain,
   buildBog,
   depthAt,
   noise2,
-  TRAILS,
   Reveal,
 } from './terrain';
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
@@ -23,12 +20,12 @@ import { U } from '../render/glsl';
 import { furnish, makeRoom, overgrow, tidy, wilds, FURNISHED } from './dressing';
 import { swampland } from './bog';
 import { cavern, caveRock } from './cavern';
-import { SWAMP, MOOR } from './marsh';
+import { MOOR } from './marsh';
 import { addSmoke } from './smoke';
 import { brook, meadow, buildStream } from './brook';
-import { FALLS } from './stream';
-import { BEACON, BOWL, FIRE as DEN_FIRE, HEARTH, SPRINGS } from './stone';
+import { BEACON, FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
+import { POND, WORLD, TRAILS, SWAMP, FALLS, BOWL, SPRINGS } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;

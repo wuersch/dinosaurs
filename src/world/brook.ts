@@ -4,9 +4,10 @@ import { Rng, clamp, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
 import { CROC, marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
-import { BENDS, FALLS, FORDS, STEPSTONES, along, streamDist } from './stream';
-import { CROSSPOST, LAWNS, rockMask } from './stone';
+import { BENDS, STEPSTONES, along, streamDist } from './stream';
+import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
+import { FALLS, FORDS, CROSSPOST, LAWNS } from './lines';
 interface Item {
   dead?: boolean;
   s: string;
@@ -88,11 +89,11 @@ Object.assign(SPECIES, {
           [0.05, 0.3, 0.17],
         ] as const)
           P.blob([x, 0.06, z], [k, k * 0.75, k], r, 0.08, 20, -0.3, 5, 5);
-        /* the caves: a black hole with a fire in it */ let q = pointer(P, r, 2.2, -1, -0.2, 0.82, 0.34);
+        /* the caves: a black hole with a fire in it */ let q = pointer(P, r, 2.2, ...CROSSPOST.arms.caves, 0.82, 0.34);
         P.blob(q(0.02, -0.02, 0.14), [0.36, 0.26, 0.03], r, 0.02, 13, -9, 4);
         P.blob(q(0.02, -0.07, 0.165), [0.13, 0.17, 0.03], r, 0, 5, -9, 3);
         P.blob(q(0.02, -0.12, 0.185), [0.07, 0.09, 0.025], r, 0, 7, -9, 3);
-        /* the swamp: bulrushes over water */ q = pointer(P, r, 1.52, 1, 0.06, 0.82, 0.34);
+        /* the swamp: bulrushes over water */ q = pointer(P, r, 1.52, ...CROSSPOST.arms.swamp, 0.82, 0.34);
         for (const [x, h] of [
           [-0.3, 0.14],
           [-0.14, 0.2],
@@ -108,7 +109,7 @@ Object.assign(SPECIES, {
             5,
             3,
           );
-        /* the camp: the drum */ q = pointer(P, r, 0.86, -1, 0.2, 0.8, 0.33);
+        /* the camp: the drum */ q = pointer(P, r, 0.86, ...CROSSPOST.arms.camp, 0.8, 0.33);
         P.blob(q(0.02, -0.06, 0.14), [0.3, 0.2, 0.04], r, 0, 11, -9, 4);
         P.blob(q(0.02, 0.12, 0.165), [0.32, 0.09, 0.035], r, 0, 17, -9, 4);
         P.tube(

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Intent } from '../core/input';
 import { flag, num, nums, one, words, type Part } from '../core/read';
 import { Rng, clamp, damp, smooth } from '../core/rng';
-import { CAMP, STALL, heightAt, edgeAt, waterAt } from '../world/terrain';
+import { heightAt, edgeAt, waterAt } from '../world/terrain';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import type { Body, Cast } from './cast';
 import { BEAT, STRIKES, WONDER, Caveman, type Ctx } from './caveman';
@@ -10,15 +10,14 @@ import { Friend } from './friend';
 import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
-import { SHORE, CROC, TRAPS } from '../world/marsh';
-import { BOULDER, BOWL, MOUTH, lead, upNorth } from '../world/stone';
+import { CROC, TRAPS } from '../world/marsh';
+import { lead, upNorth } from '../world/stone';
 import {
   atWindow,
   STOVE,
   SIGNS,
   DRUM,
   FIRE,
-  GATE,
   CORNER,
   GRAN,
   LOOT,
@@ -35,6 +34,7 @@ import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
+import { CAMP, STALL, SHORE, BOULDER, BOWL, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
 const far2 = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** What the camp's story remembers between visits. */
@@ -774,21 +774,11 @@ export class Jungle implements Region {
   /** The post cracks, and whoever is awake is after the small one: out through the gate, east, to the water. */
   private rout(at = false) {
     this.S.empty = true;
-    const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
     let n = 0;
     for (const m of this.men) {
       if (['granny', 'girl', 'forager'].includes(m.p.kind) || (m === this.guard && this.S.frog) || (m.asleep && !at)) continue;
       const i = n++;
-      m.rush(
-        [
-          C(8.2, 9.2),
-          C(11, 14.6),
-          { x: -9, z: -21 },
-          { x: 8, z: -17 },
-          { x: SHORE.x - 1.2 + 0.5 * (i % 2), z: SHORE.z - 3.4 + 1.5 * i },
-        ],
-        i * 0.22,
-      );
+      m.rush([...ROUT, { x: SHORE.x - 1.2 + 0.5 * (i % 2), z: SHORE.z - 3.4 + 1.5 * i }], i * 0.22);
       if (at) m.reset();
     }
     this.s.chased = this.s.hunted = false;
@@ -1384,7 +1374,7 @@ export class Jungle implements Region {
   private toGate(i: Icon): [{ x: number; z: number }, Icon] | null {
     const p = this.s.g.hero.pos,
       front = { x: GATE.x + 2.6, z: GATE.z + 4.4 };
-    if (p.x < -21) return [{ x: -16, z: 4 }, i];
+    if (p.x < WESTWARD.x) return [WESTWARD.by, i];
     return Math.hypot(p.x - front.x, p.z - front.z) > 5 ? [front, i] : [GATE, i];
   }
   /** The next thing in the chain, and where it is. One at a time, and only what he has been shown. */

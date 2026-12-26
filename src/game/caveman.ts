@@ -1,12 +1,11 @@
 import type { Bus } from '../core/events';
 import type { Hero, Obstacle } from '../hero/hero';
 import { clamp, damp, wrapAngle, type Rng, smooth } from '../core/rng';
-import { SHORE } from '../world/marsh';
-import { CAMP } from '../world/terrain';
 import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 import { Watcher, type Signal } from './watch';
+import { SHORE, CAMP } from '../world/lines';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
 export const RULES = {
   range: 14,

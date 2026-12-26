@@ -87,7 +87,7 @@ const all = {
       const M = await import('/src/world/marsh.ts'),
         T = await import('/src/world/terrain.ts'),
         L = await import('/src/game/layout.ts'),
-        F = await import('/src/game/friend.ts'),
+        F = await import('/src/world/lines.ts'),
         I = await import('/src/ui/icons.ts'),
         solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
         out = {};
@@ -267,7 +267,8 @@ const all = {
   async senses() {
     const r = await page.evaluate(async () => {
       const { Senses } = await import('/src/game/senses.ts'),
-        { heightAt, CAMP } = await import('/src/world/terrain.ts'),
+        { heightAt } = await import('/src/world/terrain.ts'),
+        { CAMP } = await import('/src/world/lines.ts'),
         X = CAMP.x,
         Z = CAMP.z + 6,
         g = heightAt(X, Z);
@@ -322,7 +323,7 @@ const all = {
   async walker() {
     const r = await page.evaluate(async () => {
       const { Walker } = await import('/src/game/walker.ts'),
-        { CAMP } = await import('/src/world/terrain.ts'),
+        { CAMP } = await import('/src/world/lines.ts'),
         X = CAMP.x,
         Z = CAMP.z,
         wall = Array.from({ length: 9 }, (_, i) => ({ x: X - 4 + i, z: Z, r: 0.7 })),
@@ -348,7 +349,7 @@ const all = {
         { PEOPLE } = await import('/src/game/layout.ts'),
         { Bus } = await import('/src/core/events.ts'),
         { Rng } = await import('/src/core/rng.ts'),
-        { CAMP } = await import('/src/world/terrain.ts'),
+        { CAMP } = await import('/src/world/lines.ts'),
         X = CAMP.x,
         Z = CAMP.z + 8,
         out = {};
@@ -472,6 +473,7 @@ const all = {
   const r = await page.evaluate(async () => {
     const S = await import('/src/world/stone.ts'),
       T = await import('/src/world/terrain.ts'),
+      { BOWL } = await import('/src/world/lines.ts'),
       croc = { x: 46, z: -25 },
       drum = { x: -21.7, z: -42.8 },
       out = {},
@@ -480,17 +482,17 @@ const all = {
         for (let i = 0; i < 400; i++) {
           const q = S.lead(p, b, slide) ?? b,
             d = Math.hypot(q.x - p.x, q.z - p.z);
-          if (q === b && (d < 2 || b !== S.BOWL)) return d < 2 || Math.hypot(b.x - p.x, b.z - p.z) < 45 ? 'there' : [p.x, p.z];
+          if (q === b && (d < 2 || b !== BOWL)) return d < 2 || Math.hypot(b.x - p.x, b.z - p.z) < 45 ? 'there' : [p.x, p.z];
           p = { x: p.x + (q.x - p.x) / d, z: p.z + (q.z - p.z) / d };
           if (p.z < -60 && T.edgeAt(p.x, p.z) > 1.2) return ['off the land', p.x, p.z];
         }
         return ['round and round', p.x, p.z];
       };
     for (const [n, a, b, s] of [
-      ['nest to bowl', { x: 0, z: 0 }, S.BOWL, false],
-      ['steps to bowl', { x: 24, z: -76 }, S.BOWL, false],
-      ['below the boulder to bowl', { x: 51, z: -83.5 }, S.BOWL, false],
-      ['swamp to bowl', { x: 28, z: -41 }, S.BOWL, false],
+      ['nest to bowl', { x: 0, z: 0 }, BOWL, false],
+      ['steps to bowl', { x: 24, z: -76 }, BOWL, false],
+      ['below the boulder to bowl', { x: 51, z: -83.5 }, BOWL, false],
+      ['swamp to bowl', { x: 28, z: -41 }, BOWL, false],
       ['hall to swamp', { x: 24, z: -98 }, croc, false],
       ['outlook to swamp', { x: 61, z: -97 }, croc, false],
       ['outlook to drum', { x: 61, z: -97 }, drum, true],

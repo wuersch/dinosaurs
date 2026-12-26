@@ -8,8 +8,6 @@ import { MOUTH_KEY, type Icon } from '../ui/icons';
 import {
   BED,
   BEACON,
-  BOULDER,
-  BOWL,
   BLOW,
   BATH,
   FIRE,
@@ -19,18 +17,12 @@ import {
   HEARTH,
   SEAT,
   HERD,
-  INSIDE,
-  PLUG,
   PRINTS,
   ROOST,
-  STEPS,
   TOY,
-  VIEW,
-  WALL,
   blowing,
   darkAt,
 } from '../world/stone';
-import { FALLS } from '../world/stream';
 import { edgeAt, heightAt } from '../world/terrain';
 import type { Body, Cast } from './cast';
 import type { Jungle } from './jungle';
@@ -42,6 +34,7 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
+import { BOULDER, BOWL, INSIDE, PLUG, STEPS, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow */ near: 10.8,
@@ -304,9 +297,9 @@ export class Caves implements Region {
   ): [number, number] {
     const S = this.S,
       lies = S.open ? BED : PLUG;
-    return z < -88 &&
-      x > -6 &&
-      x < 51 &&
+    return z < INDOORS.z &&
+      x > INDOORS.x0 &&
+      x < INDOORS.x1 &&
       (edgeAt(x, z) > -0.4 || Math.hypot(x - lies.x, z - lies.z) < 3.3 || Math.hypot(x - FIRE.x, z - FIRE.z) < 2)
       ? [INSIDE.x, INSIDE.z]
       : [x, z];
@@ -433,7 +426,7 @@ export class Caves implements Region {
   }
   private get near() {
     const p = this.h.g.hero.pos;
-    return p.z < -48 && p.x > -6;
+    return p.z < NEAR_CAVES.z && p.x > NEAR_CAVES.x;
   }
   // ---------------------------------------------------------------- every step
   update(dt: number) {

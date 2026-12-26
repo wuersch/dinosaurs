@@ -15,7 +15,6 @@ export interface Ground {
   ): number;
   /** where he can walk in it and on the way to it: metres to the edge, negative inside */ edge(x: number, z: number): number;
 }
-/** the nest, where every way begins */ export const HOME: P2 = { x: 0, z: 0 };
 /** metres from a point to the line between two others */
 export const seg = (x: number, z: number, a: P2, b: P2) => {
   const dx = b.x - a.x,

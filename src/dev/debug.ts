@@ -5,7 +5,7 @@ import { Rng } from '../core/rng';
 import { Jungle } from '../game/jungle';
 import { Swamp } from '../game/swamp';
 import { Caves } from '../game/caves';
-import { CAMP } from '../world/terrain';
+import { CAMP } from '../world/lines';
 /** Named views used by every capture. Keep names stable: before/after comparisons depend on them. */
 interface Mark {
   hero: [number, number, number];

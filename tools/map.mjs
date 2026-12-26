@@ -7,6 +7,7 @@ console.log(
     async ([x0, x1, z0, z1, st]) => {
       const T = await import('/src/world/terrain.ts'),
         L = await import('/src/game/layout.ts'),
+        { GATE } = await import('/src/world/lines.ts'),
         rows = [],
         put = (g, x, z, c) => {
           const i = Math.round((x - x0) / st),
@@ -37,7 +38,7 @@ console.log(
       for (const i of dbg.game.world.items)
         if (!i.dead && !['grass', 'flower', 'litter'].includes(i.s)) put(g, i.x, i.z, mark[i.s] ?? '*');
       for (const q of L.SIGNS) put(g, q.x, q.z, 'S');
-      put(g, L.GATE.x, L.GATE.z, 'G');
+      put(g, GATE.x, GATE.z, 'G');
       put(g, L.RUG.x, L.RUG.z, 'R');
       return g.map((r, j) => (z0 + j * st).toFixed(1).padStart(7) + ' ' + r.join('')).join('\n') + '\nfrom x ' + x0;
     },

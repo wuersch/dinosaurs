@@ -1,45 +1,7 @@
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
-import { CAMP, GLADE, STALL, BACK } from '../world/terrain';
-import { SHORE } from '../world/marsh';
-import { BOWL } from '../world/stone';
-import { PEEK } from './layout';
 import { Walker } from './walker';
-/** Way points he knows. Straight lines between them are free of large things. */
-const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
-export const NODE = {
-  home: { x: -1, z: -2 },
-  trail: { x: -7.6, z: -12.2 },
-  stall: { x: STALL.x - 3.4, z: STALL.z + 1.4 },
-  gate: C(11.0, 14.6),
-  in: C(8.2, 9.2),
-  west: C(-15.4, 5.4),
-  peek: PEEK,
-  glade: { x: GLADE.x + 5, z: GLADE.z + 1.5 },
-  b0: BACK[0]!,
-  b1: BACK[1]!,
-  b2: BACK[2]!,
-  yard: C(3.2, 7.4),
-  east: { x: 19, z: -12.6 },
-  shore: SHORE,
-};
-type N = keyof typeof NODE;
-export const LINK: [N, N][] = [
-  ['home', 'trail'],
-  ['trail', 'stall'],
-  ['stall', 'gate'],
-  ['gate', 'in'],
-  ['in', 'yard'],
-  ['yard', 'west'],
-  ['west', 'peek'],
-  ['home', 'glade'],
-  ['glade', 'b0'],
-  ['b0', 'b1'],
-  ['b1', 'b2'],
-  ['home', 'shore'],
-  ['stall', 'east'],
-  ['east', 'shore'],
-];
+import { BOWL, LINK, NODE, type Node as N } from '../world/lines';
 function route(from: { x: number; z: number }, to: N): { x: number; z: number }[] {
   const D = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z),
     names = Object.keys(NODE) as N[],

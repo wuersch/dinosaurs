@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { U, mat, depthMat } from './glsl';
-import { HERD, MURAL, SPRINGS, WALL, FLOOR } from '../world/stone';
+import { HERD, MURAL, FLOOR } from '../world/stone';
+import { LIFTS, SPRINGS, WALL } from '../world/lines';
+const fl = (x: number) => x.toFixed(3);
 /* ------------------------------------------------ hero */
 const SK = /* glsl */ `#include <skinning_pars_vertex>
 #ifdef USE_INKSIDE
@@ -137,7 +139,7 @@ const PF =
 void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_FrontFacing?vN:-vN); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float rv=washIn(mix(vRev,revealAt(vW.xz),.7),n.a); if(uTall<1.1) inf*=.80; inf*=1.-.45*smoothstep(6.,13.,farAt(vW))*step(uStiff,.79); /* the thicket behind him goes quiet */
  
  /* a tree in his way lifts off the page: the wash goes in blots, then only a faint outline of it stands on the paper */
- if(uLean<-.5&&uGone>0.&&vW.z>-90.&&vW.x<48.&&uTall>1.&&(m.r*.5+n.a*.5)<uGone*1.15-.12) discard; bool stays=uLean<0.; /* has a body he can bump into and no other way to show it: always painted */ if(!stays&&distance(vW,uCam)<min(9.5,.62*distance(uSph[1].xyz,uCam))+(m.r-.5)*2.5) discard; /* nothing hangs in front of the lens */
+ if(uLean<-.5&&uGone>0.&&vW.z>${fl(LIFTS.z)}&&vW.x<${fl(LIFTS.x)}&&uTall>1.&&(m.r*.5+n.a*.5)<uGone*1.15-.12) discard; bool stays=uLean<0.; /* has a body he can bump into and no other way to show it: always painted */ if(!stays&&distance(vW,uCam)<min(9.5,.62*distance(uSph[1].xyz,uCam))+(m.r-.5)*2.5) discard; /* nothing hangs in front of the lens */
  bool gone=!stays&&vGhost>.01&&(vInfo.w<.5?fract(vLeaf.z*3.7)*.9+.05:1.-clamp(vO.y/max(uTall,1.),0.,1.)*.7-m.r*.35)<vGhost*1.25-.1; float ghostLine=0.; if(gone&&uTall>5.&&vInfo.w>.5&&vO.y<.62+m.r*.35) gone=false; /* its foot stays: nothing may stop him that cannot be seen */ if(gone){ if(vInfo.w<.5||uTall<5.) discard; /* leaves go as a whole, no strings left behind */ if(peek(vW,m.a)) discard; if(uHull>0.) discard;
   if(vInfo.w>.5){ float nv=abs(dot(N,normalize(uCam-vW))); ghostLine=1.-smoothstep(1.1*K,2.1*K,nv/max(fwidth(nv),1e-4)); if(ghostLine<.5||nv>.5||m.r<.36) discard; put(vec3(.62,.66,.60),.35,.46,m,0.); return; } if(uTall>8.5&&vLeaf.w<.03) discard; }
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
@@ -282,7 +284,6 @@ export const printMaterial = () =>
 
 /* ------------------------------------------------ the caves */
 /** how much of the mountain has been painted in */ export const U_SEEN = { value: 0 };
-const fl = (x: number) => x.toFixed(3);
 /** Pictures on the wall: what is painted there, and a herd in four frames. */
 export const PICTURES = {
   uMural: { value: null as THREE.Texture | null },

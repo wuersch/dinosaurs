@@ -1,21 +1,7 @@
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, type Ground, type P2 } from './ground';
-/** The stream: out of the cliff east of the caves, past the short way down, through a stretch of forest nobody can enter, over the way from the swamp and into the swamp. Shape only. */
-const COURSE: P2[] = [
-  { x: 33, z: -82.2 },
-  { x: 32.2, z: -79.4 },
-  { x: 31, z: -76 },
-  { x: 32.6, z: -69 },
-  { x: 33, z: -62 },
-  { x: 29.4, z: -54 },
-  { x: 30.2, z: -47 },
-  { x: 32.6, z: -42.4 },
-  { x: 33.2, z: -38.4 },
-  { x: 33.4, z: -33.6 },
-  { x: 35.4, z: -30.2 },
-];
-/** where it comes down, in steps: out from the cliff (m), height of the water there */
-export const FALLS = { x: 33, z: -85.2 };
+import { COURSE, FORDS, VALLEY } from './lines';
+/** The stream. Shape only; its course, the fall and the fords are in lines.ts. */
 export interface Bend extends P2 {
   /** metres from the source */ s: number;
   /** its surface */ y: number;
@@ -64,18 +50,13 @@ const near = (x: number, z: number) => {
     v = Math.abs((x - q.x) * -q.dz + (z - q.z) * q.dx);
   return { q, d: n === 0 || n === BENDS.length - 1 ? Math.sqrt(d) : Math.hypot(v, Math.max(0, Math.abs(u) - 0.4)) };
 };
-const here = (x: number, z: number) => x > 21 && x < 45 && z > -92 && z < -20;
+const here = (x: number, z: number) => x > VALLEY.x0 && x < VALLEY.x1 && z > VALLEY.z0 && z < VALLEY.z1;
 /** metres to its edge, negative in the water */
 export const streamDist = (x: number, z: number) => {
   if (!here(x, z)) return 99;
   const { q, d } = near(x, z);
   return d - q.w * (1 + 0.16 * (noise2(x * 0.8, z * 0.8) - 0.5));
 };
-/** the two crossings, each with the heading of the way across: the short way down from the outlook, and the way from the swamp */
-export const FORDS = [
-  { x: 31, z: -76.5, a: Math.PI / 2 },
-  { x: 33.2, z: -38.3, a: Math.atan2(14.5, 7.4) },
-];
 /** flat stones to step on: place, size */
 export const STEPSTONES = FORDS.flatMap((f, n) =>
   [

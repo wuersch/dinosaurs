@@ -7,8 +7,6 @@ import {
   CORNER,
   COVERS,
   COVERS_ONCE,
-  RIDGES,
-  CRAGS,
   FURNITURE,
   FORAGER,
   RUG,
@@ -18,17 +16,8 @@ import {
   PITS,
   GRAN,
 } from '../game/layout';
-import {
-  STALL,
-  CAMP,
-  GLADE,
-  HOLLOW,
-  openness as openNow,
-  openBefore as openness,
-  edgeBefore as edgeAt,
-  noise2,
-  pondDist,
-} from './terrain';
+import { openness as openNow, openBefore as openness, edgeBefore as edgeAt, noise2, pondDist } from './terrain';
+import { RIDGES, CRAGS, STALL, CAMP, GLADE, HOLLOW, NORTH } from './lines';
 interface Item {
   dead?: boolean;
   s: string;
@@ -312,7 +301,7 @@ export function tidy(items: Item[], solid: Obstacle[], from: number, r: Rng) {
   const more: Item[] = [];
   for (const i of items) {
     if (i.dead || i.s !== 'pebble') continue;
-    if (openNow(i.x, i.z) < 0.45 && i.z > -58) continue;
+    if (openNow(i.x, i.z) < 0.45 && i.z > NORTH.z) continue;
     const at = stops.reduce<[number, Item | null]>(
       (b, q) => {
         const d = Math.hypot(q.x - i.x, q.z - i.z);

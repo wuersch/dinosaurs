@@ -11,23 +11,15 @@ import {
   FIRE,
   FLOOR,
   GEYSERS,
-  HALL,
   HEARTH,
   SEAT,
-  MOUTH,
-  OUTLOOK,
-  PLUG,
   ROOST,
-  SPRINGS,
   TOY,
-  VIEW,
-  WALL,
-  WAYMARKS,
-  BOWL,
   laterEdge,
   rockEdgeBefore as rockEdge,
   rockMask,
 } from './stone';
+import { HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, CLIFFS } from './lines';
 type P3 = [number, number, number];
 interface Item {
   dead?: boolean;
@@ -564,39 +556,10 @@ export function caveRock(scene: THREE.Scene) {
     top = (s: number) => 10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)),
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
+  add(sheet(CLIFFS.hall, top, ground, 0, flat), m);
   add(
     sheet(
-      [
-        [1.2, -90.6],
-        [1.8, -94.2],
-        [2.6, -97.6],
-        [3.4, -100.6],
-        [5.0, -104],
-        [7.2, -106.6],
-        [9.6, WALL],
-        [20, WALL],
-        [31.6, WALL],
-        [35.4, -106.4],
-        [38.2, -103.6],
-        [40.6, -101.8],
-        [50.4, -101.8],
-      ],
-      top,
-      ground,
-      0,
-      flat,
-    ),
-    m,
-  );
-  add(
-    sheet(
-      [
-        [51.4, -94],
-        [44.4, -94.2],
-        [39.4, -94],
-        [36.8, -92],
-        [34.2, -89.6],
-      ],
+      CLIFFS.passage,
       (s) => 5.2 + noise2(s * 0.3, 5),
       ground,
       1,
@@ -610,17 +573,7 @@ export function caveRock(scene: THREE.Scene) {
   };
   add(
     sheet(
-      [
-        [-9, -80.8],
-        [-2, -84],
-        [6, -85.8],
-        [14, -86.6],
-        [20.3, -87],
-        [27, -86.4],
-        [36, -84.8],
-        [44, -84.4],
-        [48.5, -87.5],
-      ],
+      CLIFFS.front,
       (s) => 11.2 + 1.8 * noise2(s * 0.17, 8) + 1.2 * Math.abs(Math.sin(s * 0.23)),
       gate,
       1,
