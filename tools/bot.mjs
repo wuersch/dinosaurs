@@ -1,5 +1,5 @@
 // A player made of real key presses and mouse moves. It may look at the game state, as eyes would, but never calls a game function.
-import { open } from './lib.mjs';
+import { open, MOUTH, SNEAK } from './lib.mjs';
 export async function player(query = '', o = {}) {
   const { browser, page, errors } = await open({ query, ...o }),
     held = new Set(),
@@ -50,7 +50,7 @@ export async function player(query = '', o = {}) {
     await key('s', dz > 0.38);
     await key('w', dz < -0.38);
     await key('Shift', run);
-    await key('Space', sneak);
+    await key(SNEAK, sneak);
   };
   /** walk to a point; ends on arrival, on `until`, or when time is up. Goes round what blocks him like a person would: a few steps to the side. */
   const goto = async (x, z, q = {}) => {
@@ -169,7 +169,7 @@ export async function player(query = '', o = {}) {
     );
   /** neck: -1..1 each way, by mouse */
   const neck = (nx, ny) => page.mouse.move(W / 2 + (nx * W) / 2, H / 2 - (ny * H) / 2, { steps: 6 });
-  const tap = async (c = 'e', ms = 90) => {
+  const tap = async (c = MOUTH, ms = 90) => {
     await k.down(c);
     await wait(ms);
     await k.up(c);

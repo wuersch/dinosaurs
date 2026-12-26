@@ -1,6 +1,6 @@
 // Real time, real keys, the built game at 1080p: frame times and memory, minute by minute. usage: URL=http://127.0.0.1:5390/ soak [minutes]
 import { chromium } from 'playwright-core';
-import { URL_ } from './lib.mjs';
+import { URL_, MOUTH, SNEAK } from './lib.mjs';
 import { writeFileSync } from 'node:fs';
 const MIN = Number(process.argv[2] ?? 30),
   br = await chromium.launch({
@@ -44,12 +44,12 @@ for (let m = 1; m <= MIN; m++) {
     const k = [
       K[Math.floor(rnd() * 4)],
       ...(rnd() < 0.5 ? [K[Math.floor(rnd() * 4)]] : []),
-      ...(rnd() < 0.35 ? ['Shift'] : rnd() < 0.25 ? ['Space'] : []),
+      ...(rnd() < 0.35 ? ['Shift'] : rnd() < 0.25 ? [SNEAK] : []),
     ];
     for (const q of k) await page.keyboard.down(q);
     await page.mouse.move(960 + (rnd() * 2 - 1) * 800, 540 + (rnd() * 2 - 1) * 480, { steps: 8 });
     await page.waitForTimeout(900 + rnd() * 2600);
-    if (rnd() < 0.4) await page.keyboard.press('e', { delay: rnd() < 0.3 ? 800 : 80 });
+    if (rnd() < 0.4) await page.keyboard.press(MOUTH, { delay: rnd() < 0.3 ? 800 : 80 });
     for (const q of k) await page.keyboard.up(q);
   }
   const r = await page.evaluate(() => {

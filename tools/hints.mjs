@@ -49,13 +49,13 @@ const all = [];
           const q = p.clone();
           for (let i = 0; i < 400 && pg.at(q).y < innerHeight * 0.86; i++)
             q.addScaledVector(p.clone().set(-Math.sin(g.rig.yaw ?? 0), 0, 0), 0).setY(q.y - 0.02);
-          pg.hint('a', q, ['keyE'], dt);
-          pg.hint('b', q, ['keySpace', 'eyeShut'], dt);
-          pg.hint('c', q, ['keyE', 'chew'], dt);
+          pg.hint('a', q, ['keyF'], dt);
+          pg.hint('b', q, ['keyC', 'eyeShut'], dt);
+          pg.hint('c', q, ['keyF', 'chew'], dt);
         } else {
           pg.wasd(p, dt);
-          if (kind === 'eat') pg.hint('eat', p, ['keyE', 'chew'], dt, 70, 0.6);
-          pg.hint('sneak', p, ['keySpace', 'eyeShut'], dt, 74);
+          if (kind === 'eat') pg.hint('eat', p, ['keyF', 'chew'], dt, 70, 0.6);
+          pg.hint('sneak', p, ['keyC', 'eyeShut'], dt, 74);
           if (kind === 'run') pg.hint('run', p, ['keyShift'], dt, 74, 0, true);
         }
       }

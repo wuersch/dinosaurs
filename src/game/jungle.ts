@@ -3,7 +3,7 @@ import type { Intent } from '../core/input';
 import { flag, num, nums, one, words, type Part } from '../core/read';
 import { Rng, clamp, damp, smooth } from '../core/rng';
 import { CAMP, LEDGE, STALL, heightAt, edgeAt, pastLedge, waterAt } from '../world/terrain';
-import type { Icon } from '../ui/icons';
+import { MOUTH_KEY, type Icon } from '../ui/icons';
 import type { Body, Cast } from './cast';
 import { BEAT, STRIKES, WONDER, Caveman, type Ctx } from './caveman';
 import { Friend } from './friend';
@@ -892,7 +892,7 @@ export class Jungle implements Region {
     if (S.done) return [];
     if (S.empty) return ['drum', 'plus', 'up'];
     if (S.pal === 'ally')
-      return den.slide || !upNorth(this.s.g.hero.pos) ? ['bonk', 'arrow', 'post', 'arrow', 'drum'] : ['keyE', 'arrow', 'bonk'];
+      return den.slide || !upNorth(this.s.g.hero.pos) ? ['bonk', 'arrow', 'post', 'arrow', 'drum'] : [MOUTH_KEY, 'arrow', 'bonk'];
     if (c === 'stone') return den.told ? ['stone', 'arrow', 'volcano'] : ['stone', 'ask'];
     if (den.bowl === 'hatched') return ['volcano', 'arrow', 'pal'];
     if (den.bowl === 'egg') return ['stone', 'plus', 'moon'];
@@ -1324,15 +1324,15 @@ export class Jungle implements Region {
     if (about === 'near') {
       if (!this.hatNear() || c) return false;
       const [x, z] = this.hatPos();
-      pg.hint('hat', V(x, heightAt(x, z) + 1.4, z), ['keyE'], dt, 0, 0, true);
+      pg.hint('hat', V(x, heightAt(x, z) + 1.4, z), [MOUTH_KEY], dt, 0, 0, true);
       return true;
     }
     if (about === 'mouth') {
       if (!c) return false;
       if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 5.2 && this.pays(c.kind))
-        pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), ['keyE'], dt, 0, 0, true);
+        pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), [MOUTH_KEY], dt, 0, 0, true);
       else if (c.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6)
-        pg.hint('home', V(NEST.x, heightAt(NEST.x, NEST.z) + 0.9, NEST.z), ['keyE'], dt, 0, 0, true);
+        pg.hint('home', V(NEST.x, heightAt(NEST.x, NEST.z) + 0.9, NEST.z), [MOUTH_KEY], dt, 0, 0, true);
       else return false;
       return true;
     }
@@ -1357,7 +1357,7 @@ export class Jungle implements Region {
     const lunch = this.eater,
       ld = lunch.w.dist(h.pos.x, h.pos.z);
     if (!this.s.knows('sneak') && this.s.knows('act') && (ld < 12 || this.watch) && !this.s.chased)
-      pg.hint('sneak', mid, ['keySpace', 'plus', g.input.touch ? 'hand' : 'mouse', 'down', 'eyeShut'], dt, 74);
+      pg.hint('sneak', mid, ['keyC', 'plus', g.input.touch ? 'hand' : 'mouse', 'down', 'eyeShut'], dt, 74);
     if (this.s.grab?.by && !S.rope && this.s.grab.l.kind === 'drum')
       pg.hint(
         'lift',
@@ -1369,12 +1369,12 @@ export class Jungle implements Region {
         true,
       );
     if (this.s.S.caves.bowl === 'egg' && !this.s.carry && Math.hypot(h.pos.x - BOWL.x, h.pos.z - BOWL.z) < 4.4)
-      pg.hint('brood', V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 1.5, BOWL.z), ['keyE', 'clock'], dt, 0, 0, true);
+      pg.hint('brood', V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 1.5, BOWL.z), [MOUTH_KEY, 'clock'], dt, 0, 0, true);
     if (this.s.chased && !this.s.knows('run')) pg.hint('run', mid, ['keyShift'], dt, 74, 0, true);
     if (f.ready && S.pal === 'ally' && !this.s.carry && fd < 8 && !l && !this.hatNear()) {
       const t = this.bonkTarget();
       if (t && (!this.s.knows('bonk') || t === BOULDER || (S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1))) {
-        pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), ['keyE', 'bonk'], dt);
+        pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), [MOUTH_KEY, 'bonk'], dt);
         pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
       }
     }
@@ -1386,7 +1386,7 @@ export class Jungle implements Region {
       Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3 &&
       this.s.idle > 1
     )
-      pg.hint('nap', mid, ['keyE', this.drum.at === 'place' ? 'clock' : 'sleep'], dt, 70);
+      pg.hint('nap', mid, [MOUTH_KEY, this.drum.at === 'place' ? 'clock' : 'sleep'], dt, 70);
     return false;
   }
   plate() {

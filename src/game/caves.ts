@@ -4,7 +4,7 @@ import { flag, num, one, words, type Part } from '../core/read';
 import { clamp, damp, smooth, wrapAngle } from '../core/rng';
 import { PICTURES, U_SEEN } from '../render/materials';
 import { U } from '../render/glsl';
-import type { Icon } from '../ui/icons';
+import { MOUTH_KEY, type Icon } from '../ui/icons';
 import {
   BED,
   BOULDER,
@@ -1234,15 +1234,15 @@ export class Caves implements Region {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
     if (about === 'mouth' && l?.kind === 'bread' && !this.S.fed && Math.hypot(p.x - this.host.x, p.z - this.host.z) < 7) {
-      pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), ['keyE'], dt);
+      pg.hint('bread', V(this.host.x, FLOOR + 1.4, this.host.z + 0.5), [MOUTH_KEY], dt);
       return true;
     }
     if (about === 'mouth' && l?.kind === 'stone' && this.S.bowl === 'none' && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 5.5) {
-      pg.hint('bowl', V(BOWL.x, FLOOR + 1.5, BOWL.z), ['keyE'], dt, 0, 0, true);
+      pg.hint('bowl', V(BOWL.x, FLOOR + 1.5, BOWL.z), [MOUTH_KEY], dt, 0, 0, true);
       return true;
     }
     if (about === 'else' && this.S.told && !this.S.open && !this.h.carry && Math.hypot(p.x - PLUG.x, p.z - PLUG.z) < 7.5)
-      pg.hint('ask', V(PLUG.x - 2.2, FLOOR + 1.6, PLUG.z + 0.8), ['keyE'], dt, 0, 0, true);
+      pg.hint('ask', V(PLUG.x - 2.2, FLOOR + 1.6, PLUG.z + 0.8), [MOUTH_KEY], dt, 0, 0, true);
     if (
       about === 'else' &&
       !this.S.found.includes('prints') &&
@@ -1250,7 +1250,7 @@ export class Caves implements Region {
       Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) < 4.2 &&
       this.dab < 0
     )
-      pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), ['keyE'], dt);
+      pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), [MOUTH_KEY], dt);
     return false;
   }
   /** for bookmarks: everybody where he would be once all is done, or not */ stage(o: Partial<CavesState>) {

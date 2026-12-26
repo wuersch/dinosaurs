@@ -5,7 +5,7 @@ import { flag, num, words, type Part } from '../core/read';
 import { DUSK, isNight } from '../core/clock';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/rng';
 import { U } from '../render/glsl';
-import type { Icon } from '../ui/icons';
+import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
 import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, SWAMP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
@@ -1379,7 +1379,7 @@ export class Swamp implements Region {
     }
     // teaching: the neck is the only new word here, and that the bird bears tiptoe and nothing faster
     if (this.crowned && !this.under && !this.h.knows('heron'))
-      pg.hint('heron', V(p.x, p.y + 0.2, p.z), ['keySpace', 'arrow', 'heron'], dt, 74);
+      pg.hint('heron', V(p.x, p.y + 0.2, p.z), ['keyC', 'arrow', 'heron'], dt, 74);
     if (f.mood === 'aim' && h.sunk > 0.5 && (f.heavy ? this.counts.heavy < 3 : !this.under && this.counts.dodged < 2))
       pg.bubble(
         f.heavy ? 'flee' : 'duck',
@@ -1391,7 +1391,7 @@ export class Swamp implements Region {
       );
     else if (i >= 0 && h.sunk > 0.5 && !this.bite) {
       const q = TRAPS[i]!;
-      if (this.under) pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), ['keyE'], dt, 0, 0, true);
+      if (this.under) pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true);
       else if (!known || this.breath > 0.95) pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt);
     }
     if (this.choirOn && !S.found.includes('choir') && !this.watchedClose) {

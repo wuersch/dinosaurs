@@ -1,6 +1,6 @@
 // A sequence for reviewers: seen, shouted at, chased, out of sight, searched for. usage: chase <out.png>
 import { player } from './bot.mjs';
-import { sheet } from './lib.mjs';
+import { sheet, SNEAK } from './lib.mjs';
 const b = await player('?new&skip', { w: 1920, h: 1080 }),
   C = (x, z) => [-23.2 + x, -39.7 + z],
   cells = [];
@@ -33,7 +33,7 @@ const t0 = Date.now(),
 const run = { run: true, max: 5, near: 1.2 };
 await b.goto(...C(-3.6, 3.4), { max: 12, until: (s) => s.s.men.some((m) => m.mode === 'alarm') });
 for (const p of [C(-7.6, 1), C(-13.4, -2.2), C(-12.6, -7.2), C(-6.4, -10.6)]) await b.goto(...p, run);
-await b.key('Space', true);
+await b.key(SNEAK, true);
 await b.neck(0, -0.8);
 await b.wait(9000);
 on = false;

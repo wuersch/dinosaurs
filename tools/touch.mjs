@@ -1,6 +1,6 @@
 // iPad with a keyboard: the neck by finger, everything else by keys. usage: touch
 import { chromium } from 'playwright-core';
-import { URL_ } from './lib.mjs';
+import { URL_, MOUTH } from './lib.mjs';
 const br = await chromium.launch({
     channel: 'chrome',
     headless: false,
@@ -73,16 +73,16 @@ await page.evaluate(() => {
   dbg.teleport(l.p.x + 1.4, l.p.z + 0.9, 0);
 });
 await drag(0, -340);
-await page.keyboard.press('e', { delay: 90 });
+await page.keyboard.press(MOUTH, { delay: 90 });
 await page.waitForTimeout(1200);
 const g = await S();
-check('E takes the fruit with the neck held up by touch', g.carry === 'fruit', g);
-await page.keyboard.down('e');
+check('F takes the fruit with the neck held up by touch', g.carry === 'fruit', g);
+await page.keyboard.down(MOUTH);
 await page.waitForTimeout(1100);
-await page.keyboard.up('e');
+await page.keyboard.up(MOUTH);
 await T('touchEnd');
 const e = await S();
-check('holding E eats it', e.ate, e);
+check('holding F eats it', e.ate, e);
 await page.screenshot({ path: 'captures/tmp/touch.png' });
 console.log(bad ? `${bad} failed` : 'all touch checks pass', '| console errors', errs.length, errs.join('\n'));
 await br.close();

@@ -112,7 +112,7 @@ console.log(
       P = Object.getPrototypeOf(pg),
       log = [];
     pg.icon = function (n, x, y, z, a, r) {
-      if (n === 'keyE') log.push({ x, y, z });
+      if (n === 'keyF') log.push({ x, y, z });
       return P.icon.call(this, n, x, y, z, a, r);
     };
     dbg.setTime(10);

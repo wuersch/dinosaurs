@@ -34,7 +34,7 @@ const strip = async (name, mark, before, every, n, during = '') => {
 const walk = 'dbg.force({ moveX: MX, moveY: 0, neckX: 0, neckY: NY, run: false, sneak: false, camX: 0, own: false });',
   hand = (id) => `{ const l = dbg.story.loot.find((q) => q.spot.id === '${id}'); l.at = 'mouth'; dbg.story.carry = l; }`,
   press =
-    "if (i === 1) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); if (i === 2) dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));";
+    "if (i === 1) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' })); if (i === 2) dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF' }));";
 await strip('bread', 'den_gate', hand('loaf'), 26, 12, press);
 await strip('shadow', 'den_hall', 'dbg.teleport(14, -101, 1.5);' + walk.replace('MX', '0.7').replace('NY', '0.3'), 24, 12);
 await strip(

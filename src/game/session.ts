@@ -4,7 +4,7 @@ import type { Intent } from '../core/input';
 import { DUSK, darkness, isNight } from '../core/clock';
 import { clamp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
-import type { Icon } from '../ui/icons';
+import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { Page } from '../ui/page';
 import { Cast } from './cast';
 import { Gaze } from './gaze';
@@ -516,7 +516,7 @@ export class Session {
       const p = n.l.p.clone();
       p.y += n.l.kind === 'drum' ? 1.2 : 0.62;
       pg.shun(h.spheres.slice(0, 7), g.rig.cam);
-      if (n.ok) pg.hint('grab' + n.l.spot.id, p, ['keyE'], dt, 0, 0, true, true);
+      if (n.ok) pg.hint('grab' + n.l.spot.id, p, [MOUTH_KEY], dt, 0, 0, true, true);
       else pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
     if (c && !this.give && !this.grab)
@@ -528,7 +528,7 @@ export class Session {
         pg.hint(
           'eat',
           new THREE.Vector3(h.pos.x, h.pos.y + 0.2, h.pos.z),
-          ['keyE', 'chew'],
+          [MOUTH_KEY, 'chew'],
           dt,
           70,
           this.down > 0.05 && !this.justGot ? clamp(this.down / 0.6) : !this.knows('eat') ? (g.time * 0.7) % 1 : 0,

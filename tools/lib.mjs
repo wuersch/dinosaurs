@@ -1,5 +1,8 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/** the key for the mouth, as in src/core/input.ts, and the one for sneaking */
+export const MOUTH = 'f',
+  SNEAK = 'c';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
 export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false } = {}) {
   const browser = await chromium.launch({

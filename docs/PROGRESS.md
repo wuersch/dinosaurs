@@ -11,7 +11,7 @@ Run: `npm ci` once, then `npm run dev` (Node from Homebrew: `brew install node`)
 ## Where the user plays
 - MacBook Air, with the touchpad **and** with a mouse. All frame times in this file were measured on a MacBook Air M4 (Mac16,12), in Chrome.
 - iPad, with a keyboard. Touch controls wait until the game is feature complete (user, 2026-12-25).
-- Later: a desktop PC with CachyOS (Linux). Nothing has been tested there. To check then: Firefox as well as Chrome, screens faster than 60 Hz, another GPU and driver. Known trap: left Ctrl also sneaks, and Ctrl+W closes the tab on Linux; the game itself only teaches Space.
+- Later: a desktop PC with CachyOS (Linux). Nothing has been tested there. To check then: Firefox as well as Chrome, screens faster than 60 Hz, another GPU and driver.
 - Not tested yet: a real touchpad. The tools move a mouse pointer. A two-finger swipe may make the browser go back a page.
 
 ## Publishing

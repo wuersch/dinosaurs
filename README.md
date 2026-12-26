@@ -36,13 +36,13 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 |---|---|---|
 | Walk ahead, back up | W, S or up, down | Left stick (directions on the screen) |
 | Turn left, right | A, D or left, right | |
-| Neck | Mouse, or R/F (up/down) and Z/X (left/right) | Right stick |
+| Neck | Mouse, or T/G (up/down) and Z/X (left/right) | Right stick |
 | Run | Shift | Right trigger |
-| Sneak | Space, C or Left Ctrl | Left trigger |
-| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | E, Enter or click | A |
-| Turn camera | Q/T | Shoulder buttons |
+| Sneak | C | Left trigger |
+| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | A |
+| Turn camera | Q/E, or hold the right mouse button and drag | Shoulder buttons |
 | Switch to directions on the screen and back | V | |
-| Pause | Esc (then hold N to start over) | |
+| Menu | Space or Esc (then hold N to start over) | |
 
 Only in the dev version (`npm run dev`):
 

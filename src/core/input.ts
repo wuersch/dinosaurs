@@ -8,16 +8,30 @@ export interface Intent {
   neckX: number;
   neckY: number;
   camX: number;
+  /** the camera turned by hand since the last step, rad */ camD: number;
   /** the mouth: held down */ act: boolean;
   /** moveY is ahead and back for him, moveX turns him; else both are directions on the screen */ own: boolean;
 }
 const STEER = 'sauropod.steer';
+/** the key for the mouth; its picture is MOUTH_KEY in ui/icons.ts, and the tools have it in tools/lib.mjs */
+export const MOUTH_CODE = 'KeyF';
+/** rad per pixel that the right button drags */ const DRAG = 0.0045;
+/** where the neck goes when the pointer goes from a to b: the same share of what is left to that edge */
+const follow = (m: number, a: number, b: number) => {
+  const edge = b > a ? 1 : -1,
+    left = edge - a;
+  return Math.abs(left) < 1e-6 ? m : clamp(m + (edge - m) * ((b - a) / left), -1, 1);
+};
 export class Input {
   /** the keys steer from his point of view; V switches to directions on the screen. ?steer=screen for the tools. */ own = true;
   private keys = new Set<string>();
   private mx = 0;
   private my = 0;
   private click = false;
+  /** the right button is down: the pointer turns the camera and the neck stays where it is */ private drag = false;
+  private px = 0;
+  private py = 0;
+  private turned = 0;
   /** last pointer was a finger */ touch = false;
   onPause?: () => void;
   private keyNeck = 0;
@@ -30,7 +44,7 @@ export class Input {
       /* private window */
     }
     addEventListener('keydown', (e) => {
-      if (e.code === 'Escape' && !e.repeat) this.onPause?.();
+      if ((e.code === 'Escape' || e.code === 'Space') && !e.repeat) this.onPause?.();
       if (e.code === 'KeyV' && !e.repeat) {
         this.own = !this.own;
         try {
@@ -45,20 +59,36 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => {
       this.keys.clear();
-      this.click = false;
+      this.click = this.drag = false;
     });
     const aim = (e: PointerEvent) => {
-      this.touch = e.pointerType !== 'mouse';
-      this.mx = (e.clientX / innerWidth) * 2 - 1;
-      this.my = 1 - (e.clientY / innerHeight) * 2;
+      const x = (e.clientX / innerWidth) * 2 - 1,
+        y = 1 - (e.clientY / innerHeight) * 2,
+        mouse = e.pointerType === 'mouse';
+      this.touch = !mouse;
+      /* a second button pressed while the first is held comes as a move */ if (mouse) {
+        this.drag = !!(e.buttons & 2);
+        this.click = !!(e.buttons & 1);
+      }
+      if (!mouse) {
+        this.mx = x;
+        this.my = y;
+      } else if (this.drag) this.turned -= ((x - this.px) * innerWidth * DRAG) / 2;
+      else {
+        /* after the camera was turned the neck goes on from where it was, and by the edge of the page the two agree again */
+        this.mx = follow(this.mx, this.px, x);
+        this.my = follow(this.my, this.py, y);
+      }
+      this.px = x;
+      this.py = y;
     };
     // a finger or a mouse steers the neck; only a mouse button is also the mouth, because a finger has to rest on the screen
     el.addEventListener('pointermove', aim);
     el.addEventListener('pointerdown', (e) => {
       aim(e);
-      if (e.pointerType === 'mouse' && e.button === 0) this.click = true;
+      /* so that letting go outside the window is noticed */ if (e.pointerType === 'mouse') el.setPointerCapture(e.pointerId);
     });
-    addEventListener('pointerup', () => (this.click = false));
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => (this.click = this.drag = false));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   down(code: string) {
@@ -69,7 +99,7 @@ export class Input {
     const k = (...c: string[]) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
     let moveX = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'),
       moveY = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
-    const up = k('KeyR') - k('KeyF'),
+    const up = k('KeyT') - k('KeyG'),
       lr = k('KeyX') - k('KeyZ');
     this.keyNeck = up ? clamp(this.keyNeck + up * dt * 3, -1, 1) : this.keyNeck * Math.exp(-dt * 5);
     this.keyNeckX = lr ? clamp(this.keyNeckX + lr * dt * 3, -1, 1) : this.keyNeckX * Math.exp(-dt * 5);
@@ -77,9 +107,9 @@ export class Input {
     let neckX = clamp(dz(this.mx, 0.12) * 1.25 + this.keyNeckX, -1, 1),
       neckY = clamp(dz(this.my, 0.15) * 1.3 + this.keyNeck, -1, 1);
     let run = !!k('ShiftLeft', 'ShiftRight'),
-      sneak = !!k('ControlLeft', 'KeyC', 'Space'),
-      camX = k('KeyT') - k('KeyQ'),
-      act = !!k('KeyE', 'Enter') || this.click,
+      sneak = !!k('KeyC'),
+      camX = k('KeyE') - k('KeyQ'),
+      act = !!k(MOUTH_CODE, 'Enter') || this.click,
       own = this.own;
     const gp = navigator.getGamepads?.().find((g) => g?.connected);
     if (gp) {
@@ -104,6 +134,8 @@ export class Input {
       moveX /= l;
       moveY /= l;
     }
-    return { moveX, moveY, run, sneak, neckX, neckY, camX, act, own };
+    const camD = this.turned;
+    this.turned = 0;
+    return { moveX, moveY, run, sneak, neckX, neckY, camX, camD, act, own };
   }
 }

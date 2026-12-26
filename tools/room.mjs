@@ -1,5 +1,6 @@
 // The stealth loop in the gray room, played four ways with real input. A good loop punishes barging in, rewards patience, and lets a careless player get away.
 // Each way plays in its own small window, one after the other, at double speed. usage: room [runs] [--way=sneak] [--trace]
+import { MOUTH, SNEAK } from './lib.mjs';
 import { player } from './bot.mjs';
 import { spawn } from 'node:child_process';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
@@ -22,7 +23,7 @@ const RATE = 2,
 const b = await player(`?gray&skip&rate=${RATE}`, { w: 960, h: 540 });
 const { page, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
-  tap = () => b.tap('e', 60),
+  tap = () => b.tap(MOUTH, 60),
   stop = b.stop;
 let log = '',
   tick = 0;
@@ -87,7 +88,7 @@ const WAYS = {
       const hush = { sneak: true };
       await neck(0, -0.4);
       await goto(...P(-10.2, 7.8), { ...hush, max: 14 });
-      await b.key('Space', true);
+      await b.key(SNEAK, true);
       for (let i = 0; i < 90; i++) {
         const s = await see();
         if (
@@ -124,9 +125,9 @@ const WAYS = {
       await goto(...P(-13.4, -2.2), run);
       await goto(...P(-12.6, -7.2), run);
       await goto(...P(-6.4, -10.6), run);
-      await b.key('Space', true);
+      await b.key(SNEAK, true);
       await goto(...P(-6.4, -10.6), { sneak: true, max: 2 });
-      await b.key('Space', true);
+      await b.key(SNEAK, true);
       await neck(0, -0.8);
       for (let i = 0; i < 70; i++) {
         const s = await see();

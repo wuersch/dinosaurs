@@ -1,5 +1,6 @@
 // Plays the swamp from a new save with real keys and mouse, and prints its counts. usage: swamp [--rate=2] [--shots] [--from=secrets|home|gift]
 // --from=home starts with the children home, for working on what the swamp changes elsewhere; only the run without it counts as the proof.
+import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 import { GATE, at, dodger, pups } from './bog.mjs';
 import { mkdirSync } from 'node:fs';
@@ -11,7 +12,7 @@ mkdirSync('captures/swamp', { recursive: true });
 const b = await player(`?new&rate=${RATE}`, { w: 1280, h: 720 }),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
-  tap = (ms = 90) => b.tap('e', Math.max(50, ms / RATE)),
+  tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
   t0 = Date.now(),
   C = (x, z) => [-23.2 + x, -39.7 + z];
 let shot = 0,

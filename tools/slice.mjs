@@ -1,5 +1,6 @@
 // Plays the whole chain from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--night] [--from=caves|swamp|volcano|camp]
 // --from starts in the middle, from a save as the game writes it, for working on one part; only the run without it counts as the proof. --night waits for the dark before the last visit and lures the guard with a light.
+import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
@@ -13,7 +14,7 @@ const FROM = arg('from'),
   b = await player(`?new&rate=${RATE}`, { w: 1280, h: 720 }),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
-  tap = (ms = 90) => b.tap('e', Math.max(50, ms / RATE)),
+  tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
   CX = -23.2,
   CZ = -39.7,
   C = (x, z) => [CX + x, CZ + z],

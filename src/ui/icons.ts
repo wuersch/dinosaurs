@@ -476,6 +476,9 @@ export const ICONS = {
     g.ink('M50 55Q60 66 49 67M37 76Q50 86 63 75', 4);
   },
   keyE: cap('E'),
+  keyF: cap('F'),
+  keyC: cap('C'),
+  keyH: cap('H'),
   keyW: cap('W'),
   keyA: cap('A'),
   keyS: cap('S'),
@@ -485,7 +488,6 @@ export const ICONS = {
   keyEsc: cap('esc'),
   keyN: cap('N'),
   keyR: cap('R'),
-  keyF: cap('F'),
   keyV: cap('V'),
   keyQ: cap('Q'),
   keyT: cap('T'),
@@ -563,6 +565,8 @@ export type Icon =
   | 'moon'
   | 'dots'
   | 'keyE'
+  | 'keyC'
+  | 'keyH'
   | 'keyW'
   | 'keyA'
   | 'keyS'
@@ -574,3 +578,6 @@ export type Icon =
   | 'keyR'
   | 'keyF'
   | 'keyV';
+
+/** the cap of the key for the mouth (MOUTH_CODE in core/input.ts) */
+export const MOUTH_KEY: Icon = 'keyF';

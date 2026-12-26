@@ -32,11 +32,11 @@ export class Rig {
     this.tiltS = this.tilt;
     this.update(0.0001, h, 0);
   }
-  update(dt: number, h: Hero, turn: number) {
+  update(dt: number, h: Hero, turn: number, drag = 0) {
     if (this.locked) return;
-    this.yawT = clamp(this.yawT + turn * dt * 1.1, -0.65, 0.65);
-    if (!turn && Math.hypot(h.vel.x, h.vel.z) > 0.5) this.yawT = damp(this.yawT, 0, 0.12, dt);
-    this.yaw = damp(this.yaw, this.yawT, 5, dt);
+    this.yawT = clamp(this.yawT + turn * dt * 1.1 + drag, -0.65, 0.65);
+    if (!turn && !drag && Math.hypot(h.vel.x, h.vel.z) > 0.5) this.yawT = damp(this.yawT, 0, 0.12, dt);
+    this.yaw = damp(this.yaw, this.yawT, drag ? 14 : 5, dt);
     const lx = this.lx.step(h.vel.x * 0.48 + Math.sin(h.yaw) * 0.5, dt),
       lz = this.lz.step(h.vel.z * 0.42 + Math.cos(h.yaw) * 0.3, dt),
       up = Math.max(0, h.neckY),

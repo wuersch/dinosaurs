@@ -115,7 +115,7 @@ export class Game {
     this.world.update(dt, h.spheres, h.vel.x, h.vel.z, this.time);
     this.critters.update(dt, this.time, h.pos.x, h.pos.z, sp, it.sneak);
     this.session.update(dt, it);
-    this.rig.update(dt, h, it.camX);
+    this.rig.update(dt, h, it.camX, it.camD);
   }
   private drawn = 0;
   render() {

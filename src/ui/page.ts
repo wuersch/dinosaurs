@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/rng';
-import { ICONS, Pen2, type Icon } from './icons';
+import { ICONS, MOUTH_KEY, Pen2, type Icon } from './icons';
 /** The sheet on top of the picture: marks over heads, thought bubbles, key caps, sound rings, the white of a fresh page. Drawn anew every frame from what the game asks for; nothing here knows any rules. */
 export class Page {
   readonly el = document.createElement('canvas');
@@ -544,10 +544,10 @@ export class Page {
     const rows: Icon[][] = [
         ['keyW', 'keyA', 'keyS', 'keyD', 'arrow', 'me'],
         [touch ? 'hand' : 'mouse', 'up', 'down', 'arrow', 'eyeOpen'],
-        ['keyQ', 'keyT', 'arrow', 'camera'],
-        ['keySpace', 'arrow', 'eyeShut'],
+        ['keyQ', 'keyE', 'arrow', 'camera'],
+        ['keyC', 'arrow', 'eyeShut'],
         ['keyShift', 'arrow', 'gallop'],
-        ['keyE', 'arrow', 'melon'],
+        [MOUTH_KEY, 'arrow', 'melon'],
         ['keyN', 'arrow', 'nome', 'sheet'],
         ['keyV', 'arrow', own ? 'me' : 'up'],
       ],

@@ -52,6 +52,75 @@ check('after V, D walks to the right of the screen', r.turn > 0.8 && r.side > 0.
 await k.press('v');
 r = await hold(['w'], 900, 1.57);
 check('V again: W walks ahead', r.ahead > 0.8, r);
+/* the menu, sneaking, and the camera by hand */
+const G = () =>
+  page.evaluate(() => {
+    const g = dbg.game;
+    return {
+      menu: g.session.paused,
+      sneak: g.input.sneaking,
+      neckY: +g.hero.neckY.toFixed(2),
+      neckX: +g.hero.neckX.toFixed(2),
+      yaw: +g.rig.yaw.toFixed(2),
+    };
+  });
+for (const key of ['Space', 'Escape']) {
+  await k.press(key);
+  await page.waitForTimeout(120);
+  const a = await G();
+  await k.press(key);
+  await page.waitForTimeout(120);
+  const b = await G();
+  check(`${key} opens the menu and closes it`, a.menu && !b.menu, [a.menu, b.menu]);
+}
+await k.down('Space');
+await page.waitForTimeout(700);
+let g = await G();
+await k.up('Space');
+check('held down, Space opens it once and does not sneak', g.menu && !g.sneak, g);
+await k.press('Space');
+for (const [key, want] of [
+  ['Control', false],
+  ['c', true],
+]) {
+  await k.down(key);
+  await page.waitForTimeout(150);
+  g = await G();
+  await k.up(key);
+  check(`${key} ${want ? 'sneaks' : 'does nothing'}`, g.sneak === want, g);
+}
+await page.mouse.move(480, 90, { steps: 5 });
+await page.waitForTimeout(900);
+const n0 = await G();
+await page.mouse.down({ button: 'right' });
+await page.mouse.move(610, 300, { steps: 12 });
+await page.waitForTimeout(500);
+const n1 = await G();
+check(
+  'dragging right turns the camera and leaves the neck alone',
+  Math.abs(n1.yaw - n0.yaw) > 0.3 && Math.abs(n1.neckY - n0.neckY) < 0.06 && Math.abs(n1.neckX - n0.neckX) < 0.06,
+  [n0, n1],
+);
+await page.mouse.up({ button: 'right' });
+await page.mouse.move(612, 302);
+await page.waitForTimeout(700);
+const n2 = await G();
+check(
+  'nor does it jump when the button is let go',
+  Math.abs(n2.neckY - n1.neckY) < 0.08 && Math.abs(n2.neckX - n1.neckX) < 0.08,
+  n2,
+);
+await page.mouse.move(612, 535, { steps: 8 });
+await page.waitForTimeout(900);
+g = await G();
+check('and the whole way down is still there', g.neckY < -0.8, g);
+await page.mouse.down({ button: 'right' });
+await page.evaluate(() => dispatchEvent(new Event('blur')));
+await page.mouse.up({ button: 'right' });
+await page.mouse.move(480, 60, { steps: 8 });
+await page.waitForTimeout(900);
+g = await G();
+check('after losing the window the pointer is the neck again', g.neckY > 0.6, g);
 console.log(bad ? `${bad} failed` : 'steering is right', '| console errors', errors.length, errors.join('\n').slice(0, 800));
 await browser.close();
 process.exit(bad ? 1 : 0);

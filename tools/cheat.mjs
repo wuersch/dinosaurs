@@ -1,5 +1,6 @@
 // The obvious shortcuts, tried with real keys: into the camp other than through the gate, the drum without the friend, and past everybody else who lies in the way. Exits with 1 if one works. usage: cheat [--rate=2] [--part=camp|drum|caves]
 // Every try starts from a save as the game writes it, at the place in question.
+import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 const RATE = Number(process.argv.find((a) => a.startsWith('--rate='))?.slice(7) ?? 2),
   b = await player(`?new&rate=${RATE}`, { w: 1000, h: 600 }),
@@ -101,7 +102,7 @@ for (const [n, clock] of on('drum')
   for (let i = 0; i < 4; i++) {
     await neck(0, 0);
     await wait(300);
-    await b.tap('e', Math.max(50, 90 / RATE));
+    await b.tap(MOUTH, Math.max(50, 90 / RATE));
     await wait(700);
     await neck(0, 0.95);
     await wait(1500);
@@ -119,9 +120,9 @@ async function lured() {
   await page.evaluate(() => 0);
   await neck(0, -0.6);
   await wait(500);
-  await b.tap('e', 60);
+  await b.tap(MOUTH, 60);
   await wait(1100);
-  await b.tap('e', 60);
+  await b.tap(MOUTH, 60);
   await wait(900);
   await neck(0, 0);
   await b.goto(...C(11.6, 15.4), { near: 0.8, max: 4 / RATE });
@@ -142,7 +143,7 @@ if (on('caves')) {
   ]);
   ok('past the hungry one without bread', p[1] > -87.5, p);
   await start([38, -98, 1.5], { caves: { met: true, fed: true, entered: true } });
-  await b.tap('e', 80);
+  await b.tap(MOUTH, 80);
   p = await push([
     [52, -98],
     [50, -95],
@@ -153,7 +154,7 @@ if (on('caves')) {
   /* and after it, without the egg */ await start([38, -98, 1.5], {
     caves: { met: true, fed: true, entered: true, poses: 3, told: true },
   });
-  await b.tap('e', 80);
+  await b.tap(MOUTH, 80);
   p = await push([
     [52, -98],
     [50, -95],
