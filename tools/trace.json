@@ -1,12 +1,12 @@
 {
  "start": {
-  "x": -19.910852408617703,
-  "z": -24.144118487419234,
-  "yaw": -2.6058151472875886,
+  "x": -19.91458776266258,
+  "z": -24.163497315394885,
+  "yaw": -2.5758022218390857,
   "head": [
-   -21.135232915192958,
-   4.979337566995616,
-   -25.340403455594615
+   -21.099403911025536,
+   5.044236133706707,
+   -25.359707263756796
   ],
   "events": {
    "camp.drum": 2,
@@ -14,10 +14,11 @@
    "hero.gait": 6,
    "region.color": 10,
    "critter.flee": 3,
-   "foliage.rustle": 30,
+   "foliage.rustle": 31,
    "caveman.suspicious": 2,
    "quest.step": 1,
    "caveman.giveup": 1,
+   "hero.blink": 1,
    "hero.bump": 1
   },
   "slice": {
@@ -52,10 +53,10 @@
      "id": "sweeper",
      "mode": "curious",
      "act": "peer",
-     "sus": 0.51,
-     "x": -17.2,
-     "z": -33,
-     "yaw": -0.29,
+     "sus": 0.5,
+     "x": -18.4,
+     "z": -32.9,
+     "yaw": -0.27,
      "asleep": false
     },
     {
@@ -82,7 +83,7 @@
      "id": "kid",
      "mode": "routine",
      "act": "walk",
-     "sus": 0.32,
+     "sus": 0.39,
      "x": -24.3,
      "z": -33.4,
      "yaw": -1.35,
@@ -330,27 +331,27 @@
   ]
  },
  "camp": {
-  "x": -11.633792786971359,
-  "z": -27.0429412021165,
-  "yaw": 2.446869170895225,
+  "x": -11.633792649950262,
+  "z": -27.042940967550635,
+  "yaw": 2.4464374974015626,
   "head": [
-   -10.281793952733416,
-   5.38485585454046,
-   -27.71614440270629
+   -10.348577243987068,
+   5.424698945496696,
+   -27.58628392723465
   ],
   "events": {
-   "camp.drum": 6,
+   "camp.drum": 7,
    "footstep": 169,
    "hero.gait": 14,
    "region.color": 21,
    "critter.flee": 3,
-   "foliage.rustle": 51,
+   "foliage.rustle": 52,
    "caveman.suspicious": 4,
    "quest.step": 1,
-   "caveman.giveup": 3,
+   "caveman.giveup": 2,
+   "hero.blink": 4,
    "hero.bump": 2,
    "caveman.alarm": 3,
-   "hero.blink": 4,
    "hero.caught": 1,
    "sign.hammer": 7,
    "hero.sigh": 1
@@ -375,22 +376,22 @@
     },
     {
      "id": "cook",
-     "mode": "post",
-     "act": "dust",
+     "mode": "routine",
+     "act": "walk",
      "sus": 0,
-     "x": -12.6,
-     "z": -23.8,
-     "yaw": 1.39,
+     "x": -20.3,
+     "z": -38.6,
+     "yaw": 1.48,
      "asleep": false
     },
     {
      "id": "sweeper",
-     "mode": "routine",
-     "act": "sweep",
+     "mode": "post",
+     "act": "dust",
      "sus": 0,
-     "x": -22.2,
-     "z": -32.7,
-     "yaw": -1.57,
+     "x": -15.3,
+     "z": -22.3,
+     "yaw": 1.39,
      "asleep": false
     },
     {
@@ -665,13 +666,13 @@
   ]
  },
  "camp, back": {
-  "x": 13.715575496762947,
-  "z": 8.187944419887144,
+  "x": 13.71687180434731,
+  "z": 8.189686282969124,
   "yaw": 0.6435011087932847,
   "head": [
-   14.789989201285549,
-   3.4466759181055715,
-   9.572894894682332
+   14.79741325082989,
+   3.4422236994603552,
+   9.582751741193896
   ],
   "events": {
    "camp.drum": 11,
@@ -679,13 +680,13 @@
    "hero.gait": 16,
    "region.color": 31,
    "critter.flee": 6,
-   "foliage.rustle": 82,
+   "foliage.rustle": 83,
    "caveman.suspicious": 4,
    "quest.step": 1,
-   "caveman.giveup": 3,
+   "caveman.giveup": 2,
+   "hero.blink": 7,
    "hero.bump": 2,
    "caveman.alarm": 3,
-   "hero.blink": 6,
    "hero.caught": 1,
    "sign.hammer": 7,
    "hero.sigh": 1,
@@ -714,19 +715,19 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -20.4,
-     "z": -34.4,
-     "yaw": -2.44,
+     "x": -18,
+     "z": -37.8,
+     "yaw": -1.23,
      "asleep": false
     },
     {
      "id": "sweeper",
      "mode": "routine",
-     "act": "sweep",
+     "act": "walk",
      "sus": 0,
-     "x": -29.6,
-     "z": -32.5,
-     "yaw": -1.57,
+     "x": -21.3,
+     "z": -32.1,
+     "yaw": -2.15,
      "asleep": false
     },
     {
@@ -1001,30 +1002,30 @@
   ]
  },
  "sneak": {
-  "x": -12.487317823725055,
-  "z": -18.440439854144934,
-  "yaw": 1.0773648837381409,
+  "x": -23.681136233021572,
+  "z": -29.994803931072685,
+  "yaw": 1.5707963267948972,
   "head": [
-   -10.373303014543586,
-   0.8356432498236414,
-   -16.982361058675178
+   -20.890932923639262,
+   0.9353380978804654,
+   -29.89444158012969
   ],
   "events": {
-   "camp.drum": 15,
-   "footstep": 301,
-   "hero.gait": 20,
+   "camp.drum": 17,
+   "footstep": 317,
+   "hero.gait": 17,
    "region.color": 40,
    "critter.flee": 6,
-   "foliage.rustle": 104,
-   "caveman.suspicious": 5,
+   "foliage.rustle": 114,
+   "caveman.suspicious": 4,
    "quest.step": 1,
-   "caveman.giveup": 4,
+   "caveman.giveup": 2,
+   "hero.blink": 10,
    "hero.bump": 2,
-   "caveman.alarm": 4,
-   "hero.blink": 7,
-   "hero.caught": 2,
-   "sign.hammer": 10,
-   "hero.sigh": 2,
+   "caveman.alarm": 3,
+   "hero.caught": 1,
+   "sign.hammer": 7,
+   "hero.sigh": 1,
    "fisher.mood": 1
   },
   "slice": {
@@ -1048,21 +1049,21 @@
     {
      "id": "cook",
      "mode": "routine",
-     "act": "stir",
+     "act": "stand",
      "sus": 0,
-     "x": -24.6,
-     "z": -39.4,
-     "yaw": 1.57,
+     "x": -27.5,
+     "z": -34.5,
+     "yaw": -3.12,
      "asleep": false
     },
     {
      "id": "sweeper",
-     "mode": "post",
-     "act": "hammer",
+     "mode": "routine",
+     "act": "sweep",
      "sus": 0,
-     "x": -10.6,
-     "z": -24.8,
-     "yaw": 1.39,
+     "x": -22.1,
+     "z": -32.6,
+     "yaw": -1.57,
      "asleep": false
     },
     {
@@ -1090,8 +1091,8 @@
      "mode": "routine",
      "act": "play",
      "sus": 0,
-     "x": -17.4,
-     "z": -40.7,
+     "x": -17.5,
+     "z": -40.6,
      "yaw": -1.57,
      "asleep": false
     },
@@ -1197,16 +1198,16 @@
    "seconds": 40,
    "clock": 11.3,
    "carry": null,
-   "detections": 4,
-   "chases": 2,
+   "detections": 3,
+   "chases": 1,
    "escapes": 0,
-   "caught": 2,
+   "caught": 1,
    "stolen": 0,
    "given": 0,
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 5
+   "suspicions": 4
   },
   "loot": [
    [
@@ -1337,31 +1338,31 @@
   ]
  },
  "swamp": {
-  "x": 53.56872452633592,
-  "z": -15.073828999060394,
+  "x": 53.58655500388645,
+  "z": -15.076062106590925,
   "yaw": 1.892546881191538,
   "head": [
-   54.41815316181828,
-   2.8930725813896494,
-   -15.465713925998832
+   54.557870308056415,
+   2.874864989966754,
+   -15.50318394034717
   ],
   "events": {
-   "camp.drum": 17,
-   "footstep": 375,
-   "hero.gait": 22,
+   "camp.drum": 19,
+   "footstep": 391,
+   "hero.gait": 19,
    "region.color": 48,
    "critter.flee": 6,
-   "foliage.rustle": 130,
-   "caveman.suspicious": 5,
+   "foliage.rustle": 140,
+   "caveman.suspicious": 4,
    "quest.step": 2,
-   "caveman.giveup": 4,
+   "caveman.giveup": 2,
+   "hero.blink": 12,
    "hero.bump": 2,
-   "caveman.alarm": 4,
-   "hero.blink": 9,
-   "hero.caught": 2,
-   "sign.hammer": 14,
-   "hero.sigh": 2,
-   "fisher.mood": 2,
+   "caveman.alarm": 3,
+   "hero.caught": 1,
+   "sign.hammer": 7,
+   "hero.sigh": 1,
+   "fisher.mood": 5,
    "region.enter": 1,
    "hero.under": 2,
    "croc.sing": 1
@@ -1387,21 +1388,21 @@
     {
      "id": "cook",
      "mode": "routine",
-     "act": "stir",
+     "act": "walk",
      "sus": 0,
-     "x": -24.6,
-     "z": -39.4,
-     "yaw": 1.57,
+     "x": -24.7,
+     "z": -38.7,
+     "yaw": 3.07,
      "asleep": false
     },
     {
      "id": "sweeper",
      "mode": "routine",
-     "act": "walk",
+     "act": "sweep",
      "sus": 0,
-     "x": -15.6,
-     "z": -28.2,
-     "yaw": -1.87,
+     "x": -29.6,
+     "z": -32.5,
+     "yaw": -1.57,
      "asleep": false
     },
     {
@@ -1431,7 +1432,7 @@
      "sus": 0,
      "x": -20.2,
      "z": -34.5,
-     "yaw": -0.01,
+     "yaw": 0,
      "asleep": false
     },
     {
@@ -1479,14 +1480,14 @@
     "still": 0,
     "out": -1,
     "fisher": {
-     "mood": "pole",
-     "sus": 0,
-     "x": 53.9,
-     "z": -10.5,
-     "look": -2.59,
+     "mood": "hunt",
+     "sus": 1,
+     "x": 54.8,
+     "z": -9.5,
+     "look": -3.07,
      "gx": 0,
      "gz": 0,
-     "t": 4.25
+     "t": 0.5
     },
     "exposed": {
      "body": 0,
@@ -1536,16 +1537,16 @@
    "seconds": 48,
    "clock": 10.3,
    "carry": null,
-   "detections": 4,
-   "chases": 2,
+   "detections": 3,
+   "chases": 1,
    "escapes": 0,
-   "caught": 2,
+   "caught": 1,
    "stolen": 0,
    "given": 0,
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 5
+   "suspicions": 4
   },
   "loot": [
    [
@@ -1676,34 +1677,35 @@
   ]
  },
  "dive": {
-  "x": 58.94025991838989,
-  "z": -15.134670451779227,
-  "yaw": 1.5707963267949145,
+  "x": 50.78094898902473,
+  "z": -27.089425342430456,
+  "yaw": 1.1063044698323643,
   "head": [
-   61.55264188504399,
-   1.0204829005797311,
-   -15.003436702365201
+   53.1374137994502,
+   1.0956032313651964,
+   -26.403988384641973
   ],
   "events": {
-   "camp.drum": 18,
-   "footstep": 436,
-   "hero.gait": 22,
+   "camp.drum": 20,
+   "footstep": 423,
+   "hero.gait": 21,
    "region.color": 55,
    "critter.flee": 6,
-   "foliage.rustle": 141,
-   "caveman.suspicious": 5,
-   "quest.step": 2,
-   "caveman.giveup": 4,
+   "foliage.rustle": 149,
+   "caveman.suspicious": 4,
+   "quest.step": 3,
+   "caveman.giveup": 2,
+   "hero.blink": 13,
    "hero.bump": 2,
-   "caveman.alarm": 4,
-   "hero.blink": 11,
-   "hero.caught": 2,
-   "sign.hammer": 14,
+   "caveman.alarm": 3,
+   "hero.caught": 1,
+   "sign.hammer": 7,
    "hero.sigh": 2,
-   "fisher.mood": 2,
+   "fisher.mood": 10,
    "region.enter": 1,
    "hero.under": 4,
-   "croc.sing": 2
+   "croc.sing": 2,
+   "fisher.net": 1
   },
   "slice": {
    "foods": [],
@@ -1726,11 +1728,11 @@
     {
      "id": "cook",
      "mode": "routine",
-     "act": "walk",
+     "act": "stir",
      "sus": 0,
-     "x": -21.1,
-     "z": -38.7,
-     "yaw": 1.49,
+     "x": -24.6,
+     "z": -39.3,
+     "yaw": 1.57,
      "asleep": false
     },
     {
@@ -1738,9 +1740,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -24.2,
-     "z": -30.8,
-     "yaw": -1.87,
+     "x": -29.8,
+     "z": -34.8,
+     "yaw": 3.14,
      "asleep": false
     },
     {
@@ -1796,9 +1798,9 @@
    ],
    "swamp": {
     "heavy": 0,
-    "nets": 0,
+    "nets": 1,
     "dodged": 0,
-    "netted": 0,
+    "netted": 1,
     "dunks": 0,
     "pups": [
      0,
@@ -1809,7 +1811,7 @@
     "gasps": 0,
     "landings": 0,
     "entered": true,
-    "asked": false,
+    "asked": true,
     "found": [],
     "inside": 1,
     "under": false,
@@ -1820,12 +1822,12 @@
     "fisher": {
      "mood": "pole",
      "sus": 0,
-     "x": 48.3,
-     "z": -12.1,
-     "look": -1.51,
-     "gx": 0,
-     "gz": 0,
-     "t": 10.92
+     "x": 54.7,
+     "z": -9.6,
+     "look": -2.82,
+     "gx": 57.2,
+     "gz": -15.1,
+     "t": 0.5
     },
     "exposed": {
      "body": 1,
@@ -1875,16 +1877,16 @@
    "seconds": 55,
    "clock": 10.6,
    "carry": null,
-   "detections": 4,
-   "chases": 2,
+   "detections": 3,
+   "chases": 1,
    "escapes": 0,
-   "caught": 2,
+   "caught": 1,
    "stolen": 0,
    "given": 0,
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 5
+   "suspicions": 4
   },
   "loot": [
    [
@@ -2015,34 +2017,35 @@
   ]
  },
  "up again": {
-  "x": 44.14968304029591,
-  "z": -19.722198580614254,
-  "yaw": -1.8490959858000091,
+  "x": 50.41192840569335,
+  "z": -26.867623000380437,
+  "yaw": -1.849095985800007,
   "head": [
-   43.500401658868064,
-   2.685595687545816,
-   -19.960837246241
+   49.12241021634383,
+   4.941588523154416,
+   -27.239093924464846
   ],
   "events": {
-   "camp.drum": 20,
-   "footstep": 543,
+   "camp.drum": 23,
+   "footstep": 442,
    "hero.gait": 22,
    "region.color": 66,
    "critter.flee": 6,
-   "foliage.rustle": 166,
-   "caveman.suspicious": 5,
+   "foliage.rustle": 152,
+   "caveman.suspicious": 4,
    "quest.step": 3,
-   "caveman.giveup": 4,
+   "caveman.giveup": 2,
+   "hero.blink": 16,
    "hero.bump": 2,
-   "caveman.alarm": 4,
-   "hero.blink": 14,
-   "hero.caught": 2,
-   "sign.hammer": 14,
-   "hero.sigh": 2,
-   "fisher.mood": 4,
+   "caveman.alarm": 3,
+   "hero.caught": 1,
+   "sign.hammer": 7,
+   "hero.sigh": 3,
+   "fisher.mood": 10,
    "region.enter": 1,
    "hero.under": 4,
-   "croc.sing": 4
+   "croc.sing": 3,
+   "fisher.net": 1
   },
   "slice": {
    "foods": [],
@@ -2067,9 +2070,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -19.3,
-     "z": -37.3,
-     "yaw": -1.24,
+     "x": -20.2,
+     "z": -44.6,
+     "yaw": 2.11,
      "asleep": false
     },
     {
@@ -2077,9 +2080,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -29.7,
-     "z": -32.9,
-     "yaw": -3.09,
+     "x": -29.4,
+     "z": -41,
+     "yaw": 2.85,
      "asleep": false
     },
     {
@@ -2107,9 +2110,9 @@
      "mode": "routine",
      "act": "walk",
      "sus": 0,
-     "x": -27,
-     "z": -34.8,
-     "yaw": -2.72,
+     "x": -27.1,
+     "z": -35,
+     "yaw": -2.69,
      "asleep": false
     },
     {
@@ -2135,9 +2138,9 @@
    ],
    "swamp": {
     "heavy": 0,
-    "nets": 0,
+    "nets": 1,
     "dodged": 0,
-    "netted": 0,
+    "netted": 1,
     "dunks": 0,
     "pups": [
      0,
@@ -2154,21 +2157,21 @@
     "under": false,
     "breath": 1,
     "heron": "perch",
-    "still": 0,
+    "still": 10.1,
     "out": -1,
     "fisher": {
      "mood": "pole",
-     "sus": 0.19,
-     "x": 44.4,
-     "z": -12.1,
-     "look": -2.98,
-     "gx": 0,
-     "gz": 0,
-     "t": 0.68
+     "sus": 0,
+     "x": 44.9,
+     "z": -11.9,
+     "look": -1.5,
+     "gx": 57.2,
+     "gz": -15.1,
+     "t": 12.17
     },
     "exposed": {
-     "body": 0,
-     "head": 1
+     "body": 1,
+     "head": 0.4
     }
    },
    "caves": {
@@ -2214,16 +2217,16 @@
    "seconds": 67,
    "clock": 11,
    "carry": null,
-   "detections": 4,
-   "chases": 2,
+   "detections": 3,
+   "chases": 1,
    "escapes": 0,
-   "caught": 2,
+   "caught": 1,
    "stolen": 0,
    "given": 0,
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 5
+   "suspicions": 4
   },
   "loot": [
    [
@@ -2354,34 +2357,35 @@
   ]
  },
  "night": {
-  "x": -19.910468096580697,
-  "z": -24.261089768034722,
-  "yaw": -2.402088317298132,
+  "x": -19.863297947996983,
+  "z": -24.31263596818697,
+  "yaw": -2.4764799232939114,
   "head": [
-   -21.0593810088939,
-   4.851999963802167,
-   -25.785390690156877
+   -20.76207654514022,
+   4.7958459582161,
+   -26.04565850822696
   ],
   "events": {
-   "camp.drum": 20,
-   "footstep": 628,
+   "camp.drum": 23,
+   "footstep": 525,
    "hero.gait": 28,
    "region.color": 78,
    "critter.flee": 12,
-   "foliage.rustle": 193,
-   "caveman.suspicious": 8,
+   "foliage.rustle": 178,
+   "caveman.suspicious": 7,
    "quest.step": 3,
-   "caveman.giveup": 6,
+   "caveman.giveup": 4,
+   "hero.blink": 19,
    "hero.bump": 2,
-   "caveman.alarm": 7,
-   "hero.blink": 17,
-   "hero.caught": 3,
-   "sign.hammer": 21,
-   "hero.sigh": 3,
-   "fisher.mood": 4,
+   "caveman.alarm": 6,
+   "hero.caught": 2,
+   "sign.hammer": 14,
+   "hero.sigh": 4,
+   "fisher.mood": 10,
    "region.enter": 2,
    "hero.under": 4,
-   "croc.sing": 5
+   "croc.sing": 4,
+   "fisher.net": 1
   },
   "slice": {
    "foods": [],
@@ -2396,8 +2400,8 @@
      "mode": "post",
      "act": "hammer",
      "sus": 0,
-     "x": -11.7,
-     "z": -25.9,
+     "x": -9.1,
+     "z": -26.1,
      "yaw": 1.39,
      "asleep": false
     },
@@ -2474,9 +2478,9 @@
    ],
    "swamp": {
     "heavy": 0,
-    "nets": 0,
+    "nets": 1,
     "dodged": 0,
-    "netted": 0,
+    "netted": 1,
     "dunks": 0,
     "pups": [
      0,
@@ -2493,21 +2497,21 @@
     "under": false,
     "breath": 1,
     "heron": "perch",
-    "still": 0,
+    "still": 10.1,
     "out": -1,
     "fisher": {
      "mood": "pole",
-     "sus": 0.19,
-     "x": 44.4,
-     "z": -12.1,
-     "look": -2.98,
-     "gx": 0,
-     "gz": 0,
-     "t": 0.68
+     "sus": 0,
+     "x": 44.9,
+     "z": -11.9,
+     "look": -1.5,
+     "gx": 57.2,
+     "gz": -15.1,
+     "t": 12.17
     },
     "exposed": {
-     "body": 0,
-     "head": 1
+     "body": 1,
+     "head": 0.4
     }
    },
    "caves": {
@@ -2553,16 +2557,16 @@
    "seconds": 78,
    "clock": 22.7,
    "carry": null,
-   "detections": 7,
-   "chases": 3,
+   "detections": 6,
+   "chases": 2,
    "escapes": 0,
-   "caught": 3,
+   "caught": 2,
    "stolen": 0,
    "given": 0,
    "eaten": 0,
    "bonks": 0,
    "naps": 0,
-   "suspicions": 8
+   "suspicions": 7
   },
   "loot": [
    [

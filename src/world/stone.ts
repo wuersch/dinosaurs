@@ -30,6 +30,18 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
     { x: 24, z: -76.5 },
   ],
   along = (x: number, z: number, w: P2[]) => Math.min(...w.slice(1).map((b, i) => seg(x, z, w[i]!, b)));
+/** the next bend of the way to the caves for somebody who is on it and not yet at the steps */
+export const onward = (x: number, z: number): P2 | null => {
+  let k = -1,
+    d = 13;
+  WAY.slice(1).forEach((b, i) => {
+    const q = seg(x, z, WAY[i]!, b);
+    if (q < d) [k, d] = [i + 1, q];
+  });
+  if (k < 0) return null;
+  const n = WAY[k]!;
+  return Math.hypot(n.x - x, n.z - z) < 7 ? (WAY[k + 1] ?? null) : n;
+};
 /** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
 export const laterEdge = (x: number, z: number) => Math.min(along(x, z, FERNWAY) - 2.6, along(x, z, SLIDE) - 2.3);
 /** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 },

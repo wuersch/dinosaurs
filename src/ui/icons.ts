@@ -142,6 +142,13 @@ export const ICONS = {
     g.ink('M4 88Q6 48 24 36Q34 12 54 14Q80 16 86 44Q98 60 96 88ZM32 88Q30 50 52 50Q74 50 72 88');
     g.ink('M24 36L32 46M86 44L78 52M12 70L22 66', 3);
   },
+  /* one of the stones with a red hand that mark the way to the caves */ print: (g) => {
+    const p = 'M14 92Q8 40 26 18Q48 0 72 14Q92 34 88 92Z';
+    g.wash('#d9d0c0', p);
+    g.ink(p);
+    g.ink('M36 58L25 45M42 50L37 28M51 48L51 24M60 50L66 29M66 62L77 53', 8, '#c0341c');
+    for (let i = 0; i < 4; i++) g.wash('#c0341c', 'M36 54Q50 42 66 54Q70 76 52 80Q36 78 36 54Z');
+  },
   sign: (g) => {
     g.wash('#d9ae6c', 'M50 6Q94 8 94 44Q92 78 50 78Q8 78 6 44Q8 8 50 6Z');
     g.ink('M50 6Q94 8 94 44Q92 78 50 78Q8 78 6 44Q8 8 50 6ZM46 78L45 98M55 78L56 98');
@@ -519,6 +526,7 @@ export type Icon =
   | 'sleep'
   | 'nosleep'
   | 'cave'
+  | 'print'
   | 'sign'
   | 'bonk'
   | 'pal'

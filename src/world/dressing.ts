@@ -77,7 +77,7 @@ export function furnish(items: Item[], solid: Obstacle[], gray: boolean) {
     for (let i = 0; i <= m; i++) block(a.x + ((b.x - a.x) * i) / m, a.z + ((b.z - a.z) * i) / m, 0.36, 1.2);
   }
   for (const [s, x, z, yaw, h, r] of FURNITURE) {
-    if (s) put(s, x, z, 1, yaw);
+    if (s) put(s, x, z, s === 'boulder' && h > 2 ? 1.45 : 1, yaw);
     block(x, z, r, h);
   }
   // a hiding place is one thick clump that can be told from a mere fern at a glance: tall blades, seed heads, a skirt of ferns

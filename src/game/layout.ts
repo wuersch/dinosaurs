@@ -51,7 +51,7 @@ export const COVERS: Cover[] = [
   [12.6, -10.0],
   [-6.4, -10.6],
   [4.6, 3.9],
-  [4.2, 16.6],
+  /* well away from the rocks beside the gate, or it looks like a second way in */ [4.4, 19.6],
 ].map(([x, z]) => ({ ...C(x!, z!), r: 2.2, h: 2.35 }));
 export const FORAGER = { x: -9.4, z: -11.0 },
   FORAGER_YAW = Math.atan2(-0.505, -0.863);
@@ -149,12 +149,12 @@ export const FURNITURE = [
   /* the post the drum is tied to is a thing of its own */ F('', 1.5, -3.1, 0, 0, 0.22),
   F('pit', 6.6, -4.2, 1, 0, 0.6),
   F('pit', -6.8, -6.6, 2, 0, 0.6),
-  F('boulder', 6.7, 13.5, -0.5, 1.7, 0.8),
+  F('boulder', 6.7, 13.5, -0.5, 2.7, 0.9),
   F('boulder', 12.4, 9.4, 0.4, 1.7, 0.8),
   F('bones', -13.8, -8.6, 0.8, 0, 1.0),
   F('stool', -2.4, 1.6, 0.5, 0, 0.35),
   F('stool', 2.4, 1.9, 1.2, 0, 0.35),
-  /* one way in, as wide as one man: gateposts, and rocks in every gap beside them */ F('boulder', 7.5, 12.9, 1.1, 1.7, 0.8),
+  /* one way in, as wide as one man: gateposts, and rocks in every gap beside them */ F('boulder', 7.5, 12.9, 1.1, 2.5, 0.8),
   F('boulder', 11.6, 9.95, 2.0, 1.7, 0.8),
   F('boulder', 13.3, 8.4, 0.2, 1.7, 0.8),
   F('boulder', 14.4, 2.8, 1.4, 1.7, 0.8),
@@ -162,6 +162,7 @@ export const FURNITURE = [
   F('boulder', 1.5, 17.0, 2.6, 1.7, 0.8),
 ];
 /** where the guard stands, and how much of the way he fills */
+/** once the guard has heard him the frog stays here, a few steps from the gate */ export const FROG_SEAT = { ...C(15.6, 19.6) };
 export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 };
 /** rocks along the step behind the camp */
 export const STEP = [-3.0, -1.5, 0, 1.5, 3.0].map((o) => ({ x: LEDGE.x + LEDGE.uz * o, z: LEDGE.z - LEDGE.ux * o, r: 0.6 }));
@@ -306,8 +307,8 @@ export const PEEK = C(-15.4, 1.4),
   /** her stove */ STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [
-  { x: -11.9, z: -23.9, yaw: 0.3, lean: 0.03, h: 0.95, side: -1 },
-  { x: -9.9, z: -24.9, yaw: 0.0, lean: -0.05, h: 1.75, side: -1 },
-  { x: -11.0, z: -26.0, yaw: 0.35, lean: 0.1, h: 1.3, side: -1 },
-  { x: -12.7, z: -26.6, yaw: 0.15, lean: -0.03, h: 2.4, side: -1 },
+  /* beside the way to the gate, never in it */ { x: -14.6, z: -22.4, yaw: 0.3, lean: 0.03, h: 0.95, side: -1 },
+  { x: -8.4, z: -26.2, yaw: 0.0, lean: -0.05, h: 1.75, side: -1 },
+  { x: -15.6, z: -24.4, yaw: 0.35, lean: 0.1, h: 1.3, side: -1 },
+  { x: -9.4, z: -27.8, yaw: 0.15, lean: -0.03, h: 2.4, side: -1 },
 ];

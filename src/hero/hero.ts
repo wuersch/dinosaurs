@@ -178,7 +178,9 @@ export class Hero {
     }
     this.teleport(0, 0, 0);
   }
+  /** where the player meant him to go. What he goes round must not turn him for good. */ private aim = 0;
   teleport(x: number, z: number, yaw = this.yaw) {
+    this.aim = yaw;
     this.below = pastLedge(x, z) > 0.6;
     this.pos.set(x, heightAt(x, z), z);
     this.vel.set(0, 0, 0);
@@ -227,7 +229,8 @@ export class Hero {
       deep = depthAt(this.pos.x, this.pos.z),
       inWater = pondDist(this.pos.x, this.pos.z) < 0 || deep > 0.2;
     this.sunk = smooth(0.8, 1.5, deep);
-    const wish = m > 0.05 && !own ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : wrapAngle(this.yaw + spin * 0.5),
+    if (!own || m < 0.05 || Math.abs(spin) > 0.05) this.aim = this.yaw;
+    const wish = m > 0.05 && !own ? wrapAngle(Math.atan2(it.moveX, -it.moveY) + camYaw) : wrapAngle(this.aim + spin * 0.5),
       way = this.steer(wish, m > 0.05, dt);
     const pace = GAITS[it.sneak ? 'sneak' : it.run ? 'run' : 'walk'],
       target = way.a,

@@ -514,7 +514,11 @@ export class Session {
       else pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
     if (c && !this.give && !this.grab)
-      if (!this.regions.some((r) => r.hint?.(dt, 'mouth', c)) && isFood(c.kind) && (this.down > 0.12 || !this.knows('eat')))
+      if (
+        !this.regions.some((r) => r.hint?.(dt, 'mouth', c)) &&
+        isFood(c.kind) &&
+        (this.down > 0.12 || (!this.knows('eat') && c.kind !== 'bread'))
+      )
         pg.hint(
           'eat',
           new THREE.Vector3(h.pos.x, h.pos.y + 0.2, h.pos.z),

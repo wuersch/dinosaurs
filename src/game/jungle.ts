@@ -11,7 +11,7 @@ import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
 import { SHORE, CROC } from '../world/marsh';
-import { BOULDER, BOWL, MOUTH, STEPS, upNorth } from '../world/stone';
+import { BOULDER, BOWL, MOUTH, STEPS, onward, upNorth } from '../world/stone';
 import {
   atWindow,
   STOVE,
@@ -26,6 +26,7 @@ import {
   PITS,
   POST,
   PRICE,
+  FROG_SEAT,
   RUG,
   type LootKind,
 } from './layout';
@@ -39,6 +40,7 @@ export interface JungleState {
   ate: boolean;
   given: LootKind[];
   hat: 'stall' | 'rug' | 'worn' | 'ground';
+  /** the frog has moved to the gate */ frog: boolean;
   hatAt: [number, number];
   /** the small one has hatched and goes with him */ pal: 'none' | 'ally';
   /** the post holds */ rope: boolean;
@@ -54,6 +56,7 @@ export const JUNGLE: Part<JungleState> = {
     ate: false,
     given: [],
     hat: 'stall',
+    frog: false,
     hatAt: [0, 0],
     pal: 'none',
     rope: true,
@@ -71,6 +74,7 @@ export const JUNGLE: Part<JungleState> = {
       ate: flag(s.ate, d.ate),
       given: words(s.given).filter((k): k is LootKind => kinds.has(k)),
       hat: one(s.hat, ['stall', 'rug', 'worn', 'ground'], d.hat),
+      frog: flag(s.frog, d.frog),
       hatAt: nums(s.hatAt, d.hatAt),
       pal: one(s.pal, ['none', 'ally'], d.pal),
       rope: flag(s.rope, d.rope),
@@ -230,6 +234,8 @@ export class Jungle implements Region {
   settle() {
     const s = this.S,
       { x, z } = this.s.g.hero.pos;
+    this.seatFrog();
+    if (s.frog && this.s.thing('frog3').at === 'place') this.s.thing('frog3').home();
     let laid = 0;
     for (const l of this.s.loot) if (l.at === 'rug') this.onRug(l, laid++);
     if (s.pal === 'ally') {
@@ -358,7 +364,7 @@ export class Jungle implements Region {
     if (this.S.ate) return;
     this.S.ate = true;
     this.s.step('ate');
-    this.s.think(['drum', 'arrow', 'awake'], 7);
+    this.s.think(['drum', 'arrow', 'me', 'awake'], 7);
   }
   hear(x: number, z: number, r: number) {
     for (const m of this.men) m.hear(x, z, r, true);
@@ -367,7 +373,7 @@ export class Jungle implements Region {
   wants(l: Loot): Taker | null {
     const h = this.s.g.hero,
       S = this.S;
-    if (isFood(l.kind) && Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 3.9 && S.hat === 'stall') {
+    if (isFood(l.kind) && Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 5.2 && S.hat === 'stall') {
       if (this.pays(l.kind))
         return {
           to: 'rug',
@@ -622,6 +628,10 @@ export class Jungle implements Region {
     const song = this.swamp.song,
       draws = [song && { q: song, r: 14 }, this.knock && { q: this.knock, r: 26 }].find((k) => k && g.w.dist(k.q.x, k.q.z) < k.r);
     this.draw_ = g.mode === 'after' ? null : draws ? { x: draws.q.x, z: draws.q.z } : null;
+    /* his frog, from now on: nobody has to fetch it from the pond a second time */ if (song && draws?.q === song && !S.frog) {
+      S.frog = true;
+      this.seatFrog();
+    }
     if (!home) b.x = -500;
     else if (b.x !== GATE.x && d > GATE.r + 0.95) b.x = GATE.x;
     if (!S.turned && home && d < 5.5) {
@@ -635,6 +645,9 @@ export class Jungle implements Region {
       this.callT = 26;
       if (S.turned || S.ate) this.s.page.ring(GRAN.x, 1.6, GRAN.z, 'hat');
     }
+  }
+  private seatFrog() {
+    if (this.S.frog) Object.assign(this.s.thing('frog3').spot, FROG_SEAT);
   }
   /** what draws the guard right now, apart from a light */ draw_: { x: number; z: number } | null = null;
   /** The post cracks, and whoever is awake is after the small one: out through the gate, east, to the water. */
@@ -699,7 +712,7 @@ export class Jungle implements Region {
         f = this.friend,
         /* faces away from the signs, so that they can be seen over his back */ to = { x: -12.6, z: -18.6, yaw: -1.15 };
       this.s.loseMouthful();
-      this.grace = 12;
+      this.grace = 20;
       if (S.hat === 'worn') {
         S.hat = 'ground';
         S.hatAt = [to.x + 1.7, to.z + 1.4];
@@ -798,7 +811,7 @@ export class Jungle implements Region {
         h.sighNow();
         this.intro = -1;
         this.ringT = 3;
-        this.s.think(['drum', 'arrow', 'awake'], 5);
+        this.s.think(['drum', 'arrow', 'me', 'awake'], 5);
         this.s.step('awake');
       }
     }
@@ -882,12 +895,12 @@ export class Jungle implements Region {
       return bog.pups.includes(1) ? ['pup', 'arrow', 'croc'] : bog.asked ? ['trap', 'arrow', 'pup'] : ['croc', 'ask'];
     /* up there he thinks of other things */ if (upNorth(this.s.g.hero.pos) || c === 'glowcap') return [];
     if (den.told) return this.loose ? ['stone', 'arrow', 'volcano'] : ['croc', 'arrow', 'stone'];
-    if (den.fed) return ['cave', 'ask'];
-    if (c === 'bread') return ['bread', 'arrow', 'cave'];
+    if (den.fed) return ['print', 'ask'];
+    if (c === 'bread') return ['bread', 'arrow', 'print'];
     if (S.hat === 'stall')
-      return S.given.length ? ['melon', 'arrow', 'hat'] : S.turned ? ['fruit', 'arrow', 'hat'] : ['drum', 'arrow', 'awake'];
+      return S.given.length ? ['melon', 'arrow', 'hat'] : S.turned ? ['fruit', 'arrow', 'hat'] : ['drum', 'arrow', 'me', 'awake'];
     if (S.hat === 'rug') return ['hat', 'arrow', 'me'];
-    return this.inCamp ? ['bread', 'arrow', 'cave'] : ['frog', 'arrow', 'man'];
+    return this.inCamp ? ['bread', 'arrow', 'print'] : ['frog', 'arrow', 'man'];
   }
   /** the egg is there for the taking */ private get loose() {
     const l = this.s.thing('stone');
@@ -1175,7 +1188,7 @@ export class Jungle implements Region {
       !this.s.busy &&
       !this.work &&
       !this.s.chased &&
-      this.men.some((m) => !m.aside && m.p.kind !== 'kid' && !m.asleep && m.w.dist(h.pos.x, h.pos.z) < 15);
+      this.men.some((m) => !m.aside && m.p.kind !== 'kid' && !m.asleep && m.w.dist(h.pos.x, h.pos.z) < 11);
     if (this.speaking) pg.bubble('slip' + this.slipWhy, above, ['hat', this.slipWhy!, 'bang'], dt, false, 44);
     else if (this.watch && !this.s.thought) {
       const e = this.s.senses.exposed(h, Math.hypot(h.vel.x, h.vel.z)),
@@ -1207,7 +1220,7 @@ export class Jungle implements Region {
         );
       else if (S.hat === 'rug') pg.bubble('granny2', st, ['hat', 'arrow', 'me'], dt, false, 56);
       /* what it is good for, and who is waiting for that */ else if (!this.s.S.caves.fed)
-        pg.bubble('granny3', st, ['hat', 'arrow', 'bread', 'arrow', 'cave'], dt, false, 52);
+        pg.bubble('granny3', st, ['hat', 'arrow', 'bread', 'arrow', 'print'], dt, false, 52);
     }
     const f = this.friend,
       ft = V(f.w.x, f.w.y + 2.1, f.w.z),
@@ -1238,7 +1251,13 @@ export class Jungle implements Region {
       c = this.s.carry,
       p = this.s.g.hero.pos,
       north = upNorth(p),
-      up = (q: { x: number; z: number }, i: Icon): [{ x: number; z: number }, Icon] => [north ? q : STEPS, i];
+      /* along the way, not straight through the rocks */ up = (
+        q: { x: number; z: number },
+        i: Icon,
+      ): [{ x: number; z: number }, Icon] => [
+        north && Math.hypot(p.x - STEPS.x, p.z - STEPS.z) < 9 ? q : (onward(p.x, p.z) ?? (north ? q : STEPS)),
+        i,
+      ];
     if (c?.kind === 'drum') return [NEST, 'nest'];
     if (S.done) return null;
     if (this.inCamp && c && !S.empty) return [LEDGE, 'down'];
@@ -1249,20 +1268,22 @@ export class Jungle implements Region {
     if (c && this.pays(c.kind)) return [RUG, 'hat'];
     if (c?.kind === 'stone') return den.told ? up(BOWL, 'volcano') : null;
     if (den.bowl !== 'none') return den.bowl === 'hatched' || !north ? up(BOWL, 'stone') : null;
-    if (c?.kind === 'bread') return up(MOUTH, 'cave');
-    if (den.fed && !den.told) return north ? null : up(MOUTH, 'cave');
+    if (c?.kind === 'bread') return up(MOUTH, 'print');
+    if (den.fed && !den.told) return north ? null : up(MOUTH, 'print');
     if (den.told) {
       if (this.swamp.inside > 0.5 && !this.loose) return null;
       const l = this.s.thing('stone');
       return this.loose ? [l.p, 'stone'] : [{ x: CROC.x, z: CROC.z + 3 }, 'croc'];
     }
+    if (c?.kind === 'frog' && S.turned) return this.far < 12 ? null : [GATE, 'man'];
     if (c || north) return null;
+    /* turned away: she is the one to see */ if (S.hat === 'stall' && S.turned && this.swamp.inside < 0.5) return [RUG, 'hat'];
     if (S.hat === 'rug') return [RUG, 'hat'];
     if (S.hat === 'ground') return [{ x: S.hatAt[0], z: S.hatAt[1] }, 'hat'];
     if (S.hat === 'worn' && this.swamp.inside < 0.5) {
       const l = this.s.thing('loaf');
       if (this.inCamp) return [l.p, 'bread'];
-      if (S.turned && this.far < 30 && !this.swamp.song) return [this.s.thing('frog3').p, 'frog'];
+      if (S.turned && !this.swamp.song && this.bar.x > -400) return [this.s.thing('frog3').p, 'frog'];
       return this.far > 24 ? [GATE, 'bread'] : null;
     }
     return null;
@@ -1285,7 +1306,7 @@ export class Jungle implements Region {
     }
     if (about === 'mouth') {
       if (!c) return false;
-      if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 3.9 && this.pays(c.kind))
+      if (Math.hypot(h.pos.x - RUG.x, h.pos.z - RUG.z) < 5.2 && this.pays(c.kind))
         pg.hint('rug', V(RUG.x, heightAt(RUG.x, RUG.z) + 0.8, RUG.z), ['keyE'], dt, 0, 0, true);
       else if (c.kind === 'drum' && Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 6)
         pg.hint('home', V(NEST.x, heightAt(NEST.x, NEST.z) + 0.9, NEST.z), ['keyE'], dt, 0, 0, true);
@@ -1295,7 +1316,7 @@ export class Jungle implements Region {
     const lunch = this.eater,
       ld = lunch.w.dist(h.pos.x, h.pos.z);
     if (!this.s.knows('sneak') && this.s.knows('act') && (ld < 12 || this.watch) && !this.s.chased)
-      pg.hint('sneak', mid, ['keySpace', 'eyeShut'], dt, 74);
+      pg.hint('sneak', mid, ['keySpace', 'plus', g.input.touch ? 'hand' : 'mouse', 'down', 'eyeShut'], dt, 74);
     if (this.s.grab?.by && !S.rope && this.s.grab.l.kind === 'drum')
       pg.hint(
         'lift',

@@ -26,7 +26,7 @@ export const RULES = {
   grab: 1.15,
 };
 /** the wig does not stand a look from nearer than this */
-export const CLOSE = 3.4;
+export const CLOSE = 2.7;
 /** how long he wonders about the tall fellow before he is satisfied */
 export const WONDER = 1.4;
 /** seconds between blows, and how many a sign takes */

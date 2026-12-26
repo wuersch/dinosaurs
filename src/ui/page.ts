@@ -352,10 +352,11 @@ export class Page {
     ring(R * (2.2 - 1.2 * k), 6, 4.1, true);
     c.restore();
   }
+  private way: { n: Icon | null; t: number } = { n: null, t: 0 };
   /** A small picture at the margin, on the side where the thing is. Nothing when it can be seen. */
   point(p: THREE.Vector3, n: Icon, hero: THREE.Vector3) {
     const q = this.at(p),
-      m = 58 * this.u;
+      m = 66 * this.u;
     if (q && q.x > m && q.x < this.W - m && q.y > m && q.y < this.H - m) return;
     const h = this.at(hero);
     if (!h) return;
@@ -371,8 +372,27 @@ export class Page {
       b = 5 * this.u * Math.sin(this.time * 3),
       x = h.x + dx * (t + b),
       y = h.y + dy * (t + b);
-    this.icon(n, x - dx * 34 * this.u, y - dy * 34 * this.u, 50 * this.u);
-    this.icon('arrow', x + dx * 16 * this.u, y + dy * 16 * this.u, 32 * this.u, 1, a);
+    /* a new one comes in large, so that it is seen once */ if (this.way.n !== n) this.way = { n, t: this.time };
+    const c = this.c,
+      s = this.u * (1 + 0.9 * Math.exp(-(this.time - this.way.t) * 1.6)),
+      ix = x - dx * 40 * s,
+      iy = y - dy * 40 * s;
+    c.save();
+    c.beginPath();
+    for (let i = 0; i <= 26; i++) {
+      const q = (i / 26) * 6.283,
+        r = (37 + 1.6 * Math.sin(q * 3 + 1) + 1.1 * Math.sin(q * 5)) * s;
+      c.lineTo(ix + Math.cos(q) * r, iy + Math.sin(q) * r);
+    }
+    c.closePath();
+    c.fillStyle = '#fffdf6';
+    c.fill();
+    c.lineWidth = 2.6 * this.u;
+    c.strokeStyle = '#2a2422';
+    c.stroke();
+    c.restore();
+    this.icon(n, ix, iy, 52 * s);
+    this.icon('arrow', x + dx * 20 * s, y + dy * 20 * s, 40 * s, 1, a);
   }
   puff(icon: Icon, p: THREE.Vector3, life = 1.4) {
     this.puffs.push({ icon, p: p.clone(), t: 0, vx: (this.puffs.length % 3) - 1, life });

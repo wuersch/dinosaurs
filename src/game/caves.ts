@@ -535,7 +535,7 @@ export class Caves implements Region {
     if (this.tale < DEN.page * TALE.length + 1) return;
     S.told = true;
     this.h.step('story');
-    this.h.think(['anky', 'arrow', 'volcano'], 7);
+    this.h.think(['croc', 'arrow', 'stone', 'arrow', 'volcano'], 8);
     this.h.save();
   }
   /** A geyser is heard at home. */
@@ -551,7 +551,12 @@ export class Caves implements Region {
       p = this.h.g.hero.pos;
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
-        /* what blows in front of the cliff is not seen through it */ on = t < BLOW && !(i < 2 && this.gone > 0.4);
+        /* what blows in front of the cliff is not seen through it */ on =
+          t < BLOW &&
+          !(i < 2 && this.gone > 0.4) &&
+          /* and none of it goes up in front of him */ (this.heat[i] ||
+            p.z > q.z - 0.5 ||
+            Math.hypot(q.x - p.x, q.z - p.z) > 7.5);
       U.uBlow.value[i] = on ? t : 99;
       if (on && !this.heat[i]) {
         this.counts.blows++;
@@ -1201,7 +1206,7 @@ export class Caves implements Region {
     if (c === 'glowcap') return this.dark > 0.5 ? [] : ['moon', 'plus', 'glowcap', 'arrow', 'eyeOpen'];
     if (this.dark < 0.5) return [];
     if (S.poses < 3) return ['shadow', 'arrow', 'brush'];
-    if (S.told && !S.open) return ['anky', 'arrow', 'volcano'];
+    if (S.told && S.bowl === 'none' && !this.h.carry) return ['croc', 'arrow', 'stone', 'arrow', 'volcano'];
     return [];
   }
   hint(dt: number, about: HintFor, l: Loot | null) {
