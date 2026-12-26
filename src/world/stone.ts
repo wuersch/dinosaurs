@@ -56,7 +56,7 @@ export const lead = (p: P2, to: P2, slide: boolean): P2 | null => {
   /* on the short way: down it first */ if (a === 0 && p.x > 22.5 && p.z > -86)
     return SLIDE.find((q) => q.x < p.x - 1.6) ?? { x: 18, z: -75.5 };
   if (a === 0) return b < 0 ? (p.z < -66 ? { x: 11, z: -64 } : { x: 7, z: -55 }) : p.z < -85 ? INSIDE : MOUTH;
-  if (a === 1) return b === 2 ? { x: 53, z: PLUG.z } : p.x > 25 ? INSIDE : { x: 20, z: -83.5 };
+  if (a === 1) return b === 2 ? { x: p.x < PLUG.x - 2.5 ? PLUG.x - 1 : 53, z: PLUG.z } : p.x > 25 ? INSIDE : { x: 20, z: -83.5 };
   return slide ? SLIDE[p.z < -89 ? 1 : 3]! : { x: PLUG.x - 1, z: PLUG.z };
 };
 /** metres to the edge of the two ways that came later, negative on them. What was sown before they were there is taken up from them. */
