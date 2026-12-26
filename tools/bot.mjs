@@ -191,5 +191,14 @@ export async function player(query = '', o = {}) {
     }
     await neck(0, ny);
   };
-  return { browser, page, errors, see, plan, goto, neck, tap, stop, wait, key, steer, over };
+  /** is his lowered head over that place? The game takes what he gives from up to 1.8 m beside it and 2.1 m above; a little less, because the head sways */
+  const headOver = (x, z) =>
+    page.evaluate(
+      ([x, z]) => {
+        const h = dbg.game.hero.spheres[5];
+        return Math.hypot(h.x - x, h.z - z) < 1.5 && h.y - dbg.game.hero.pos.y < 1.9;
+      },
+      [x, z],
+    );
+  return { browser, page, errors, see, plan, goto, neck, tap, stop, wait, key, steer, over, headOver };
 }

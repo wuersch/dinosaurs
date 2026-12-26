@@ -394,9 +394,16 @@ if (does('swamp')) {
 }
 if (does('volcano')) {
   if (FROM === 'volcano') await take('stone', [42.4, -98], -0.7);
-  for (let i = 0; i < 4 && !(await has('egg in the warm')); i++) {
-    await b.over(k.go, BOWL.x, BOWL.z, -1.9);
-    await wait(500);
+  for (let i = 0; i < 6 && !(await has('egg in the warm')); i++) {
+    /* put down beside it, or thrown there by the spring: first pick it up again */ const e = await thing('stone');
+    if (e.at === 'ground' && !(await take('stone', [e.x - 2.6, e.z], -0.7))) continue;
+    /* straight from the west. The keys walk in eight directions: on a heading between two of them he arrives turned away, and his head hangs beside the bowl */ await b.over(
+      k.go,
+      BOWL.x,
+      BOWL.z,
+      -Math.PI / 2,
+    );
+    if (!(await quietly(() => b.headOver(BOWL.x, BOWL.z), 3))) continue;
     await tap();
     await wait(1600);
   }
