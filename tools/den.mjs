@@ -1,5 +1,6 @@
 // The caves, step by step, for any script that plays them: what a player would do, with a player's hands.
-export const STEPS = [16, -75],
+import { INN, SPRINGS, STEPS as WIDE } from '../src/world/lines.ts';
+export const STEPS = [WIDE.x, WIDE.z],
   GATE = [18.4, -81.4];
 /** Everything from the steps to the mountain. k: go, neck, tap, wait, until, say, see, has, take, loot */
 export async function caves(k, { secrets = true } = {}) {
@@ -30,7 +31,7 @@ export async function caves(k, { secrets = true } = {}) {
     await k.say('bread given');
     await k.wait(4200);
   }
-  await k.go(20, -91, { max: 30 });
+  await k.go(INN.x, INN.z, { max: 30 });
   await k.go(16.6, -98.6, { max: 30 });
   await k.say('in the hall');
   // three pictures
@@ -69,7 +70,7 @@ export async function caves(k, { secrets = true } = {}) {
 }
 /** The bath: stand still in the spring at the outlook that never blows. */
 export async function bath(k) {
-  await k.go(54.8, -90.9, { max: 60, near: 0.8 });
+  await k.go(SPRINGS[0].x, SPRINGS[0].z, { max: 60, near: 0.8 });
   await k.neck(0, 0);
   await k.until(async () => (await k.see()).s.caves.found.includes('bath'), 10, 'the bath');
   await k.say('bath');
