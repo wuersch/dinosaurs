@@ -14,7 +14,7 @@ def cut(o,co,no):
 AB={'root':((0,0,0),(.2,0,0),None),'body':((0,.4,0),(0,.9,0),'root'),'head':((1.45,.80,0),(2.0,.80,0),'body'),'tail':((-1.2,.6,.8),(.3,.3,1.6),'body'),
     'eyes':((2.20,.955,0),(2.4,.955,0),'head'),'lids':((2.195,.96,0),(2.4,.96,0),'head')}
 for s,n in((1,'L'),(-1,'R')): AB['paw_'+n]=((.95,.75,s*.92),(1.1,.10,s*1.0),'body')
-ank=rig('Anky',AB); STONE=(.40,.43,.44); LICHEN=(.58,.55,.40); HIDE=(.74,.55,.33); DUST=(.88,.76,.54); TIP=(.97,.94,.84)
+ank=rig('Anky',AB); STONE=(.36,.39,.40); LICHEN=(.52,.50,.38); HIDE=(.47,.39,.31); DUST=(.66,.57,.45); TIP=(.97,.94,.84)
 # steep and high: his back is level with a sauropod's shoulder
 body=fuse([ell((-.25,.92,0),(1.62,.92,1.20),30,20),ell((-.15,1.22,0),(1.12,.72,.90),26,16),ell((.85,.80,0),(.75,.66,.92),24,16),ell((-1.30,.60,.25),(.70,.50,.72),20,12),tube([(1.0,.92,0,.56,.60),(1.45,.86,0,.42,.46),(1.85,.80,0,.33,.38)],4,18)]
   +[ell((-.95,.42,s*1.0),(.56,.46,.42),18,12) for s in(1,-1)]+[ell((-.62,.13,s*1.16),(.30,.14,.26),14,8) for s in(1,-1)],'ab',.055,6,.32)
@@ -53,12 +53,12 @@ for s,n in((1,'L'),(-1,'R')):
     for k in range(3): t=tint(ell((-.36-.05*abs(k-1),.08,s*1.18+(k-1)*.16),(.08,.085,.075),8,5),TIP); bind(t,ank,'body'); parts.append(t)
 # the tail goes round the left side; the club is his teddy
 t=tube([(-1.55,.62,.35,.42),(-1.78,.46,1.05,.31),(-1.30,.34,1.72,.24),(-.35,.30,1.98,.20),(.65,.30,1.92,.17),(1.45,.33,1.72,.16)],7,14); tint(t,lambda f,u,s:mix(HIDE,STONE,.65) if math.sin(math.atan2(s,f)*15)>.35 else HIDE); bind(t,ank,'tail'); parts.append(t)
-for c,r in(((1.90,.42,1.62),(.44,.40,.40)),((1.80,.36,2.0),(.30,.29,.28)),((2.14,.38,1.28),(.30,.30,.26))): w=tint(ell(c,r,16,11),lambda f,u,s:mix(STONE,TIP,.55*ss(.45,.8,u))); bind(w,ank,'tail'); parts.append(w)
+for c,r in(((1.90,.42,1.62),(.44,.40,.40)),((1.80,.36,2.0),(.30,.29,.28)),((2.14,.38,1.28),(.30,.30,.26))): w=tint(ell(c,r,16,11),lambda f,u,s:mix(STONE,LICHEN,.55*ss(.45,.8,u))); bind(w,ank,'tail'); parts.append(w)
 join(parts,'Anky_Body')
 # the head: small for all that, low, a beak, and brows like a roof
 h=fuse([ell((1.92,.82,0),(.46,.35,.42),22,14),ell((2.30,.70,0),(.30,.25,.31),20,12),tube([(2.36,.78,0,.17,.21),(2.56,.70,0,.13,.17),(2.66,.55,0,.06,.09),(2.66,.47,0,.02,.03)],3,14)]
   +[ell((2.05,.63,s*.27),(.30,.21,.17)) for s in(1,-1)],'ah',.032,5,.5)
-tint(h,lambda f,u,s:mix(mix(TIP,DUST,ss(.50,.80,u)),mix(TIP,LICHEN,.35),.9*ss(2.40,2.50,f))); bind(h,ank,'head'); hp=[h]; hv=BVHTree.FromObject(h,bpy.context.evaluated_depsgraph_get())
+tint(h,lambda f,u,s:mix(mix(DUST,HIDE,ss(.50,.80,u)),mix(TIP,LICHEN,.35),.9*ss(2.40,2.50,f))); bind(h,ank,'head'); hp=[h]; hv=BVHTree.FromObject(h,bpy.context.evaluated_depsgraph_get())
 for s in(1,-1):
     for (f,u,z,L,r) in((1.70,1.02,.30,.30,.13),(1.60,.72,.42,.26,.11)):
         w=tube([(f,u,s*z,r),(f-.45*L,u+(.6*L if u>.9 else 0),s*(z+.35*L),r*.75),(f-.85*L,u+(1.0*L if u>.9 else -.05),s*(z+.8*L),r*.25)],2,8); tint(w,lambda f_,u_,s_,f=f,L=L:mix(STONE,TIP,ss(f-.3*L,f-.7*L,f_))); bind(w,ank,'head'); hp.append(w)

@@ -12,8 +12,7 @@ const COURSE: P2[] = [
   { x: 32.6, z: -42.4 },
   { x: 33.2, z: -38.4 },
   { x: 33.4, z: -33.6 },
-  { x: 36.4, z: -28.6 },
-  { x: 36.6, z: -25.6 },
+  { x: 35.4, z: -30.2 },
 ];
 /** where it comes down, in steps: out from the cliff (m), height of the water there */
 export const FALLS = { x: 33, z: -85.2 };
@@ -98,8 +97,9 @@ export const STEPSTONES = FORDS.flatMap((f, n) =>
 export const STREAM: Ground & { surface: (x: number, z: number) => number } = {
   mask(x, z) {
     if (!here(x, z)) return 0;
-    const { q, d } = near(x, z);
-    return 1 - smooth(q.w + 1.1, q.w + 6.2, d);
+    const { q, d } = near(x, z),
+      /* its valley runs out where the swamp begins */ end = smooth(14, 2, BENDS[BENDS.length - 1]!.s - q.s);
+    return 1 - smooth(q.w + 1.1 - 0.9 * end, q.w + 6.2 - 5 * end, d);
   },
   height(x, z) {
     const { q, d } = near(x, z),
