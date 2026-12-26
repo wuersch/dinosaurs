@@ -1,6 +1,6 @@
 import { smooth } from '../core/rng';
 import { curve, noise2, seg, type P2 } from './ground';
-import { BACK, FERNWAY, SLIDE, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
+import { BACK, FERNWAY, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
 /** The ways as they lie on the ground. One line for each, bent and swinging, and everything asks this one: what is painted, where he can walk, what grows beside it, the map and the check. */
 interface Laid {
   way: Way;
@@ -24,7 +24,7 @@ const lay = (way: Way): Laid => {
     z1: Math.max(...zs) + REACH,
   };
 };
-const LAID = new Map([TO_SWAMP, TO_CAMP, TO_GRANNY, BACK, TO_CAVES, TO_MOUTH, FERNWAY, SLIDE, ...TRAILS].map((w) => [w, lay(w)])),
+const LAID = new Map([TO_SWAMP, TO_CAMP, TO_GRANNY, BACK, TO_CAVES, TO_MOUTH, FERNWAY, ...TRAILS].map((w) => [w, lay(w)])),
   DRAWN = [...LAID.values()].filter((l) => l.way.trod);
 /** its middle line, a point every metre or so */
 export const lineOf = (w: Way) => LAID.get(w)!.line;

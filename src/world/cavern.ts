@@ -6,10 +6,10 @@ import { seg } from './ground';
 import { edgeAt, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
-import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, rockMask } from './stone';
+import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rimDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL,
-  STUMP, CLIFFS } from './lines';
+import { buildMountain, rocks } from './mountain';
+import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -312,6 +312,7 @@ const KIND: Record<string, Species> = {
 Object.assign(SPECIES, KIND);
 /** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
 export function cavern(f: Sower) {
+  f.solid.push(...rocks());
   const { solid } = f,
     body = (s: string, x: number, z: number, k: number, hard: number) => {
       if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
@@ -384,9 +385,6 @@ export function cavern(f: Sower) {
     [2.6, -82, 1.25, 0.25],
     [38.6, -82.2, 1.3, -0.4],
     [2.4, -73.6, 0.72, 0.6],
-    [72.6, -104.4, 1.0, -0.4],
-    [73.8, -94, 1.15, -0.7],
-    [50.4, -107.6, 0.9, 0.35],
   ] as const)
     put('dome', x, z, k, y);
   /* fallen from the cliff, long ago */ for (const [x, z, k, y] of [
@@ -399,12 +397,44 @@ export function cavern(f: Sower) {
     [13.6, -57.2, 1.6, 2.4],
   ] as const)
     put('block', x, z, k, y);
+  /* in the west the mountain runs out into the forest: scree, and single blocks further out */ for (const [x, z, k, y] of [
+    [-22.6, -90.4, 1.9, 0.4],
+    [-20.4, -84.6, 1.5, 1.9],
+    [-23.4, -95.8, 1.2, 2.6],
+    [-24.8, -87.6, 0.9, 0.9],
+    [-15.6, -81.4, 1.7, 2.8],
+    [-18.2, -80.2, 0.8, 0.3],
+    [-10.4, -79.6, 1.1, 1.4],
+    [-27.4, -92.6, 0.7, 2.2],
+    [-22.4, -101.8, 1.6, 0.7],
+    [-26.2, -99.4, 0.6, 1.1],
+    [-23.8, -79.8, 0.6, 1.7],
+    [-29.6, -86.4, 0.5, 0.2],
+  ] as const)
+    put('block', x, z, k, y);
+  /* what has broken off the edge of the outlook and has not fallen yet */ for (const [x, z, k, y] of [
+    [55.0, -108.3, 0.8, 0.5],
+    [56.3, -108.5, 0.45, 2.2],
+    [57.6, -109.0, 0.3, 1.0],
+    [64.9, -107.6, 0.36, 0.2],
+    [66.4, -107.0, 0.75, 1.3],
+    [67.7, -106.0, 0.4, 2.7],
+    [71.6, -100.2, 0.55, 0.8],
+    [72.1, -98.6, 0.32, 1.9],
+    [71.9, -91.4, 0.7, 0.1],
+    [71.2, -89.6, 0.36, 2.4],
+    [66.6, -85.6, 0.5, 1.2],
+    [65.2, -84.9, 0.3, 0.6],
+    [56.4, -85.6, 0.6, 2.0],
+    [55.2, -86.1, 0.34, 0.3],
+  ] as const)
+    put('block', x, z, k, y);
   // three alone on the way there, each a landmark for the next
   put('dome', 22.6, -52.5, 0.95, -0.5);
   put('dome', -1.6, -66.5, 0.8, 0.7);
   put('juniper', 1.4, -52.6, 1.05, 1.2);
   put('juniper', 5.4, -40.6, 0.85, 2.6);
-  put('juniper', 50.6, -90.2, 1.0, 0.4);
+  put('juniper', 69.2, -103.2, 1.0, 0.4);
   const near = (x: number, z: number) =>
     [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
       (q) => Math.hypot(q.x - x, q.z - z) < 3.4,
@@ -428,6 +458,13 @@ export function cavern(f: Sower) {
       size,
       ok: (x, z) => {
         if (rockMask(x, z) < 0.3 || near(x, z) || !room(s, x, z)) return 0;
+        /* nothing hangs over the drop or stands in the mountain */ if (
+          Math.abs(rimDist(x, z)) < 0.7 ||
+          (rimDist(x, z) > 0 && x > 50) ||
+          mountDist(x, z) < 0.6
+        ) {
+          if (seg(x, z, HALL.a, HALL.b) > HALL.r + 1.5) return 0;
+        }
         const e = edgeAt(x, z);
         return e > 9 ? 0 : ok(x, z, e, seg(x, z, HALL.a, HALL.b));
       },
@@ -550,7 +587,7 @@ function sheet(
           .normalize();
       pos.push(...p);
       nor.push(k.x, k.y, k.z);
-      inf.push(h((i / n) * L, p[0]), j / m, kind);
+      inf.push(h((i / n) * L, p[0]), j / m, kind, p[0]);
       if (i < n && j < m) {
         const q = i * (m + 1) + j;
         idx.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2);
@@ -559,7 +596,7 @@ function sheet(
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aRock', new THREE.Float32BufferAttribute(inf, 3));
+  g.setAttribute('aRock', new THREE.Float32BufferAttribute(inf, 4));
   g.setIndex(idx);
   return g;
 }
@@ -577,30 +614,7 @@ export function caveRock(scene: THREE.Scene) {
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
   add(sheet(CLIFFS.hall, top, ground, 0, flat), m);
-  add(
-    sheet(
-      CLIFFS.passage,
-      (s) => 5.2 + noise2(s * 0.3, 5),
-      ground,
-      1,
-      () => 0,
-    ),
-    m,
-  );
-  const gate = (x: number) => {
-    const t = Math.abs(x - MOUTH.x - 0.3) / 3.9;
-    return t < 1 ? -0.4 + 5.4 * Math.sqrt(1 - t * t * t) : -0.4;
-  };
-  add(
-    sheet(
-      CLIFFS.front,
-      (s) => 11.2 + 1.8 * noise2(s * 0.17, 8) + 1.2 * Math.abs(Math.sin(s * 0.23)),
-      gate,
-      1,
-      () => 0,
-    ),
-    m,
-  );
+  buildMountain(add, m);
   // geysers
   const N = 90,
     g = new THREE.InstancedBufferGeometry(),

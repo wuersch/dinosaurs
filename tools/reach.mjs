@@ -2,7 +2,7 @@
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
 /* what lies behind the hungry one and the armoured one counts once they have moved */ await page.evaluate(() =>
-  dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true }),
+  dbg.story.caves.stage({ fed: true, open: true, told: true }),
 );
 const r = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
@@ -28,7 +28,8 @@ const r = await page.evaluate(async () => {
       glade: [K.GLADE.x, K.GLADE.z],
       gate: at(K.NODE.gate),
       bowl: [K.BOWL.x + 1.6, K.BOWL.z + 2],
-      slide: at(K.SLIDE.points[2]),
+      fall: [K.POOLSIDE.x, K.POOLSIDE.z],
+      brink: [K.OUTLOOK.x, K.OUTLOOK.z - 9],
       fern: at(K.FERNWAY.points[1]),
       west: at(K.NODE.west),
       peek: [K.PEEK.x, K.PEEK.z],

@@ -36,8 +36,9 @@ export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 },
 export const STEPS = { x: 16, z: -75, r: 9.2 },
   INN: P2 = { x: 20, z: -91 },
   HALL = { a: { x: 14, z: -98 }, b: { x: 27.5, z: -98 }, r: 9.4 },
-  OUTLOOK = { x: 61, z: -97, r: 10.5 },
+  /** its middle; where it ends is the SCARP */ OUTLOOK = { x: 61, z: -97, r: 10.5 },
   MOUTH = { x: 20, z: -87 },
+  /** beside the pool under the fall */ POOLSIDE = { x: 27, z: -77.6, r: 3.9 },
   INSIDE = { x: 17.4, z: -92 },
   /** where he stands to look at the volcano */ VIEW = { x: 61, z: -101 },
   /** a bowl of rock with warm steam coming through it */ BOWL = { x: 65.2, z: -95.4 };
@@ -165,20 +166,6 @@ export const TO_CAVES: Way = {
     trod: [0.6, 1.4],
     green: true,
     lane: 2.6,
-  },
-  /** from the outlook straight down to the steps. A boulder lies in it until somebody runs into it */ SLIDE: Way = {
-    id: 'slide',
-    name: 'Short way down',
-    kind: 'bare',
-    points: [
-      { x: 59, z: -88 },
-      { x: 52, z: -83.5 },
-      { x: 45, z: -79.5 },
-      { x: 38, z: -77 },
-      { x: 30.6, z: -76.5 },
-      { x: 24, z: -76.5 },
-    ],
-    lane: 2.3,
   };
 /** No paths: gaps in the ferns, for whoever looks. No sign and no pointer leads to them. */
 export const NEST_TRAIL: Way = {
@@ -280,8 +267,6 @@ export const TURNS = {
   /** then to its corner north of this, and from there to the gate for whoever goes into the camp */ corner: -34,
   camp: { x: -5, z: -24 },
   fern: { z: -36, x0: 30, x1: 34 },
-  /** on the shelf of the short way down */ shelf: { x: 22.5, z: -86 },
-  shelfEnd: { x: 18, z: -75.5 },
   /** from the steps homewards: past the rocks, then into the forest */ steps: { z: -66, to: { x: 11, z: -64 } },
   forest: { x: 7, z: -55 },
   /** before the mouth, outside */ door: { z: -85, out: { x: 20, z: -83.5 } },
@@ -289,7 +274,6 @@ export const TURNS = {
   /** behind the armoured one */ beyond: 53,
   /** the outlook, and the passage to it */ outlook: { x: 49, z: -87.5 },
   passage: { x: 34, z: -92 },
-  /** at the outlook north of this he goes round the spring to the short way down */ spring: -89,
 } as const;
 /** The pointer to the gate for somebody in the west, beyond this x: first back to the clearing. */
 export const WESTWARD = { x: -21, by: { x: -16, z: 4 } };
@@ -339,7 +323,7 @@ export const POND = {
   level: 0.14,
   /** how high the ground round it lies; it has to be above the swamp, or nothing would run there */ lift: 0.3,
 };
-/** The stream: out of the cliff east of the caves, past the short way down, through the forest, over the way from the swamp and into the frogs' pool, where it gets wide and slow. */
+/** The stream: from the tarn on the mountain over the cliff east of the caves, through the forest, over the way from the swamp and into the frogs' pool, where it gets wide and slow. */
 export const COURSE: P2[] = [
     { x: 33, z: -82.2 },
     { x: 32.2, z: -79.4 },
@@ -371,11 +355,8 @@ export const COURSE: P2[] = [
   ],
   /** where it comes down */ FALLS = { x: 33, z: -85.2 },
   /** outside this nobody need ask for it */ VALLEY = { x0: 21, x1: 45, z0: -92, z1: -20 },
-  /** the two crossings, each with the heading of the way across: the short way down from the outlook, and the way from the swamp */
-  FORDS = [
-    { x: 31, z: -76.5, a: Math.PI / 2 },
-    { x: 33.2, z: -38.3, a: Math.atan2(14.5, 7.4) },
-  ];
+  /** the crossing, with the heading of the way across: the way from the swamp */
+  FORDS = [{ x: 33.2, z: -38.3, a: Math.atan2(14.5, 7.4) }];
 /** Deep water in the swamp, where the body goes under and the neck does not have to: middle relative to the swamp's, radius, depth. */
 export const POOLS = {
     mere: { x: 1, z: 1, r: 8.2, d: 2.05 },
@@ -402,10 +383,10 @@ export const POOLS = {
     [-1.5, 15.6, 3.2, 0.3],
     [-17.5, -4, 2.4, 0.3],
   ];
-/** hot springs at the outlook: x, z, radius. The first is just right */
+/** hot springs at the outlook: x, z, radius. The first is just right, the second is small and blows */
 export const SPRINGS = [
-  { x: 54.8, z: -90.9, r: 2.3 },
-  { x: 54.6, z: -103.4, r: 1.8 },
+  { x: 55.4, z: -90.4, r: 2.3 },
+  { x: 57.2, z: -104.6, r: 1.15 },
 ];
 
 // ------------------------------------------------------------------ what stops him
@@ -436,15 +417,80 @@ export const RIDGES: [P2, P2][] = [
   [C(14.4, 1.6), C(15.0, -4.6)],
   [C(14.0, 7.4), C(14.4, 4.0)],
 ];
-/** a burnt tree beside the warm stones, off his way to them. The small one runs into it as soon as he is out of the egg */ export const STUMP = {
-  x: 60.6,
-  z: -90.2,
-  r: 0.45,
-};
-/** what lies in the short way down */ export const BOULDER = { x: 54.6, z: -85.2, r: 1.75 };
+/** a burnt tree beside the warm stones, off his way to them. The small one runs into it as soon as he is out of the egg */ export const STUMP =
+  {
+    x: 60.6,
+    z: -90.2,
+    r: 0.45,
+  };
 /** the painted wall is flat and stands here */ export const WALL = -107.5;
-/** The sheets of rock, only drawn: what stops him there is the edge of the land. */
-export const CLIFFS: Record<'hall' | 'passage' | 'front', [number, number][]> = {
+/** The mountain: the line of its foot, once round, beginning in the west. Along the front it is the cliff with the mouth in it, and it closes behind the hall. */
+export const MOUNTAIN: P2[] = (
+    [
+      [-21, -92],
+      [-16.5, -84.4],
+      [-9, -81.8],
+      [-2, -84],
+      [6, -85.8],
+      [14, -86.6],
+      [20.3, -87],
+      [27, -86.4],
+      [36, -84.8],
+      [43, -84.6],
+      [48.2, -87.2],
+      [49.9, -92],
+      /* the rock gate */ [52, -97.8],
+      [54.2, -103],
+      [53.2, -108.4],
+      [48, -113.6],
+      [38, -117.4],
+      [22, -118.6],
+      [4, -118],
+      [-10, -114.6],
+      [-18.6, -106.4],
+    ] as [number, number][]
+  ).map(([x, z]) => ({ x, z })),
+  /** what all its steps lean towards */ CREST: [P2, P2] = [
+    { x: -7, z: -98.5 },
+    { x: 39, z: -101 },
+  ],
+  /** the two holes in it, half as wide and as high as this: the mouth of the hall, and the end of the tunnel */ GATES = [
+    { x: MOUTH.x + 0.3, z: MOUTH.z, w: 3.9, h: 5.4 },
+    { x: 52.1, z: -98, w: 3.7, h: 5.6 },
+  ],
+  /** the water that feeds the fall lies up there, straight above it */ TARN = { x: 32.6, z: -102.6, r: 3 },
+  /** the tunnel climbs between these two x, by so much: the outlook lies that much higher than the forest */ CLIMB = {
+    from: 38.5,
+    to: 51,
+    by: 2.5,
+  };
+/** The edge of the outlook: from the mountain round north, east and south, and back to it. He sees the drop and stops. */
+export const SCARP: P2[] = (
+    [
+      [51, -108.2],
+      [55.5, -109.4],
+      [60.4, -109.9],
+      [66, -108],
+      [70.8, -103.6],
+      [73, -97.6],
+      [72.6, -91],
+      [69.4, -86],
+      [64, -83.7],
+      [58, -84],
+      [53, -86],
+      [47, -88.6],
+    ] as [number, number][]
+  ).map(([x, z]) => ({ x, z })),
+  /** how far down it goes: to the forest in the south, into the haze towards the volcano; from the first z to the second */ DROP =
+    {
+      south: 0.15,
+      north: -8.5,
+      from: -86,
+      to: -98,
+    },
+  /** he keeps so far from it */ BRINK = 1.15;
+/** The sheets of rock inside the mountain, only drawn: what stops him there is the edge of the land. */
+export const CLIFFS: Record<'hall', [number, number][]> = {
   /** the wall of the hall, from the west round to the outlook */ hall: [
     [1.2, -90.6],
     [1.8, -94.2],
@@ -458,30 +504,14 @@ export const CLIFFS: Record<'hall' | 'passage' | 'front', [number, number][]> = 
     [35.4, -106.4],
     [38.2, -103.6],
     [40.6, -101.8],
-    [50.4, -101.8],
-  ],
-  /** the low one on the south side of the passage */ passage: [
-    [51.4, -94],
-    [44.4, -94.2],
-    [39.4, -94],
-    [36.8, -92],
-    [34.2, -89.6],
-  ],
-  /** the cliff with the mouth in it */ front: [
-    [-9, -80.8],
-    [-2, -84],
-    [6, -85.8],
-    [14, -86.6],
-    [20.3, -87],
-    [27, -86.4],
-    [36, -84.8],
-    [44, -84.4],
-    [48.5, -87.5],
+    [47, -101.7],
+    [53.2, -101.5],
   ],
 };
 /** what stands south of z and west of x before the cliff lifts off the page with it once he is inside */ export const LIFTS = {
   z: -90,
   x: 48,
+  /** and all of the mountain, but for the far side of the rock gate, north of this */ gate: -95.5,
 };
 /** Where the forest floor gives way to stone: metres from each line at which it is all rock. */
 export const BARE = {
@@ -490,8 +520,7 @@ export const BARE = {
   steps: 11,
   doorway: 6,
   hall: 13,
-  outlook: 15,
+  outlook: 1,
   passage: 8,
-  slide: 4.5,
-  /** and all the way to the mountain, north of z and east of x */ beyond: { z: -104, x: 42 },
+  /** at the foot of the mountain */ foot: 1.2,
 };

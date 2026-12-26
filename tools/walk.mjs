@@ -21,7 +21,7 @@ async function walker() {
     dbg.story.noSave();
     dbg.story.mute();
     dbg.setTime(10);
-    dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true });
+    dbg.story.caves.stage({ fed: true, open: true, told: true });
     const g = dbg.game,
       step = g.step.bind(g);
     /* a walk is about the ground: nobody hunts him, and it stays day */ g.step = (dt) => {

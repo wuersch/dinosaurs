@@ -33,6 +33,7 @@ export interface Region {
   /** has something over his head that no thought may cover */ readonly speaking?: boolean;
   /** how far the camera steps back, 0 = as usual */ readonly room?: number;
   /** by how many degrees it looks up */ readonly tilt?: number;
+  /** and by how many more past him, for something high */ readonly rise?: number;
 
   /** the player's wishes, changed where he is not free to follow them */ steer(it: Intent, dt: number): Intent;
   /** the action key, mouth empty. True when it was for this region, before anything is picked up */ press(): boolean;

@@ -5,6 +5,7 @@ import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
 import { BENDS, RILLS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
+import { upperWater } from './mountain';
 import type { Sower } from './sow';
 import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
@@ -305,9 +306,16 @@ export function buildStream(scene: THREE.Scene) {
             k * (M + 1) + j + 1,
           );
     };
-  const lift = heightAt(FALLS.x, FALLS.z);
+  const lift = heightAt(FALLS.x, FALLS.z),
+    above = upperWater();
   let s = 0;
+  above.forEach(({ at: [x, y, z], w, steep }, i) => {
+    const p = above[i - 1]?.at;
+    if (p) s += Math.hypot(x - p[0], y - p[1], z - p[2]);
+    row(x, y, z, 1, 0, w, s, steep);
+  });
   DROP.forEach(([o, y, w], i) => {
+    /* its first bit is in the rock */ if (!i) return;
     const p = DROP[i - 1];
     if (p) s += Math.hypot(o - p[0], y - p[1]);
     const n = DROP[Math.min(DROP.length - 1, i + 1)]!,

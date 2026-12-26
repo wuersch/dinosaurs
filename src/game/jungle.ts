@@ -34,7 +34,7 @@ import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { CAMP, STALL, SHORE, BOULDER, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
+import { CAMP, STALL, SHORE, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
 /** The totem: how high it is, by how much it leans once it is hit, and where to: away from the drum, or the loop would fall off by itself. How high his mouth has to go to lift the loop over the top */
 const TOP = 3.4,
   LEAN = 0.42,
@@ -209,14 +209,6 @@ export class Jungle implements Region {
         this.felled = { yaw: Math.atan2(t.x - this.friend.w.x, t.z - this.friend.w.z) };
         this.keyT = 16;
         this.s.step('stump');
-      }
-      const den = this.s.S.caves;
-      if (!den.slide && Math.hypot(t.x - BOULDER.x, t.z - BOULDER.z) < 1) {
-        den.slide = true;
-        for (let i = 0; i < 5; i++)
-          this.s.page.puff('star', this.tv.set(t.x + (i - 2) * 0.6, 1.2 + 0.3 * (i % 2), t.z), 1 + 0.2 * i);
-        this.s.step('short cut');
-        this.s.save();
       }
       const fruit = this.s.loot.find((l) => l.kind === 'fruit' && l.at === 'place' && Math.hypot(l.p.x - t.x, l.p.z - t.z) < 3);
       if (fruit) {
@@ -483,15 +475,13 @@ export class Jungle implements Region {
     this.s.page.puff('heart', this.tv.set(kid.w.x, kid.w.y + 1.6, kid.w.z));
   }
   private target(t: { x: number; z: number }) {
-    return t === BOULDER ? 'boulder' : Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1 ? 'post' : 'bonk';
+    return Math.hypot(t.x - POST.x, t.z - POST.z) < 0.1 ? 'post' : 'bonk';
   }
   /** What the friend would run into: the post if the drum hangs on it, else whatever solid stands ahead. */
   bonkTarget() {
     const h = this.s.g.hero,
       P = { x: POST.x, z: POST.z, r: 0.25 };
     if (this.S.rope && Math.hypot(h.pos.x - P.x, h.pos.z - P.z) < 13) return P;
-    const B = BOULDER;
-    if (!this.s.S.caves.slide && Math.hypot(h.pos.x - B.x, h.pos.z - B.z) < 13) return B;
     let best = null as null | { x: number; z: number; r: number },
       d = 13;
     for (const o of this.s.g.world.obstacles) {
@@ -1036,8 +1026,7 @@ export class Jungle implements Region {
     if (c === 'drum') return ['drum', 'arrow', 'nest'];
     if (S.done) return [];
     if (S.empty) return ['drum', 'plus', 'up'];
-    if (S.pal === 'ally')
-      return den.slide || !upNorth(this.s.g.hero.pos) ? ['bonk', 'arrow', 'post', 'arrow', 'drum'] : [MOUTH_KEY, 'arrow', 'bonk'];
+    if (S.pal === 'ally') return ['bonk', 'arrow', 'post', 'arrow', 'drum'];
     if (c === 'stone') return den.told ? ['stone', 'arrow', 'volcano'] : ['stone', 'ask'];
     if (den.bowl === 'hatched') return ['volcano', 'arrow', 'pal'];
     if (den.bowl === 'egg') return ['stone', 'plus', 'moon'];
@@ -1291,9 +1280,7 @@ export class Jungle implements Region {
         o = this.onTotem(s),
         tilt = S.rope ? 0 : LEAN * (1 - 0.6 * this.raised);
       this.loop.follow(
-        this.tm
-          .makeRotationAxis(new THREE.Vector3(Math.cos(LEANS), 0, -Math.sin(LEANS)), tilt)
-          .setPosition(o.x, o.y, o.z),
+        this.tm.makeRotationAxis(new THREE.Vector3(Math.cos(LEANS), 0, -Math.sin(LEANS)), tilt).setPosition(o.x, o.y, o.z),
       );
       const from = V(drum.p.x, drum.p.y + 0.5, drum.p.z),
         to = o.clone();
@@ -1465,12 +1452,11 @@ export class Jungle implements Region {
       /* along the way, not straight through the rocks */ up = (
         q: { x: number; z: number },
         i: Icon,
-      ): [{ x: number; z: number }, Icon] => [lead(p, q, den.slide) ?? q, i];
+      ): [{ x: number; z: number }, Icon] => [lead(p, q) ?? q, i];
     if (c?.kind === 'drum') return [NEST, 'nest'];
     if (S.done) return null;
     if (this.inCamp && c && !S.empty) return [GATE, c.kind === 'bread' ? 'print' : 'nest'];
     if (S.pal === 'ally') {
-      if (north && !den.slide) return [BOULDER, 'bonk'];
       return this.friend.visible && this.friend.mode !== 'chased'
         ? north || this.inCamp
           ? up(DRUM, 'drum')

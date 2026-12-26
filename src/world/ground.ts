@@ -22,6 +22,18 @@ export const seg = (x: number, z: number, a: P2, b: P2) => {
     t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
   return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
 };
+/** metres to the edge of a closed shape, negative inside */
+export const inside = (x: number, z: number, l: readonly P2[]) => {
+  let d = Infinity,
+    odd = false;
+  for (let i = 0, j = l.length - 1; i < l.length; j = i++) {
+    const a = l[j]!,
+      b = l[i]!;
+    d = Math.min(d, seg(x, z, a, b));
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) odd = !odd;
+  }
+  return odd ? -d : d;
+};
 /**
  * A line through all the points without corners, a point every `step` metres or so. swing: how far it swings to and fro and how fast (metres, radians a metre);
  * it begins and ends exactly at the first and the last.

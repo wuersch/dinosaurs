@@ -128,7 +128,6 @@ const data = await page.evaluate(
         [cav.door, 'hungry one, wants bread'],
         [cav.block, 'armoured one, cannot sleep'],
         ...cav.side.map((o) => [o, 'armoured one, cannot sleep']),
-        [cav.slab, 'boulder, for a hard head'],
         [st.men.find((m) => m.p.id === 'guard') && all.find((o) => o.his), 'guard, wants a frog'],
       ],
       story = names.map(([o, name]) => ({ o: before[all.indexOf(o)], name }));
@@ -137,7 +136,7 @@ const data = await page.evaluate(
     bar.x = m.w.x;
     bar.z = m.w.z;
     const now = A.flood(before.filter((o) => !o.push));
-    cav.stage({ fed: true, open: true, told: true, slide: true });
+    cav.stage({ fed: true, open: true, told: true });
     g.step(1e-5);
     const later = A.flood(all.filter((o) => !o.push && !o.his).map((o) => ({ ...o })));
     /* the cliffs are meshes and not in the list of plants */ const rock = [];

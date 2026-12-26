@@ -438,6 +438,7 @@ export class Session {
     this.chewT = Math.max(0, this.chewT - dt);
     g.rig.room = Math.max(0, ...this.regions.map((r) => r.room ?? 0));
     g.rig.tilt = Math.max(0, ...this.regions.map((r) => r.tilt ?? 0));
+    g.rig.rise = Math.max(0, ...this.regions.map((r) => r.rise ?? 0));
     this.placeLoot(dt);
     this.lamps();
   }

@@ -5,7 +5,7 @@ import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
-import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NODE, RUG as MAT, SLIDE, TO_CAVES } from '../src/world/lines.ts';
+import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NODE, RUG as MAT, THROUGH_HALL, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots');
@@ -172,7 +172,7 @@ const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true }
       hero: [-4, -10, 3],
       clock: 15,
       jungle: { pal: 'ally' },
-      caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true, bowl: 'hatched', slide: true },
+      caves: { met: true, fed: true, entered: true, poses: 3, told: true, open: true, bowl: 'hatched' },
       swamp: { entered: true, asked: true, pups: [2, 2, 2] },
       loot: [['stone', 'gone', 0, 0]],
     },
@@ -214,7 +214,6 @@ const HOME = [0, 0.5],
     .map(xz),
   /* from where the way from the swamp meets it, north */ NORTH = ROAD.slice(TO_CAVES.points.indexOf(FORK) - 1),
   FERN = FERNWAY.points.map(xz),
-  SLOPE = SLIDE.points.map(xz),
   OUTSIDE = C(11.6, 15.4),
   INSIDE = C(8.0, 9.0),
   /* before granny's rug, and where the head goes to put something on it */ RUGAT = [MAT.x + 0.6, MAT.z + 2.5],
@@ -416,14 +415,11 @@ if (does('volcano')) {
   await until(() => has('stump'), 14, 'him to run into the stump');
   await say('the stump is down, and nobody pressed anything');
   await until(async () => (await see()).friend.mode === 'follow', 14, 'him to calm down');
-  for (let i = 0; i < 4 && !(await has('short cut')); i++) {
-    await k.go(57.4, -88.2, { near: 0.8 });
-    await wait(1200);
-    await tap();
-    await until(() => has('short cut'), 6, 'the boulder to break');
-  }
-  await say((await has('short cut')) ? 'the boulder is gone' : 'NO short cut');
-  await way([SLOPE[1], SLOPE[3], SLOPE[5], ...[...ROAD].reverse()], { max: 40 });
+  /* back the way he came: tunnel, hall, mouth */ await way(
+    [...[...THROUGH_HALL.points].reverse().slice(1).map(xz), ...[...ROAD].reverse()],
+    { max: 40 },
+  );
+  await say('through the tunnel and out again');
 }
 // the camp again, with a friend
 for (let i = 0; i < 8 && !(await has('drum home')); i++) {

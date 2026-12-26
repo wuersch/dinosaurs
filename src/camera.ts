@@ -21,6 +21,8 @@ export class Rig {
   private roomS = 0;
   /** degrees by which it looks up from its usual height, for a wall or a view */ tilt = 0;
   private tiltS = 0;
+  /** degrees by which it then looks up past him, so that he stands low in the picture: for something high */ rise = 0;
+  private riseS = 0;
   snap(h: Hero) {
     this.fx.x = h.pos.x;
     this.fz.x = h.pos.z;
@@ -30,6 +32,7 @@ export class Rig {
     this.side = 0;
     this.wood = 1 - openness(h.pos.x, h.pos.z);
     this.tiltS = this.tilt;
+    this.riseS = this.rise;
     this.update(0.0001, h, 0);
   }
   update(dt: number, h: Hero, turn: number, drag = 0) {
@@ -53,6 +56,7 @@ export class Rig {
       a = this.yaw + this.side;
     this.roomS = damp(this.roomS, this.room, 1.2, dt);
     this.tiltS = damp(this.tiltS, this.tilt, 1.1, dt);
+    this.riseS = damp(this.riseS, this.rise, 1.1, dt);
     const d = 17 + z + this.roomS - 2.4 * w,
       p = (22 + up * 6 - dn * 1 + 5 * w + 2 * h.away - this.tiltS) * (Math.PI / 180);
     this.cam.position.set(
@@ -61,5 +65,6 @@ export class Rig {
       this.focus.z + Math.cos(a) * Math.cos(p) * d,
     );
     this.cam.lookAt(this.focus);
+    if (this.riseS > 0.01) this.cam.rotateX(this.riseS * (Math.PI / 180));
   }
 }

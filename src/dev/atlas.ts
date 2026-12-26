@@ -45,7 +45,6 @@ export const PATHS: Path[] = [
   K.TO_MOUTH,
   K.FERNWAY,
   K.THROUGH_HALL,
-  K.SLIDE,
   ...K.TRAILS,
 ].map(path);
 export const REGIONS = [
@@ -75,8 +74,7 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'wig stand', ...CORNER.stand },
   { name: 'mushroom ring', x: HOLLOW.x, z: HOLLOW.z },
   { name: 'signpost', ...K.CROSSPOST },
-  { name: 'lower ford', x: FORDS[1]!.x, z: FORDS[1]!.z },
-  { name: 'upper ford', x: FORDS[0]!.x, z: FORDS[0]!.z },
+  { name: 'ford', x: FORDS[0]!.x, z: FORDS[0]!.z },
   { name: 'waterfall', ...FALLS },
   { name: 'fisherman lands', ...M.GATE },
   { name: 'crocodile and egg', ...M.CROC },
@@ -89,7 +87,6 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'cave mouth (hungry one)', ...K.MOUTH },
   { name: 'big fire', ...R.FIRE },
   { name: 'armoured one', ...K.PLUG },
-  { name: 'boulder', ...K.BOULDER },
   { name: 'burnt stump', ...K.STUMP },
   { name: 'warm stones', ...K.BOWL },
   { name: 'view of the volcano', ...K.VIEW },

@@ -34,6 +34,11 @@ const rows = await page.evaluate(
         stall: [T.STALL.x, T.STALL.z + 3],
         'camp edge': [T.CAMP.x + 7, T.CAMP.z + 9],
         'camp middle': [T.CAMP.x, T.CAMP.z + 2],
+        'cave before': [T.STEPS.x + 1, T.STEPS.z],
+        'cave hall': [20, -100.4],
+        'cave tunnel': [45, -98],
+        'cave outlook': [T.VIEW.x, T.VIEW.z],
+        'cave brink': [T.VIEW.x, T.VIEW.z - 7],
       },
       out = [];
     const at_ = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)],
@@ -64,8 +69,10 @@ const rows = await page.evaluate(
       }; // five: the plants' shadows are redrawn every fifth frame
     for (const [spot, [x, z]] of Object.entries(S)) {
       if (!at.some((a) => spot.startsWith(a))) continue;
+      if (spot.startsWith('cave'))
+        dbg.story.caves.stage({ met: true, fed: true, entered: true, open: true, told: true, poses: 3, seen: true });
       dbg.teleport(x, z, 1.2);
-      for (let i = 0; i < 90; i++) g.step(1 / 60);
+      for (let i = 0; i < 240; i++) g.step(1 / 60);
       for (const k of names) for (let i = 0; i < 4; i++) five(k);
       const m = names.map(() => []);
       for (let r = 0; r < 24; r++)

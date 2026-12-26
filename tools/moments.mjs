@@ -3,7 +3,10 @@
 import { open, sheet, mkdirSync } from './lib.mjs';
 import { BOWL, CAMP } from '../src/world/lines.ts';
 const out = process.argv[2] ?? 'moments',
-  only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(','),
+  only = process.argv
+    .find((a) => a.startsWith('--only='))
+    ?.slice(7)
+    .split(','),
   dir = `captures/${out}`,
   { browser, page, errors } = await open({ query: '?new&skip', w: 1280, h: 720 }),
   C = (x, z) => [CAMP.x + x, CAMP.z + z];
@@ -12,14 +15,20 @@ mkdirSync(dir, { recursive: true });
 const M = {
   stump: {
     hero: [BOWL.x - 2.75, BOWL.z, 1.57],
-    set: { pal: 'none', bowl: 'hatched', slide: false },
+    set: { pal: 'none', bowl: 'hatched' },
     hour: 14.5,
     every: [50, 50, 30, 22, 14, 14, 14, 14, 30, 60, 120, 120],
   },
-  totem: { hero: [...C(3.6, 3.9), -2.6], set: { pal: 'ally', rope: true, frog: true, slide: true, bowl: 'hatched' }, hour: 17, bonk: true, every: [1, 30, 20, 16, 10, 8, 20, 60] },
+  totem: {
+    hero: [...C(3.6, 3.9), -2.6],
+    set: { pal: 'ally', rope: true, frog: true, bowl: 'hatched' },
+    hour: 17,
+    bonk: true,
+    every: [1, 30, 20, 16, 10, 8, 20, 60],
+  },
   loop: {
     hero: [...C(-2.3, -1.7), 1.95],
-    set: { pal: 'ally', rope: false, empty: true, frog: true, slide: true, bowl: 'hatched' },
+    set: { pal: 'ally', rope: false, empty: true, frog: true, bowl: 'hatched' },
     hour: 17,
     grab: true,
     neck: [0, 0, 0.3, 0.45, 0.6, 0.8, 1, 1, 1, 1, 0.5, 0],
@@ -37,10 +46,10 @@ for (const [n, m] of Object.entries(M)) {
     dbg.setTime(m.hour);
     dbg.teleport(...m.hero);
     s.S.learn = ['move', 'neck', 'aim', 'act', 'act2', 'sneak', 'run', 'eat', 'put', 'give', 'hat', '=stone', '=bowl', '=brood'];
-    const { bowl, slide, ...own } = m.set;
+    const { bowl, ...own } = m.set;
     Object.assign(s.S.jungle, { ate: true, turned: true, hat: 'worn', given: ['fruit', 'corn'], naps: 1, ...own });
     s.walked = 9;
-    s.caves.stage({ met: true, fed: true, entered: true, poses: 3, told: true, open: true, seen: true, bowl, slide });
+    s.caves.stage({ met: true, fed: true, entered: true, poses: 3, told: true, open: true, seen: true, bowl });
     s.loot.find((l) => l.spot.id === 'stone').at = 'gone';
     j.settle();
     s.caves.settle();
@@ -53,7 +62,17 @@ for (const [n, m] of Object.entries(M)) {
       ([m, i]) => {
         const g = dbg.game,
           s = dbg.story,
-          N = { moveX: 0, moveY: 0, neckX: 0, neckY: m.neck?.[i] ?? 0, run: false, sneak: false, camX: 0, act: false, own: false };
+          N = {
+            moveX: 0,
+            moveY: 0,
+            neckX: 0,
+            neckY: m.neck?.[i] ?? 0,
+            run: false,
+            sneak: false,
+            camX: 0,
+            act: false,
+            own: false,
+          };
         for (let k = 0; k < m.every[i]; k++) {
           dbg.force({ ...N, act: !!(m.grab || m.bonk) && i === 1 && k < 4 });
           g.step(1 / 60);

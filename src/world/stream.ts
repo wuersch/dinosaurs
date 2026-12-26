@@ -77,7 +77,7 @@ export const streamDist = (x: number, z: number) => {
   return e;
 };
 /** flat stones to step on: place, size */
-export const STEPSTONES = FORDS.flatMap((f, n) =>
+export const STEPSTONES = FORDS.flatMap((f) =>
   [
     [-1.55, 0.35],
     [-0.75, -0.3],
@@ -91,7 +91,7 @@ export const STEPSTONES = FORDS.flatMap((f, n) =>
   ].map(([u, v], i) => ({
     x: f.x + Math.sin(f.a) * u! + Math.cos(f.a) * v!,
     z: f.z + Math.cos(f.a) * u! - Math.sin(f.a) * v!,
-    r: 0.36 + 0.07 * ((i * 5 + n) % 4),
+    r: 0.36 + 0.07 * ((i * 5 + 1) % 4),
   })),
 );
 type Brook = Ground & { surface: (x: number, z: number) => number };

@@ -22,6 +22,7 @@ import {
   TOY,
   blowing,
   darkAt,
+  tunnelAt,
 } from '../world/stone';
 import { edgeAt, heightAt } from '../world/terrain';
 import type { Body, Cast } from './cast';
@@ -34,7 +35,7 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { BOULDER, BOWL, INSIDE, PLUG, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
+import { BOWL, INSIDE, PLUG, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow */ near: 10.8,
@@ -60,7 +61,6 @@ export interface CavesState {
   /** who lay in the way has made room */ open: boolean;
   /** the bowl of rock in the steam */ bowl: 'none' | 'egg' | 'hatched';
   /** hours the egg has lain there */ warm: number;
-  /** the boulder in the short way down is gone */ slide: boolean;
   /** the kitten likes him */ cat: boolean;
   seen: boolean;
   found: string[];
@@ -75,7 +75,6 @@ export const CAVES_PART: Part<CavesState> = {
     open: false,
     bowl: 'none',
     warm: 0,
-    slide: false,
     cat: false,
     seen: false,
     found: [],
@@ -89,7 +88,6 @@ export const CAVES_PART: Part<CavesState> = {
     open: flag(s.open, false),
     bowl: one(s.bowl, ['none', 'egg', 'hatched'], 'none'),
     warm: num(s.warm, 0),
-    slide: flag(s.slide, false),
     cat: flag(s.cat, false),
     seen: flag(s.seen, false),
     found: words(s.found),
@@ -189,8 +187,10 @@ export class Caves implements Region {
   private fireW = 0;
   /** he is behind the cliff */ private gone = 0;
   private isBehind() {
-    return this.h.g.hero.pos.z < (this.gone > 0.5 ? -86.2 : -87);
+    const p = this.h.g.hero.pos;
+    return p.z < (this.gone > 0.5 ? -86.2 : -87) && p.x < (this.gone > 0.5 ? 53 : 52);
   }
+  /** 0..1, how much of the mountain is in the picture */ private awe = 0;
   private hold = 0;
   /** how well he fits the outline, 0..1 */ fit = 0;
   private fin = -1;
@@ -209,22 +209,14 @@ export class Caves implements Region {
   }[] = [];
   /** seconds into the story, -1 before it */ private tale = -1;
   private panels = 0;
-  private rock!: Prop;
   private bowl!: Prop;
   private stump!: Prop;
   private stub!: Prop;
-  /** the burnt stump: angle from upright and how fast it is falling, and where to. It lies as soon as the friend is his */ private fall = { a: 0, v: 0, yaw: 0 };
+  /** the burnt stump: angle from upright and how fast it is falling, and where to. It lies as soon as the friend is his */ private fall =
+    { a: 0, v: 0, yaw: 0 };
   private log = [1.1, 2.2].map(() => ({ x: -500, z: STUMP.z, r: 0.32, big: false, push: false }));
   private shell!: Prop;
   private lastClock = -1;
-  private slab = {
-    x: BOULDER.x,
-    z: BOULDER.z,
-    r: BOULDER.r,
-    h: 2,
-    big: true,
-    push: false,
-  };
   private cat = {
     x: LAIR.x,
     z: LAIR.z,
@@ -272,7 +264,6 @@ export class Caves implements Region {
     this.specs = new Prop(p, 'specs');
     this.brush = new Prop(p, 'brush');
     this.wall = new Mural();
-    this.rock = new Prop(p, 'rock');
     this.bowl = new Prop(p, 'bowl');
     this.stump = new Prop(p, 'stump');
     this.stub = new Prop(p, 'stub');
@@ -288,7 +279,12 @@ export class Caves implements Region {
         leg: 3,
       }),
     );
-    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, this.slab, { ...STUMP, big: true, push: false }, ...this.log, { ...BOWL, r: 1.05, big: true, push: false });
+    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, { ...STUMP, big: true, push: false }, ...this.log, {
+      ...BOWL,
+      r: 1.05,
+      big: true,
+      push: false,
+    });
   }
   private perch(i: number) {
     const u = (i - (BATS - 1) / 2) * 0.46;
@@ -317,7 +313,6 @@ export class Caves implements Region {
     this.door.x = this.S.fed ? -500 : POSTED.x;
     this.plug.k = this.S.open ? 1 : 0;
     this.movePlug();
-    this.slab.x = this.S.slide ? -500 : BOULDER.x;
     /* as if he had come straight from the egg */ const down = this.h.S.jungle.pal === 'ally';
     this.fall = { a: down ? this.lying(FELL) : 0, v: 0, yaw: FELL };
     this.layLog();
@@ -351,10 +346,13 @@ export class Caves implements Region {
   readonly busy = false;
   readonly midway = false;
   get room() {
-    return 3.2 * this.dark + 5 * this.look;
+    return 3.2 * this.dark + 5 * this.look + 8 * this.awe;
   }
   get tilt() {
-    return 7 * this.dark + 17 * this.look;
+    return 7 * this.dark + 17 * this.look + 20.5 * this.awe;
+  }
+  get rise() {
+    return 8.2 * this.awe;
   }
   get speaking() {
     return this.won > 0;
@@ -419,7 +417,8 @@ export class Caves implements Region {
         this.S.warm = 0;
         this.h.step('egg in the warm');
         this.h.think(['stone', 'plus', 'moon'], 7, ['stone', 'heart']);
-        for (let i = 0; i < 3; i++) this.h.page.puff('heart', V(BOWL.x + (i - 1) * 0.5, 1.8, BOWL.z), 1.4 + 0.3 * i);
+        for (let i = 0; i < 3; i++)
+          this.h.page.puff('heart', V(BOWL.x + (i - 1) * 0.5, 1.2 + heightAt(BOWL.x, BOWL.z), BOWL.z), 1.4 + 0.3 * i);
       },
     };
   }
@@ -447,7 +446,7 @@ export class Caves implements Region {
       was = this.dark;
     this.dark = darkAt(p.x, p.z);
     const f = g.rig.focus;
-    U.uCave.value = smooth(0.1, 0.9, darkAt(f.x, f.z));
+    U.uCave.value = smooth(0.1, 0.9, Math.max(darkAt(f.x, f.z), tunnelAt(f.x, f.z)));
     this.gone = damp(this.gone, this.isBehind() ? 1 : 0, 6, dt);
     U.uGone.value = this.gone < 0.01 ? 0 : this.gone > 0.99 ? 1 : this.gone;
     PICTURES.uDone.value = this.hold > 0 && this.paintT > 0.2 ? clamp(this.hold / DEN.hold) : 0;
@@ -633,7 +632,6 @@ export class Caves implements Region {
       this.h.g.bus.emit('water.falls', { x: FALLS.x, z: FALLS.z });
     }
   }
-  private puzzled = 0;
   /** the angle at which its top is on the ground, on whatever slope */
   private lying(yaw: number) {
     const y = heightAt(STUMP.x, STUMP.z) + 0.3,
@@ -662,7 +660,11 @@ export class Caves implements Region {
     if (q.v > 1) {
       this.h.loud(STUMP.x, STUMP.z, 14);
       for (let i = 1; i < 4; i++)
-        this.h.page.puff('star', V(STUMP.x + Math.sin(q.yaw) * i, 0.8 + heightAt(STUMP.x, STUMP.z), STUMP.z + Math.cos(q.yaw) * i), 0.9);
+        this.h.page.puff(
+          'star',
+          V(STUMP.x + Math.sin(q.yaw) * i, 0.8 + heightAt(STUMP.x, STUMP.z), STUMP.z + Math.cos(q.yaw) * i),
+          0.9,
+        );
       this.layLog();
       q.v *= -0.22;
     } else this.jungle.felled = null;
@@ -670,15 +672,6 @@ export class Caves implements Region {
   private steam() {
     const T = this.h.g.time,
       p = this.h.g.hero.pos;
-    /* too heavy for him: that needs a harder head than his */ if (
-      !this.S.slide &&
-      this.S.bowl !== 'hatched' &&
-      T > this.puzzled &&
-      Math.hypot(p.x - BOULDER.x, p.z - BOULDER.z) < BOULDER.r + 2.4
-    ) {
-      this.puzzled = T + 25;
-      this.h.think(['bonk', 'ask'], 5, ['sweat']);
-    }
     GEYSERS.forEach((q, i) => {
       const t = blowing(i, T),
         on =
@@ -694,7 +687,7 @@ export class Caves implements Region {
         if (l.at === 'ground' && Math.hypot(q.x - l.p.x, q.z - l.p.z) < 2.9) {
           /* too much of a good thing: up it goes, and comes down beside the bowl */ l.p.set(BOWL.x - 3.4, 8, BOWL.z + 1.2);
           l.fall = 0;
-          this.h.page.puff('ask', V(q.x, 3, q.z), 1.6);
+          this.h.page.puff('ask', V(q.x, 2.4 + heightAt(q.x, q.z), q.z), 1.6);
         }
         if (Math.hypot(q.x - p.x, q.z - p.z) < 3) this.h.g.hero.sighNow();
       }
@@ -1028,14 +1021,22 @@ export class Caves implements Region {
       if (this.soak > 4 && !this.S.found.includes('bath')) {
         this.find('bath');
         h.sighNow();
-        this.h.page.puff('heart', V(p.x, 3.4, p.z), 1.8);
+        this.h.page.puff('heart', V(p.x, p.y + 3, p.z), 1.8);
       }
     } else this.soak = 0;
+    /* before the cave he looks up at the mountain, until he goes in */ this.awe = damp(
+      this.awe,
+      smooth(11.5, 7, Math.hypot(p.x - STEPS.x, p.z - STEPS.z - 1)) * smooth(-81.5, -78.5, p.z),
+      1.2,
+      dt,
+    );
+    U.uAwe.value = this.awe < 0.01 ? 0 : this.awe;
     const o = Math.hypot(p.x - VIEW.x, p.z - VIEW.z);
     this.look = damp(
       this.look,
-      !this.jungle.hatching &&
-        !(h.lie && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 6) && p.x > 50 && p.x < 73 ? smooth(9.5, 5, o) : 0,
+      !this.jungle.hatching && !(h.lie && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) < 6) && p.x > 50 && p.x < 73
+        ? smooth(9.5, 5, o)
+        : 0,
       1.4,
       dt,
     );
@@ -1089,7 +1090,7 @@ export class Caves implements Region {
     this.shown = false;
     for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b), ...this.kids.map((q) => q.b)])
       b.show(false, false);
-    this.rock.visible = this.bowl.visible = this.shell.visible = this.stump.visible = this.stub.visible = false;
+    this.bowl.visible = this.shell.visible = this.stump.visible = this.stub.visible = false;
     this.specs.visible = this.brush.visible = false;
     this.shade.on = false;
   }
@@ -1123,9 +1124,6 @@ export class Caves implements Region {
         by = d(BOWL) < 36,
         y = heightAt(BOWL.x, BOWL.z),
         egg = this.h.thing('stone');
-      this.rock.visible = !S.slide && d(BOULDER) < 36;
-      if (this.rock.visible) this.rock.place(BOULDER.x, heightAt(BOULDER.x, BOULDER.z) - 0.15, BOULDER.z, 0.7);
-      this.slab.x = S.slide ? -500 : BOULDER.x;
       const st = d(STUMP) < 36;
       this.stump.visible = this.stub.visible = st;
       if (st) {

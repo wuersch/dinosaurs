@@ -5,10 +5,10 @@ import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
-import { ROCK, darkAt, rockMask } from './stone';
+import { ABYSS, ROCK, darkAt, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
-const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, ...BROOKS];
+const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, ...BROOKS, ABYSS];
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,

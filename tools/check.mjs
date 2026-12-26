@@ -477,10 +477,10 @@ const all = {
       croc = { x: 46, z: -25 },
       drum = { x: -21.7, z: -42.8 },
       out = {},
-      walk = (a, b, slide) => {
+      walk = (a, b) => {
         let p = { ...a };
         for (let i = 0; i < 400; i++) {
-          const q = S.lead(p, b, slide) ?? b,
+          const q = S.lead(p, b) ?? b,
             d = Math.hypot(q.x - p.x, q.z - p.z);
           if (q === b && (d < 2 || b !== BOWL)) return d < 2 || Math.hypot(b.x - p.x, b.z - p.z) < 45 ? 'there' : [p.x, p.z];
           p = { x: p.x + (q.x - p.x) / d, z: p.z + (q.z - p.z) / d };
@@ -489,20 +489,19 @@ const all = {
         }
         return ['round and round', p.x, p.z];
       };
-    for (const [n, a, b, s] of [
-      ['nest to bowl', { x: 0, z: 0 }, BOWL, false],
-      ['nest to swamp', { x: 0, z: 0 }, croc, false],
-      ['swamp to nest', { x: 36, z: -8 }, { x: 0, z: 0 }, false],
-      ['caves to nest', { x: 16, z: -75 }, { x: 0, z: 0 }, false],
-      ['caves to the drum', { x: 16, z: -75 }, drum, false],
-      ['steps to bowl', { x: 24, z: -76 }, BOWL, false],
-      ['below the boulder to bowl', { x: 51, z: -83.5 }, BOWL, false],
-      ['swamp to bowl', { x: 28, z: -41 }, BOWL, false],
-      ['hall to swamp', { x: 24, z: -98 }, croc, false],
-      ['outlook to swamp', { x: 61, z: -97 }, croc, false],
-      ['outlook to drum', { x: 61, z: -97 }, drum, true],
+    for (const [n, a, b] of [
+      ['nest to bowl', { x: 0, z: 0 }, BOWL],
+      ['nest to swamp', { x: 0, z: 0 }, croc],
+      ['swamp to nest', { x: 36, z: -8 }, { x: 0, z: 0 }],
+      ['caves to nest', { x: 16, z: -75 }, { x: 0, z: 0 }],
+      ['caves to the drum', { x: 16, z: -75 }, drum],
+      ['steps to bowl', { x: 24, z: -76 }, BOWL],
+      ['swamp to bowl', { x: 28, z: -41 }, BOWL],
+      ['hall to swamp', { x: 24, z: -98 }, croc],
+      ['outlook to swamp', { x: 61, z: -97 }, croc],
+      ['outlook to drum', { x: 61, z: -97 }, drum],
     ])
-      out[n] = walk(a, b, s);
+      out[n] = walk(a, b);
     return out;
   });
   for (const [k, v] of Object.entries(r)) ok('pointer: ' + k, v === 'there', v);
@@ -510,7 +509,7 @@ const all = {
 /* the ways and the water: every way begins and ends at a place or on another way, crosses water only at a ford, and nothing solid stands in it. Last, because it opens the caves */ all.lines =
   async () => {
     const r = await page.evaluate(async () => {
-      dbg.story.caves.stage({ fed: true, open: true, told: true, slide: true });
+      dbg.story.caves.stage({ fed: true, open: true, told: true });
       return (await import('/src/dev/atlas.ts')).faults(dbg.game.world.obstacles.filter((o) => !o.push && !o.his));
     });
     for (const q of r) ok(`lines: ${q.id}: ${q.text}`, false);

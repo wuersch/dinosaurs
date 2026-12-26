@@ -2,7 +2,7 @@
 // Every try starts from a save as the game writes it, at the place in question.
 import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
-import { BACK, BOULDER, CAMP, GATE, SLIDE } from '../src/world/lines.ts';
+import { BACK, CAMP, GATE, POOLSIDE } from '../src/world/lines.ts';
 const RATE = Number(process.argv.find((a) => a.startsWith('--rate='))?.slice(7) ?? 2),
   b = await player(`?new&rate=${RATE}`, { w: 1000, h: 600 }),
   { page, see, neck } = b,
@@ -40,7 +40,7 @@ const start = async (hero, q = {}) => {
             empty: false,
             ...q.jungle,
           },
-          caves: { ...S.caves, fed: false, told: false, open: false, bowl: 'none', slide: false, poses: 0, ...q.caves },
+          caves: { ...S.caves, fed: false, told: false, open: false, bowl: 'none', poses: 0, ...q.caves },
           swamp: { ...S.swamp, pups: [0, 0, 0] },
           loot: q.loot ?? [],
         }),
@@ -139,7 +139,7 @@ async function lured() {
   }
   await b.goto(...C(8, 9), { near: 0.9, max: 6 / RATE });
 }
-// 3. the caves: the hungry one without bread, the armoured one before the story, the boulder without a hard head
+// 3. the caves: the hungry one without bread, the armoured one before the story, the outlook from below
 if (on('caves')) {
   await start([20, -80, 3]);
   let p = await push([
@@ -157,9 +157,15 @@ if (on('caves')) {
     [54, -98],
   ]);
   ok('past the armoured one before the story', p[0] < 38, p);
-  await start([...xz(SLIDE.points[3]), 1.5], { caves: { met: true, fed: true, entered: true } });
-  p = await push([[48, -81], xz(BOULDER), [60, -89], [56, -87], [60, -92]]);
-  ok('up the short way, past the boulder', p[0] < 55.5, p);
+  await start([...xz(POOLSIDE), 1.5], { caves: { met: true, fed: true, entered: true } });
+  p = await push([
+    [38, -80],
+    [48, -81],
+    [55, -84],
+    [60, -88],
+    [46, -90],
+  ]);
+  ok('up to the outlook from below', p[0] < 40, p);
 }
 console.log(bad ? `${bad} OPEN` : 'all shut', '| console errors', b.errors.length, b.errors.join('\n').slice(0, 1500));
 await b.browser.close();

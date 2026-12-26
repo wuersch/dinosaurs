@@ -76,7 +76,7 @@ async function plants(more = '') {
   return l;
 }
 if (a === '--move') {
-  const { BACK, FERNWAY, SLIDE, TO_CAVES } = await import('../src/world/lines.ts'),
+  const { BACK, FERNWAY, TO_CAVES } = await import('../src/world/lines.ts'),
     was = await plants(),
     key = (i) => [i.s, i.x, i.z, i.k, i.yaw, i.tint, i.v].join(),
     seg = (p, a, b) => {
@@ -90,7 +90,6 @@ if (a === '--move') {
     ['FERNWAY', FERNWAY, 1, 0, -5],
     ['TO_CAVES', TO_CAVES, 1, 5, 0],
     ['TO_CAVES', TO_CAVES, 3, -5, 0],
-    ['SLIDE', SLIDE, 2, 0, 5],
   ]) {
     const now = await plants(`${name}.points[${n}] = { x: ${name}.points[${n}].x + ${x}, z: ${name}.points[${n}].z + ${z} };`),
       A = new Set(was.map(key)),
