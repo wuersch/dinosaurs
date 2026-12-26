@@ -15,7 +15,9 @@
     "perf": "node tools/perf.mjs",
     "throughput": "node tools/throughput.mjs",
     "shimmer": "node tools/shimmer.mjs",
-    "compare": "node tools/compare.mjs"
+    "compare": "node tools/compare.mjs",
+    "map": "node tools/atlas.mjs",
+    "walk": "node tools/walk.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

@@ -156,3 +156,4 @@ export const WAYMARKS = [
   { x: 3.6, z: -59.4, yaw: 0.5 },
 ];
 export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
+/** the lines of the ways, for the map in src/dev/atlas.ts */ export { WAY, FERNWAY, SLIDE };

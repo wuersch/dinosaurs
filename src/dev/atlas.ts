@@ -1,0 +1,342 @@
+/** The world as a map, for tools only: paths, regions, places with names, where he can walk and what stops him. Nothing in the game reads this. */
+import type { Game } from '../main';
+import { BOG } from '../game/swamp';
+import { RULES } from '../game/caveman';
+import { FORAGER, FROG_SEAT, FRUIT, GATE, GRAN, NEST, PEEK, PEOPLE, POST, CAVES, SIGNS, CORNER, atWindow } from '../game/layout';
+import { seg, type P2 } from '../world/ground';
+import * as M from '../world/marsh';
+import * as R from '../world/stone';
+import { SPECIES } from '../world/plants';
+import { FALLS, FORDS, streamDist } from '../world/stream';
+import {
+  BACK,
+  CAMP,
+  GLADE,
+  HOLLOW,
+  POND,
+  STALL,
+  TRAILS,
+  WORLD,
+  depthAt,
+  edgeAt,
+  edgeOut,
+  heightAt,
+  openness,
+  pondDist,
+} from '../world/terrain';
+
+/** half his width when he bumps into something, as BODY in hero.ts */ const BODY = 0.88;
+const CELL = 0.4;
+
+export interface Path {
+  id: string;
+  name: string;
+  /** the middle of the trodden ground, a point every metre or so */ line: P2[];
+}
+const dense = (pts: P2[], bend: (p: P2) => P2 = (p) => p, step = 1) => {
+  const o: P2[] = [];
+  pts.slice(1).forEach((b, i) => {
+    const a = pts[i]!,
+      n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / step));
+    for (let k = i ? 1 : 0; k <= n; k++) o.push(bend({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }));
+  });
+  return o;
+};
+/** a trail of the first clearing, with the sway that openHome gives it */
+const trail = (n: number, to: number) => {
+  const { a } = TRAILS[n]!,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return Array.from({ length: to + 1 }, (_, l) => {
+    const v = -1.1 * Math.sin(l * 0.4);
+    return { x: l * c - v * s, z: l * s + v * c };
+  });
+};
+const wob = (p: P2, k: number) => Math.sin((p.x + p.z) * 0.35) * k;
+export const PATHS: Path[] = [
+  { id: 'swamp', name: 'Way to the swamp', line: dense([NEST, M.SWAMP], (p) => ({ x: p.x - wob(p, 0.48), z: p.z })) },
+  { id: 'southeast', name: 'Trail below the pond', line: trail(3, 24) },
+  { id: 'glade', name: 'Way to granny', line: trail(1, 39) },
+  { id: 'camp', name: 'Way to the camp', line: [...trail(2, 31), { x: GATE.x, z: GATE.z }] },
+  { id: 'back', name: 'Old path to the hollow', line: dense(BACK, (p) => ({ x: p.x - wob(p, 0.8), z: p.z + wob(p, 0.8) })) },
+  { id: 'caves', name: 'Way to the caves', line: dense(R.WAY, (p) => ({ x: p.x - wob(p, 0.7), z: p.z })) },
+  { id: 'fernway', name: 'Swamp to caves', line: dense(R.FERNWAY, (p) => ({ x: p.x - wob(p, 0.7), z: p.z })) },
+  {
+    id: 'hall',
+    name: 'Through the hall to the outlook',
+    line: dense([
+      R.STEPS,
+      { x: 20, z: -88 },
+      { x: 16, z: -92.5 },
+      { x: 17, z: -98 },
+      { x: 27, z: -98.5 },
+      R.PLUG,
+      { x: 50, z: -97 },
+      R.OUTLOOK,
+    ]),
+  },
+  { id: 'slide', name: 'Short way down', line: dense(R.SLIDE) },
+];
+export const REGIONS = [
+  { name: 'HOME', x: 0, z: 0, r: WORLD - 3.5 },
+  { name: 'CAMP', ...CAMP },
+  { name: "GRANNY'S GLADE", ...GLADE },
+  { name: 'HOLLOW', ...HOLLOW },
+  { name: 'SWAMP', ...M.SWAMP },
+  { name: 'BARE ROCK', ...R.STEPS },
+  { name: 'HALL', x: 20.75, z: -98, r: 0, line: [R.HALL.a, R.HALL.b], w: R.HALL.r },
+  { name: 'OUTLOOK', ...R.OUTLOOK },
+];
+export const PLACES: { name: string; x: number; z: number }[] = [
+  { name: 'nest', ...NEST },
+  { name: 'pond (first frog)', x: POND.x, z: POND.z },
+  { name: 'high fruit', ...FRUIT },
+  { name: 'lunch and forager', ...FORAGER },
+  { name: 'old stall place', ...STALL },
+  { name: '4 keep-out signs', x: (SIGNS[0]!.x + SIGNS[3]!.x) / 2, z: (SIGNS[0]!.z + SIGNS[3]!.z) / 2 },
+  { name: 'frog seat', ...FROG_SEAT },
+  { name: 'gate and guard', x: GATE.x, z: GATE.z },
+  { name: 'drum and post', ...POST },
+  { name: 'kitchen window', ...atWindow(2, 0.6) },
+  { name: 'peephole', ...PEEK },
+  { name: 'cave 1', ...CAVES[0]! },
+  { name: 'cave 3', ...CAVES[2]! },
+  { name: 'granny', ...GRAN },
+  { name: 'wig stand', ...CORNER.stand },
+  { name: 'mushroom ring', x: HOLLOW.x, z: HOLLOW.z },
+  { name: 'signpost', ...R.CROSSPOST },
+  { name: 'lower ford', x: FORDS[1]!.x, z: FORDS[1]!.z },
+  { name: 'upper ford', x: FORDS[0]!.x, z: FORDS[0]!.z },
+  { name: 'waterfall', ...FALLS },
+  { name: 'fisherman lands', ...M.GATE },
+  { name: 'crocodile and egg', ...M.CROC },
+  { name: "fisherman's place", ...M.MOOR },
+  { name: 'frog choir', ...M.PADS[2]! },
+  { name: 'the drowned one', ...M.BONES },
+  { name: 'the island', ...M.TURTLE },
+  { name: 'portraits', ...M.GALLERY },
+  ...M.TRAPS.map((q, i) => ({ name: `trap ${i + 1}`, ...q })),
+  { name: 'cave mouth (hungry one)', ...R.MOUTH },
+  { name: 'big fire', ...R.FIRE },
+  { name: 'armoured one', ...R.PLUG },
+  { name: 'boulder', ...R.BOULDER },
+  { name: 'warm stones', ...R.BOWL },
+  { name: 'view of the volcano', ...R.VIEW },
+];
+
+type Solid = Game['world']['obstacles'][number];
+export interface Floor {
+  /** cells he can stand on: "i,j" */ cells: Set<string>;
+  solid: Solid[];
+}
+/** The ground he gets to from his nest, flooded like tools/reach.mjs, with the width he bumps into things with. `his`: also what stops only him. */
+export function flood(solid: Solid[]): Floor {
+  const grid = new Map<string, Solid[]>(),
+    G = 4;
+  for (const o of solid) {
+    const q = o.r + BODY;
+    for (let i = Math.floor((o.x - q) / G); i <= Math.floor((o.x + q) / G); i++)
+      for (let j = Math.floor((o.z - q) / G); j <= Math.floor((o.z + q) / G); j++) {
+        const k = `${i},${j}`;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k)!.push(o);
+      }
+  }
+  const ok = (x: number, z: number) =>
+      edgeAt(x, z) < 0 &&
+      (grid.get(`${Math.floor(x / G)},${Math.floor(z / G)}`) ?? []).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + BODY),
+    cells = new Set(['0,2']),
+    q: [number, number][] = [[0, 2]];
+  while (q.length) {
+    const [i, j] = q.pop()!;
+    for (const [a, b] of [
+      [i + 1, j],
+      [i - 1, j],
+      [i, j + 1],
+      [i, j - 1],
+    ] as const) {
+      const k = `${a},${b}`;
+      if (cells.has(k) || !ok(a * CELL, b * CELL)) continue;
+      cells.add(k);
+      q.push([a, b]);
+    }
+  }
+  return { cells, solid };
+}
+/** what stops him: something with a body, the edge of the land with green in front of it or with rock, or the edge with nothing there to see */
+export type Why = 'thing' | 'green' | 'cliff' | 'story' | 'nothing';
+export interface Stop {
+  x: number;
+  z: number;
+  why: Why;
+  what: string;
+  /** the way out */ nx: number;
+  nz: number;
+}
+const FLAT = ['grass', 'flower', 'litter', 'pebble', 'mushroom', 'flatstone', 'rug', 'lily', 'glowcaps'];
+/** Every border cell of that ground with its reason. rock: points of the cliffs' meshes near the ground. story: solid things that go away later, with names. */
+export function stops(g: Game, f: Floor, rock: P2[], story: { o: Solid; name: string }[]): Stop[] {
+  const items = g.world.items.filter(
+      (i) => !i.dead && !FLAT.includes(i.s) && SPECIES[i.s]!.look.tall * i.k > 0.35 && !SPECIES[i.s]!.float,
+    ),
+    near = <T extends P2>(l: T[]) => {
+      const m = new Map<string, T[]>();
+      for (const q of l) {
+        const k = `${Math.floor(q.x / 4)},${Math.floor(q.z / 4)}`;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k)!.push(q);
+      }
+      return (x: number, z: number) => {
+        const o: T[] = [];
+        for (let a = -1; a <= 1; a++)
+          for (let b = -1; b <= 1; b++) o.push(...(m.get(`${Math.floor(x / 4) + a},${Math.floor(z / 4) + b}`) ?? []));
+        return o;
+      };
+    },
+    items_ = near(items),
+    rock_ = near(rock),
+    out: Stop[] = [];
+  for (const c of f.cells) {
+    const [i, j] = c.split(',').map(Number) as [number, number];
+    let nx = 0,
+      nz = 0;
+    for (const [a, b] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const)
+      if (!f.cells.has(`${i + a},${j + b}`)) {
+        nx += a;
+        nz += b;
+      }
+    if (!nx && !nz) continue;
+    const L = Math.hypot(nx, nz),
+      x = i * CELL,
+      z = j * CELL;
+    nx /= L;
+    nz /= L;
+    const o = f.solid.find((q) => Math.hypot(q.x - x - nx * 0.45, q.z - z - nz * 0.45) < q.r + BODY),
+      s = o && story.find((q) => q.o === o);
+    if (o) {
+      const it = items.reduce<[number, string]>(
+        (m, q) => {
+          const d = Math.hypot(q.x - o.x, q.z - o.z);
+          return d < m[0] ? [d, q.s] : m;
+        },
+        [1.2, 'solid without a plant or rock of its own'],
+      )[1];
+      out.push({ x, z, nx, nz, why: s ? 'story' : 'thing', what: s ? s.name : it });
+      continue;
+    }
+    /* the edge of the land: is there anything a player would take for a border, within a step and a half? */ const px =
+        x + nx * 1.3,
+      pz = z + nz * 1.3,
+      v = items_(px, pz).find((q) => Math.hypot(q.x - px, q.z - pz) < 0.7 + Math.max(SPECIES[q.s]!.radius, 0.6) * q.k);
+    if (rock_(px, pz).some((q) => Math.hypot(q.x - px, q.z - pz) < 1.9)) out.push({ x, z, nx, nz, why: 'cliff', what: 'cliff' });
+    else if (v) out.push({ x, z, nx, nz, why: 'green', what: v.s });
+    else out.push({ x, z, nx, nz, why: 'nothing', what: 'edge of the land' });
+  }
+  return out;
+}
+/** Stops of the same kind that touch each other, as one stretch with its length. */
+export function stretches(l: Stop[], gap = 1.0) {
+  const left = new Set(l),
+    out: { x: number; z: number; n: number; metres: number; open: number; nx: number; nz: number }[] = [];
+  while (left.size) {
+    const first = left.values().next().value!,
+      q = [first],
+      all: Stop[] = [];
+    left.delete(first);
+    while (q.length) {
+      const a = q.pop()!;
+      all.push(a);
+      for (const b of left)
+        if (Math.hypot(a.x - b.x, a.z - b.z) < gap) {
+          left.delete(b);
+          q.push(b);
+        }
+    }
+    const m = (k: (s: Stop) => number) => all.reduce((a, s) => a + k(s), 0) / all.length,
+      cx = m((s) => s.x),
+      cz = m((s) => s.z),
+      mid = all.reduce((a, s) => (Math.hypot(s.x - cx, s.z - cz) < Math.hypot(a.x - cx, a.z - cz) ? s : a));
+    out.push({
+      x: +mid.x.toFixed(1),
+      z: +mid.z.toFixed(1),
+      nx: mid.nx,
+      nz: mid.nz,
+      n: all.length,
+      metres: +(all.length * CELL * 0.85).toFixed(1),
+      /* trodden ground just beyond: it does not only stop, it looks as if it went on */ open: +m((s) =>
+        openness(s.x + s.nx * 1.5, s.z + s.nz * 1.5),
+      ).toFixed(2),
+    });
+  }
+  return out.sort((a, b) => b.metres - a.metres);
+}
+/** Whoever watches, where he stands in his day, and how far he sees. The same rays as the game's, at the height of his body. */
+export function sights(
+  g: Game,
+  men: { p: { id: string; kind: string } }[],
+  fisher: { x: number; z: number; look: number },
+  painter: P2,
+) {
+  const senses = g.session.senses,
+    out: { name: string; x: number; z: number; watches: boolean; fan: P2[] }[] = [];
+  const fan = (x: number, z: number, yaw: number, range: number) => {
+    const l: P2[] = [],
+      a = { x, y: heightAt(x, z) + 1.5, z };
+    for (let k = -14; k <= 14; k++) {
+      const w = yaw + (k / 14) * 0.95;
+      let d = 0.5;
+      while (d < range) {
+        const b = { x: x + Math.sin(w) * (d + 0.5), y: 0, z: z + Math.cos(w) * (d + 0.5) };
+        b.y = heightAt(b.x, b.z) + 1.3;
+        if (!senses.clear(a, b)) break;
+        d += 0.5;
+      }
+      l.push({ x: x + Math.sin(w) * d, z: z + Math.cos(w) * d });
+    }
+    return l;
+  };
+  for (const { p } of men)
+    for (const s of PEOPLE.find((q) => q.id === p.id)!.day) {
+      const watches = !['granny', 'girl', 'guard', 'kid'].includes(p.kind);
+      out.push({ name: p.id, x: s.x, z: s.z, watches, fan: watches ? fan(s.x, s.z, s.yaw ?? 0, RULES.range) : [] });
+    }
+  out.push({ name: 'fisherman', x: fisher.x, z: fisher.z, watches: true, fan: fan(fisher.x, fisher.z, fisher.look, BOG.sight) });
+  out.push({ name: 'painter', x: painter.x, z: painter.z, watches: false, fan: [] });
+  return out;
+}
+/** Along a path: how open the ground is, whether he can stand there, how deep the water is, and how far the line is from being straight. */
+export function survey(p: Path, f: Floor) {
+  let len = 0,
+    straight = 0,
+    run: { at: P2; to: P2; metres: number } | null = null;
+  const pts = p.line.map((q, i) => {
+    if (i) len += Math.hypot(q.x - p.line[i - 1]!.x, q.z - p.line[i - 1]!.z);
+    return {
+      s: +len.toFixed(1),
+      x: +q.x.toFixed(1),
+      z: +q.z.toFixed(1),
+      open: +openness(q.x, q.z).toFixed(2),
+      stand: f.cells.has(`${Math.round(q.x / CELL)},${Math.round(q.z / CELL)}`),
+      wet: +Math.max(depthAt(q.x, q.z), pondDist(q.x, q.z) < 0 ? 0.3 : 0, streamDist(q.x, q.z) < 0 ? 0.2 : 0).toFixed(2),
+    };
+  });
+  /* longest piece that stays within 0.6 m of its own chord */ for (let i = 0; i < p.line.length; i++)
+    for (let k = p.line.length - 1; k > i + 1; k--) {
+      const a = p.line[i]!,
+        b = p.line[k]!,
+        L = Math.hypot(b.x - a.x, b.z - a.z);
+      if (L <= straight) break;
+      if (p.line.slice(i, k).every((q) => seg(q.x, q.z, a, b) < 0.6)) {
+        straight = L;
+        run = { at: a, to: b, metres: +L.toFixed(1) };
+        break;
+      }
+    }
+  return { id: p.id, name: p.name, metres: +len.toFixed(1), straight: run, pts };
+}
+export { edgeAt, edgeOut, openness, heightAt, CELL };
