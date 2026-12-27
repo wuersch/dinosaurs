@@ -130,10 +130,10 @@ const sheets = (feet: Foot[]) => {
   return g;
 };
 /* ------------------------------------------------ the beds, made ahead by rock.ts: node tools/rock.mjs */
-/** the water from the tarn to the edge (x, y, z, half its width), and then for every height and column how far out it falls and how far that is from the rock */
+/** the tarn, and the water from the cleft down to just above the river. Each: height, z, half its width */
 export interface Fall {
-  above: [number, number, number, number][];
-  rows: { y: number; x: number[]; z: number[]; gap: number[] }[];
+  tarn: [number, number, number][];
+  fall: [number, number, number][];
 }
 interface Head {
   /** from corner, how many; from index, how many */ parts: [number, number, number, number][];

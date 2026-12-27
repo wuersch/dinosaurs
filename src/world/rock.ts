@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { Rng, clamp, lerp, smooth } from '../core/rng';
 import { inside, noise2 } from './ground';
 import { FALLS, HALL, MOUNTAIN, MOUTH, TARN } from './lines';
-import { heightAt } from './terrain';
 /** The mountain as a solid: masses that stand side by side and behind each other, with the mouth, the hall and the tunnel cut out of them, and then a skin laid round what is left. */
 export type Make = 'beds' | 'sinter' | 'blocks';
 /* ------------------------------------------------ noise */
@@ -184,28 +183,8 @@ const tunnel = (x: number, y: number, z: number) => (x < 34 || x > 56 ? 9 : arch
 const chute = (x: number, z: number) => Math.max(Math.abs(x - FALLS.x) - 1.7, -85.6 - z);
 /* ------------------------------------------------ where the water comes down */
 /** the water up there, and how high it lies */ const LAKE = 19.3,
-  /** the bed it has cut for itself on the way to the edge: z, height */ BED: [number, number][] = [
-    [-100, LAKE - 0.15],
-    [-92, 18.9],
-    [-87.4, 18.3],
-    [-86, 17.5],
-    [-80, 17.3],
-  ],
-  /** where its middle is at each height: it does not fall in a straight line */ middle = (y: number) =>
-    FALLS.x + 0.3 * Math.sin(y * 0.42 + 0.6) * smooth(18, 14, y) * smooth(0, 3, y);
-/** shelves of the same beds, each broken off at another place: x, z, radius, height */
-const SHELVES: Mass[] = (
-  [
-    [33.2, -88.6, 3.9, 8.2],
-    [33.9, -85.9, 2.5, 6.9],
-    [30.9, -86.2, 2.2, 5.6],
-    [31.8, -84.9, 2.2, 4.1],
-    [35.7, -85.4, 1.9, 3.3],
-    [33.8, -84.1, 1.95, 2.3],
-    [30.6, -84.2, 1.4, 1.5],
-    [36.4, -84.3, 1.3, 1.2],
-  ] as const
-).map(([x, z, r, top], id) => ({ x, z, r, top, over: 0.12 * r, c: Math.cos(id * 1.9), s: Math.sin(id * 1.9), id: 900 + id }));
+  /** the slab it leaves the mountain over: how high, how far out */ SILL = 12.4,
+  BRINK = -84.9;
 /** The rock of A with the work of the water on it. It touches nothing further than a few metres from the fall. */
 const washed = (d: number, x: number, y: number, z: number) => {
   const t = Math.hypot(x - TARN.x, z - TARN.z) - TARN.r;
@@ -213,24 +192,29 @@ const washed = (d: number, x: number, y: number, z: number) => {
     /* the tarn lies in a flat place of its own */ d = Math.min(d, Math.max(t - 1.6, y - LAKE - 0.25));
     d = Math.max(d, -Math.max(t - 1.2, LAKE + 0.25 - y), -(Math.hypot(Math.max(0, t + 2.6), (y - LAKE - 0.2) * 3.2) - 2.6) / 2);
   }
-  if (Math.abs(x - FALLS.x) > 6 || z < -101) return d;
+  const side = x - FALLS.x;
+  if (side < -5.8 || side > 10 || z < -101) return d;
+  const n = noise3(x * 0.35, y * 0.4, z * 0.35) - 0.5,
+    /* a hollow behind the water, less and less deep to both sides */ back =
+      side > 0
+        ? lerp(lerp(-87.2, -84.3, smooth(2.6, 5.5, side)), -78.5, smooth(7.2, 9.8, side))
+        : lerp(-87.2, -78.5, smooth(2.4, 5.7, -side)),
+    cut = Math.max(back + 0.9 * n - z, y - 10.9 + 0.12 * side * side * 0.5);
   if (y < 12) {
-    let q = 9;
-    for (const m of SHELVES) q = Math.min(q, massAt(m, x, y, z, 2.4, 0.55));
-    if (q < 3) q -= relief.beds(x * 1.0 + 3, y, z) * 0.6;
-    const h = Math.max(0, 0.4 - Math.abs(d - q)) / 0.4;
-    d = Math.min(d, q) - h * h * 0.1;
+    d = Math.max(d, -cut);
+    /* its back is one wall: old hollows in it are filled */ d = Math.min(
+      d,
+      Math.max(z - back + 0.15 + 0.5 * n - relief.beds(x, y, z) * 0.2, y - 10.6, -88.6 - z, -2.6 - side, side - 7.4),
+    );
   }
-  let i = 1;
-  while (i < BED.length - 1 && z > BED[i]![0]) i++;
-  const [a, b] = [BED[i - 1]!, BED[i]!],
-    yc = lerp(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0]))),
-    dx = Math.abs(x - middle(y)),
-    /* a notch, wider above */ g = Math.max(dx - 0.95 - 0.35 * (y - yc) - 0.5 * (noise3(z * 0.4, y * 0.3, 2) - 0.5), yc - y),
-    w = 0.5,
-    h = Math.max(0, w - Math.abs(d + g)) / w;
-  if (z > -100) d = Math.max(d, -g) + h * h * w * 0.25;
-  /* and the face behind it is hollowed out */ return d + 0.75 * Math.exp(-((dx / 1.5) ** 2)) * smooth(7.6, 10, y) * smooth(18.5, 16, y);
+  /* over it a slab stands out, broken off on the left and on the right */ const top = SILL + 0.1 * n,
+    qu = (Math.abs((side + 0.3) / 3.7) ** 4 + Math.abs((z + 89.4) / (89.4 + BRINK)) ** 4) ** 0.25 * 3.9 - 3.9 + 0.45,
+    qv = Math.abs(y - (top - 0.85)) - 0.85 + 0.45,
+    q = Math.hypot(Math.max(qu, 0), Math.max(qv, 0)) + Math.min(Math.max(qu, qv), 0) - 0.45 + 0.15 * n;
+  d = Math.min(d, q);
+  /* and the water comes out of a cleft above it */ const up = (y - SILL) / 4.4,
+    cleft = Math.max(Math.abs(side + 0.25 * up + 0.5 * n) - 1.15 * Math.sqrt(Math.max(0, 1 - up * up)), SILL - y, up * 4.4 - 4.4, -93 - z);
+  return Math.max(d, -cleft);
 };
 /* ------------------------------------------------ the solid */
 /** metres in from the foot at which the core begins, by height */
@@ -404,41 +388,27 @@ export function skin(how: Make): Skin {
   geo.setIndex(idx);
   return { geo, ms: performance.now() - t0 };
 }
-/** The water, made from the rock it runs over. Above: x, y, z, half its width, on the way to the edge. Falling: for every height and every column across it how far out it is, which is as far as the furthest rock above that place, and how far it is there from the rock behind it. */
+/** The water. Each: height, z, half its width. The tarn on top; and what comes out of the cleft and falls clear of the rock, down to a little above the river, which it joins in a curve (brook.ts). */
 export const water = () => {
   const { f } = solid('beds'),
-    above: number[][] = [],
-    M = 16,
-    R = (v: number) => Math.round(v * 100) / 100;
+    R = (v: number) => Math.round(v * 1000) / 1000,
+    tarn: number[][] = [],
+    fall: number[][] = [];
   for (let i = 0; i <= 10; i++) {
     const u = -Math.cos((i / 10) * Math.PI);
-    above.push([TARN.x, LAKE, TARN.z + u * TARN.r, Math.max(0.6, Math.sqrt(1 - u * u) * TARN.r * 1.1)]);
+    tarn.push([LAKE, TARN.z + u * TARN.r, Math.max(0.6, Math.sqrt(1 - u * u) * TARN.r * 1.1)]);
   }
-  const lip = 17.6;
-  for (let z = TARN.z + TARN.r + 0.4; z < -86.6; z += 0.5) {
-    let y = LAKE;
-    while (y > lip && f(middle(y), y, z) > 0) y -= 0.04;
-    above.push([middle(y), y + 0.16, z, 0.75 + 0.1 * Math.sin(z)]);
+  /* level in the cleft, then over the brink and down as anything falls that was slow before */ const y0 = SILL + 0.17,
+    z0 = BRINK - 0.3;
+  for (let z = -92; z < z0; z += 0.6) fall.push([y0, z, 0.85]);
+  for (let t = 0; t < 1.5; t += 0.05) {
+    const y = y0 - 4.9 * t * t;
+    if (y < 2.2) break;
+    fall.push([y, z0 + 1.2 * t, 0.85 + 0.3 * smooth(0, 1.4, t)]);
   }
-  const rows: { y: number; x: number[]; z: number[]; gap: number[] }[] = [],
-    out = Array.from({ length: M + 1 }, () => -99),
-    foot = heightAt(FALLS.x, FALLS.z + 3.3);
-  /* half as wide as this: narrow in the notch, wider after every shelf */ const wide = (y: number) =>
-    0.62 + 0.3 * smooth(17, 11, y) + 0.45 * smooth(8.5, 6, y) + 0.45 * smooth(5, 2.5, y) + 0.12 * Math.sin(y * 1.7);
-  for (let y = lip + 0.15; y > foot; y -= 0.16) {
-    const x: number[] = [],
-      wall: number[] = [];
-    for (let j = 0; j <= M; j++) {
-      x.push(middle(y) + ((j / M) * 2 - 1) * wide(y));
-      let z = -79.5;
-      while (z > -92 && f(x[j]!, y, z) > 0) z -= 0.05;
-      wall.push(z);
-      out[j] = Math.max(out[j]! + 0.012, z + 0.07);
-    }
-    /* neighbours hold together */ const z = out.map((v, j) => Math.max(v - 0.12, (v * 2 + out[Math.max(0, j - 1)]! + out[Math.min(M, j + 1)]!) / 4));
-    rows.push({ y: R(y), x: x.map(R), z: z.map(R), gap: z.map((v, j) => R(Math.min(3, v - wall[j]!))) });
-  }
-  return { above: above.map((q) => q.map(R)), rows };
+  /* must be none: places on the sheet that lie in the rock */ let sunk = 0;
+  for (const [y, z, w] of fall) for (let u = -1; u <= 1; u += 0.1) if (Math.abs(u) < 0.95 && z! > -86 && f(FALLS.x + u * w!, y!, z!) < 0.02) sunk++;
+  return { tarn: tarn.map((q) => q.map(R)), fall: fall.map((q) => q.map(R)), sunk };
 };
 /** What hangs from the rims: every mass has a fringe on the side that is free. */
 function drips(all: Mass[], f: ReturnType<typeof solid>['f'], pos: number[], idx: number[], nor: number[]) {

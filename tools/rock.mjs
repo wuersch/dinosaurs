@@ -78,6 +78,8 @@ const r = await page.evaluate(async (err) => {
   return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: K.water(), ms: performance.now() - t0 };
 }, err);
 await browser.close();
+if (r.water.sunk) throw new Error(`the water lies in the rock at ${r.water.sunk} places`);
+delete r.water.sunk;
 const { pos, nor, inf, idx } = r;
 let head = JSON.stringify({
   key: rockKey(),

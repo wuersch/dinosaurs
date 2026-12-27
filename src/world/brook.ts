@@ -154,10 +154,6 @@ export function brook(f: Sower) {
       f.grow(s, x, z, k, tint, yaw);
   if (theFall()) {
     /* what has come down with the water, and what likes the spray */ for (const [s, x, z, k] of [
-      ['block', 29.4, -82.6, 1.05],
-      ['block', 37.6, -82.7, 1.3],
-      ['block', 30.6, -81.2, 0.5],
-      ['block', 35.7, -81.2, 0.75],
       ['fern', 29.0, -80.9, 0.75],
       ['fern', 36.9, -80.9, 0.95],
       ['fern', 38.6, -81.7, 1.1],
@@ -184,6 +180,7 @@ export function brook(f: Sower) {
           return [q.x - q.dz * side * (q.w + d) + q.dx * l, q.z + q.dx * side * (q.w + d) + q.dz * l];
         },
         u = r.next();
+      if (theFall() && Math.hypot(q.x - FALLS.x, q.z - FALLS.z) < 6 && u < 0.36) continue;
       if (u < 0.26 - 0.05 * green) put('rock', ...at(r.range(-0.1, 0.35)), ford ? r.range(0.16, 0.26) : r.range(0.2, 0.55), 6);
       else if (u < 0.485) put('pebble', ...at(r.range(-0.9, 0.7)), r.range(0.8, 1.8));
       else if (ford) continue;
@@ -313,28 +310,37 @@ export function buildStream(scene: THREE.Scene) {
     above = fall ? [] : upperWater();
   let s = 0;
   if (fall) {
-    fall.above.forEach(([x, y, z, w], i) => {
-      const p = fall.above[i - 1];
-      if (p) s += Math.hypot(x - p[0], y - p[1], z - p[2]);
-      row(x, y, z, 1, 0, w, s, 0.03);
-    });
-    /* each row is one height; where it lies on a shelf two rows are far apart, and there it is flat and white */ const S = Array.from({ length: M + 1 }, () => s),
-      white = Array.from({ length: M + 1 }, () => 0);
-    fall.rows.forEach((r, i) => {
-      const q = fall.rows[i - 1];
-      row(0, r.y, 0, 0, 0, 0, 0, 1);
-      for (let j = 0; j <= M; j++) {
-        const v = pos.length / 3 - M - 1 + j,
-          run = q ? r.z[j]! - q.z[j]! : 0,
-          mid = r.x[M / 2]!;
-        S[j]! += Math.hypot(run, 0.16);
-        white[j] = Math.max(white[j]! * 0.8, q && q.gap[j]! > 0.5 && r.gap[j]! < 0.3 ? 1 : 0, Math.min(1, run / 0.5));
-        pos[v * 3] = r.x[j]!;
-        pos[v * 3 + 2] = r.z[j]!;
-        inf.splice(v * 4, 4, S[j]!, r.x[j]! - mid, (1 - Math.abs((j / M) * 2 - 1)) * 0.4, Math.max(0.35, 0.16 / Math.hypot(run, 0.16)));
-        foam[v] = white[j]!;
-      }
-      s = S[M / 2]!;
+    for (const [y, z, w] of fall.tarn) row(FALLS.x, y, z, 1, 0, w, z, 0.03);
+    const B = BENDS[0]!,
+      end = fall.fall[fall.fall.length - 1]!,
+      /* the curve at the bottom: down first, then out along the river */ path = [...fall.fall],
+      n = 12;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n,
+        at = (a: number, c: number, b: number) => a * (1 - t) ** 2 + 2 * c * t * (1 - t) + b * t * t;
+      path.push([at(end[0], B.y + 0.06, B.y), at(end[1], end[1] + 0.12, B.z), end[2]]);
+    }
+    path.forEach(([y, z, w], i) => {
+      const p = path[i - 1],
+        q = path[i + 1] ?? p!,
+        /* 0 as it falls, 1 where it is the river */ t = Math.max(0, (i - fall.fall.length + 1) / n),
+        k = t * t * (3 - 2 * t);
+      if (p) s += Math.hypot(y - p[0], z - p[1]);
+      row(FALLS.x, y, z, 1, 0, w, s, Math.max(0.03, i < 2 ? 0.03 : (1 - k) * Math.min(1, Math.abs(q[0] - y) / Math.max(0.01, Math.abs(q[1] - z)))));
+      if (!i) idx.length -= M * 6;
+      if (t)
+        for (let j = 0; j <= M; j++) {
+          const v = pos.length / 3 - M - 1 + j,
+            u = (j / M) * 2 - 1,
+            W = B.w * 1.55,
+            X = B.x + B.dz * u * W,
+            Z = B.z - B.dx * u * W;
+          pos[v * 3] = pos[v * 3]! + (X - pos[v * 3]!) * k;
+          pos[v * 3 + 2] = pos[v * 3 + 2]! + (Z - B.z) * k;
+          inf[v * 4 + 1] = inf[v * 4 + 1]! + (u * W - inf[v * 4 + 1]!) * k;
+          inf[v * 4 + 2] = inf[v * 4 + 2]! + (B.y - heightAt(X, Z) - inf[v * 4 + 2]!) * k;
+          foam[v] = smooth(0, 0.6, t);
+        }
     });
   }
   above.forEach(({ at: [x, y, z], w, steep }, i) => {
@@ -372,7 +378,8 @@ export function buildStream(scene: THREE.Scene) {
       s + q.s,
       -smooth(MOUTH_WIDE.over + 1, 0, BENDS[BENDS.length - 1]!.s - q.s),
     );
-    /* the pool under it is not one skin with the fall */ if (!i) idx.length -= M * 6;
+    if (fall) for (let j = 0; j <= M; j++) foam[pos.length / 3 - 1 - j] = 1 - smooth(0, 2.4, q.s);
+    /* the pool under it is not one skin with the fall */ else if (!i) idx.length -= M * 6;
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

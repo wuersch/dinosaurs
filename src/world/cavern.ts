@@ -8,8 +8,8 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { TRY, buildMountain, rocks } from './mountain';
-import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
+import { TRY, buildMountain, rocks, theFall } from './mountain';
+import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -467,6 +467,7 @@ export function cavern(f: Sower) {
     ok: (x, z) => {
       const out = z + 84.4 - Math.abs(x - 20) * 0.05;
       return out > 0 &&
+        /* there the shelves of the waterfall stand */ (!theFall() || Math.abs(x - FALLS.x) > 5.6) &&
         out < 1.9 &&
         Math.abs(x - MOUTH.x) > 4.6 &&
         Math.hypot(x - HEARTH.x, z - HEARTH.z) > 2.6 &&
