@@ -326,12 +326,14 @@ export class Mural {
     this.body(s, -2, col);
     g.save();
     g.globalCompositeOperation = 'source-atop';
-    const [bx, by] = s[3]!;
-    for (let i = 0; i < 240; i++) {
+    /* over all of him, to the tip of the nose, as thick everywhere */ const x0 = Math.min(...s.map((q) => q[0] - q[2])),
+      x1 = Math.max(...s.map((q) => q[0] + q[2])),
+      top = Math.max(...s.map((q) => q[1] + q[2]));
+    for (let i = 0; i < 6.4 * (x1 - x0) * top; i++) {
       g.globalAlpha = 0.16;
       g.fillStyle = r.next() < 0.5 ? STRAW : '#6d2b1d';
       g.beginPath();
-      g.arc(this.X(bx + r.range(-3.6, 3.6)), this.Y(by + r.range(-1.8, 3.4)), r.range(8, 34), 0, 7);
+      g.arc(this.X(r.range(x0, x1)), this.Y(r.range(0, top)), r.range(8, 34), 0, 7);
       g.fill();
     }
     g.restore();
