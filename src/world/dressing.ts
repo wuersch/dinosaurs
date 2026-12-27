@@ -6,6 +6,7 @@ import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, 
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { rockEdge, rockMask } from './stone';
+import { ridgeDist } from './ridge';
 import { streamDist } from './stream';
 import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
@@ -38,6 +39,7 @@ export const woods = (s: string, x: number, z: number) =>
     (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
   /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
   dry(x, z) &&
+  /* leaves come up to the foot of the ridge, trees keep off it */ ridgeDist(x, z) > (TREES.includes(s) ? 1.3 : 0.45) &&
   !hers(x, z) &&
   CLEARED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
   /* the friend walks straight from one of his points to the next */ !(

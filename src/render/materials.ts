@@ -329,7 +329,10 @@ export const cliffMaterial = () =>
 /** the same rock, for the sun's picture of what stands in its way */
 export const rockShade = (uniforms: Record<string, THREE.IUniform>) =>
   depthMat(`uniform vec3 uLow; uniform float uSize; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position*uSize+uLow,1.); }`, {}, uniforms);
-export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true) =>
+/** The ridge joins the two rocks: under it lie the mountain's beds, over them goes the camp's cool grey in large blots, with its brown patches. */
+const BLEND = /* glsl */ `{ float g=smoothstep(.40,.46,n.a*.55+m.r*.45+.10*shade); vec3 k=mix(vec3(.66,.67,.65),vec3(.72,.62,.48),smoothstep(.53,.58,m.b)); k=mix(k,vec3(.50,.55,.58),shade*.8); c=mix(c,k,.30+.45*g); dens=mix(dens,.30+.16*mid+.24*shade+.10*smoothstep(.53,.58,m.b),.30+.45*g); }`,
+  /** and last its moss, on whatever lies flat, and its slanting hatching on whatever is turned from the sun */ OVERGROWN = /* glsl */ `{ float mo=smoothstep(.60,.70,N.y*.78+(m.r-.5)*.42+(m.a-.5)*.26+(n.a-.5)*.3); c=mix(c,mix(vec3(.62,.70,.42),vec3(.46,.59,.38),smoothstep(.52,.57,m.b)),mo*.82); dens=mix(dens,.40+.12*smoothstep(.52,.57,m.b),mo*.8); ink*=1.-.6*mo; ink=max(ink,hatch(vW,normalize(vec3(.6,.7,-.4)),px,.6,m.a)*shade*(1.-mo)*.55*smoothstep(.47,.53,m.r*.55+n.a*.45)*smoothstep(26.,64.,px/K)); } `;
+export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true, /** the ridge: with some of the camp's rock in it */ blend = false) =>
   mat({
     uniforms,
     side: hull ? THREE.BackSide : THREE.FrontSide,
@@ -355,7 +358,9 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
   ${
     lifts
       ? ''
-      : `/* the warm ground's own: every bed a wash of its own, sand, ochre, rose; the thin ones rust */ float warmth=0.; { float b=mod(id,18.); bool thin=b==1.||b==4.||b==6.||b==8.||b==11.||b==15.; vec3 w=thin?vec3(.74,.44,.29):h<.36?vec3(.91,.73,.48):h<.66?vec3(.87,.63,.45):vec3(.93,.80,.56); w=mix(w,w*vec3(.92,.84,.80),smoothstep(.52,.57,n.b+(m.a-.5)*.2)); w=mix(w,w*vec3(.68,.66,.76),shade); warmth=.84*(1.-.30*flat_); c=mix(c,w,warmth); dens=mix(dens,.36+.13*smoothstep(.50,.55,m.b)+.20*shade+(thin?.10:0.),warmth); }`
+      : blend
+        ? BLEND
+        : `/* the warm ground's own: every bed a wash of its own, sand, ochre, rose; the thin ones rust */ float warmth=0.; { float b=mod(id,18.); bool thin=b==1.||b==4.||b==6.||b==8.||b==11.||b==15.; vec3 w=thin?vec3(.74,.44,.29):h<.36?vec3(.91,.73,.48):h<.66?vec3(.87,.63,.45):vec3(.93,.80,.56); w=mix(w,w*vec3(.92,.84,.80),smoothstep(.52,.57,n.b+(m.a-.5)*.2)); w=mix(w,w*vec3(.68,.66,.76),shade); warmth=.84*(1.-.30*flat_); c=mix(c,w,warmth); dens=mix(dens,.36+.13*smoothstep(.50,.55,m.b)+.20*shade+(thin?.10:0.),warmth); }`
   }
   /* what lies flat is dusty and pale, with a little lichen */ c=mix(c,mix(vec3(.93,.86,.70),vec3(.78,.76,.50),smoothstep(.57,.61,m.b+(f.a-.5)*.1)*.7),flat_*.8); dens=mix(dens,.16+.14*smoothstep(.57,.61,m.b),flat_*.85);
   { /* round the fall it is wet, dark and cool, and moss grows where the spray lies */ float fx=abs(vW.x-${fl(FALLS.x)}), k=smoothstep(-91.,-88.,vW.z), wet=smoothstep(2.5,2.2,fx-.10*max(0.,8.-vW.y)+(m.r-.5)*2.2+(f.a-.5)*.4)*k, mo=smoothstep(5.4,2.6,fx+(m.a-.5)*2.)*k*smoothstep(13.,8.,vW.y)*smoothstep(.56,.64,N.y*.62+(n.a-.5)*.55+(m.b-.5)*.45+.04); c=mix(c,vec3(.47,.53,.56),wet*.62); dens+=.26*wet; c=mix(c,mix(vec3(.60,.70,.40),vec3(.42,.56,.36),smoothstep(.5,.56,m.b)),mo*.85); dens+=.16*mo; ink*=1.-.5*mo; }
@@ -365,7 +370,7 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
   { /* hatching only where rock hangs over rock, and here and there in the shade */ float o=hatch(vW,normalize(vec3(.42,.80,.42)),px,.35+.5*under,m.a); ink=max(ink,o*max(shade*.40*smoothstep(.54,.60,n.g*.0+m.b),under*.62)*(1.-.5*flat_)); }
   /* from outside it gets dark on the way in */ { float o=smoothstep(.10,.16,vK.y+(m.r-.5)*.20)*.34+smoothstep(.34,.41,vK.y+(m.a-.5)*.22)*.33+smoothstep(.66,.74,vK.y+(m.r-.5)*.2)*.33; o*=1.-uCave; c=mix(c,mix(vec3(.46,.38,.34),vec3(.27,.24,.28),o),o*.92); dens+=1.05*o; }
   { /* the steps behind are paler: one stands before the other */ float b=${lifts ? 'smoothstep(-90.,-103.,vW.z+(m.r-.5)*4.)*step(vK.y,.02)' : '0.'}; dens*=1.-.45*b; ink*=1.-.45*b; c=mix(c,vec3(.72,.77,.80),.35*b*shade); }
-  float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
+  ${blend ? OVERGROWN : ''}float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** The warm ground's water: pools, run-offs, the lake. vD = metres of it. */
 export const poolMaterial = () =>
