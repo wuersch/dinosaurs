@@ -66,9 +66,9 @@ From outside the hall is dark up to the foot of its back wall, and the dark arri
 - Nothing hangs in the air, and nothing from inside the mountain may show through its skin.
 
 ## Colour script, warm ground
-Behind the tunnel. The same beds, but every one with a wash of its own: sand, ochre, rose, the thin ones rust. Ground ochre and rose, without blue.
+Behind the tunnel. The same beds, but every one with a wash of its own: sand, ochre, rose, the thin ones rust. Ground ochre and rose, without blue: at the gate the last blue patches close, then comes plain ochre, then the first rose. No patch changes its colour half way.
 - **Hot water is the loudest colour in the game's rock:** blue-green, then straw at the rim, orange, rust down the wall. The one geyser lies flat in the ground with rings of blue, green, straw, orange and rust. The basins are calm.
 - Plants are few: rust and orange tufts at rocks and basins, one bare tree against the sky.
 - White is only steam, and only over the water and the warm stones. Horizon: blue-grey volcano, one line of orange.
 - At night the gate is lit from within, and its light falls out over the ground: that is the way home.
-- **Open** (fresh reviewer, 2026-12-27, see MAP_PLAN, run "rock"): the camp's rock is grey with moss, brown patches and slanting hatching, this one is cream and hatched along its beds. Whether they move closer together is the user's decision.
+- **Beside the camp** (fresh reviewer, 2026-12-27, see MAP_PLAN, run "rock"): the camp's rock is grey with moss, brown patches and slanting hatching, this one is cream and hatched along its beds. Decided by the user: both stay, and the ridge of run 5b is a blend that joins them, the mountain's beds with some of the camp's moss, brown and slanting hatching.

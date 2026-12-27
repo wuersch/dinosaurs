@@ -135,6 +135,7 @@ Tried with 2,734 more plants, sown to the whole outer edge and denser than today
 | Before the cave | 6.5 | 6.8 |
 
 - **Why so little:** only what lies within 26 to 36 m and in the picture is drawn. At most 75 things more were drawn at these spots.
+- **These numbers are too high** (found on 2026-12-27, see run "rock"): `reserve` let the graphics chip clock down between pictures. The conclusion holds, the forest costs even less than shown; run 6 measures it anew.
 - **How exact:** the same spot varies by 1 to 5 ms between two measurements, so a difference below 1 ms means nothing.
 - **Not covered:** the mountain, running, the iPad. A camera that tilts up in the clearing sees further and has to be measured in run 5.
 - The forest reads as deep from the ground, and he stays easy to see: ![](survey/plan_forest_try.jpg)
@@ -362,7 +363,7 @@ Before (state after run 5) and after: ![](survey/rock_before_after.jpg)
 
 - 17.7 ms is a normal picture at 60 a second, the display is never quite on time. The first walk from the clearing through hall and tunnel to the lake after a fresh start, 2,422 pictures in 42 s: slowest 17.7 ms, always at full size.
 - Loading: first picture after 2.1 s, six starts, all between 2.06 and 2.11 s.
-- **`reserve` says 17.8 ms for the hall, and that is wrong.** It waits for the graphics chip after every single picture; the chip clocks down in the pauses, and the same picture then costs anything from 11.9 to 19.5 ms. The last column above was measured with ten pictures between two waits, which leaves the chip no pause: 5.7 to 5.9 ms in the hall. Older numbers from `reserve` in this file may be too high for the same reason. The tool itself is unchanged.
+- **`reserve` says 17.8 ms for the hall, and that is wrong.** It waits for the graphics chip after every single picture; the chip clocks down in the pauses, and the same picture then costs anything from 11.9 to 19.5 ms. The last column above was measured with ten pictures between two waits, which leaves the chip no pause: 5.7 to 5.9 ms in the hall. **All numbers from `reserve` before 2026-12-27 were too high for this reason,** here and in the other documents, by up to three times. The tool is corrected since: ten pictures, then one wait. A repeat differs by 0.2 ms at most. All its spots now, in ms: home 7.0, mere 7.9, stall 6.6, camp edge 9.6, camp middle 8.5, before the cave 5.9, hall 5.8, tunnel 5.1, warm ground 4.7.
 - Where the hall's 5.8 ms go: people and animals 1.1, ground 0.8, rock 0.3, his shadow by the fire 0.3, he himself 0.2; the painting of the page alone is 2.8.
 
 **The three small flaws,** all gone; besides these places nothing about the look has changed:
@@ -372,14 +373,15 @@ Before (state after run 5) and after: ![](survey/rock_before_after.jpg)
 
 **Checks repeated:** `around` 381 walks from outside and 144 from inside, solid but for mouth and tunnel. `slice --from=caves` COMPLETE, all three shadow pictures, caught 0 times. `cheat --part=caves` all shut. `reach`, `check`, `check --only=lines`, `story`, `hints`, `room`, `warm` and the build pass, 0 console errors. `exact`: 25 of 31 pictures the same to the pixel; four show the flaws' places, two more (`den_bats`, `hero_card`) differ by 250 and 21 pixels that nobody can see. `warm` lists three places where he stops without rock or deep water before him; each is at the edge of a basin that can be seen.
 
-**A fresh reviewer** saw 19 pictures of camp, swamp, rock and warm ground, neither code nor references. Same world? **Rock: yes, with a reservation. Warm ground: partly, leaning yes.** He is found at once in all of them. What the reviewer named, nothing of it changed, the user decides:
-- The biggest difference of hand is the rock itself: the camp's is cool grey with moss and brown patches and slanting hatching, the mountain's and the warm ground's is cream with hatching along the beds. The one advice: a little of the camp's moss, brown and hatching on the lower boulders of the mountain, less on the warm rocks. Run 5b builds the ridge between the two and could join them.
+**A fresh reviewer** saw 19 pictures of camp, swamp, rock and warm ground, neither code nor references. Same world? **Rock: yes, with a reservation. Warm ground: partly, leaning yes.** He is found at once in all of them. What the reviewer named, and what the user decided on it:
+- The biggest difference of hand is the rock itself: the camp's is cool grey with moss and brown patches and slanting hatching, the mountain's and the warm ground's is cream with hatching along the beds. **Decided: run 5b joins the two,** see there. The mountain and the camp's rock stay as they are.
 - The warm ground is emptier than camp and swamp, and its small strokes are strewn evenly.
 - The volcano's frayed line differs from the blocky rock before it.
-- Plain faults: two pale shards in front of the rock at the end of the tunnel; the dark tunnel wall ends in a hard lower edge there; a white spike at the uppermost basin; the far ground stops in a hard edge against the paper; blue ground turns pink along a nearly straight seam; white shreds over the slabs in the lake.
+- **Plain faults at the end of the tunnel, repaired on 2026-12-27:** two pale shards in front of the rock (slivers of the gate that stayed when the mountain lifts off the page for him); the dark wall that seemed to hover (it throws a shadow on the floor at its foot now); the seam where blue ground turned pink (the blue patches close before the warm ground, the rose ones open behind it, ochre between). A first try let the blue fade into the rose; a fresh judge found it only softer, so it was done again. A second fresh judge, not told which was which, preferred the new picture in all three views.
+- Plain faults on the warm ground, still open: a white spike at the uppermost basin; a white band under the terrace; two pale slivers at the foot of the wall inside the tunnel; the far ground stops in a hard edge against the paper; white shreds over the slabs in the lake.
 
 ### Run 5b: ridge and camp
-The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. The ridge is built from the rock of the run "rock". The border is still the old one, and nothing else in the camp moves.
+The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. **The ridge and the lower boulders there are a blend** (user, 2026-12-27): the mountain's beds with some of the camp's moss, brown and slanting hatching. The mountain itself stays as approved, and so does the camp's rock. The border is still the old one, and nothing else in the camp moves.
 **Could go wrong:** the higher floor changes who sees whom, or what his neck reaches at the window; the reeds hide less; the step at the gate stops him or the guard; the ridge hides him or leaves a gap he can slip through; a boulder in the ring stands in somebody's daily round.
 **How you see it:** from the road, a wall of rock with the camp above it. In the camp, everything plays as you know it.
 
@@ -400,7 +402,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 **Done when**
 1. `map` before and after, with the forest between places measured: nest to camp and to swamp at least 18 m.
 2. Pictures from the ground at 12 spots, he is readable in each.
-3. `reserve` at ten spots, including four in the forest: below 14 ms.
+3. `reserve` (corrected on 2026-12-27) at ten spots, including four in the forest: below 14 ms. Measured before and after with the same tool; older numbers do not compare.
 4. `slice` passes.
 5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
 6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
@@ -416,7 +418,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 2. `reach` floods from the nest: all of the jungle in one piece, the camp only through the gate, the hall only through its mouth.
 3. `cheat` passes with new cases: over the ring from every side, berries and bread from outside.
 4. 40 chases that leave the roads: nobody stuck for more than 3 s, friend never lost; the finale from camp to swamp complete.
-5. A whole `slice` from a new save, and `reserve` below 14 ms at the spots of run 6.
+5. A whole `slice` from a new save, and `reserve` (corrected on 2026-12-27) below 14 ms at the spots of run 6.
 6. The trees in the east are solid. That is done first, before the jungle is opened; since run 2 it is known that they have no body.
 7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
 

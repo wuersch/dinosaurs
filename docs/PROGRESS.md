@@ -53,7 +53,7 @@ Two `shots` runs of the same code are not pixel-identical, because the game runs
 
 Added with the one story for camp and swamp:
 - `slice`: the whole chain from a new save; `--from=caves|swamp|volcano|camp` starts later. `cheat`: the shortcuts that must not work; `--part=camp|drum|caves` runs a third of it. `tools/bog.mjs` and `tools/den.mjs` hold what they share.
-- `reserve`: true ms per frame and what is left of 16.7 at five spots. `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
+- `reserve`: true ms per frame and what is left of 16.7 at nine spots (corrected on 2026-12-27, older numbers were too high, see MAP_PLAN, run "rock"). `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
 - `feel`: how often rocks stop him, from how far his steps wake a sleeper, how often a prompt lies on his body. Fixed steps, 7 s.
 - `story`: old saves (version 3) in six states, saves from places that are rock now, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
 

@@ -1,4 +1,4 @@
-// How many ms a frame really costs, and how much of the 16.7 is left. Drawn back to back with a GPU sync, so the display's rhythm hides nothing; the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--at=stall,camp] (--compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
+// How many ms a frame really costs, and how much of the 16.7 is left. Ten pictures are drawn back to back before the GPU is waited for, so the display's rhythm hides nothing and the GPU has no pause in which it would clock down (until 2026-12-27 it was waited for after every picture, which made the numbers up to three times too high); the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--at=stall,camp] (--compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip&new' }),
   all = process.argv.includes('--compare'),
@@ -53,31 +53,31 @@ const rows = await page.evaluate(
     } // one sheet per setting, so that taking turns costs nothing
     const names = Object.keys(V),
       sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px),
-      five = (k) => {
+      ten = (k) => {
         const [b, s, a] = V[k];
         far.brush = b;
         far.all = a;
         P.g = sheet[s];
         const t = performance.now();
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 10; i++) {
           g.step(1 / 60);
           g.render();
-          sync();
         }
-        return (performance.now() - t) / 5;
-      }; // five: the plants' shadows are redrawn every fifth frame
+        sync();
+        return (performance.now() - t) / 10;
+      }; // ten: the plants' shadows are redrawn every fifth frame
     for (const [spot, [x, z]] of Object.entries(S)) {
       if (!at.some((a) => spot.startsWith(a))) continue;
       if (spot.startsWith('cave'))
         dbg.story.caves.stage({ met: true, fed: true, entered: true, open: true, told: true, poses: 3, seen: true });
       dbg.teleport(x, z, 1.2);
       for (let i = 0; i < 240; i++) g.step(1 / 60);
-      for (const k of names) for (let i = 0; i < 4; i++) five(k);
+      for (const k of names) for (let i = 0; i < 4; i++) ten(k);
       const m = names.map(() => []);
       for (let r = 0; r < 24; r++)
         for (let q = 0; q < names.length; q++) {
           const n = (q + r) % names.length;
-          m[n].push(five(names[n]));
+          m[n].push(ten(names[n]));
         }
       names.forEach((k, n) => {
         const c = at_(m[n], 0.5);
