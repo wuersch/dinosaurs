@@ -230,7 +230,7 @@ export const groundMaterial = () =>
   c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
   float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }
   float ink=0.; { ink=hatch(p,normalize(vec3(.55,0.,.85)),px,.35+.6*hc,m.a)*max(hc*sh,.0)*.9; ink=max(ink,hatch(p,normalize(vec3(.8,0.,.6)),px,.25,m.a)*sh*.30*smoothstep(.45,.6,m.r)); }
-  ink=max(ink,jo*stone); dens=soak(dens,rv)*mix(wf,1.,max(vG.w*(1.-uCave),back)*smoothstep(48.,24.,farAt(vW))); ink*=inf*(1.-.3*(1.-sat(rv))); if(vW.x>44.&&vW.z<-66.){ /* behind the warm ground the land runs out into the paper, as mist */ float q=max(smoothstep(-119.5,-125.,vW.z+(m.r-.5)*4.+(f.a-.5)),smoothstep(77.,81.2,vW.x+(m.r-.5)*4.)); dens*=1.-q; ink*=1.-q; } put(c,dens,ink,m,0.); }`,
+  ink=max(ink,jo*stone); dens=soak(dens,rv)*mix(wf,1.,max(vG.w*(1.-uCave),back)*smoothstep(48.,24.,farAt(vW))); ink*=inf*(1.-.3*(1.-sat(rv))); if(vW.x>44.&&vW.z<-66.){ /* behind the warm ground the land runs out into the paper, as mist */ float q=max(smoothstep(-116.4,-121.8,vW.z+(m.r-.5)*4.+(f.a-.5)),smoothstep(77.,81.2,vW.x+(m.r-.5)*4.)); dens*=1.-q; ink*=1.-q; } put(c,dens,ink,m,0.); }`,
   });
 export const waterMaterial = () =>
   mat({
@@ -374,7 +374,7 @@ export const poolMaterial = () =>
     vert: /* glsl */ `in float aDepth; out vec3 vW; out float vD; void main(){ vW=position; vD=aDepth; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
     frag: /* glsl */ `in vec3 vW; in float vD; void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.07), m=nz(p*.3), f=nz(p*.9); float px=pxAt(vW),K=uRes.y/1080.; float e=vD+(m.a-.5)*.03; if(e<0.) discard;
   float rv=washIn(revealAt(vW.xz),m.a), wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float shore=vD/max(fwidth(vD),1e-5); float ink=(1.-smoothstep(1.*K,2.6*K,abs(shore-1.6*K)))*smoothstep(.30,.42,m.r)*.9;
-  float g=smoothstep(.60,.68,nz(vec3(p.x*.10+(m.a-.5)*.03,uTime*.012,p.z*.42)).b+(m.r-.5)*.1); vec3 c=mix(vec3(.55,.78,.76),vec3(.26,.58,.64),smoothstep(.12,.42,e)); { /* where it is shallow the colour of what lives in it shows: straw, then green */ float s=e+(m.r-.5)*.05; c=mix(c,vec3(.56,.76,.56),smoothstep(.24,.20,s)); c=mix(c,vec3(.93,.80,.42),smoothstep(.11,.08,s)); } float dens=(.34+.34*smoothstep(.08,.5,e)+.14*smoothstep(.5,.54,n.b))*(1.-.85*g); float sh=shadowAt(vW,m.a); dens+=.25*sh; put(c,soak(dens,rv)*wf,ink*inf,m,0.); }`,
+  float g=smoothstep(.60,.68,nz(vec3(p.x*.10+(m.a-.5)*.03,uTime*.012,p.z*.42)).b+(m.r-.5)*.1); vec3 c=mix(vec3(.55,.78,.76),vec3(.26,.58,.64),smoothstep(.12,.42,e)); { /* where it is shallow the colour of what lives in it shows: straw, then green */ float s=e+(m.r-.5)*.05; c=mix(c,vec3(.56,.76,.56),smoothstep(.24,.20,s)); c=mix(c,vec3(.93,.80,.42),smoothstep(.11,.08,s)); } float dens=(.34+.34*smoothstep(.08,.5,e)+.14*smoothstep(.5,.54,n.b))*(1.-.85*g); float sh=shadowAt(vW,m.a); dens+=.25*sh; if(vW.y<${fl(LAKE + 0.1)}){ /* the lake runs out into the same mist as the land behind it */ float q=max(smoothstep(-115.8,-121.6,vW.z+(m.r-.5)*4.+(f.a-.5)),smoothstep(77.,81.2,vW.x+(m.r-.5)*4.)); dens*=1.-q; ink*=1.-q; } put(c,soak(dens,rv)*wf,ink*inf,m,0.); }`,
   });
 /** A geyser: puffs of boiling water thrown up and falling back, blue in the shade, bare paper in the light. */
 export const geyserMaterial = () =>
