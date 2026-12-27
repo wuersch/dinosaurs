@@ -1,7 +1,7 @@
 // The stone ring round the camp is tight: with the border of the land switched off he walks against it from every side, from outside and from inside, and may get in and out only through the gate. The boulders beside the gate count as part of it.
 // First the ground is flooded from the nest for a body as wide as his, then he walks. usage: ring [--flood: only that] [--map: a picture of it all, captures/ring.png]
 import { chromium } from 'playwright-core';
-import { URL_ } from './lib.mjs';
+import { MORE, URL_ } from './lib.mjs';
 const errors = [],
   only = process.argv.includes('--flood');
 /** one half of the walks each, in a browser of its own */
@@ -19,7 +19,7 @@ async function run(half) {
     if (b === t) throw new Error('edgeAt not found in terrain.ts');
     await r.fulfill({ response: q, body: b });
   });
-  await page.goto(URL_ + '?new&skip&steer=screen');
+  await page.goto(URL_ + '?new&skip&steer=screen' + MORE);
   await page.waitForFunction(() => window.dbg, null, { polling: 50, timeout: 20000 });
   const r = await page.evaluate(
     async ([only, half]) => {

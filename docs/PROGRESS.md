@@ -64,6 +64,10 @@ Added with the mountain:
 Added with the closed ring (run 5b):
 - `ring`: floods the ground from the nest with the gate shut, then walks against the stone ring from every side with the border switched off. Only the gate may let him in. `--flood` only the first part, `--map` draws every walk. Two browsers side by side, about 45 s.
 
+Added with the camp's high ground (on trial, `?camp=wall` or `?camp=steps`):
+- `high <dir>`: the face from the road, the gate and above, both ways side by side; `--of=now` the land without it.
+- `rock --of=wall`, `--of=steps` make the two faces. `MORE='&camp=wall'` before any tool that opens the game adds to its address.
+
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
 - `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `places <dir>`: the places the user photographed, as they are now. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.

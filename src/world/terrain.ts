@@ -2,9 +2,10 @@ import { STREAM } from './stream';
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
-import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
+import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
+import { FACE, high } from './high';
 import { ROCK, darkAt, rockMask } from './stone';
 import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
@@ -16,7 +17,10 @@ export function pondDist(x: number, z: number) {
     a = Math.atan2(dz, dx);
   return Math.hypot(dx, dz) - POND.r * (1 + 0.13 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 5));
 }
-export function heightAt(x: number, z: number) {
+export const heightAt = (x: number, z: number) => land(x, z);
+/** side: the ground above the camp's face (0) or below it (1), also where the other one lies */
+export function land(x: number, z: number, side?: 0 | 1) {
+  const up = FACE && high(x, z, side);
   const r = Math.hypot(x, z);
   let h =
     (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.7 * smooth(3, 12, r) +
@@ -25,7 +29,8 @@ export function heightAt(x: number, z: number) {
     const d = Math.hypot(x - CAMP.x, z - CAMP.z);
     /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor =
       0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25;
-    h = h + (floor - h) * (1 - smooth(17, 26, d));
+    h = h + (floor - h) * (1 - smooth(17, 26, d)) * (up ? up.rim : 1);
+    if (up) h += HIGH.up * up.lift;
   }
   const p = pondDist(x, z);
   h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);

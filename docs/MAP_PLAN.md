@@ -12,7 +12,7 @@ How the world should be, as one place. Nothing in the world was changed for this
 - The pond at home has no rill and no spring.
 - The look and the form of mountain, cave mouth, tunnel and gate get a run of their own, "rock", before 5b.
 
-**Changed by the user on 2026-12-27, after run 5b:** there is no ridge between the camp and the people's road, and the camp's floor stays as low as it was. Only the two gaps in the ring are closed. Where the text below or the drawn map shows a ridge or a higher camp, this holds.
+**Changed by the user on 2026-12-27, after run 5b:** there is no ridge between the camp and the people's road. The two gaps in the ring are closed. The whole camp is to stand on high ground with a face of rock towards the road, see "Run 5b, second try"; until that is chosen and built its floor stays as low as it was. Where the text below or the drawn map shows a ridge or a higher camp, this holds.
 
 **The rule for barriers:** no *invisible* walls. What he can see and understand may stop him anywhere, also inside the jungle: rock, water, a thicket.
 
@@ -190,6 +190,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 5 Mountain | Rock and height | Large | about 45 min |
 | Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
 | 5b Ridge and camp | Rock and height at the camp | Small | stopped on 2026-12-27, only the gaps are closed |
+| 5b, second try | The camp on high ground | Medium | one stretch shown in two ways, waiting for the choice |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
 
@@ -394,6 +395,35 @@ The ridge, the camp's higher floor and the two gaps in the stone ring. Not optio
 2. The stored trace passes in `check`, as it was stored before this run and not recorded anew.
 3. `cheat --part=camp` passes, and so does a walk against ridge and ring from every side: no way over or through, except the gate.
 4. Pictures and a try with real keys at the three places that depend on height: the window (he gets the bread), the reeds (they hide him), the gate (guard, frog, way in and out).
+
+### Run 5b, second try: the camp on high ground
+**Replaces run 5b (user, 2026-12-27). Planned, one stretch built in two ways, waiting for the user's choice.** The game is as it was; `?camp=wall` and `?camp=steps` show it.
+
+![](survey/run5b_two_faces.jpg)
+
+**How high:** all of the camp rises by 3 m, by the same amount everywhere, with the ring and the ground just outside it. The camp was a bowl that lay lower than the road (fire 0.35 m, road beside it 0.9 to 2.1 m). Now: fire 3.35, rim about 5.2, foot of the face about 1.5. The face is up to 3.7 m high. Numbers and lines: `HIGH` in `lines.ts`.
+
+**Where it ends**
+| Side | How |
+|---|---|
+| Road, east | The face, from the gate round to the north, 3 to 5 m outside the ring. It grows out of the ground beside the gate, because the road goes down there |
+| Mountain, north | A wooded slope over 18 m, ends before the mountain's foot |
+| West | Does not end: it runs on to the edge of the world. The hollow with the mushroom ring lies on it |
+| Nest, south | A slope over 18 m. The way climbs about 5 m to the gate |
+| Granny's glade | Not touched. The old path to the hollow climbs instead |
+
+Everywhere but at the face it is a slope he can walk, up to the stones of the ring, which stop him.
+
+**What it touches**
+- **Stored trace:** place, heading, events and people are the same to the last digit in all eight scenes, with either face. Only his head's position differs, by the lift and by how he stands on the slope. The trace holds that height, so with the camp raised it cannot pass literally. For that the ground must rise from 21 m south of the ring's middle; with less, one more person grows suspicious.
+- **The way to the gate** is up to 25 degrees steep over a short stretch (17 today), the road down from the gate 27 (16 today).
+- **Chase, friend, cavemen:** they find their way on the flat, so nothing changes there. Not yet played through.
+- **Old saves** hold no height. 5 to 7 m² of verge under the face are shut; whoever was saved there is pushed onto the road.
+- **Run 6** plants on the slope, keeps the strip above the face low so that the ring is seen from the road, and plants nothing in the face (`inFace`). **Run 7** opens the slope; the face needs its bodies all the way round, and `ring` has to pass again.
+
+**Looking in from the foot:** with his neck right up his head is about 1.5 m above the edge, but the stones of the ring still stand between him and most of the camp. Nobody noticed him at five places, 20 s each.
+
+**Still to do after the choice:** the face north of z -49 (a bare bank now), shade and look at dusk and night, frame time, `slice`.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.

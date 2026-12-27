@@ -34,6 +34,7 @@ import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
+import { FACE, highDist } from '../world/high';
 import { CAMP, STALL, SHORE, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
 /** The totem: how high it is, by how much it leans once it is hit, and where to: away from the drum, or the loop would fall off by itself. How high his mouth has to go to lift the loop over the top */
 const TOP = 3.4,
@@ -264,6 +265,10 @@ export class Jungle implements Region {
       this.s.g.world.reveal.splash(p.x, p.z, 2.6, 1.4, 1);
   }
   // ---------------------------------------------------------------- what the player may do right now
+  /** on the road under the face of the camp's high ground the camera looks up past him, to the camp */ get rise() {
+    const { x, z } = this.s.g.hero.pos;
+    return FACE && x > -8 && x < 9 && z < -26 && z > -44 && highDist(x, z) > 0 ? 6 : 0;
+  }
   get busy() {
     return this.midway || this.nap >= 0;
   }

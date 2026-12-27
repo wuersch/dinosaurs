@@ -4,6 +4,8 @@ import { swampland } from './bog';
 import { brook, meadow } from './brook';
 import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
+import { inFace } from './face';
+import { FACE } from './high';
 import { CAMP, NEST_TRAIL, POND } from './lines';
 import { lineOf, trailDist } from './ways';
 import { Sower, type Bed } from './sow';
@@ -22,6 +24,18 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   brook(f);
   meadow(f);
   stones(f);
+  if (FACE) {
+    /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
+      (i) =>
+        (!['crag', 'ridge', 'boulder', 'waymark'].includes(i.s) && inFace(FACE!, i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
+        /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22),
+    );
+    for (const i of out) {
+      const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
+      if (k >= 0) solid.splice(k, 1);
+    }
+    return f.items.filter((i) => !out.includes(i));
+  }
   return f.items;
 }
 /** Round the nest, by hand. Composition first: a stage, a dark frame behind it, low things in front, three ways out. */

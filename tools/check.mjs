@@ -2,7 +2,7 @@
 // usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
-import { URL_, readFileSync, writeFileSync } from './lib.mjs';
+import { MORE, URL_, readFileSync, writeFileSync } from './lib.mjs';
 import { madeWith, rockKey } from './rockkey.mjs';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
   accept = process.argv.includes('--accept'),
@@ -23,7 +23,7 @@ page.on('console', (m) => {
 await page.addInitScript(() => {
   window.requestAnimationFrame = () => 0;
 });
-/* time moves only through step() */ await page.goto(URL_ + '?new&skip&steer=screen');
+/* time moves only through step() */ await page.goto(URL_ + '?new&skip&steer=screen' + MORE);
 await page.waitForFunction(() => window.dbg, null, { polling: 100, timeout: 20000 });
 const all = {
   /** fixed input: a run through the camp, a sneak, the swamp with a dive, a night, and far away from everybody */
@@ -517,7 +517,8 @@ const all = {
     if (!r.length) ok('lines: every way and all the water is as it should be', true);
   };
 /* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
-  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm'));
+  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
+  ok('wall.bin and steps.bin fit face.ts (else: node tools/rock.mjs --of=wall, --of=steps)', ['wall', 'steps'].every((n) => madeWith(n) === rockKey(n)));
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

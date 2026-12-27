@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 export const MOUTH = 'f',
   SNEAK = 'c';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
+/** more for the address, for every tool that opens the game: MORE='&camp=wall' node tools/ring.mjs */ export const MORE = process.env.MORE ?? '';
 export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false } = {}) {
   const browser = await chromium.launch({
     channel: 'chrome',
@@ -35,7 +36,7 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady 
     });
   /* the bots think in directions on the screen */ if (!/steer=/.test(query))
     query += (query.includes('?') ? '&' : '?') + 'steer=screen';
-  await page.goto(url + query);
+  await page.goto(url + query + MORE);
   await page
     .waitForFunction((n) => window.dbg?.game.frames > n, steady ? 3 : 2, { timeout: 20000 })
     .catch(() => errors.push('never started'));

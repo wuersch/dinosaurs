@@ -329,26 +329,27 @@ export const cliffMaterial = () =>
 /** the same rock, for the sun's picture of what stands in its way */
 export const rockShade = (uniforms: Record<string, THREE.IUniform>) =>
   depthMat(`uniform vec3 uLow; uniform float uSize; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position*uSize+uLow,1.); }`, {}, uniforms);
-export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true) =>
+export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true, /** the face of the camp's high ground: its second number says where rock hangs right over it, and only there it is dark */ face = false) =>
   mat({
     uniforms,
     side: hull ? THREE.BackSide : THREE.FrontSide,
-    vert: /* glsl */ `in vec4 aRock; uniform vec3 uLow; uniform float uSize; out vec3 vW,vN; out float vB; out vec4 vK; void main(){ vec3 w=position*uSize+uLow; ${
+    vert: /* glsl */ `in vec4 aRock; uniform vec3 uLow; uniform float uSize; out vec3 vW,vN; out float vB; out vec4 vK; ${face ? 'out vec2 vO;' : ''} void main(){ vec3 w=position*uSize+uLow; ${
       hull
         ? `float px=pxAt(w), v=nz(w*.21).r; w+=normal*(1.2+2.4*smoothstep(.3,.7,v)+1.1*smoothstep(.2,-.7,normal.y))*clamp(px/40.,.5,1.3)*uRes.y/1080./px;`
         : ''
-    } vW=w; vN=normal; vK=aRock; vB=aRock.z*18.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-    frag: /* glsl */ `in vec3 vW,vN; in float vB; in vec4 vK;
+    } vW=w; vN=normal; vK=aRock; ${face ? 'vO=aRock.yw; vK.yw=vec2(0.);' : ''} vB=aRock.z*18.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    frag: /* glsl */ `in vec3 vW,vN; in float vB; in vec4 vK; ${face ? 'in vec2 vO;' : ''}
  float line(float c,float w,float K){ return 1.-smoothstep(w*.4*K,w*K,min(fract(c),1.-fract(c))/max(fwidth(c),1e-5)); }
  float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
   /* the far side of the gate goes with it, or slivers of it would hang there */ if(${lifts ? 1 : 0}==1&&(vW.x<${fl(LIFTS.x + 2.4)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
   ${lifts ? '' : '/* a thorn on the rim of the topmost basin, left over from making the rock */ if(vW.y>2.06&&distance(vW.xz,vec2(54.03,-106.64))<.42) discard;'}
   /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes; a cleft in the lip of the mouth comes with the rock round it */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.05,.012)+.4).a,nz(vW*vec3(.012,.05,.012)+.9).a)-.5)*6.+(vec2(m.a,m.r)-.5)*1.2; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.+${lifts ? '1.1*smoothstep(17.3,16.8,vW.x)*smoothstep(.22,.42,vK.y)*smoothstep(.85,.65,vK.y)*smoothstep(6.2,6.6,vW.y)' : '0.'}))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
-  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; /* and on the warm ground, wherever the picture is taken through a rock: ink that faces away is no outline */ if(uSph[1].x>50.&&uSph[1].z<-79.){ vec3 a=uCam,d=uSph[1].xyz-a; float t=dot(vW-a,d)/dot(d,d); if(t>0.&&t<1.02&&length(vW-a-d*t)<8.&&dot(normalize(vW-a),normalize(vN))>.15) discard; } ${lifts ? '' : '{ vec3 a=uCam,d=uSph[1].xyz+vec3(0.,.6,0.)-a; float t=dot(vW-a,d)/dot(d,d); if(t>.5&&t<1.02&&length(vW-a-d*t)<2.5) discard; }'} put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
+  ${hull && face ? '/* no line where turf meets turf */ if(vO.y>.05&&vN.y>.45) discard;' : ''}${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; /* and on the warm ground, wherever the picture is taken through a rock: ink that faces away is no outline */ if(uSph[1].x>50.&&uSph[1].z<-79.){ vec3 a=uCam,d=uSph[1].xyz-a; float t=dot(vW-a,d)/dot(d,d); if(t>0.&&t<1.02&&length(vW-a-d*t)<8.&&dot(normalize(vW-a),normalize(vN))>.15) discard; } ${lifts ? '' : '{ vec3 a=uCam,d=uSph[1].xyz+vec3(0.,.6,0.)-a; float t=dot(vW-a,d)/dot(d,d); if(t>.5&&t<1.02&&length(vW-a-d*t)<2.5) discard; }'} put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
   float mid=smoothstep(.60,.55,lit), shade=smoothstep(.24,.18,lit), under=smoothstep(.56,.62,occ+.16*smoothstep(.1,-.6,N.y)), flat_=smoothstep(.62,.76,N.y+(m.a-.5)*.25);
+  ${face ? '/* calm: one side is lit, the other is not, and umber lies only under an edge */ lit=dot(N,uSun)+(m.a-.5)*.10; mid=smoothstep(.60,.55,lit); shade=smoothstep(.24,.18,lit); under=smoothstep(.42,.52,vO.x+(f.a-.5)*.12); float turf=smoothstep(.13,.17,vO.y+(n.a-.5)*.36+(m.a-.5)*.22+(f.a-.5)*.05)*step(.02,vO.y)*smoothstep(.55,.7,N.y);' : ''}
   vec3 c=mix(vec3(.94,.87,.73),vec3(.87,.72,.52),mid*.8); float dens=.13+.20*mid+.10*smoothstep(.52,.57,m.b)*mid; float ink=0.;
   c=mix(c,vec3(.55,.60,.65),shade*.88); dens=mix(dens,.52+.12*smoothstep(.50,.55,n.b),shade);
   /* each bed has its own colour; the thin ones are rust */ float id=floor(vB), h=hs(id); vec3 t=h<.34?vec3(.93,.84,.68):h<.62?vec3(.82,.76,.67):h<.84?vec3(.90,.73,.50):vec3(.80,.52,.34); c=mix(c,t,.55*(1.-.6*shade)); dens+=.12*h*(1.-flat_); ink=line(vB,2.6,1.*K)*step(.36,m.a+.3*under)*(1.-flat_); { float q=vB*3.+(n.a-.5)*2.; ink=max(ink,line(q,1.3,K)*step(.56,m.g*.5+f.a*.5)*.5*(1.-flat_)); }
@@ -365,7 +366,7 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
   { /* hatching only where rock hangs over rock, and here and there in the shade */ float o=hatch(vW,normalize(vec3(.42,.80,.42)),px,.35+.5*under,m.a); ink=max(ink,o*max(shade*.40*smoothstep(.54,.60,n.g*.0+m.b),under*.62)*(1.-.5*flat_)); }
   /* from outside it gets dark on the way in */ { float o=smoothstep(.10,.16,vK.y+(m.r-.5)*.20)*.34+smoothstep(.34,.41,vK.y+(m.a-.5)*.22)*.33+smoothstep(.66,.74,vK.y+(m.r-.5)*.2)*.33; o*=1.-uCave; c=mix(c,mix(vec3(.46,.38,.34),vec3(.27,.24,.28),o),o*.92); dens+=1.05*o; }
   { /* the steps behind are paler: one stands before the other */ float b=${lifts ? 'smoothstep(-90.,-103.,vW.z+(m.r-.5)*4.)*step(vK.y,.02)' : '0.'}; dens*=1.-.45*b; ink*=1.-.45*b; c=mix(c,vec3(.72,.77,.80),.35*b*shade); }
-  float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
+  ${face ? '/* a little sand in the light, and on top the turf of the ground behind, with an edge that wanders */ dens+=.10*(1.-shade)*(1.-turf); c=mix(c,mix(vec3(.60,.68,.40),vec3(.52,.62,.36),smoothstep(.50,.53,n.b+(m.a-.5)*.22)),turf); dens=mix(dens,.40+.34*smoothstep(.50,.53,n.b+(m.a-.5)*.22),turf); ink*=1.-turf; ' : ''}float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** The warm ground's water: pools, run-offs, the lake. vD = metres of it. */
 export const poolMaterial = () =>

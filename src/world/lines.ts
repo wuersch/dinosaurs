@@ -405,6 +405,40 @@ export const CRAGS: [number, number, number][] = [
   /* and beside them the two that close the ring to the south ridge */ [308.5, 17.6, 1.8],
   [315.2, 16.3, 1.6],
 ];
+/** The camp's high ground, only with ?camp=wall or ?camp=steps until one is chosen: by how many metres all of it lies higher, the foot of its rock face from the gate round to the north, and the rest of its edge, where it runs down as a slope */
+export const HIGH = {
+  up: 3,
+  face: (
+    [
+      [-9.4, -31],
+      [-5.2, -31.9],
+      [-2.2, -32.9],
+      [0.8, -35],
+      [1.9, -38.5],
+      [1.6, -43],
+      [1, -48],
+      [-0.2, -54],
+      [-3, -59],
+      [-7, -62.5],
+    ] as [number, number][]
+  ).map(([x, z]) => ({ x, z })),
+  rest: (
+    [
+      [-20, -64],
+      [-34, -64],
+      [-90, -64],
+      [-90, -16.5],
+      [-42, -16.5],
+      [-35, -22.5],
+      [-24, -21],
+      [-14, -22],
+      [-8, -26],
+    ] as [number, number][]
+  ).map(([x, z]) => ({ x, z })),
+  /** metres over which the slope runs down */ slope: 18,
+  /** outside, from the gate eastward, the land goes down between these two x: there the face grows out of the ground */ down: [-10, 2],
+  /** built so far: north of this z the face is only a bank */ built: -49,
+};
 /** Ridges of boulders on its open side: from, to. The body stays out, the neck does not. */
 export const RIDGES: [P2, P2][] = [
   [C(-6.0, 13.0), C(1.5, 14.4)],
