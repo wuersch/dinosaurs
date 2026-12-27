@@ -24,7 +24,7 @@ const [out] = process.argv.slice(2),
     south: [66, -88.6, 0.3, 0, 6, open_, 'its south side'],
     bath: [56.6, -92.4, -1.2, 0, 6, open_, 'the bath'],
     lie: [55.65, -90.9, 1.57, 0, 6, { ...open_, lie: true }, 'he lies in the bath, his neck on the rim'],
-    fallen: [63.4, -86.4, -1.9, 0, 5, { ...open_, down: true }, 'where the burnt tree lies'],
+    fallen: [65.8, -88.2, -1.9, 0, 5, { ...open_, down: true }, 'where the burnt tree lies'],
     /* finding the way back: --time=22 */ home1: [54, -97.8, -1.57, 0, 5, { ...open_, turn: 1 }, 'right before the gate'],
     home2: [61, -96.6, -1.57, 0, 5, { ...open_, turn: 1 }, 'from the middle'],
     home3: [65, -86, -1.1, 0, 5, { ...open_, turn: 1 }, 'from the new ground in the south'],
@@ -33,7 +33,10 @@ const [out] = process.argv.slice(2),
     turn2: [68, -96, 1.5, 0, 5, { ...open_, turn: 1 }, 'under the wall, turned one way'],
     turn3: [57, -103.4, 1.5, 0, 5, { ...open_, turn: -1 }, 'at the terraces, turned the other way'],
     turn4: [71.4, -87, 1.5, 0, 5, { ...open_, turn: -1 }, 'in the south-east, turned the other way'],
-    stones: [62.6, -96.6, 1.2, 0, 6, open_, 'the warm stones'],
+    edge_e: [72.2, -88.6, 1.5, 0, 5, { ...open_, turn: -1 }, 'the east end'],
+    edge_s: [69, -84.8, 0.5, 0, 5, { ...open_, turn: -1 }, 'the south-east end'],
+    edge_n: [64.4, -103.4, 2.6, 0, 5, { ...open_, turn: -1 }, 'the end of the lake'],
+    stones: [64.6, -98.4, 1.2, 0, 6, open_, 'the warm stones'],
   },
   /* from, to, lens */ AIR = {
     south: [[22, 62, 0], [22, 2, -92], 40],
@@ -62,7 +65,7 @@ for (const [n, [x, z, yaw, ny, secs, den, text]] of want) {
       dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
       const he = dbg.game.hero,
         cave = dbg.story.caves;
-      if (down !== undefined) cave.fall = { a: cave.lying(Math.atan2(60.6 - 65.2, -90.2 + 95.4)), v: 0, yaw: Math.atan2(60.6 - 65.2, -90.2 + 95.4) };
+      if (down !== undefined) cave.fall = { a: cave.lying(Math.atan2(63 - 67.6, -92 + 97.2)), v: 0, yaw: Math.atan2(63 - 67.6, -92 + 97.2) };
       else cave.fall = { a: 0, v: 0, yaw: 0 };
       /* as far as the player can turn the picture to the west */ dbg.game.rig.yawT = turn ? 0.65 * turn : 0;
       he.lie = he.wide = lie ? 1 : 0;

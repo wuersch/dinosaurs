@@ -3,7 +3,7 @@ import { inside, noise2, type P2 } from './ground';
 import { BOWL, STUMP, WARM_EDGE, WARM_POOLS } from './lines';
 /** The warm ground behind the tunnel: how it lies, where its water stands, and where he can walk. Its rock is in warmrock.ts. */
 /** outside this box nobody need ask */
-export const WARM_BOX = { x0: 48, x1: 81.6, z0: -125.6, z1: -76 };
+export const WARM_BOX = { x0: 48, x1: 81.6, z0: -125.6, z1: -66 };
 const boxed = (x: number, z: number) => x > WARM_BOX.x0 && x < WARM_BOX.x1 && z > WARM_BOX.z0 && z < WARM_BOX.z1;
 /** metres to where he is stopped, negative inside */
 export const warmEdge = (x: number, z: number) => (x < 40 || z > -72 ? 99 : inside(x, z, WARM_EDGE));
@@ -98,11 +98,13 @@ export const under = (x: number, z: number, h: number) => {
   const low = Math.min(pan(x, z), ...POOLS_WARM.filter((p) => rimDist(p, x, z) < 0.6).map((p) => p.level - p.deep)) - 0.35;
   return lerp(low, pan(x, z), smooth(0.08, 0.36, m));
 };
+/** where it meets the grass it does so in patches and tongues, never along a line */
+const ragged = (x: number, z: number) => 5 * (noise2(x * 0.24 + 3, z * 0.24) - 0.5) + 3 * (noise2(x * 0.7, z * 0.7 + 4) - 0.5);
 /** how much of the land there is the warm ground's: it begins behind the gate */
 export const warmMask = (x: number, z: number) =>
   boxed(x, z)
     ? Math.max(
-        smooth(49.4, 51.4, x) * Math.max(1 - smooth(2, 5, warmEdge(x, z)), smooth(-107, -110, z) * smooth(50, 53, x), smooth(-86, -91, z) * smooth(58, 62, x)),
+        smooth(49.4, 51.4, x) * Math.max(1 - smooth(2.6, 4.6, warmEdge(x, z) + ragged(x, z)), smooth(-107, -110, z) * smooth(50, 53, x), smooth(-84, -88, z + ragged(x, z)) * smooth(58, 62, x)),
         1 - smooth(0.8, 2, rimNear(x, z)),
       )
     : 0;
@@ -124,4 +126,13 @@ export const hotAt = (x: number, y: number, z: number) => {
   return clamp(d, 0, 9);
 };
 /** how warm its colour is; that reaches further than its land */
-export const glowAt = (x: number, z: number) => (boxed(x, z) ? smooth(48, 49.2, x) * Math.max(warmMask(x, z), 1 - smooth(14, 19, Math.hypot(x - 61, (z + 94) * 0.9))) : 0);
+export const glowAt = (x: number, z: number) => (boxed(x, z) ? smooth(48, 49.2, x) * Math.max(warmMask(x, z), 1 - smooth(14, 19, Math.hypot(x - 61, (z + 94) * 0.9) + 1.4 * ragged(x, z))) : 0);
+/** where steam lies on the lake */
+export const LAKE_STEAM: [number, number][] = [
+  [66.2, -107.4],
+  [73.4, -106.6],
+  [70.4, -111.2],
+  [64.4, -113.6],
+  [62.6, -117.4],
+  [68.6, -119.4],
+];

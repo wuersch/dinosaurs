@@ -8,7 +8,8 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { WARM_BOX as BOX, warmMask, warmWater } from './warmland';
+import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
+import { rockTop } from './warmrock';
 import { buildMountain, rocks } from './mountain';
 import { bedAt, lean, relief } from './rock';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
@@ -249,6 +250,66 @@ const KIND: Record<string, Species> = {
         }
     },
   },
+  /* grows where the ground is warm: stiff tufts, rust and orange */ ember: {
+    look: { stiff: 0.1, tall: 0.7, veins: 0, hull: 0 },
+    variants: 3,
+    radius: 0.35,
+    tints: [5, 11, 19],
+    build: (P, r) => {
+      for (let k = 0; k < 15; k++) {
+        const y = r.range(0, 6.28),
+          L = r.range(0.1, 0.42),
+          h = r.range(0.3, 0.78),
+          q = r.range(0, 0.16);
+        P.blade(
+          [
+            [Math.sin(y) * q, 0, Math.cos(y) * q],
+            [Math.sin(y) * (q + L * 0.35), h * 0.6, Math.cos(y) * (q + L * 0.35)],
+            [Math.sin(y) * (q + L), h, Math.cos(y) * (q + L)],
+          ],
+          [0.05, 0.055, 0.004],
+          [-Math.cos(y), 0, Math.sin(y)],
+          r.next(),
+          { fold: 0.15 },
+        );
+      }
+    },
+  },
+  /* long dead and bleached, every branch still there */ baretree: {
+    look: { stiff: 0.95, tall: 5, veins: 0, hull: 1.1, lean: -1 },
+    variants: 1,
+    radius: 0.4,
+    tints: [16],
+    build: (P, r) => {
+      const limb = (a: P3, yaw: number, up: number, len: number, R: number, deep: number) => {
+        const c: P3[] = [a],
+          w: number[] = [R];
+        let [x, y, z] = a,
+          t = yaw,
+          e = up;
+        for (let k = 1; k <= 4; k++) {
+          t += r.range(-0.45, 0.45);
+          e = clamp(e + r.range(-0.3, 0.34), 0.05, 1.45);
+          const l = len / 4;
+          x += Math.sin(t) * Math.cos(e) * l;
+          y += Math.sin(e) * l;
+          z += Math.cos(t) * Math.cos(e) * l * 0.8;
+          c.push([x, y, z]);
+          w.push(k === 4 ? 0.012 : R * (1 - 0.2 * k));
+          if (deep && k > 1 && k < 4)
+            for (const s of k === 2 ? [r.next() < 0.5 ? -1 : 1] : [-1, 1]) limb([x, y, z], t + s * r.range(0.6, 1.1), e * r.range(0.5, 0.9), len * r.range(0.45, 0.62), R * 0.52, deep - 1);
+        }
+        P.tube(c, w, deep > 1 ? 8 : 6, 16, 2, r.next(), deep > 1 ? 0.15 : 0);
+      };
+      P.tube([[0, -0.5, 0], [0.06, 0.4, 0], [-0.1, 1.1, 0.04], [0.08, 1.75, 0]], [0.46, 0.27, 0.21, 0.19], 10, 16, 2, r.next(), 0.25);
+      for (const [a, u, l, R] of [
+        [1.5, 0.75, 2.5, 0.14],
+        [-1.6, 0.6, 2.7, 0.14],
+        [0.3, 1.25, 2.6, 0.13],
+      ] as const)
+        limb([0.08, 1.7, 0], a, u, l, R, 2);
+    },
+  },
   waymark: {
     look: stone(1.2),
     variants: 1,
@@ -315,6 +376,7 @@ const KIND: Record<string, Species> = {
 Object.assign(SPECIES, KIND);
 /** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
 export function cavern(f: Sower) {
+  warmth(f);
   f.solid.push(...rocks());
   const { solid } = f,
     body = (s: string, x: number, z: number, k: number, hard: number) => {
@@ -513,6 +575,51 @@ export function cavern(f: Sower) {
     (x, z) => (f.near(x, z, 3.5).some((i) => ['block', 'dome'].includes(i.s)) ? 1 : 0),
     0,
   );
+}
+/** What grows round the warm ground: a few thick clumps at the foot of rocks, beside basins and on the ledges. Where he walks and lays things it stays bare. x, z, how far it spreads, how many; high: on the rock */
+const CLUMPS: [number, number, number, number, boolean?][] = [
+  /* right of the gate */ [52.4, -101.6, 1.0, 9],
+  [58.6, -103.2, 0.9, 7],
+  /* below the bath, in the corner of the basins */ [58.2, -87.0, 0.9, 8],
+  [52.0, -90.0, 0.8, 6],
+  /* the south, where the ledges begin */ [66.2, -83.2, 1.5, 13],
+  [58.6, -81.6, 1.0, 6],
+  [72.4, -85.6, 1.1, 9],
+  /* at the arm of rock before the cove, and at its other end */ [69.2, -92.0, 0.7, 7],
+  [65.0, -101.9, 0.9, 8],
+  /* over the edge into the grass */ [54.2, -78.0, 2.2, 12],
+  [62.0, -77.2, 2.4, 13],
+  [70.0, -78.4, 2.0, 11],
+  [77.0, -79.6, 1.8, 8],
+  /* on top */ [69.4, -103.5, 1.6, 9, true],
+  [55.6, -114.4, 2.0, 8, true],
+  [64.6, -115.6, 1.2, 6, true],
+  [74.4, -95.4, 1.3, 6, true],
+  [77.0, -108.6, 1.6, 7, true],
+  [67.6, -81.2, 2.2, 8, true],
+  [74.6, -83.4, 1.4, 6, true],
+];
+export function warmth(f: Sower) {
+  const top = rockTop();
+  for (const [x, z, R, n, high] of CLUMPS) {
+    const r = f.at(x, z, 'clump'),
+      hue = r.pick([5, 11, 19]);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + r.range(-0.4, 0.4),
+        d = R * Math.sqrt((i + 0.4) / n),
+        X = x + Math.cos(a) * d,
+        Z = z + Math.sin(a) * d * 0.7,
+        k = r.range(0.75, 1.35) * (high ? 0.85 : 1),
+        g = heightAt(X, Z),
+        y = top(X, Z, g),
+        tint = r.next() < 0.72 ? hue : r.pick([5, 19, 7]);
+      if (rimNear(X, Z) < 0.55 || Math.hypot(X - BOWL.x, Z - BOWL.z) < 2.4 || (y === null) === !!high) continue;
+      if (y !== null && Math.abs((top(X + 0.25, Z, g) ?? -9) - y) > 0.3) continue;
+      const fern = r.next() < 0.16;
+      f.set(fern ? 'fern' : 'ember', X, Z, k * (fern ? 0.55 : 1), tint, r.range(0, 6.28), y === null ? undefined : y - 0.06);
+    }
+  }
+  /* alone on the slab in the lake, against the sky */ f.set('baretree', 68.2, -115.5, 1.05, 16, 0.3, (top(68.2, -115.5, -1) ?? 0.8) - 0.1);
 }
 /** A sheet of rock along a line. h = height, foot = where it begins above the ground (over the mouth it is an arch). */
 function sheet(

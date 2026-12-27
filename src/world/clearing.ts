@@ -11,7 +11,7 @@ import { furnish } from './dressing';
 import { TRACKS, plantAll } from './homewood';
 import { Sower, spot, type Item } from './sow';
 import { caveRock } from './cavern';
-import { rimNear } from './warmland';
+import { LAKE_STEAM, rimNear } from './warmland';
 import { MOOR } from './marsh';
 import { addSmoke } from './smoke';
 import { buildStream } from './brook';
@@ -90,6 +90,7 @@ export class Clearing {
       /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
       ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
+      /* over the hot lake it lies thin and low */ ...LAKE_STEAM.map(([x, z]) => ({ x, z, size: 1.3, rise: 1.0, n: 3, thin: 1 })),
     ]);
     // footprints
     const pg = new THREE.InstancedBufferGeometry(),
@@ -153,7 +154,7 @@ export class Clearing {
       pos = new Float32Array(n * 4),
       rot = new Float32Array(n * 4);
     it.forEach((i, k) => {
-      pos.set([i.x, sp.float ? SWAMP.level + 0.015 : heightAt(i.x, i.z) - 0.03, i.z, i.k], k * 4);
+      pos.set([i.x, sp.float ? SWAMP.level + 0.015 : (i.y ?? heightAt(i.x, i.z)) - 0.03, i.z, i.k], k * 4);
       rot.set([i.yaw, spot(i.x, i.z, 'look').next(), i.tint, sway], k * 4);
     });
     const lod = (): Lod => {

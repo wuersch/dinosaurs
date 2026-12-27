@@ -10,6 +10,7 @@ export interface Item {
   yaw: number;
   tint: number;
   /** which of its kind's shapes */ v: number;
+  /** height it stands at, if not on the ground: on a rock */ y?: number;
   /** somebody has pushed it aside for good: this far, in x and z */ lean?: [number, number];
 }
 /** Things that lie low enough to walk over. */
@@ -73,9 +74,9 @@ export class Sower {
     this.items[this.items.length - 1]!.lean = [x, z];
   }
   /** Set by hand: its shape goes by the order in which its kind is set, so that neighbours differ. Only for what always stands there: whatever is left out where there is no room must be grown. */
-  set(s: string, x: number, z: number, k: number, tint: number, yaw: number) {
+  set(s: string, x: number, z: number, k: number, tint: number, yaw: number, y?: number) {
     const n = (this.made[s] = (this.made[s] ?? -1) + 1);
-    this.add({ s, x, z, k, yaw, tint, v: n % SPECIES[s]!.variants });
+    this.add({ s, x, z, k, yaw, tint, v: n % SPECIES[s]!.variants, ...(y === undefined ? {} : { y }) });
   }
   /** everything within d metres */
   near(x: number, z: number, d: number) {
