@@ -52,4 +52,23 @@ Plants: sulphur, beard moss, bottle green, peat, a little rust, wool white for t
 - Lily pads drift aside from where the water is wiped away.
 
 ## Colour script, caves
-Before the caves: warm sand and cool grey granite, much bare paper; the stream brings the only green, more of it the nearer the swamp. Its water is a flat pale blue with drifting strokes of bare paper, and where it falls it is mostly paper. The hot springs at the outlook are the loudest colour (blue, straw, orange, rust from the middle out). Hall: umber paper, firelight in three steps, ochre and soot on the wall; where no light falls black ink with pale scratched lines, whatever the hour. Glow is green-blue and cold, and belongs to the glowcaps alone. Outlook: blue-grey mountain, one line of orange.
+Before the caves: warm sand and cool grey granite, much bare paper; the stream brings the only green, more of it the nearer the swamp. Its water is a flat pale blue with drifting strokes of bare paper, and where it falls it is mostly paper. Hall: umber paper, firelight in three steps, ochre and soot on the wall; where no light falls black ink with pale scratched lines, whatever the hour. Glow is green-blue and cold, and belongs to the glowcaps alone.
+
+From outside the hall is dark up to the foot of its back wall, and the dark arrives together with the colour at the mouth. No paper shows between floor and wall.
+
+## Rock of the mountain
+- **Laid down in beds,** thick and thin by turns, never level: they lean and sag. Thin beds are soft, lie further back and are rust; thick ones stand out with a rounded rim. Every bed breaks off along its own line. No even steps.
+- **Three washes with hard edges:** bare paper to sand in the light, cool granite on the far side, umber where rock hangs over rock. What lies flat is dusty and pale, with a little lichen.
+- **Ink:** a bold broken line where one mass stands before another, dashes along the beds, hatching only under overhangs and here and there in the shade.
+- The steps behind are paler than those in front. Moss and wet, dark rock only at the waterfall.
+- **The mouth has thickness:** it gets darker inwards in three steps.
+- **Colour climbs up the rock** with one closed, wandering edge: no white island stays behind it, no dark patch runs ahead.
+- Nothing hangs in the air, and nothing from inside the mountain may show through its skin.
+
+## Colour script, warm ground
+Behind the tunnel. The same beds, but every one with a wash of its own: sand, ochre, rose, the thin ones rust. Ground ochre and rose, without blue.
+- **Hot water is the loudest colour in the game's rock:** blue-green, then straw at the rim, orange, rust down the wall. The one geyser lies flat in the ground with rings of blue, green, straw, orange and rust. The basins are calm.
+- Plants are few: rust and orange tufts at rocks and basins, one bare tree against the sky.
+- White is only steam, and only over the water and the warm stones. Horizon: blue-grey volcano, one line of orange.
+- At night the gate is lit from within, and its light falls out over the ground: that is the way home.
+- **Open** (fresh reviewer, 2026-12-27, see MAP_PLAN, run "rock"): the camp's rock is grey with moss, brown patches and slanting hatching, this one is cream and hatched along its beds. Whether they move closer together is the user's decision.

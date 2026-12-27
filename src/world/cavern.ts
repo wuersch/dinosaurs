@@ -736,7 +736,8 @@ export function caveRock(scene: THREE.Scene, dark: THREE.Scene) {
       return q;
     },
     m = cliffMaterial(),
-    top = (s: number) => 10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)),
+    /* lower where it begins: there the mountain is thin, and its edge would stand out of the rock */ top = (s: number) =>
+      10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)) - 2.6 * (1 - smooth(0.3, 1.4, s)),
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
   add(sheet(CLIFFS.hall, top, ground, flat), m);

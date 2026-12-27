@@ -185,7 +185,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 3 Ways and water | Lines, and what stands in them | Medium | about 30 min |
 | 4 Stump, totem, nobody caught outside | Things and rules of the story | Small | about 20 min |
 | 5 Mountain | Rock and height | Large | about 45 min |
-| Rock | Form and look of all rock, and the volcanic ground | Large | open, depends on the reference picture |
+| Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
 | 5b Ridge and camp | Rock and height at the camp | Small | about 25 min |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
@@ -346,6 +346,37 @@ Next, before 5b, so that the ridge is built from the same rock. Form and look to
 3. `around` passes: still solid from every side.
 4. `slice --from=caves`, `cheat --part=caves` and `reach` pass; the three shadow pictures in the hall still work.
 5. `reserve` with a visible window before the cave, in the hall, in the tunnel and at the outlook: below 14 ms.
+
+**Built and approved by the user, closed on 2026-12-27, waiting for the user's last look.** What it became: the mountain in layered beds, with mouth, waterfall, tunnel and gate; behind the tunnel the warm ground with its terrace pools instead of the bare outlook. The volcano on the horizon stays as it is, and the run once planned for it is dropped.
+
+Before (state after run 5) and after: ![](survey/rock_before_after.jpg)
+
+**Frame time,** MacBook Air M4, freshly restarted, nothing else running, visible window, 1920 x 1080:
+
+| Spot | Slowest picture, standing / walking | Over 20 ms | What a picture really costs |
+|---|---|---|---|
+| Before the cave | 17.7 / 17.6 ms | 0 | 5.8 ms |
+| Hall | 17.6 / 17.6 ms | 0 | 5.8 ms |
+| Tunnel | 17.7 / 17.6 ms | 0 | 5.1 ms |
+| Warm ground | 17.6 / 17.7 ms | 0 | 4.8 ms |
+
+- 17.7 ms is a normal picture at 60 a second, the display is never quite on time. The first walk from the clearing through hall and tunnel to the lake after a fresh start, 2,422 pictures in 42 s: slowest 17.7 ms, always at full size.
+- Loading: first picture after 2.1 s, six starts, all between 2.06 and 2.11 s.
+- **`reserve` says 17.8 ms for the hall, and that is wrong.** It waits for the graphics chip after every single picture; the chip clocks down in the pauses, and the same picture then costs anything from 11.9 to 19.5 ms. The last column above was measured with ten pictures between two waits, which leaves the chip no pause: 5.7 to 5.9 ms in the hall. Older numbers from `reserve` in this file may be too high for the same reason. The tool itself is unchanged.
+- Where the hall's 5.8 ms go: people and animals 1.1, ground 0.8, rock 0.3, his shadow by the fire 0.3, he himself 0.2; the painting of the page alone is 2.8.
+
+**The three small flaws,** all gone; besides these places nothing about the look has changed:
+- Black stroke high on the left: not rock, but the upper end of the hall's inner wall, which stood out of the mountain by up to 0.4 m. It begins lower now.
+- White spot at the mouth while colour arrives: the bottom of a cleft that lies deeper than the rock round it. It is painted together with its surroundings now.
+- Pale line at the foot of the back wall, seen from outside: the floor was dark only as far as the dust lies on it. It is dark up to the wall now.
+
+**Checks repeated:** `around` 381 walks from outside and 144 from inside, solid but for mouth and tunnel. `slice --from=caves` COMPLETE, all three shadow pictures, caught 0 times. `cheat --part=caves` all shut. `reach`, `check`, `check --only=lines`, `story`, `hints`, `room`, `warm` and the build pass, 0 console errors. `exact`: 25 of 31 pictures the same to the pixel; four show the flaws' places, two more (`den_bats`, `hero_card`) differ by 250 and 21 pixels that nobody can see. `warm` lists three places where he stops without rock or deep water before him; each is at the edge of a basin that can be seen.
+
+**A fresh reviewer** saw 19 pictures of camp, swamp, rock and warm ground, neither code nor references. Same world? **Rock: yes, with a reservation. Warm ground: partly, leaning yes.** He is found at once in all of them. What the reviewer named, nothing of it changed, the user decides:
+- The biggest difference of hand is the rock itself: the camp's is cool grey with moss and brown patches and slanting hatching, the mountain's and the warm ground's is cream with hatching along the beds. The one advice: a little of the camp's moss, brown and hatching on the lower boulders of the mountain, less on the warm rocks. Run 5b builds the ridge between the two and could join them.
+- The warm ground is emptier than camp and swamp, and its small strokes are strewn evenly.
+- The volcano's frayed line differs from the blocky rock before it.
+- Plain faults: two pale shards in front of the rock at the end of the tunnel; the dark tunnel wall ends in a hard lower edge there; a white spike at the uppermost basin; the far ground stops in a hard edge against the paper; blue ground turns pink along a nearly straight seam; white shreds over the slabs in the lake.
 
 ### Run 5b: ridge and camp
 The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. The ridge is built from the rock of the run "rock". The border is still the old one, and nothing else in the camp moves.
