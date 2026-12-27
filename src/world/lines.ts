@@ -402,6 +402,8 @@ export const CRAGS: [number, number, number][] = [
   [279, 20.2, 2.9],
   [291, 20.0, 2.6],
   [303, 19.8, 2.2],
+  /* and beside them the two that close the ring to the south ridge */ [308.5, 17.6, 1.8],
+  [315.2, 16.3, 1.6],
 ];
 /** Ridges of boulders on its open side: from, to. The body stays out, the neck does not. */
 export const RIDGES: [P2, P2][] = [
@@ -425,6 +427,14 @@ export const RIDGE = {
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
   half: 2,
+  /** what has broken off towards the camp fills the strip between it and the ring, so that nobody squeezes in: x, z, half its length, height, half its width, turned by */ strip: [
+    [-3.2, -36.7, 1.0, 1.2, 0.8, 0.5],
+    [-1.8, -38.6, 0.9, 0.9, 0.75, -0.6],
+    [-1.7, -42.3, 1.1, 1.3, 0.9, 1.1],
+    [-2.3, -45.9, 1.2, 1.5, 1.0, 0.2],
+    [-0.1, -46.4, 1.0, 1.1, 0.85, -0.5],
+    [0.4, -48.6, 0.8, 0.7, 0.6, 0.8],
+  ] as [number, number, number, number, number, number][],
 };
 /** a burnt tree beside the warm stones, off his way to them. The small one runs into it as soon as he is out of the egg */ export const STUMP =
   {

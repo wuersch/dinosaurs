@@ -518,7 +518,7 @@ const all = {
   };
 /* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
   ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
-  ['ledges', 'slabs', 'blocks'].forEach((f) => ok(`ridge_${f}.bin fits ridge.ts and lines.ts (else: node tools/rock.mjs --of=ridge --form=${f})`, madeWith(`ridge_${f}`) === rockKey('ridge')));
+  ok('ridge.bin fits ridge.ts (else: node tools/rock.mjs --of=ridge)', madeWith('ridge') === rockKey('ridge'));
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

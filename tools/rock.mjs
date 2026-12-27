@@ -1,23 +1,22 @@
 // Makes the mountain's rock (src/world/rock.ts) and writes public/assets/rock.bin. Run it after any change there or to the mountain, the falls or the tarn in lines.ts; `check` says when that was forgotten.
-// usage: rock [--of=warm : the rock round the warm ground (src/world/warmrock.ts) instead, into warm.bin | --of=ridge --form=ledges|slabs|blocks : the ridge beside the camp (src/world/ridge.ts), into ridge_<form>.bin] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
+// usage: rock [--of=warm : the rock round the warm ground (src/world/warmrock.ts) instead, into warm.bin | --of=ridge : the ridge beside the camp (src/world/ridge.ts), into ridge.bin] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 import { URL_ } from './lib.mjs';
 import { rockKey } from './rockkey.mjs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   of = arg('of') ?? 'rock',
-  form = arg('form') ?? 'ledges',
   err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? 0.012),
   browser = await chromium.launch({ channel: 'chrome', headless: true }),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.log(e.message));
 await page.goto(URL_ + 'LICENSE');
-const r = await page.evaluate(async ([err, of, form]) => {
+const r = await page.evaluate(async ([err, of]) => {
   const t0 = performance.now(),
     K = await import('/src/world/rock.ts'),
     { MeshoptSimplifier: M } = await import('/node_modules/three/examples/jsm/libs/meshopt_simplifier.module.js');
   await M.ready;
-  const q = (of === 'warm' ? K.skin((await import('/src/world/warmrock.ts')).warm()) : of === 'ridge' ? K.skin((await import('/src/world/ridge.ts')).ridge(form)) : K.skin()).geo,
+  const q = (of === 'warm' ? K.skin((await import('/src/world/warmrock.ts')).warm()) : of === 'ridge' ? K.skin((await import('/src/world/ridge.ts')).ridge()) : K.skin()).geo,
     s = { pos: q.attributes.position.array, nor: q.attributes.normal.array, rock: q.attributes.aRock.array, beds: q.attributes.aBed.array, idx: new Uint32Array(q.index.array) },
     n = s.pos.length / 3,
     full = s.idx.length / 3,
@@ -93,7 +92,7 @@ const r = await page.evaluate(async ([err, of, form]) => {
     parts.push([v0, seen.size, i0, l.length]);
   }
   return { full, loose, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: of === 'rock' ? K.water() : {}, ms: performance.now() - t0 };
-}, [err, of, form]);
+}, [err, of]);
 await browser.close();
 if (r.water.sunk) throw new Error(`the water lies in the rock at ${r.water.sunk} places`);
 delete r.water.sunk;
@@ -112,7 +111,7 @@ const n = Buffer.alloc(4);
 n.writeUInt32LE(Buffer.byteLength(head));
 const B = (T, a) => Buffer.from(T.from(a).buffer),
   file = Buffer.concat([n, Buffer.from(head), B(Uint16Array, pos), B(Int8Array, nor), B(Uint16Array, inf), B(Uint16Array, idx)]);
-writeFileSync(`public/assets/${of === 'ridge' ? `ridge_${form}` : of}.bin`, file);
+writeFileSync(`public/assets/${of}.bin`, file);
 console.log(
   `${r.full} triangles, ${r.loose} loose pieces left out, ${r.seen} of them can be seen, thinned to ${idx.length / 3} (at most ${r.e.toFixed(3)} m off), ${pos.length / 4} corners, ${(file.length / 1024).toFixed(0)} KB, made in ${(r.ms / 1000).toFixed(1)} s`,
 );

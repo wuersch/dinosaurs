@@ -10,7 +10,7 @@ import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDi
 import { wayDist, trailDist } from './ways';
 import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
-import { RIDGE_FORM, buildMountain, rocks } from './mountain';
+import { buildMountain, rocks } from './mountain';
 import { ridgeBodies, ridgeDist, ridgeTop } from './ridge';
 import { bedAt, lean, relief } from './rock';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, VENT, CLIFFS } from './lines';
@@ -480,7 +480,7 @@ export function cavern(f: Sower) {
   // three alone on the way there, each a landmark for the next
   put('dome', 22.6, -52.5, 0.95, -0.5);
   put('dome', -1.6, -66.5, 0.8, 0.7);
-  /* this one has found a hold up on the ridge */ f.set('juniper', 1.6, -52.6, 0.8, SPECIES.juniper!.tints[0]!, 1.2, ridgeTop(RIDGE_FORM, { x: 1.6, z: -52.6 }));
+  /* this one has found a hold up on the ridge */ f.set('juniper', 1.6, -52.6, 0.8, SPECIES.juniper!.tints[0]!, 1.2, ridgeTop({ x: 1.6, z: -52.6 }));
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   const near = (x: number, z: number) =>
     [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, FIRE].some(

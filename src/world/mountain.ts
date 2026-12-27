@@ -4,7 +4,6 @@ import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
 import { type P2 } from './ground';
 import { heightAt } from './terrain';
-import { FORMS, type Form } from './ridge';
 import { rockMaterial, rockShade } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
 const STEP = 0.42;
@@ -61,8 +60,6 @@ interface Made {
   at: number;
 }
 let mountain: Made, warm: Made, ridge: Made;
-/** ?ridge=ledges, slabs or blocks: which of the three is shown, until one is chosen */
-export const RIDGE_FORM: Form = FORMS.find((f) => f === new URLSearchParams(location.search).get('ridge')) ?? 'ledges';
 const load = async (name: string): Promise<Made> => {
   const r = await fetch(`/assets/${name}.bin`);
   if (!r.ok) throw new Error(`${name}.bin ${r.status}`);
@@ -71,7 +68,7 @@ const load = async (name: string): Promise<Made> => {
   return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
 };
 export async function loadMountain() {
-  [mountain, warm, ridge] = await Promise.all([load('rock'), load('warm'), load(`ridge_${RIDGE_FORM}`)]);
+  [mountain, warm, ridge] = await Promise.all([load('rock'), load('warm'), load('ridge')]);
 }
 type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
