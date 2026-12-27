@@ -59,6 +59,12 @@ He cannot sleep because the camp drums. One chain through every area, each step 
 - **Fairness:** a catch costs what he carried and nothing else, with 12 s of grace after it. Granny's fire is a safe place. Outside the gate nobody lays a hand on him: whoever is after him stops within reach, gets his breath back and goes home (`Ctx.out`).
 - **Saving:** every few seconds and at each step, never in a chase, in `localStorage` under `sauropod.save`.
 
+## Rules everywhere
+- **What he holds in his mouth:** whoever takes something from him gets it only when his head is where it is taken, near the ground or level with the hands. Otherwise F lays it on the ground before him, or, with his head up, he opens his mouth and it falls.
+- **No invisible walls.** What stops him is something he can see and understand: rock, water, a thicket.
+- **Paths** start and end at a place or at another path. Nothing solid stands in one, and one crosses water only at a ford. `check --only=lines` proves it.
+- **iPad with a keyboard** works like a computer with a mouse: the neck by finger, everything else by keys, and the drawn hints show a hand instead of the mouse. `node tools/touch.mjs` tries it.
+
 ## Regions
 **Lines:** places, ways, water and what stops him have their coordinates in `src/world/lines.ts` and nowhere else. The land files say how the ground is shaped along them. How a way lies on the ground (its bends, its uneven width, whose earth it is) comes from one place, `src/world/ways.ts`, and what is painted, where he can walk, what grows beside it, the map and the check all ask there. The people's roads are trodden brown earth, his own ways are pale with grass in the middle. Trails (`TRAILS`) are only a line of lower plants: no sign and no pointer leads to them. `check --only=lines` fails when a way ends nowhere, crosses water without a ford or has something solid in it.
 
