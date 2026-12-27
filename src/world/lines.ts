@@ -532,25 +532,25 @@ export const WARM_EDGE: P2[] = (
     [47, -100.6],
   ] as [number, number][]
 ).map(([x, z]) => ({ x, z }));
-/** Basins of hot water, in two flights that step down from the foot of the mountain. at: circles [x, z, r] that run together into one shape; where a higher basin stands in a lower one, only a crescent of that is left. level: of the water. rim: how thick. The first is the bath, the second blows, and so does the third. */
+/** the one that blows: flat in the ground, ringed by what lives in hot water. How it is painted: groundMaterial */
+export const VENT = { x: 70.2, z: -88.9, r: 1.75 };
+/** Basins of hot water, in two flights that step down from the foot of the mountain. at: circles [x, z, r] that run together into one shape; where a higher basin stands in a lower one, only a crescent of that is left. level: of the water. rim: how thick. The first is the bath. None of them blows. */
 export const WARM_POOLS: { at: [number, number, number][]; level: number; deep: number; rim: number }[] = [
   { at: [[SPRINGS[0]!.x, SPRINGS[0]!.z, SPRINGS[0]!.r]], level: 0.72, deep: 1.0, rim: 0.3 },
   { at: [[SPRINGS[1]!.x, SPRINGS[1]!.z, SPRINGS[1]!.r]], level: 0.9, deep: 0.6, rim: 0.24 },
-  { at: [[70.6, -90.2, 0.95]], level: 0.5, deep: 0.7, rim: 0.42 },
   /* over the bath a long one, and a crescent round it */ { at: [[50.7, -87.8, 1.3], [51.8, -86.2, 1.0]], level: 1.4, deep: 0.4, rim: 0.2 },
   { at: [[52.8, -86.6, 1.3], [52.4, -84.7, 1.25]], level: 0.98, deep: 0.35, rim: 0.16 },
   /* under it a wide shallow one that reaches round its corner, with a small one at its side */ { at: [[55.4, -87.7, 1.5], [54.9, -85.4, 1.7], [56.2, -84.6, 1.0]], level: 0.4, deep: 0.35, rim: 0.34 },
   { at: [[57.7, -84.7, 0.6]], level: 0.16, deep: 0.25, rim: 0.13 },
   /* and the last lies spread out on the flat */ { at: [[59.8, -82.9, 1.3], [62.2, -82.2, 1.0], [61.0, -83.4, 0.8]], level: -0.06, deep: 0.3, rim: 0.2 },
   { at: [[64.3, -82.9, 0.5]], level: -0.12, deep: 0.25, rim: 0.12 },
-  /* over the one that blows */ { at: [[52.0, -106.4, 1.2], [53.2, -107.9, 1.25]], level: 1.95, deep: 0.4, rim: 0.28 },
+  /* over the big round one */ { at: [[52.0, -106.4, 1.2], [53.2, -107.9, 1.25]], level: 1.95, deep: 0.4, rim: 0.28 },
   { at: [[55.2, -107.3, 1.3], [57.0, -108.9, 1.2]], level: 1.38, deep: 0.45, rim: 0.18 },
   /* and down to the lake */ { at: [[56.7, -105.0, 1.35], [58.0, -106.6, 1.35]], level: 0.52, deep: 0.45, rim: 0.36 },
   { at: [[59.0, -110.6, 1.5]], level: 0.7, deep: 0.35, rim: 0.2 },
   { at: [[60.2, -108.2, 1.45], [60.7, -109.8, 0.8]], level: 0.16, deep: 0.4, rim: 0.16 },
   { at: [[60.4, -106.0, 0.5]], level: -0.06, deep: 0.25, rim: 0.14 },
   { at: [[62.8, -109.4, 1.4], [64.6, -108.4, 0.95], [63.6, -111.0, 1.0]], level: -0.32, deep: 0.3, rim: 0.22 },
-  /* at the foot of the one alone */ { at: [[69.4, -88.9, 0.95], [70.6, -88.4, 0.75]], level: 0.1, deep: 0.3, rim: 0.2 },
 ];
 /** Rock round it, in the mountain's beds. x, z, half its length, half its width, which way it lies, about how high (it ends where a bed ends). In the south the camera looks over it: low. */
 export const WARM_ROCKS: [number, number, number, number, number, number][] = [

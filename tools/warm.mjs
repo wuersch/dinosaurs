@@ -67,7 +67,7 @@ const r = await page.evaluate(async () => {
           Z = z + Math.cos(w) * d;
         deep = Math.max(deep, warmWater(X, Z) - heightAt(X, Z));
       }
-      /* the big geyser's cone is something to see as well */ /* and so is the wall of a basin right before him */ if (rock > 1.5 && deep < 0.5 && !POOLS_WARM.some((p) => Math.abs(rimDist(p, x, z)) < 1.1) && Math.hypot(GEYSERS[1].x - x, GEYSERS[1].z - z) > 2.8) out.bare.push([x.toFixed(1), z.toFixed(1), 'rock at', rock.toFixed(1), 'water', deep.toFixed(1)].join(' '));
+      /* the big geyser's cone is something to see as well */ /* and so is the wall of a basin right before him */ if (rock > 1.5 && deep < 0.5 && !POOLS_WARM.some((p) => Math.abs(rimDist(p, x, z)) < 1.1) && Math.hypot(GEYSERS[0].x - x, GEYSERS[0].z - z) > 2.8) out.bare.push([x.toFixed(1), z.toFixed(1), 'rock at', rock.toFixed(1), 'water', deep.toFixed(1)].join(' '));
     }
   return out;
 });

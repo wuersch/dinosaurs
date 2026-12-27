@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { U, mat, depthMat } from './glsl';
 import { HERD, MURAL, FLOOR } from '../world/stone';
-import { FALLS, LIFTS, SPRINGS, WALL } from '../world/lines';
+import { FALLS, LIFTS, SPRINGS, VENT, WALL } from '../world/lines';
 const fl = (x: number) => x.toFixed(3);
 /* ------------------------------------------------ hero */
 const SK = /* glsl */ `#include <skinning_pars_vertex>
@@ -113,8 +113,9 @@ export const gazeMaterial = () =>
 /** Smoke: puffs that rise, swell and are eaten away, each a pale wash with a curl of ink on its shadow side. */
 export const smokeMaterial = () =>
   mat({
-    vert: /* glsl */ `in vec4 iPos; in vec4 iRot; out vec2 vU; out vec3 vW; out float vT,vR,vThin; void main(){ vThin=iRot.w; float t=fract(uTime*iRot.y+iRot.x); vT=t; vR=iRot.x; float s=mix(.22,1.25,pow(t,.7))*iPos.w; vec3 c=iPos.xyz+vec3(sin(t*5.+iRot.x*9.+uTime*.25)*.35*t+1.5*t*t,.35+iRot.z*pow(t,.85),.25*t); vec3 f=normalize(uCam-c), r=normalize(cross(vec3(0.,1.,0.),f)), u=cross(f,r); vU=position.xy; vW=c+(r*position.x*(1.+1.4*vThin)+u*position.y*(1.-.45*vThin))*s; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
-    frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vT,vR,vThin; void main(){ float K=uRes.y/1080.; vec4 n=nz(vec3(vU*.42,vR*7.+vT*.35)), m=nz(vec3(vU*1.3,vR*3.+vT*.2)); float d=length(vU)+(n.r-.5)*.62+(m.r-.5)*.16; float gone=max(smoothstep(.45,1.,vT),vThin*(.555+.30*smoothstep(.25,0.,vT))); if(d>.80||m.a*.6+n.b*.4<gone*.95||peek(vW,m.a)) discard; float px=1./max(fwidth(d),1e-4), side=smoothstep(-.3,.7,dot(normalize(vU+1e-3),vec2(.55,-.8))); float e=(.80-d)*px; float ink=(1.-smoothstep(1.*K,2.4*K,e))*smoothstep(.2,.7,side+m.g*.4)*(1.-gone)*.26; float c2=abs(d-.42-.12*n.a)*px; ink=max(ink,(1.-smoothstep(.6*K,1.7*K,c2))*step(.7,side*m.a*2.)*.16*(1.-gone)); float rv=washIn(revealAt(vW.xz),m.a); put(mix(vec3(.80,.80,.76),vec3(.60,.66,.68),side),(.10+.16*side)*(1.-smoothstep(.30,.80,d)*.85)*(1.-.6*gone)*max(rv,.3),ink*inkFade(vW,n.a),vec4(.5),0.); }`,
+    uniforms: { uBrood: U.uBrood },
+    vert: /* glsl */ `in vec4 iPos; in vec4 iRot; uniform float uBrood; out vec2 vU; out vec3 vW; out float vT,vR,vThin,vOff; void main(){ vThin=max(0.,iRot.w); vOff=iRot.w<0.?uBrood:0.; float t=fract(uTime*iRot.y+iRot.x); vT=t; vR=iRot.x; float s=mix(.22,1.25,pow(t,.7))*iPos.w; vec3 c=iPos.xyz+vec3(sin(t*5.+iRot.x*9.+uTime*.25)*.35*t+1.5*t*t,.35+iRot.z*pow(t,.85),.25*t); vec3 f=normalize(uCam-c), r=normalize(cross(vec3(0.,1.,0.),f)), u=cross(f,r); vU=position.xy; vW=c+(r*position.x*(1.+1.4*vThin)+u*position.y*(1.-.45*vThin))*s; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
+    frag: /* glsl */ `in vec2 vU; in vec3 vW; in float vT,vR,vThin,vOff; void main(){ if(vOff>.98) discard; float K=uRes.y/1080.; vec4 n=nz(vec3(vU*.42,vR*7.+vT*.35)), m=nz(vec3(vU*1.3,vR*3.+vT*.2)); float d=length(vU)+(n.r-.5)*.62+(m.r-.5)*.16; float gone=max(max(smoothstep(.45,1.,vT),vOff),vThin*(.555+.30*smoothstep(.25,0.,vT))); if(d>.80||m.a*.6+n.b*.4<gone*.95||peek(vW,m.a)) discard; float px=1./max(fwidth(d),1e-4), side=smoothstep(-.3,.7,dot(normalize(vU+1e-3),vec2(.55,-.8))); float e=(.80-d)*px; float ink=(1.-smoothstep(1.*K,2.4*K,e))*smoothstep(.2,.7,side+m.g*.4)*(1.-gone)*.26; float c2=abs(d-.42-.12*n.a)*px; ink=max(ink,(1.-smoothstep(.6*K,1.7*K,c2))*step(.7,side*m.a*2.)*.16*(1.-gone)); float rv=washIn(revealAt(vW.xz),m.a); put(mix(vec3(.80,.80,.76),vec3(.60,.66,.68),side),(.10+.16*side)*(1.-smoothstep(.30,.80,d)*.85)*(1.-.6*gone)*max(rv,.3),ink*inkFade(vW,n.a),vec4(.5),0.); }`,
     side: THREE.DoubleSide,
   });
 /* ------------------------------------------------ plants: every blade carries its own coordinates, so its ink is drawn, not detected */
@@ -197,7 +198,8 @@ export function plantMaterials(l: PlantLook) {
 export const groundMaterial = () =>
   mat({
     vert: /* glsl */ `in vec4 aGround; in vec2 aTrod,aWarm; out vec3 vW,vN; out vec4 vG; out vec2 vT,vH; void main(){vW=position;vN=normal;vG=aGround;vT=aTrod;vH=aWarm;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    frag: /* glsl */ `in vec3 vW,vN; in vec4 vG; in vec2 vT,vH;
+    uniforms: { uSpring: { value: new THREE.Vector3(VENT.x, VENT.z, VENT.r) } },
+    frag: /* glsl */ `uniform vec3 uSpring; in vec3 vW,vN; in vec4 vG; in vec2 vT,vH;
  void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.045+.21), m=nz(p*.17+.6), f=nz(p*.55); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.a), inf=inkFade(vW,n.a); float r=revealAt(vW.xz); /* the floor of the hall, seen from outside, comes with the mouth */ r=max(r,mouthAt()*max(smoothstep(.02,.2,vG.w),smoothstep(-100.,-101.,vW.z)*step(vW.x,40.)*step(0.,vW.x))*(1.-uCave)); float rv=washIn(r,m.a*.6+n.a*.4);
   float open=smoothstep(.35,.65,vG.x+(m.r-.5)*.5); vec3 ochre=vec3(.90,.77,.54), moss=vec3(.60,.68,.40), deep=vec3(.32,.47,.40);
   float pools=smoothstep(.50,.53,n.b+(m.a-.5)*.22), pools2=smoothstep(.57,.60,m.b+(f.a-.5)*.2);
@@ -210,6 +212,9 @@ export const groundMaterial = () =>
    vec2 j=mat2(.92,.39,-.39,.92)*vW.xz; float jx=j.x*.21+(m.r-.5)*.8, jz=j.y*.34+(n.a-.5)*1.3+floor(jx)*.37; vec2 e2=vec2(abs(fract(jx)-.5)/max(fwidth(jx),1e-4),abs(fract(jz)-.5)/max(fwidth(jz),1e-4)); jo=max((1.-smoothstep(.7*K,2.1*K,e2.x))*step(.47,m.a),(1.-smoothstep(.6*K,1.8*K,e2.y))*step(.55,f.r))*.55;
    if(vH.x>0.){ /* warm ground: no blue in it, ochre and rose; and round hot water straw, orange, rust and pale lime, one after the other */ float w=smoothstep(.25,.75,vH.x+(m.r-.5)*.5), ro=smoothstep(.50,.56,m.b+(f.a-.5)*.10); q=mix(q,mix(mix(vec3(.93,.79,.56),vec3(.88,.64,.48),ro),vec3(.62,.47,.40),slope*.5),w*.92); dq=mix(dq,.30+.26*pools+.12*ro,w*.6);
     if(vH.y>0.){ float e=(1.-vH.y)*1.6+(m.a-.5)*.34+(f.a-.5)*.16; vec3 r=e<.16?mix(vec3(.95,.84,.50),vec3(.95,.90,.74),smoothstep(.50,.58,m.b+(f.a-.5)*.2)):e<.46?vec3(.92,.61,.29):e<.80?vec3(.76,.44,.27):vec3(.95,.88,.74); float in_=smoothstep(1.24,1.16,e+(n.r-.5)*.5)*w; q=mix(q,r,in_); dq=mix(dq,e<.80?.58+.12*pools2:.24,in_); jo*=1.-in_*.8; float ew=max(fwidth(e),1e-4); jo=max(jo,(1.-smoothstep(.6*K,1.9*K,min(abs(e-.46),abs(e-.80))/ew))*step(.44,f.r)*.45*in_); } }
+   for(int i=0;i<1;i++){ vec3 s=uSpring; vec2 d=vW.xz-s.xy; float a=atan(d.y,d.x), e=length(d)/s.z+(m.a-.5)*.16+.05*sin(a*5.+s.x); if(e>1.9) continue; /* sinter, rust, orange, straw, and a blue that cannot be true */ float w=smoothstep(1.85,1.35,e+(f.a-.5)*.4); q=mix(q,vec3(.95,.90,.78),w); dq=mix(dq,.14,w);
+     vec3 r=e>1.12?vec3(.72,.40,.24):e>.98?vec3(.91,.58,.26):e>.86?vec3(.95,.82,.40):e>.70?vec3(.50,.76,.62):vec3(.24,.62,.66); float in_=smoothstep(1.27,1.22,e); q=mix(q,r,in_); dq=mix(dq,e>.86?.62:mix(.95,.55,smoothstep(.25,.7,e)),in_); jo*=1.-w; for(int k=0;k<4;k++){ float R=k==0?1.24:k==1?.98:k==2?.86:.70; jo=max(jo,(1.-smoothstep(.6*K,2.*K,abs(e-R)*s.z*px))*step(.36,f.r)*(k==2?.9:.45)); }
+     if(e<.86){ float g=abs(fract(e*3.2-uTime*.22+m.r)-.5); jo=max(jo,(1.-smoothstep(.5*K,1.6*K,g*s.z/3.2*px))*step(.56,f.a)*.6); dq*=1.-.7*smoothstep(.60,.66,nz(vec3(p.x*.2,uTime*.02,p.z*.6)).b); } }
    if(vG.w>0.){ /* the floor of the hall: trodden dust */ float h=vG.w; q=mix(q,mix(vec3(.83,.68,.48),vec3(.66,.54,.44),pools2),h); dq=mix(dq,.34+.22*pools+.2*pools2,h); jo*=1.-.6*h; float fs=fireShade(vW+vec3(0.,.03,0.),m.a,f.a)*mix(1.,.0,smoothstep(2.5,8.,distance(vW.xz,uFire.xz)+(m.r-.5)*4.)*step(uFire.z,vW.z)); { float in_=(1.-uCave)*h, o=min(in_,inRock(vW)); q=mix(q,vec3(.95,.62,.28),(in_-o)*.9); q=mix(q,vec3(.32,.29,.34),o*.85); dq+=o*1.0; jo*=1.-.6*o; } q=mix(q,vec3(.30,.26,.30),fs*.85); dq+=fs*.75; }
    c=mix(c,q,stone); dens=mix(dens,dq,stone)+sh*.12*stone; }
   if(vT.x>0.){ /* the people's road: brown earth, trodden hard, over grass and rock alike */ float ea=smoothstep(.34,.62,vT.x+(m.r-.5)*.5+(f.a-.5)*.2); vec3 q=mix(vec3(.72,.56,.40),vec3(.58,.43,.31),pools2); float dq=(.44+.20*pools+.18*pools2)*(1.-.45*smoothstep(.56,.64,n.r)); c=mix(c,q,ea*.92); dens=mix(dens,dq,ea); jo*=1.-ea; }

@@ -471,7 +471,7 @@ export class Caves implements Region {
     if (!this.S.entered) this.call(dt);
     this.brood();
     if (!this.near) return this.hide();
-    this.steam();
+    this.steam(dt);
     this.topple(dt);
     this.shadow(dt);
     this.pose(dt);
@@ -675,7 +675,9 @@ export class Caves implements Region {
       q.v *= -0.22;
     } else this.jungle.felled = null;
   }
-  private steam() {
+  private steam(dt: number) {
+    /* the egg takes all the warmth of the stones: they steam no more */ const off = this.S.bowl === 'none' ? 0 : 1;
+    U.uBrood.value = Math.abs(off - U.uBrood.value) < 0.02 ? off : damp(U.uBrood.value, off, 1.6, dt);
     const T = this.h.g.time,
       p = this.h.g.hero.pos;
     GEYSERS.forEach((q, i) => {

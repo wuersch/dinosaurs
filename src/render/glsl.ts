@@ -91,6 +91,7 @@ export const U = {
   },
   uShadowF: { value: null as THREE.Texture | null },
   uShadowFM: { value: new THREE.Matrix4() },
+  /** 1 = no more steam from the warm stones: the egg lies in them */ uBrood: { value: 0 },
   /** seconds since each geyser began */ uBlow: { value: [99, 99, 99, 99] },
   uRip: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };

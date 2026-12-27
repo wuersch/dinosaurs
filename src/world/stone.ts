@@ -19,6 +19,7 @@ import {
   PLUG,
   POOLSIDE,
   SPRINGS,
+  VENT,
   WARM_ROCKS,
   SWAMP,
   STEPS,
@@ -141,8 +142,7 @@ export const /** one, in the middle, and everything in the hall is lit by it */ 
 /** where one can lie in warm water; it never blows */ export const BATH = SPRINGS[0]!;
 /** each blows once in `every` seconds, `up` metres high */
 export const GEYSERS = [
-  { x: SPRINGS[1]!.x, z: SPRINGS[1]!.z, every: 11, off: 5, up: 5.6 },
-  { x: 70.6, z: -90.2, every: 16, off: 12, up: 7 },
+  { x: VENT.x, z: VENT.z, every: 14, off: 12, up: 7 },
 ];
 /** seconds one lasts, and since the last one began */
 export const BLOW = 4.2;

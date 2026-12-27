@@ -12,7 +12,7 @@ import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
 import { buildMountain, rocks } from './mountain';
 import { bedAt, lean, relief } from './rock';
-import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
+import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, VENT, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -613,7 +613,7 @@ export function warmth(f: Sower) {
         g = heightAt(X, Z),
         y = top(X, Z, g),
         tint = r.next() < 0.72 ? hue : r.pick([5, 19, 7]);
-      if (rimNear(X, Z) < 0.55 || Math.hypot(X - BOWL.x, Z - BOWL.z) < 2.4 || (y === null) === !!high) continue;
+      if (rimNear(X, Z) < 0.55 || Math.hypot(X - BOWL.x, Z - BOWL.z) < 2.4 || Math.hypot(X - VENT.x, Z - VENT.z) < VENT.r * 1.7 || (y === null) === !!high) continue;
       if (y !== null && Math.abs((top(X + 0.25, Z, g) ?? -9) - y) > 0.3) continue;
       const fern = r.next() < 0.16;
       f.set(fern ? 'fern' : 'ember', X, Z, k * (fern ? 0.55 : 1), tint, r.range(0, 6.28), y === null ? undefined : y - 0.06);

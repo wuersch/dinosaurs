@@ -17,7 +17,7 @@ import { addSmoke } from './smoke';
 import { buildStream } from './brook';
 import { FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
-import { POND, WORLD, SWAMP, BOWL, STUMP, SPRINGS } from './lines';
+import { POND, WORLD, SWAMP, BOWL, STUMP, VENT } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -84,12 +84,12 @@ export class Clearing {
       { ...FIRE, size: 0.72, rise: 8.5, n: 10 },
       ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })),
       { ...CORNER.fire, size: 0.5, rise: 3.6, n: 7 },
-      { ...BOWL, size: 0.6, rise: 2.6, n: 8 },
+      { ...BOWL, size: 0.6, rise: 2.6, n: 8, brood: true },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
       { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
       /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
-      ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
+      { x: VENT.x, z: VENT.z, size: 0.75, rise: 2.2, n: 6 },
       /* over the hot lake it lies thin and low */ ...LAKE_STEAM.map(([x, z]) => ({ x, z, size: 1.3, rise: 1.0, n: 3, thin: 1 })),
     ]);
     // footprints

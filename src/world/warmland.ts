@@ -1,6 +1,6 @@
 import { clamp, lerp, smooth } from '../core/rng';
 import { inside, noise2, type P2 } from './ground';
-import { BOWL, STUMP, WARM_EDGE, WARM_POOLS } from './lines';
+import { BOWL, STUMP, VENT, WARM_EDGE, WARM_POOLS } from './lines';
 /** The warm ground behind the tunnel: how it lies, where its water stands, and where he can walk. Its rock is in warmrock.ts. */
 /** outside this box nobody need ask */
 export const WARM_BOX = { x0: 48, x1: 81.6, z0: -125.6, z1: -66 };
@@ -20,7 +20,8 @@ export interface Pool {
   /** its place in WARM_POOLS */ id: number;
 }
 /** lowest first: where two meet, the wall of the higher one stands in the lower */
-export const POOLS_WARM: Pool[] = WARM_POOLS.map(({ at, level, deep, rim }, id) => {
+export const POOLS_WARM: Pool[] = WARM_POOLS.map(({ at, level, deep, rim }, i) => {
+  /* its shape hangs on this number */ const id = i < 2 ? i : i + 1;
   const mid = { x: at.reduce((a, q) => a + q[0], 0) / at.length, z: at.reduce((a, q) => a + q[1], 0) / at.length };
   return { at: at.map(([x, z]) => ({ x, z })), r: at.map((q) => q[2]), level, deep, rim, mid, far: Math.max(...at.map((q) => Math.hypot(q[0] - mid.x, q[1] - mid.z) + q[2])), id };
 }).sort((a, b) => a.level - b.level);
@@ -73,6 +74,10 @@ export const pan = (x: number, z: number) => {
   ] as const) {
     const d = Math.hypot(x - p.x, z - p.z);
     if (d < r * 1.7) h = lerp(h, p === BOWL ? -0.2 : -0.3, 1 - smooth(r * 0.8, r * 1.7, d));
+  }
+  {
+    /* the flat one that blows, with a low crust round it */ const d = Math.hypot(x - VENT.x, z - VENT.z) / VENT.r;
+    if (d < 1.75) h = lerp(h, -0.32 + 0.14 * smooth(0.85, 1.05, d) * (1 - smooth(1.15, 1.5, d)), 1 - smooth(1.2, 1.75, d));
   }
   /* behind it all the foot of the volcano begins */ const up = smooth(-113, -126, z + 3 * (noise2(x * 0.17, 3) - 0.5)) * smooth(58, 72, x);
   return h + 2.6 * up * (0.8 + 0.4 * noise2(x * 0.16, z * 0.16));
