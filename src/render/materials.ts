@@ -146,6 +146,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
  
  /* a tree in his way lifts off the page in blots, from the crown down, and nothing of it is left but its shadow: that is how one sees that something stands there (user, 2026-12-27) */
  if(uLean<-.5&&uGone>0.&&vW.z>${fl(LIFTS.z)}&&vW.x<${fl(LIFTS.x)}&&uTall>1.&&(m.r*.5+n.a*.5)<uGone*1.15-.12) discard; bool stays=uLean<0.; /* has a body he can bump into and no other way to show it: always painted */ { float dl=distance(uSph[1].xyz,uCam); if(distance(vW,uCam)<(stays?0.:min(9.5,.62*dl))*(1.-uAwe)+uAwe*.72*dl+(m.r-.5)*2.5*(stays?uAwe:1.)) discard; } /* nothing hangs in front of the lens */
+ /* where the ink has run dry there is no plant left to hide him */ if(pageAt(vW.xz)<8.&&dry(vW,m.r)<.22) discard;
  bool gone=!stays&&vGhost>.01&&(vInfo.w<.5?fract(vLeaf.z*3.7)*.9+.05:1.-clamp(vO.y/max(uTall,1.),0.,1.)*.7-m.r*.35)<vGhost*1.25-.1; if(gone) discard;
  vec3 c=pal(vInfo.z<0.?vInst.z:vInfo.z);
  if(uHull>0.){ put(c,.5*wf*rv,inf,m,0.); return; }
@@ -175,7 +176,7 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
  { float q=calm(vW); if(uStiff<.79||vInfo.w<.5) dens=mix(dens,.46,q*.5); ink*=1.-.25*q; } float bh=behind(vW,m.r); dens*=1.-.42*bh; ink*=1.-.65*bh;
  if(uLean<0.){ float o=(1.-uCave)*max(inRock(vW),/* the dripstones at the foot of the tunnel's wall stand in its dark */ .8*smoothstep(-101.4,-102.4,vW.z)*smoothstep(33.,34.,vW.x)*smoothstep(39.5,38.5,vW.x)); c=mix(c,vec3(.32,.29,.34),o*.8); dens+=o*.8; wf=max(wf,o); }
  dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
- put(c,dens,ink,m,0.); }`;
+ if(vInfo.w<.5&&rv<.02&&ink<.10&&pageAt(vW.xz)<6.) discard; /* of a leaf only its lines are there: he shows through */ put(c,dens,ink,m,0.); }`;
 export interface PlantLook {
   stiff: number;
   tall: number;

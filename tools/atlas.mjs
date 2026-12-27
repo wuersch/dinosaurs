@@ -1,13 +1,10 @@
 // The whole world from straight above, revealed and by day, as one picture; and the same with paths, walkable ground, stops, regions, people and places drawn over it.
-// usage: atlas [outdir=docs/survey] [--px=24: pixels per metre]   writes map.jpg, map_overlay.jpg, map.json. Needs the dev server.
+// usage: atlas [outdir=docs/survey] [--box=-80,-32,-60,12] [--only: map.jpg alone] [--px=24: pixels per metre]   writes map.jpg, map_overlay.jpg, map.json. Needs the dev server.
 import { open, mkdirSync, writeFileSync } from './lib.mjs';
 const pos = process.argv.slice(2).filter((a) => !a.startsWith('--')),
   dir = pos[0] ?? 'docs/survey',
   PX = +(process.argv.find((a) => a.startsWith('--px='))?.slice(5) ?? 24),
-  /* the picture, in metres */ X0 = -62,
-  X1 = 82,
-  Z0 = -114,
-  Z1 = 30,
+  /* the picture, in metres; --box=x0,x1,z0,z1 for a piece of it */ [X0, X1, Z0, Z1] = process.argv.find((a) => a.startsWith('--box='))?.slice(6).split(',').map(Number) ?? [-62, 82, -114, 30],
   /* one tile, and what is drawn round it and cut off again, so that no edge shows */ TILE = 24,
   PAD = 5,
   side = (TILE + 2 * PAD) * PX;
@@ -116,6 +113,10 @@ const save = async (name) => {
   console.log('wrote', `${dir}/${name}`);
 };
 await save('map.jpg');
+if (process.argv.includes('--only')) {
+  await browser.close();
+  process.exit(0);
+}
 const data = await page.evaluate(
   async ([X0, X1, Z0, Z1, PX]) => {
     const A = await import('/src/dev/atlas.ts'),

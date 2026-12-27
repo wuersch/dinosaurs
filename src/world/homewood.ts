@@ -11,7 +11,7 @@ import { LOOT } from '../game/layout';
 import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
 import { SPECIES } from './plants';
 import { seg } from './ground';
-import { outerEdge } from './outer';
+import { OPEN, pageDist, stays } from './outer';
 import { lineOf, trailDist, wayDist } from './ways';
 import { Sower, type Bed } from './sow';
 import { homeOut, openness, pondDist } from './terrain';
@@ -23,7 +23,6 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   stage(f);
   furnish(f, false);
   landmarks(f);
-  outerEdge(f);
   homewood(f);
   wilds(f);
   swampland(f);
@@ -88,7 +87,15 @@ export function plantAll(seed: number, solid: Obstacle[]) {
     const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
     if (k >= 0) solid.splice(k, 1);
   }
-  const left = f.items.filter((i) => !out.includes(i));
+  /* where the page runs out */ if (OPEN)
+    for (const i of f.items) {
+      if (stays(pageDist(i.x, i.z), f.at(i.x, i.z, 'page').next(), TREES.includes(i.s))) continue;
+      out.push(i);
+      const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
+      if (k >= 0) solid.splice(k, 1);
+    }
+  const gone_ = new Set(out),
+    left = f.items.filter((i) => !gone_.has(i));
   /* what grows at its foot comes last: everything else there was taken out just now */ {
     const n = f.items.length;
     foot(f);

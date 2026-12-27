@@ -7,7 +7,6 @@ import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { bareAt, rockEdge } from './stone';
 import { streamDist } from './stream';
-import { EDGE, outerDist } from './outer';
 import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
 /** kinds that need room round them */ export const TREES = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
@@ -39,7 +38,6 @@ export const woods = (s: string, x: number, z: number) =>
     (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
   /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
   dry(x, z) &&
-  /* room for what stands on the outer edge */ !(EDGE && TREES.includes(s) && Math.abs(outerDist(x, z)) < 1.8) &&
   !hers(x, z) &&
   CLEARED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
   /* the friend walks straight from one of his points to the next */ !(

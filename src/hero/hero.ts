@@ -4,6 +4,7 @@ import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
+import { OPEN, pageDist } from '../world/outer';
 import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain';
 import { PLAIN } from '../world/high';
 
@@ -265,6 +266,13 @@ export class Hero {
           (inWater ? lerp(0.62, 0.86, this.sunk) /* deep water carries him */ : 1) *
           (1 - 0.45 * this.wade);
     if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
+    /* where the page ends he may only come nearer as slowly as he is near it: he never gets quite there, and along it he is as quick as ever */ if (OPEN && sp) {
+      const e = pageDist(this.pos.x, this.pos.z);
+      if (e < 7) {
+        const c = Math.cos(this.yaw - edgeOut(this.pos.x, this.pos.z)) * Math.sign(sp);
+        if (c > 0.05) sp = Math.sign(sp) * Math.min(Math.abs(sp), Math.max(0, e - 0.15) / 1.1 / c);
+      }
+    }
     if (TIRES) {
       /* uphill he gets slow: at 25 degrees a little more than half as fast */ const sx = Math.sin(this.yaw),
         sz = Math.cos(this.yaw),
@@ -857,7 +865,13 @@ export class Hero {
     let base = wish;
     const R = walkEdge(this.pos.x, this.pos.z),
       look = 1.0 + Math.max(0, this.fwd) * 0.3;
-    if (R > -1.4) {
+    const page = OPEN ? pageDist(this.pos.x, this.pos.z) : 99;
+    if (page < 4) {
+      /* no wall: whoever comes at a slant is turned along it, more and more */ const out = edgeOut(this.pos.x, this.pos.z),
+        o = wrapAngle(wish - out),
+        a = Math.abs(o);
+      if (a > 0.2 && a < 1.6) base = wrapAngle(out + Math.sign(o) * lerp(a, 1.6, smooth(4, 0.4, page)));
+    } else if (R > -1.4) {
       const out = edgeOut(this.pos.x, this.pos.z),
         o = wrapAngle(wish - out);
       if (Math.abs(o) < 0.75) return { a: wish, stop: true, room: Math.max(0, -R - 0.03) };

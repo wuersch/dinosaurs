@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARM, MOUTH, RIM, SWAMP } from '../world/lines';
 import { ARM_RIM } from '../world/marsh';
+import { pageMap } from '../world/outer';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
 export function makeNoise() {
   const N = 64,
@@ -67,6 +68,7 @@ export const U = {
   uRevealSize: { value: 235.2 },
   uRevealMid: { value: new THREE.Vector2(25.2, -8.4) },
   uRevealAll: { value: 0 },
+  /** how far it is to where the page ends */ uPage: { value: pageMap({ x: 25.2, y: -8.4 }, 235.2) as THREE.Texture },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() },
   uShadow: { value: null as THREE.Texture | null },
   uShadowM: { value: new THREE.Matrix4() },
@@ -97,11 +99,13 @@ export const U = {
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
-float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,(xz-uRevealMid)/uRevealSize+.5).r);}
+/* metres to where the page ends, negative beyond */ float pageAt(vec2 xz){return (texture(uPage,(xz-uRevealMid)/uRevealSize+.5).r-.5)*32.;}
+/* the edge of the paint wanders, in large bays and small ones; far from the end of the page it is out of the way */ float paintAt(vec2 xz){float d=pageAt(xz); return d>15.?d:d+(texture(uNoise,vec3(xz*.017,.31)).r-.5)*13.+(texture(uNoise,vec3(xz*.075,.62)).a-.5)*3.;}
+/* the last few metres before that take no colour */ float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,(xz-uRevealMid)/uRevealSize+.5).r)*smoothstep(-1.,6.,paintAt(xz));}
 /* how far the colour has come at the mouth of the cave */
 float mouthAt(){return revealAt(vec2(${MOUTH.x.toFixed(1)},${(MOUTH.z + 3).toFixed(1)}));}
 /* px per world unit at a point: uPx is px per unit at distance 1 */
@@ -125,7 +129,7 @@ float marsh(vec2 p){float k=1.-smoothstep(${RIM[0].toFixed(1)},${RIM[1].toFixed(
 /* mist over the swamp is bare paper: banks that lie low, drift, and leave him alone */
 float mist(vec3 w){float k=marsh(w.xz)*uSwamp.z; if(k<=0.)return 0.; float b=texture(uNoise,vec3(w.x*.021+uTime*.0035,.37+uTime*.002,w.z*.062)).b, e=texture(uNoise,vec3(w.x*.09-uTime*.004,.6,w.y*.16+w.z*.12)).a; return min(k,1.)*smoothstep(.44,.60,b+(e-.5)*.24+(k-1.)*.2)*smoothstep(7.,13.,farAt(w))*(1.-smoothstep(1.4,3.6,w.y+(e-.5)*2.));}
 /* uRevealAll: ?coloured, to look at a place with all its paint */
-float washFade(vec3 w,float n){return max(uRevealAll,1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
+/* before it ends the paint gets thin */ float washFade(vec3 w,float n){return (.30+.70*smoothstep(3.,9.,paintAt(w.xz)))*max(uRevealAll,1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
 /* the cone from the camera to him: not even a faint outline crosses it */
 bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
 /* and what stands right behind him is kept pale, so his outline always has rest around it */
@@ -133,7 +137,8 @@ float behind1(vec3 w,float n,vec3 b,float r){vec3 a=uCam,d=b-a; float t=dot(w-a,
 float behind(vec3 w,float n){return max(behind1(w,n,uSph[1].xyz+vec3(0.,.9,0.),3.4),behind1(w,n,uSph[5].xyz,2.6));}
 /* the middle distance is one quiet mass: contrast there closes up */
 float calm(vec3 w){return smoothstep(5.,12.,farAt(w));}
-float inkFade(vec3 w,float n){return max(uRevealAll,1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.))*(1.-.86*mist(w));}
+/* and the ink runs dry a little later */ float dry(vec3 w,float n){return smoothstep(-12.,1.,pageAt(w.xz)+(n-.5)*8.);}
+float inkFade(vec3 w,float n){return dry(w,n)*max(uRevealAll,1.-.93*smoothstep(12.,33.,farAt(w)+(n-.5)*6.))*(1.-.86*mist(w));}
 float shadowTap(sampler2D m,mat4 M,vec4 p,float ts,float bias){
   vec3 c=(M*p).xyz*.5+.5; if(any(lessThan(c,vec3(0.)))||any(greaterThan(c,vec3(1.))))return 0.;
   float r=0.; vec2 t=vec2(ts); for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t*1.1; r+=step(texture(m,c.xy+o).r+bias,c.z);} return r*.25;

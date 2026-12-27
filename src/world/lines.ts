@@ -579,13 +579,15 @@ export const CLIFFS: Record<'hall', [number, number][]> = {
 export const OUTER = {
   line: (
     [
-      [-13.4, -82.3], [-27.3, -70.2], [-44.7, -62], [-53.3, -49.8], [-57.5, -33.4], [-56, -10], [-54.2, 14.3], [-46.4, 23.9], [-23.8, 27.2], [7.4, 26.7],
+      [-13.4, -82.3], [-27.3, -70.2], [-44.7, -62], [-53.3, -49.8], [-57.5, -33.4], [-56, -10], [-54.2, 14.3], /* well behind granny, so that her corner keeps its colour */ [-48, 28], [-23.8, 29.5], [7.4, 26.7],
       [21.2, 21.3], [31.6, 10], [51.6, 4.8], [64.6, -5.6], [67.6, -18.6], [65.5, -34], [68.5, -65.4], [68.5, -79.3], [52.5, -86], [20, -87],
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
   deep: 13,
   thin: 14,
 };
+/** between these two corners of it nothing real ends the land, and the page runs out: the west and the south. The rest is the swamp's far shore, the east and the mountain */
+export const PAGE = { from: 0, to: 11 };
 /** The clearing before the cave: grass, with bare rock only at the mouth (metres round the last bit of the way) and at the foot of the mountain */
 export const LAWN = { r: 8.6, mouth: 4.2 };
 /** Where the land takes the shape of rock: metres from each line at which it is all rock. The rock that shows is less, see `bareAt`. */

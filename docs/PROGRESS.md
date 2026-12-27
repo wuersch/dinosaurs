@@ -78,7 +78,7 @@ Added with the deep forest (run 6):
 
 Added with the open jungle (run 7):
 - `water`: walks him into every water and says how far he got. Only the warm lake and the swamp's arm behind the jam may stop him. About two minutes.
-- `?edge=a|b|c` opens the old border and shows one of three outer edges, until the user has chosen.
+- `?page` opens the old border and lets the drawing run out in the west and south, until the user has seen it. `page`: he runs and walks at that edge, straight and at a slant: does he slow down, halt, slide, and is he ever stuck? `atlas <dir> --only --box=x0,x1,z0,z1`: a piece of the map from above.
 
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
