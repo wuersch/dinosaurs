@@ -685,7 +685,7 @@ export class Caves implements Region {
           t < BLOW &&
           /* and none of it goes up in front of him */ (this.heat[i] ||
             p.z > q.z - 0.5 ||
-            Math.hypot(q.x - p.x, q.z - p.z) > 7.5);
+            Math.hypot(q.x - p.x, q.z - p.z) > (Math.abs(q.x - p.x) < 3.5 ? 13 : 7.5));
       U.uBlow.value[i] = on ? t : 99;
       if (on && !this.heat[i]) {
         this.counts.blows++;

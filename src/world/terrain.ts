@@ -6,6 +6,7 @@ import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
 import { ROCK, darkAt, rockMask } from './stone';
+import { WARM_BOX, rimmed } from './warmland';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
 const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
@@ -111,13 +112,42 @@ export function buildTerrain() {
     g = new THREE.PlaneGeometry(nx * cell, nz * cell, nx, nz);
   g.rotateX(-Math.PI / 2);
   g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
+  const coarse = g.attributes.position as THREE.BufferAttribute,
+    /* the warm ground, with its rims and run-offs, needs smaller squares: each of its own is cut into nine */ F = 3,
+    i0 = Math.ceil((WARM_BOX.x0 - x0) / cell),
+    i1 = nx,
+    j0 = Math.ceil((WARM_BOX.z0 - z0) / cell),
+    j1 = Math.floor((WARM_BOX.z1 - z0) / cell),
+    fx = (i1 - i0) * F,
+    fz = (j1 - j0) * F,
+    n0 = coarse.count,
+    P = new Float32Array((n0 + (fx + 1) * (fz + 1)) * 3),
+    idx: number[] = [],
+    old = g.index!.array;
+  P.set(coarse.array as Float32Array);
+  for (let q = 0; q < old.length; q += 6) {
+    const c = q / 6,
+      i = c % nx,
+      j = Math.floor(c / nx);
+    if (i < i0 || i >= i1 || j < j0 || j >= j1) for (let k = 0; k < 6; k++) idx.push(old[q + k]!);
+  }
+  for (let j = 0; j <= fz; j++)
+    for (let i = 0; i <= fx; i++) {
+      const q = n0 + j * (fx + 1) + i;
+      P.set([x0 + (i0 + i / F) * cell, 0, z0 + (j0 + j / F) * cell], q * 3);
+      if (i < fx && j < fz) idx.push(q, q + fx + 1, q + 1, q + fx + 1, q + fx + 2, q + 1);
+    }
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setIndex(idx);
   const p = g.attributes.position as THREE.BufferAttribute,
     o = new Float32Array(p.count * 4),
     t = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i);
-    p.setY(i, heightAt(x, z));
+    /* under a rim of rock it lies lower, out of sight */ p.setY(i, heightAt(x, z) - (i < n0 ? 0 : 0.14 * rimmed(x, z)));
     o[i * 4] = openness(x, z);
     o[i * 4 + 1] = pondDist(x, z);
     o[i * 4 + 2] = rockMask(x, z);
@@ -125,9 +155,28 @@ export function buildTerrain() {
     t[i * 2] = trodden(x, z)[1];
     t[i * 2 + 1] = dampAt(x, z);
   }
+  /* where it meets the large squares it follows their straight sides */ for (let j = 0; j <= fz; j++)
+    for (let i = 0; i <= fx; i++) {
+      const across = i === 0 && j % F,
+        along = (j === 0 || j === fz) && i % F;
+      if (!across && !along) continue;
+      const q = n0 + j * (fx + 1) + i,
+        w = across ? fx + 1 : 1,
+        k = across || along || 0;
+      p.setY(q, lerp(p.getY(q - k * w), p.getY(q + (F - k) * w), k / F));
+    }
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 4));
   /* the people's brown earth, and how wet it is before the swamp */ g.setAttribute('aTrod', new THREE.BufferAttribute(t, 2));
   g.computeVertexNormals();
+  /* the small squares have their slope from the land itself, so that no seam shows */ const N = g.attributes.normal as THREE.BufferAttribute,
+    v = new THREE.Vector3();
+  for (let i = n0; i < p.count; i++) {
+    const x = p.getX(i),
+      z = p.getZ(i),
+      e = cell / 2;
+    v.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize();
+    N.setXYZ(i, v.x, v.y, v.z);
+  }
   return g;
 }
 /** The sheet of water over the swamp, with its depth at every corner. */

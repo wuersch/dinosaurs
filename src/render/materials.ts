@@ -196,9 +196,8 @@ export function plantMaterials(l: PlantLook) {
 /* ------------------------------------------------ ground, water, footprints */
 export const groundMaterial = () =>
   mat({
-    uniforms: { uSpring: { value: SPRINGS.map((s) => new THREE.Vector3(s.x, s.z, s.r)) } },
     vert: /* glsl */ `in vec4 aGround; in vec2 aTrod; out vec3 vW,vN; out vec4 vG; out vec2 vT; void main(){vW=position;vN=normal;vG=aGround;vT=aTrod;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    frag: /* glsl */ `uniform vec3 uSpring[2]; in vec3 vW,vN; in vec4 vG; in vec2 vT;
+    frag: /* glsl */ `in vec3 vW,vN; in vec4 vG; in vec2 vT;
  void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.045+.21), m=nz(p*.17+.6), f=nz(p*.55); float px=pxAt(vW), K=uRes.y/1080.; float wf=washFade(vW,n.a), inf=inkFade(vW,n.a); float r=revealAt(vW.xz); /* the floor of the hall, seen from outside, comes with the mouth */ r=max(r,mouthAt()*max(smoothstep(.02,.2,vG.w),smoothstep(-100.,-101.,vW.z)*step(vW.x,40.)*step(0.,vW.x))*(1.-uCave)); float rv=washIn(r,m.a*.6+n.a*.4);
   float open=smoothstep(.35,.65,vG.x+(m.r-.5)*.5); vec3 ochre=vec3(.90,.77,.54), moss=vec3(.60,.68,.40), deep=vec3(.32,.47,.40);
   float pools=smoothstep(.50,.53,n.b+(m.a-.5)*.22), pools2=smoothstep(.57,.60,m.b+(f.a-.5)*.2);
@@ -209,9 +208,6 @@ export const groundMaterial = () =>
   float stone=smoothstep(.30,.62,vG.z+(m.a-.5)*.55+(f.a-.5)*.12), jo=0.; if(stone>0.){ /* bare granite: sheets, joints that run on for metres, hot water ringed by what grows in it */
    vec3 q=mix(vec3(.86,.73,.56),vec3(.60,.67,.72),smoothstep(.50,.56,m.b+(f.a-.5)*.10)); float dq=.30+.30*pools+.16*smoothstep(.55,.60,m.r); dq*=1.-.7*smoothstep(.56,.63,n.r); float slope=smoothstep(.985,.90,normalize(vN).y); q=mix(q,vec3(.50,.50,.52),slope*.7); dq+=.55*slope;
    vec2 j=mat2(.92,.39,-.39,.92)*vW.xz; float jx=j.x*.21+(m.r-.5)*.8, jz=j.y*.34+(n.a-.5)*1.3+floor(jx)*.37; vec2 e2=vec2(abs(fract(jx)-.5)/max(fwidth(jx),1e-4),abs(fract(jz)-.5)/max(fwidth(jz),1e-4)); jo=max((1.-smoothstep(.7*K,2.1*K,e2.x))*step(.47,m.a),(1.-smoothstep(.6*K,1.8*K,e2.y))*step(.55,f.r))*.55;
-   for(int i=0;i<2;i++){ vec3 s=uSpring[i]; vec2 d=vW.xz-s.xy; float a=atan(d.y,d.x), e=length(d)/s.z+(m.a-.5)*.16+.05*sin(a*5.+s.x); if(e>1.9) continue; /* sinter, rust, orange, straw, and a blue that cannot be true */ float w=smoothstep(1.85,1.35,e+(f.a-.5)*.4); q=mix(q,vec3(.95,.90,.78),w); dq=mix(dq,.14,w);
-     vec3 r=e>1.12?vec3(.72,.40,.24):e>.98?vec3(.91,.58,.26):e>.86?vec3(.95,.82,.40):e>.70?vec3(.50,.76,.62):vec3(.24,.62,.66); float in_=smoothstep(1.27,1.22,e); q=mix(q,r,in_); dq=mix(dq,e>.86?.62:mix(.95,.55,smoothstep(.25,.7,e)),in_); jo*=1.-w; for(int k=0;k<4;k++){ float R=k==0?1.24:k==1?.98:k==2?.86:.70; jo=max(jo,(1.-smoothstep(.6*K,2.*K,abs(e-R)*s.z*px))*step(.36,f.r)*(k==2?.9:.45)); }
-     if(e<.86){ float g=abs(fract(e*3.2-uTime*.22+m.r)-.5); jo=max(jo,(1.-smoothstep(.5*K,1.6*K,g*s.z/3.2*px))*step(.56,f.a)*.6); dq*=1.-.7*smoothstep(.60,.66,nz(vec3(p.x*.2,uTime*.02,p.z*.6)).b); } }
    if(vG.w>0.){ /* the floor of the hall: trodden dust */ float h=vG.w; q=mix(q,mix(vec3(.83,.68,.48),vec3(.66,.54,.44),pools2),h); dq=mix(dq,.34+.22*pools+.2*pools2,h); jo*=1.-.6*h; float fs=fireShade(vW+vec3(0.,.03,0.),m.a,f.a)*mix(1.,.0,smoothstep(2.5,8.,distance(vW.xz,uFire.xz)+(m.r-.5)*4.)*step(uFire.z,vW.z)); { float in_=(1.-uCave)*h, o=min(in_,inRock(vW)); q=mix(q,vec3(.95,.62,.28),(in_-o)*.9); q=mix(q,vec3(.32,.29,.34),o*.85); dq+=o*1.0; jo*=1.-.6*o; } q=mix(q,vec3(.30,.26,.30),fs*.85); dq+=fs*.75; }
    c=mix(c,q,stone); dens=mix(dens,dq,stone)+sh*.12*stone; }
   if(vT.x>0.){ /* the people's road: brown earth, trodden hard, over grass and rock alike */ float ea=smoothstep(.34,.62,vT.x+(m.r-.5)*.5+(f.a-.5)*.2); vec3 q=mix(vec3(.72,.56,.40),vec3(.58,.43,.31),pools2); float dq=(.44+.20*pools+.18*pools2)*(1.-.45*smoothstep(.56,.64,n.r)); c=mix(c,q,ea*.92); dens=mix(dens,dq,ea); jo*=1.-ea; }
@@ -316,7 +312,7 @@ export const cliffMaterial = () =>
   dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** The rock of the mountain. It is laid down in beds. hull: its ink line, which stands behind every edge that lies before something else. */
-export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>) =>
+export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true) =>
   mat({
     uniforms,
     side: hull ? THREE.BackSide : THREE.FrontSide,
@@ -329,9 +325,9 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
  float line(float c,float w,float K){ return 1.-smoothstep(w*.4*K,w*K,min(fract(c),1.-fract(c))/max(fwidth(c),1e-5)); }
  float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
-  if((vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
+  if(${lifts ? 1 : 0}==1&&(vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
   /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.05,.012)+.4).a,nz(vW*vec3(.012,.05,.012)+.9).a)-.5)*6.+(vec2(m.a,m.r)-.5)*1.2; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
-  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
+  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; ${lifts ? '' : '{ vec3 a=uCam,d=uSph[1].xyz+vec3(0.,.6,0.)-a; float t=dot(vW-a,d)/dot(d,d); if(t>.5&&t<1.02&&length(vW-a-d*t)<2.5) discard; }'} put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
   float mid=smoothstep(.60,.55,lit), shade=smoothstep(.24,.18,lit), under=smoothstep(.56,.62,occ+.16*smoothstep(.1,-.6,N.y)), flat_=smoothstep(.62,.76,N.y+(m.a-.5)*.25);
@@ -344,8 +340,17 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
   c=mix(c,vec3(.44,.38,.36),under*.78); dens+=.34*under;
   { /* hatching only where rock hangs over rock, and here and there in the shade */ float o=hatch(vW,normalize(vec3(.42,.80,.42)),px,.35+.5*under,m.a); ink=max(ink,o*max(shade*.40*smoothstep(.54,.60,n.g*.0+m.b),under*.62)*(1.-.5*flat_)); }
   /* from outside it gets dark on the way in */ { float o=smoothstep(.10,.16,vK.y+(m.r-.5)*.20)*.34+smoothstep(.34,.41,vK.y+(m.a-.5)*.22)*.33+smoothstep(.66,.74,vK.y+(m.r-.5)*.2)*.33; o*=1.-uCave; c=mix(c,mix(vec3(.46,.38,.34),vec3(.27,.24,.28),o),o*.92); dens+=1.05*o; }
-  { /* the steps behind are paler: one stands before the other */ float b=smoothstep(-90.,-103.,vW.z+(m.r-.5)*4.)*step(vK.y,.02); dens*=1.-.45*b; ink*=1.-.45*b; c=mix(c,vec3(.72,.77,.80),.35*b*shade); }
+  { /* the steps behind are paler: one stands before the other */ float b=${lifts ? 'smoothstep(-90.,-103.,vW.z+(m.r-.5)*4.)*step(vK.y,.02)' : '0.'}; dens*=1.-.45*b; ink*=1.-.45*b; c=mix(c,vec3(.72,.77,.80),.35*b*shade); }
   float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
+  });
+/** The warm ground's water: pools, run-offs, the lake. vD = metres of it. */
+export const poolMaterial = () =>
+  mat({
+    side: THREE.DoubleSide,
+    vert: /* glsl */ `in float aDepth; out vec3 vW; out float vD; void main(){ vW=position; vD=aDepth; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    frag: /* glsl */ `in vec3 vW; in float vD; void main(){ vec3 p=vec3(vW.x,0.,vW.z); vec4 n=nz(p*.07), m=nz(p*.3), f=nz(p*.9); float px=pxAt(vW),K=uRes.y/1080.; float e=vD+(m.a-.5)*.03; if(e<0.) discard;
+  float rv=washIn(revealAt(vW.xz),m.a), wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float shore=vD/max(fwidth(vD),1e-5); float ink=(1.-smoothstep(1.*K,2.6*K,abs(shore-1.6*K)))*smoothstep(.30,.42,m.r)*.9;
+  float g=smoothstep(.60,.68,nz(vec3(p.x*.10+(m.a-.5)*.03,uTime*.012,p.z*.42)).b+(m.r-.5)*.1); vec3 c=mix(vec3(.55,.78,.76),vec3(.26,.58,.64),smoothstep(.12,.42,e)); float dens=(.34+.34*smoothstep(.08,.5,e)+.14*smoothstep(.5,.54,n.b))*(1.-.85*g); float sh=shadowAt(vW,m.a); dens+=.25*sh; put(c,soak(dens,rv)*wf,ink*inf,m,0.); }`,
   });
 /** A geyser: puffs of boiling water thrown up and falling back, blue in the shade, bare paper in the light. */
 export const geyserMaterial = () =>

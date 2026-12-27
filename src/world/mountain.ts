@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/rng';
 import type { Obstacle } from '../hero/hero';
-import { CREST, GATES, MOUNTAIN } from './lines';
+import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
 import { type P2 } from './ground';
 import { heightAt } from './terrain';
+import { WARM } from './warmland';
 import { rockMaterial } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
 const STEP = 0.42;
@@ -54,24 +55,32 @@ interface Head {
   size: number;
   water: Fall;
 }
-let head: Head, data: ArrayBuffer, at: number;
-export async function loadMountain() {
-  const r = await fetch('/assets/rock.bin');
-  if (!r.ok) throw new Error('rock.bin ' + r.status);
-  data = await r.arrayBuffer();
-  const n = new Uint32Array(data, 0, 1)[0]!;
-  head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n)));
-  at = 4 + n;
+interface Made {
+  head: Head;
+  data: ArrayBuffer;
+  at: number;
 }
+let mountain: Made, warm: Made;
+const load = async (name: string): Promise<Made> => {
+  const r = await fetch(`/assets/${name}.bin`);
+  if (!r.ok) throw new Error(`${name}.bin ${r.status}`);
+  const data = await r.arrayBuffer(),
+    n = new Uint32Array(data, 0, 1)[0]!;
+  return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
+};
+export async function loadMountain() {
+  [mountain, warm] = await Promise.all([load('rock'), load('warm_' + WARM)]);
+}
+type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
-export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh) {
+function build({ head, data, at }: Made, add: Add, lifts: boolean) {
   const N = head.corners,
     pos = new Uint16Array(data, at, N * 4),
     nor = new Int8Array(data, at + N * 8, N * 4),
     inf = new Uint16Array(data, at + N * 12, N * 4),
     idx = new Uint16Array(data, at + N * 20, head.indices),
     uniforms = { uLow: { value: new THREE.Vector3(...head.low) }, uSize: { value: head.size } },
-    paint = [rockMaterial(0, uniforms), rockMaterial(1, uniforms)];
+    paint = [rockMaterial(0, uniforms, lifts), rockMaterial(1, uniforms, lifts)];
   for (const [v, n, i, m] of head.parts) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(v * 4, (v + n) * 4), 4, true));
@@ -87,7 +96,11 @@ export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) 
     for (const p of paint) add(g, p).frustumCulled = true;
   }
 }
-export const theFall = () => head.water;
+export const buildMountain = (add: Add) => {
+  build(mountain, add, true);
+  build(warm, add, false);
+};
+export const theFall = () => mountain.head.water;
 /** Bodies along the foot: with these alone nobody gets in or out but by its two holes. */
 export const rocks = (): Obstacle[] => {
   const o: Obstacle[] = [];
@@ -97,5 +110,7 @@ export const rocks = (): Obstacle[] => {
     last = p.s;
     o.push({ x: p.x + p.nx * 0.35, z: p.z + p.nz * 0.35, r: 0.95, big: true, push: false });
   }
+  /* and those round the warm ground */ for (const [x, z, r, top, over] of WARM_ROCKS[WARM])
+    /* under a high one he stops before his head is in it */ o.push({ x, z, r: top > 2.2 ? r * (1 + 0.24 * over) + 0.9 : r * 0.95, big: true, push: false });
   return o;
 };

@@ -1,20 +1,23 @@
 // Makes the mountain's rock (src/world/rock.ts) and writes public/assets/rock.bin. Run it after any change there or to the mountain, the falls or the tarn in lines.ts; `check` says when that was forgotten.
-// usage: rock [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
+// usage: rock [--of=warm --warm=hollow or shore: the rock round the warm ground (src/world/warmrock.ts) instead, into warm_shore.bin] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 import { URL_ } from './lib.mjs';
 import { rockKey } from './rockkey.mjs';
-const err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? 0.012),
+const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
+  of = arg('of') ?? 'rock',
+  which = arg('warm') ?? 'shore',
+  err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? 0.012),
   browser = await chromium.launch({ channel: 'chrome', headless: true }),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.log(e.message));
-await page.goto(URL_ + 'LICENSE');
-const r = await page.evaluate(async (err) => {
+await page.goto(URL_ + 'LICENSE?warm=' + which);
+const r = await page.evaluate(async ([err, of]) => {
   const t0 = performance.now(),
     K = await import('/src/world/rock.ts'),
     { MeshoptSimplifier: M } = await import('/node_modules/three/examples/jsm/libs/meshopt_simplifier.module.js');
   await M.ready;
-  const q = K.skin().geo,
+  const q = (of === 'warm' ? K.skin((await import('/src/world/warmrock.ts')).warm()) : K.skin()).geo,
     s = { pos: q.attributes.position.array, nor: q.attributes.normal.array, rock: q.attributes.aRock.array, beds: q.attributes.aBed.array, idx: new Uint32Array(q.index.array) },
     n = s.pos.length / 3,
     full = s.idx.length / 3,
@@ -31,8 +34,22 @@ const r = await page.evaluate(async (err) => {
     if (t.every((v) => in_(v) && s.nor[v * 3 + 2] < -0.35)) continue;
     seen.push(...t);
   }
+  if (of === 'warm') {
+    /* no loose slivers: every piece needs a certain size */ const up = Int32Array.from({ length: n }, (_, i) => i),
+      root = (v) => {
+        while (up[v] !== v) v = up[v] = up[up[v]];
+        return v;
+      },
+      size = new Map();
+    for (let i = 0; i < seen.length; i += 3) for (const k of [1, 2]) up[root(seen[i])] = root(seen[i + k]);
+    for (let i = 0; i < seen.length; i += 3) size.set(root(seen[i]), (size.get(root(seen[i])) ?? 0) + 1);
+    const keep = [];
+    for (let i = 0; i < seen.length; i += 3) if (size.get(root(seen[i])) > 700) keep.push(seen[i], seen[i + 1], seen[i + 2]);
+    seen.length = 0;
+    for (const v of keep) seen.push(v);
+  }
   const scale = M.getScale(s.pos, 3),
-    near = Uint8Array.from({ length: n }, (_, v) => +(s.pos[v * 3 + 1] < 15 && (s.pos[v * 3 + 2] > -94 || (s.pos[v * 3] > 43 && s.pos[v * 3 + 2] > -110)))),
+    near = Uint8Array.from({ length: n }, (_, v) => +(of === 'warm' || s.pos[v * 3 + 1] < 15 && (s.pos[v * 3 + 2] > -94 || (s.pos[v * 3] > 43 && s.pos[v * 3 + 2] > -110)))),
     weigh = [0.04, 0.04, 0.04, 0.05, 0.05, 1],
     [first] = M.simplifyWithAttributes(new Uint32Array(seen), s.pos, 3, A, W, [0.01, 0.01, 0.01, 0.02, 0.02, 0.5], near, 3000, (err * 4) / scale, []),
     [thin, e] = M.simplifyWithAttributes(first, s.pos, 3, A, W, weigh, null, 3000, err / scale, []),
@@ -75,14 +92,14 @@ const r = await page.evaluate(async (err) => {
     if (seen.size > 65535) throw new Error('part too large');
     parts.push([v0, seen.size, i0, l.length]);
   }
-  return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: K.water(), ms: performance.now() - t0 };
-}, err);
+  return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: of === 'warm' ? {} : K.water(), ms: performance.now() - t0 };
+}, [err, of]);
 await browser.close();
 if (r.water.sunk) throw new Error(`the water lies in the rock at ${r.water.sunk} places`);
 delete r.water.sunk;
 const { pos, nor, inf, idx } = r;
 let head = JSON.stringify({
-  key: rockKey(),
+  key: rockKey(of),
   parts: r.parts,
   corners: pos.length / 4,
   indices: idx.length,
@@ -95,7 +112,7 @@ const n = Buffer.alloc(4);
 n.writeUInt32LE(Buffer.byteLength(head));
 const B = (T, a) => Buffer.from(T.from(a).buffer),
   file = Buffer.concat([n, Buffer.from(head), B(Uint16Array, pos), B(Int8Array, nor), B(Uint16Array, inf), B(Uint16Array, idx)]);
-writeFileSync('public/assets/rock.bin', file);
+writeFileSync(`public/assets/${of === 'warm' ? 'warm_' + which : 'rock'}.bin`, file);
 console.log(
   `${r.full} triangles, ${r.seen} of them can be seen, thinned to ${idx.length / 3} (at most ${r.e.toFixed(3)} m off), ${pos.length / 4} corners, ${(file.length / 1024).toFixed(0)} KB, made in ${(r.ms / 1000).toFixed(1)} s`,
 );

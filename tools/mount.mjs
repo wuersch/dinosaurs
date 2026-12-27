@@ -1,5 +1,5 @@
 // The mountain at the six spots of run 5 (docs/MAP_PLAN.md), with the game's own camera, always the same way, to lay before and after side by side.
-// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
+// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--air=warm,top: only these] [--warm=shore] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
 import { existsSync } from 'node:fs';
 import { open, sheet, mkdirSync, readFileSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
@@ -17,17 +17,27 @@ const [out] = process.argv.slice(2),
     view: [61, -100.6, 2.6, 0, 9, open_, 'outlook with the volcano'],
     stump: [64, -92.6, -2.2, 0, 5, open_, 'stump, warm stones and bath'],
     gate: [56.4, -98, -1.4, 0, 5, open_, 'the rock gate from the outlook'],
+    /* the warm ground, once round */ arrive: [51.4, -97.6, 1.5, 0, 6, open_, 'coming out of the tunnel'],
+    middle: [61, -97, 1.57, 0, 6, open_, 'the middle of the warm ground'],
+    north: [58, -105, 3.1, 0, 6, open_, 'its north side'],
+    east: [69.4, -99.6, 1.4, 0, 6, open_, 'its east side'],
+    south: [66, -88.6, 0.3, 0, 6, open_, 'its south side'],
+    bath: [56.6, -92.4, -1.2, 0, 6, open_, 'the bath'],
+    stones: [62.6, -96.6, 1.2, 0, 6, open_, 'the warm stones'],
   },
   /* from, to, lens */ AIR = {
     south: [[22, 62, 0], [22, 2, -92], 40],
     west: [[-62, 46, -58], [8, 4, -94], 38],
     east: [[112, 44, -66], [48, 2, -96], 36],
     top: [[24, 150, -91.9], [24, 0, -92], 38],
+    warm: [[62, 24, -66], [62, 0, -97], 42],
+    warm_east: [[92, 17, -84], [61, 0, -97], 44],
+    warm_top: [[62, 60, -96.9], [62, 0, -97], 34],
   },
   want = Object.entries(SPOTS).filter(([n]) => !only || only.includes(n)),
   label = {};
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip', w: 1600, h: 900 });
+const { browser, page, errors } = await open({ query: '?skip&warm=' + (opt('warm') ?? 'shore'), w: 1600, h: 900 });
 await page.evaluate(() => {
   dbg.story.noSave();
   dbg.jump('stage');
@@ -55,7 +65,7 @@ for (const [n, [x, z, yaw, ny, secs, den, text]] of want) {
   console.log(n.padEnd(6), 'stands at', at.slice(0, 3).join(', '), ' in the picture at', at.slice(3).join(', '));
   await page.screenshot({ path: `${dir}/${n}.png` });
 }
-if (process.argv.includes('--model')) {
+if (process.argv.includes('--model') || opt('air')) {
   await page.evaluate(() => {
     const g = dbg.game;
     g.rig.locked = true;
@@ -71,7 +81,7 @@ if (process.argv.includes('--model')) {
     dbg.teleport(18, -58, 3);
     for (let i = 0; i < 90; i++) dbg.game.step(1 / 60);
   });
-  for (const [n, [from, to, fov]] of Object.entries(AIR)) {
+  for (const [n, [from, to, fov]] of Object.entries(AIR).filter(([n]) => !opt('air') || opt('air').split(',').includes(n))) {
     await page.evaluate(
       ([from, to, fov]) => {
         const g = dbg.game,

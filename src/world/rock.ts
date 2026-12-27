@@ -239,17 +239,35 @@ export const solid = () => {
   return { f, near, all };
 };
 /* ------------------------------------------------ the skin */
-const CELL = 0.32,
-  LOW = [-26, -1.3, -123] as const,
-  SIZE = [82, 27, 44] as const;
+type F = (x: number, y: number, z: number, near?: any) => number;
+/** a solid and the box it is looked for in */
+export interface Body {
+  f: F;
+  /** whatever of it may reach a ball there; handed on to f */ near: (x: number, y: number, z: number, r: number) => unknown;
+  cell: number;
+  low: readonly [number, number, number];
+  size: readonly [number, number, number];
+  /** how far in from the light */ deep: (x: number, y: number, z: number) => number;
+  /** by how much its beds lie higher in the ground than the mountain's */ lift?: (x: number) => number;
+}
+const mountain = (): Body => ({
+  ...solid(),
+  cell: 0.32,
+  low: [-26, -1.3, -123],
+  size: [82, 27, 44],
+  deep: (x, y, z) => {
+    const cut = Math.min(throat(x, y, z), hall(x, y, z), tunnel(x, y, z));
+    return cut < 1.6 ? Math.min(smooth(-84, -89.5, z), smooth(48.5, 42, x)) * /* a cleft outside that comes near the hall is not in it */ (x < 12 ? smooth(1.2, 0.5, cut) * smooth(-88.5, -90, z) : 1) : 0;
+  },
+});
 export interface Skin {
   geo: THREE.BufferGeometry;
   ms: number;
 }
 /** Surface nets: one corner in every cell the surface passes through. Only looked for where it can be. */
-export function skin(): Skin {
+export function skin(body = mountain()): Skin {
   const t0 = performance.now(),
-    { f, near } = solid(),
+    { f, near, cell: CELL, low: LOW, size: SIZE, deep: inward, lift = () => 0 } = body,
     B = 8,
     nx = Math.ceil(SIZE[0] / CELL / B) * B,
     ny = Math.ceil(SIZE[1] / CELL / B) * B,
@@ -348,11 +366,9 @@ export function skin(): Skin {
       [3.2, 0.3],
     ] as const)
       o += w * clamp(1 - (f(x + a * r, y + b * r + 0.15 * r, z + c * r, l) - d) / r);
-    const cut = Math.min(throat(x, y, z), hall(x, y, z), tunnel(x, y, z)),
-      /* how far in from the light */ deep =
-        cut < 1.6 ? Math.min(smooth(-84, -89.5, z), smooth(48.5, 42, x)) * /* a cleft outside that comes near the hall is not in it */ (x < 12 ? smooth(1.2, 0.5, cut) * smooth(-88.5, -90, z) : 1) : 0;
+    const deep = inward(x, y, z);
     inf.set([o, deep, noise2(x * 0.09, z * 0.09), 0], i * 4);
-    bed[i] = bedAt(y - lean(x, z));
+    bed[i] = bedAt(y + lift(x) - lean(x, z));
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

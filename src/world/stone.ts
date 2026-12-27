@@ -27,6 +27,7 @@ import {
   WALL,
 } from './lines';
 import { wayDist } from './ways';
+import { warmEdge, warmHeight, warmMask } from './warmland';
 /** The caves and the bare rock around them, north of the clearing. Three places in a row: a wide place of bare rock under a waterfall, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only; where they and the ways to them are is in lines.ts. */
 export const FLOOR = 0.3,
   /** pictures lie between these two x on the painted wall and are this high */ MURAL = { x0: 8, x1: 32, h: 7 };
@@ -142,7 +143,7 @@ export const rockEdge = (x: number, z: number) =>
     Math.hypot(x - POOLSIDE.x, z - POOLSIDE.z) - POOLSIDE.r,
     seg(x, z, HALL.a, HALL.b) - HALL.r + 0.7,
     seg(x, z, HALL.b, OUTLOOK) - PASSAGE,
-    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - OUTLOOK.r + 0.5,
+    warmEdge(x, z),
   );
 /** 1 where the forest floor has given way to stone. The way there changes slowly from one to the other. */
 export const rockMask = (x: number, z: number) => {
@@ -156,6 +157,7 @@ export const rockMask = (x: number, z: number) => {
     Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - BARE.outlook,
     seg(x, z, HALL.b, OUTLOOK) - BARE.passage,
     Math.max(z - BARE.beyond.z, BARE.beyond.x - x),
+    warmMask(x, z) > 0.5 ? -9 : 99,
     mountDist(x, z) - BARE.foot,
   );
   return 1 - smooth(0, 5.5, bare);
@@ -166,11 +168,8 @@ export function rockHeight(x: number, z: number) {
     step = Math.floor(q) + smooth(0.62, 0.95, q - Math.floor(q));
   let h = 0.35 + step * 0.17 + 0.05 * noise2(x * 0.9, z * 0.9);
   h = lerp(h, FLOOR + 0.05 * noise2(x * 0.8, z * 0.8 + 3), 1 - smooth(9.5, 12, seg(x, z, HALL.a, HALL.b)));
-  for (const s of SPRINGS) {
-    const d = Math.hypot(x - s.x, z - s.z) / s.r;
-    h = lerp(h, 0.42 + 0.16 * smooth(0.85, 1.05, d) * (1 - smooth(1.15, 1.5, d)), 1 - smooth(1.2, 1.75, d));
-  }
-  return h;
+  const w = warmMask(x, z);
+  return w > 0 ? lerp(h, warmHeight(x, z), w) : h;
 }
 export const ROCK: Ground = {
   mask: rockMask,

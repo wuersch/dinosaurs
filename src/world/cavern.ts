@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Rng, clamp, smooth } from '../core/rng';
-import { cliffMaterial, geyserMaterial, volcanoMaterial } from '../render/materials';
+import { cliffMaterial, geyserMaterial, poolMaterial, volcanoMaterial } from '../render/materials';
 import { SPECIES, type Species } from './plants';
 import { seg } from './ground';
 import { edgeAt, heightAt, noise2 } from './terrain';
@@ -8,6 +8,7 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
+import { WARM_BOX as BOX, warmMask, warmWater } from './warmland';
 import { buildMountain, rocks } from './mountain';
 import { bedAt, lean, relief } from './rock';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
@@ -387,9 +388,6 @@ export function cavern(f: Sower) {
     [2.6, -82, 1.25, 0.25],
     [38.6, -82.2, 1.3, -0.4],
     [2.4, -73.6, 0.72, 0.6],
-    [72.6, -104.4, 1.0, -0.4],
-    [73.8, -94, 1.15, -0.7],
-    [50.4, -107.6, 0.9, 0.35],
   ] as const)
     /* the two at the foot are masses of the mountain now, only their bodies are left */ if (z === -82 || z === -82.2) solid.push({ x, z, r: 2.6 * k, big: true, push: false });
     else put('dome', x, z, k, y);
@@ -423,7 +421,6 @@ export function cavern(f: Sower) {
   put('dome', -1.6, -66.5, 0.8, 0.7);
   put('juniper', 1.4, -52.6, 1.05, 1.2);
   put('juniper', 5.4, -40.6, 0.85, 2.6);
-  put('juniper', 50.6, -90.2, 1.0, 0.4);
   const near = (x: number, z: number) =>
     [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
       (q) => Math.hypot(q.x - x, q.z - z) < 3.4,
@@ -446,7 +443,7 @@ export function cavern(f: Sower) {
       kinds: s,
       size,
       ok: (x, z) => {
-        if (rockMask(x, z) < 0.3 || near(x, z) || !room(s, x, z)) return 0;
+        if (rockMask(x, z) < 0.3 || warmMask(x, z) > 0.02 || near(x, z) || !room(s, x, z)) return 0;
         /* nothing stands in the mountain */ if (mountDist(x, z) < 0.6 && seg(x, z, HALL.a, HALL.b) > HALL.r + 1.5) return 0;
         const e = edgeAt(x, z);
         return e > 9 ? 0 : ok(x, z, e, seg(x, z, HALL.a, HALL.b));
@@ -584,6 +581,46 @@ function sheet(
   g.setIndex(idx);
   return g;
 }
+/** The water of the warm ground in one sheet, only where there is some. */
+function warmPools() {
+  const c = 0.2,
+    nx = Math.round((BOX.x1 - BOX.x0) / c),
+    nz = Math.round((BOX.z1 - BOX.z0) / c),
+    id = new Map<number, number>(),
+    pos: number[] = [],
+    dep: number[] = [],
+    idx: number[] = [],
+    W = Array.from({ length: (nx + 1) * (nz + 1) }, (_, q) => {
+      const x = BOX.x0 + (q % (nx + 1)) * c,
+        z = BOX.z0 + Math.floor(q / (nx + 1)) * c,
+        y = warmWater(x, z);
+      return [x, y, z, y > -9 ? y - heightAt(x, z) : -9] as const;
+    }),
+    corner = (q: number, y: number) => {
+      if (!id.has(q)) {
+        const w = W[q]!;
+        id.set(q, dep.length);
+        pos.push(w[0], w[1] > -9 ? w[1] : y, w[2]);
+        dep.push(w[1] > -9 ? w[3] : Math.min(-0.05, y - heightAt(w[0], w[2])));
+      }
+      return id.get(q)!;
+    };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const q = j * (nx + 1) + i,
+        l = [q, q + 1, q + nx + 1, q + nx + 2],
+        wet = l.filter((k) => W[k]![3] > 0);
+      if (!wet.length) continue;
+      const y = W[wet[0]!]![1],
+        [a, b, d, e] = l.map((k) => corner(k, y)) as [number, number, number, number];
+      idx.push(a, d, b, b, d, e);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
+  g.setIndex(idx);
+  return g;
+}
 /** Everything here that is not planted: the walls, the cliff with the mouth in it, geysers, and the mountain at the end of the world. */
 export function caveRock(scene: THREE.Scene) {
   const add = (g: THREE.BufferGeometry, m: THREE.Material, order = 0) => {
@@ -599,6 +636,7 @@ export function caveRock(scene: THREE.Scene) {
     ground = () => -0.4;
   add(sheet(CLIFFS.hall, top, ground, flat), m);
   buildMountain(add);
+  add(warmPools(), poolMaterial(), 5);
   // geysers
   const N = 90,
     g = new THREE.InstancedBufferGeometry(),
