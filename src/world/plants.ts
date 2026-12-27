@@ -290,7 +290,7 @@ export interface Species {
   variants: number;
   radius: number;
   /** thin enough for him to lean over and walk through */ push?: boolean;
-  /** made by somebody, and low: it neither shrinks nor fades when it stands before him. Things lie and hang on it */ still?: boolean;
+  /** made by somebody, and low, or a liana: it neither shrinks nor fades when it stands before him. Things lie and hang on it */ still?: boolean;
   /** lies on the swamp's water instead of standing on its ground */ float?: boolean;
   build: (P: Pen, r: Rng) => void;
   tints: readonly number[];
@@ -994,6 +994,8 @@ const rockLook = { stiff: 1, tall: 1, veins: 0, hull: 1 },
     tints: [6],
     build,
   });
+/** neither fades nor gives way to the lens (lean -1, see plantMaterials) */
+const liana = (s: Species): Species => ({ ...s, still: true, look: { ...s.look, lean: -1 } });
 /** An outcrop: stacked, leaning masses, never one egg. Unit radius. */
 const mass = (P: Pen, r: Rng, open: number[]) => {
   P.blob([0, 0.4, 0], [0.98, 0.78, 0.96], r, 0.09, 6, -0.25, 11, 9);
@@ -1731,18 +1733,18 @@ Object.assign(SPECIES, {
     1,
     1.3,
   ),
-  vine: made(
+  /* the high fruit hangs on it. It leads up out of the picture and stays when the tree fades, or the fruit would hang from nothing */ vine: liana(made(
     (P, r) => {
       P.blade(
         [
-          [0, 9, 0],
-          [0.12, 7, 0.05],
+          [0, 17, 0],
+          [0.12, 9, 0.05],
           [0, 5.35, 0],
         ],
-        [0.03, 0.028, 0.022],
+        [0.07, 0.065, 0.05],
         [1, 0, 0],
         r.next(),
-        { pal: 1, flutter: 0.2, fold: 0 },
+        { pal: 8, flutter: 0.2, fold: 0 },
       );
       for (let k = 0; k < 9; k++) {
         const y = 5.5 + k * 0.36,
@@ -1756,13 +1758,13 @@ Object.assign(SPECIES, {
           [0.02, 0.07, 0.004],
           [-Math.sin(a), 0, Math.cos(a)],
           r.next(),
-          { pal: 1 },
+          { pal: 8 },
         );
       }
     },
     1,
     3,
-  ),
+  )),
   hoard: made(
     (P, r) => {
       for (let k = 0; k < 13; k++) {

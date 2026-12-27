@@ -433,7 +433,7 @@ Changed or touched by the high ground and the new ways, not settled yet:
 - The final chase from the camp to the swamp, over the new forecourt.
 - The test player's route: `slice` now goes to the cave by the nest and the trail, and back.
 - The pointer of the easy game, which leads by the nest and the trail, both ways.
-- **The wig can be skipped** (user, 2026-12-27): at night all in the camp sleep but the chief, who drums, and the guard. Not decided yet.
+- **Bread only by day** (decided by the user, 2026-12-28), so that the wig is needed: at night all in the camp sleep but the chief, who drums, and the guard. Condition: at night the kitchen window is empty and looks closed or dark, so that it is clear that there is nothing to get.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
@@ -444,7 +444,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 
 | Done when | Result |
 |---|---|
-| 1. 18 m of forest | Nest to swamp 19.9 m (was 16.7). Nest to the camp's ring 24.2 m (was 20.4), but to the open ground before its gate only 17.5 m (was 13.8) |
+| 1. 18 m of forest | Nest to swamp 19.9 m (was 16.7). Nest to the camp's ring 24.2 m (was 20.4), but to the open ground before its gate only 17.5 m (was 13.8). Enough, says the user (2026-12-28) |
 | 2. Pictures from the ground | He is found at once in all of them, say two fresh reviewers |
 | 3. `reserve`, 15 spots, 4 in the forest | The slowest spot 11.5 ms, its slowest tenth 11.9; the build before the run 11.5 and 11.9. Readings swing by about 1 ms |
 | 4. `slice` | Passes from a new save to the end, 0 console errors, caught 3 times |
@@ -452,7 +452,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 | 6. Stream trail | Tried and shut again: he was held for more than 3 s in 46 of 112 pushes, by the old border. It opens with run 7 |
 | 7. Nothing solid in the water | `check` fails on it now. The exception goes by the swamp's water |
 
-**The two fresh reviewers** both named: grey rods in the air, trunks cut off flat at the foot, a treeless carpet of ferns south of the nest. The last two are settled. The rods are what the game leaves of a big tree when it fades before him (`ghostLine` in `materials.ts`): outlines and a hollow foot. That is older than this run, but more trees show it more often. Not changed here, since it is drawing and not planting.
+**The two fresh reviewers** both named: grey rods in the air, trunks cut off flat at the foot, a treeless carpet of ferns south of the nest. The last two are settled. The rods were what the game left of a big tree when it faded before him: outlines and a hollow foot. Settled on 2026-12-28, as a step of its own at the user's wish: a faded tree goes completely and only its shadow stays, and the high fruit hangs on a liana that never fades and leads up out of the picture.
 
 **Added by the user on 2026-12-27:**
 - The start of the trail at the nest stays readable: the gap between the two trunks and the open strip between them. Nothing is planted into it (`strip` in `homewood.ts`).
@@ -490,6 +490,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
 ### Later, not in these runs
+- **The bushes in the camp** (user, 2026-12-28): the hiding places (`COVERS`) look unnatural, since nearly all of them are the same round wreath standing alone on bare sand. Show variants first.
 - **Warm pool** near the outlook, its trail and the run-off of the bath, if they still make sense after the run "rock".
 
 ## Decided in the review (2026-12-26)

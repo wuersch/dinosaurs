@@ -221,7 +221,7 @@ export class Clearing {
       hy = h.y + 0.5 - C.y,
       hz = h.z - C.z,
       L2 = hx * hx + hz * hz;
-    // soft plants between the camera and him duck; whole trees, palms and rocks lift off the page until only a faint outline is left
+    // soft plants between the camera and him duck; whole trees, palms and rocks lift off the page
     const L = Math.sqrt(L2);
     for (const b of this.batches) {
       const solid = b.tall > 2 || !b.soft,
