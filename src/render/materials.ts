@@ -353,7 +353,7 @@ export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number, un
   }
   ${
     how === 'beds'
-      ? `{ /* the hollow behind the water lies in the shade of the slab */ float al=smoothstep(-85.6,-86.1,vW.z+(m.r-.5)*.5)*smoothstep(-89.5,-89.,vW.z)*smoothstep(11.6,11.2,vW.y), h=vW.y-.34*pow(abs(vW.x-${fl(FALLS.x)}),1.6)+(n.a-.5)*5.+(m.a-.5)*1.6; under=max(under,al*(.62*smoothstep(3.1,3.5,h)+.38*smoothstep(6.2,6.6,h))); }`
+      ? `{ /* the hollow behind the water lies in the shade of the slab */ float al=smoothstep(-83.2,-83.6,vW.z)*smoothstep(-89.5,-89.,vW.z)*smoothstep(11.1,10.8,vW.y), h=vW.y-.34*pow(abs(vW.x-${fl(FALLS.x)}),1.6)+(n.a-.5)*5.+(m.a-.5)*1.6; under=max(under,al*(.62*smoothstep(3.1,3.5,h)+.38*smoothstep(6.2,6.6,h))); }`
       : ''
   }
   c=mix(c,vec3(.44,.38,.36),under*.78); dens+=.34*under;

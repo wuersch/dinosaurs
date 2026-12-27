@@ -195,17 +195,26 @@ const washed = (d: number, x: number, y: number, z: number) => {
   const side = x - FALLS.x;
   if (side < -5.8 || side > 10 || z < -101) return d;
   const n = noise3(x * 0.35, y * 0.4, z * 0.35) - 0.5,
-    /* a hollow behind the water, less and less deep to both sides */ back =
+    /* a shallow bend behind the water: the beds go back in it and come out again on the other side */ back =
       side > 0
-        ? lerp(lerp(-87.2, -84.3, smooth(2.6, 5.5, side)), -78.5, smooth(7.2, 9.8, side))
-        : lerp(-87.2, -78.5, smooth(2.4, 5.7, -side)),
-    cut = Math.max(back + 0.9 * n - z, y - 10.9 + 0.12 * side * side * 0.5);
-  if (y < 12) {
-    d = Math.max(d, -cut);
-    /* its back is one wall: old hollows in it are filled */ d = Math.min(
-      d,
-      Math.max(z - back + 0.15 + 0.5 * n - relief.beds(x, y, z) * 0.2, y - 10.6, -88.6 - z, -2.6 - side, side - 7.4),
+        ? lerp(lerp(-86.2, -84.3, smooth(0.8, 5.5, side)), -78.5, smooth(7.2, 9.8, side))
+        : lerp(-86.2, -83.1, smooth(0.4, 5.8, -side)),
+    left = smooth(1, 4, -side);
+  if (y < 12.5 && z > -90) {
+    const bed = relief.beds(x, y, z) * (0.2 + 0.45 * left),
+      round = (a: number, b: number, w: number) => {
+        const h = Math.max(0, w - Math.abs(a - b)) / w;
+        return Math.max(a, b) + (h * h * w) / 4;
+      };
+    d = round(d, -Math.max(back + 0.8 * n + bed - z, y - 10.9 + 0.06 * side * side), 0.9);
+    /* old hollows in it are filled, less and less to the left, where they are A's own */ const fill = Math.max(
+      z - back + 0.15 - 0.4 * n - bed + 1.6 * smooth(2.5, 5.4, -side),
+      y - 10.6,
+      -88.6 - z,
+      -5.5 - side,
+      side - 7.4,
     );
+    d = -round(-d, -fill, 0.7);
   }
   /* over it a slab stands out, broken off on the left and on the right */ const top = SILL + 0.1 * n,
     qu = (Math.abs((side + 0.3) / 3.7) ** 4 + Math.abs((z + 89.4) / (89.4 + BRINK)) ** 4) ** 0.25 * 3.9 - 3.9 + 0.45,
