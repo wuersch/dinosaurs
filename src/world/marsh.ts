@@ -7,6 +7,7 @@ export { MOOR };
 export const CROC = at(0.6, -11.6),
   GATE = LANDING,
   PERCH = at(-4.6, -9.6),
+  /** the broken top of the dead tree that stands there, measured from its shape: the heron's feet */ PERCH_TOP = { x: PERCH.x - 0.52, y: 4.14, z: PERCH.z - 0.14 },
   TURTLE = at(12.4, 11.4),
   BONES = at(12.6, -8.8),
   GALLERY = at(17.0, -1.6);

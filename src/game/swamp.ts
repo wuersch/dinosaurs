@@ -8,7 +8,7 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
-import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH_TOP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
 import type { Person } from './layout';
 import { Prop } from './props';
@@ -410,9 +410,7 @@ export class Swamp implements Region {
     mode: 'perch' | 'come' | 'sit' | 'go';
     t: number;
   } = {
-    x: PERCH.x + 0.3,
-    y: 5.2,
-    z: PERCH.z,
+    ...PERCH_TOP,
     yaw: 1,
     mode: 'perch',
     t: 0,
@@ -845,7 +843,7 @@ export class Swamp implements Region {
         g.bus.emit('heron.leave', {});
         g.bus.emit('critter.flee', { kind: 'heron', x: b.x, z: b.z });
       }
-    } else if (to(PERCH.x + 0.3, 5.2, PERCH.z, 5)) {
+    } else if (to(PERCH_TOP.x, PERCH_TOP.y, PERCH_TOP.z, 5)) {
       b.mode = 'perch';
       b.t = 0;
     }
@@ -1560,9 +1558,7 @@ export class Swamp implements Region {
     this.breath = 1;
     this.man.reset();
     this.heron = {
-      x: PERCH.x + 0.3,
-      y: 5.2,
-      z: PERCH.z,
+      ...PERCH_TOP,
       yaw: 1,
       mode: 'perch',
       t: 0,

@@ -28,7 +28,7 @@ import type { Body, Cast } from './cast';
 import type { Jungle } from './jungle';
 import type { Person } from './layout';
 import { isFood, type Loot } from './loot';
-import { Mural, TALE, type Shape } from './mural';
+import { Mural, TALE, TALE_X, type Shape } from './mural';
 import poses from './poses.json';
 import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
@@ -809,7 +809,7 @@ export class Caves implements Region {
     if (!want) {
       this.fit = 0;
       const telling = !this.S.told && this.fin < 0;
-      /* along the wall as the story goes on */ if (!to(telling ? 17.0 + 2.45 * Math.max(0, this.panels - 1) : 25.2, WALL + 1.3))
+      /* along the wall as the story goes on */ if (!to(telling ? TALE_X[Math.max(0, this.panels - 1)]! - 1.4 : 25.2, WALL + 1.3))
         return;
       a.act = this.fin >= 0 ? 'hop' : telling ? 'pick' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'sit';
       a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;

@@ -37,6 +37,8 @@ export const TALE: [Icon, number, number, number][][] = [
     ['sleep', 66, 0, 0.32],
   ],
 ];
+/** where on the wall each of the five is: two to the left of the neck in the second great picture, three to the right of it */
+export const TALE_X = [16.5, 18.8, 24.9, 27.2, 29.5];
 export class Mural {
   readonly c = document.createElement('canvas');
   private g: CanvasRenderingContext2D;
@@ -79,18 +81,15 @@ export class Mural {
     // small hunters who are sure they are winning; the story is painted over them
     if (told) this.tale(told);
     else this.rest(r);
-    /* smaller than life, side by side, so that all three can be seen */ done.forEach((s, i) => {
-      const xs = s.map((q) => q[0]),
-        mid = (Math.min(...xs) + Math.max(...xs)) / 2,
-        k = 0.52;
-      this.beast(
-        s.map(([x, y, R]): Shape[number] => [14.8 + 6.0 * i + (x - mid) * k, 0.35 + Math.max(y, 0) * k, R * k]),
-        [RED, RUST, '#8f3b27'][i % 3]!,
-        new Rng(30 + i),
-      );
-    });
+    /* as big as his shadow was and where it was (user, 2026-12-28) */ done.forEach((s, i) =>
+      this.beast(this.whole(s), [RED, RUST, '#8f3b27'][i % 3]!, new Rng(30 + i)),
+    );
     if (next) this.outline(next);
     this.tex.needsUpdate = true;
+  }
+  /** where his head lay on the floor in front of the wall, the old man puts it at the foot of the wall, or it would be a hill without a head */
+  private whole(s: Shape): Shape {
+    return s.map(([x, y, R], i): Shape[number] => [x, i > 4 && i < 8 ? Math.max(y, R + 0.12) : y, R]);
   }
   private rest(r: Rng) {
     const g = this.g;
@@ -122,7 +121,7 @@ export class Mural {
   private tale(n: number) {
     const g = this.g;
     TALE.slice(0, n).forEach((row, i) => {
-      const x = this.X(18.4 + 2.45 * i),
+      const x = this.X(TALE_X[i]!),
         y = this.Y(5.35),
         k = document.createElement('canvas');
       k.width = k.height = 260;
@@ -318,7 +317,11 @@ export class Mural {
   }
   /** finished: ochre laid on with a pad, soot round the edge, an eye that has seen enough */
   private beast(s: Shape, col: string, r: Rng) {
-    const g = this.g;
+    /* on a sheet of its own, or the blots would colour its neighbours too */ const keep = this.g,
+      k = document.createElement('canvas');
+    k.width = this.c.width;
+    k.height = this.c.height;
+    const g = (this.g = k.getContext('2d')!);
     this.body(s, 9, SOOT);
     this.body(s, -2, col);
     g.save();
@@ -345,6 +348,8 @@ export class Mural {
       [h[0] + 0.1 * f - h[2] * 0.42, h[1] + h[2] * 0.25],
       [h[0] + 0.1 * f + h[2] * 0.42, h[1] + h[2] * 0.25],
     ]);
+    this.g = keep;
+    keep.drawImage(k, 0, 0);
   }
   /** four frames of six animals at full stretch */
   private herd() {
