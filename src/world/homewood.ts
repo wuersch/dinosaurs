@@ -35,15 +35,6 @@ function stage(f: Sower) {
   put('rock', -5.3, 5.0, 0.95);
   put('rock', 6.7, -6.8, 1.35);
   put('rock', 15.4, 7.3, 0.8);
-  /* the spring that feeds the pond comes out under these */ put('rock', 11.2, -8.4, 1.25, 6);
-  put('rock', 12.6, -8.0, 0.7, 6);
-  put('rock', 10.0, -7.7, 0.55, 6);
-  for (const [x, z] of [
-    [10.4, -6.9],
-    [12.2, -6.9],
-    [13.2, -7.2],
-  ] as const)
-    put('horsetail', x, z, 0.8);
   put('rock', -8.3, 7.4, 1.4);
   const log = { x: -10.4, z: -2.6, a: 0.75 };
   put('log', log.x, log.z, 1.0, 4, log.a);
@@ -52,7 +43,7 @@ function stage(f: Sower) {
   for (const [x, z, k] of [
     [-11.4, -5.4, 1.05],
     [-2.6, -11.4, 1.0],
-    [12.4, -11.2, 1.1],
+    [12.6, -8.6, 1.1],
     [-3.4, -15.2, 1.15],
     [8.0, -15.6, 1.0],
     [-14.0, -0.2, 0.9],

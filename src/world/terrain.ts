@@ -1,14 +1,14 @@
-import { BROOKS } from './stream';
+import { STREAM } from './stream';
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
-import { ABYSS, ROCK, darkAt, rockMask } from './stone';
+import { ROCK, darkAt, rockMask } from './stone';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
-const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, ...BROOKS, ABYSS];
+const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
 export function pondDist(x: number, z: number) {
   const dx = x - POND.x,
     dz = (z - POND.z) * 1.3,
@@ -27,13 +27,13 @@ export function heightAt(x: number, z: number) {
     h = h + (floor - h) * (1 - smooth(17, 26, d));
   }
   const p = pondDist(x, z);
-  h = lerp(POND.lift, h, smooth(0.2, 3.5, p)) - 0.5 * smooth(0.9, -1.6, p);
+  h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
   for (const g of GROUNDS) {
     const k = g.mask(x, z);
     if (k <= 0) continue;
     const to = lerp(h, g.height(x, z), k);
-    /* where running water meets the swamp or the pond, the deeper ground wins: it must not fill them up */ h = g.surface
-      ? lerp(to, Math.min(h, to), Math.max(marshMask(x, z), 1 - smooth(-0.2, 0.8, p)))
+    /* where running water meets the swamp, the deeper ground wins: it must not fill them up */ h = g.surface
+      ? lerp(to, Math.min(h, to), marshMask(x, z))
       : to;
   }
   return h;

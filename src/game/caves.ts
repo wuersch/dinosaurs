@@ -35,7 +35,7 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { BOWL, INSIDE, PLUG, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
+import { BOWL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow */ near: 10.8,
@@ -188,7 +188,7 @@ export class Caves implements Region {
   /** he is behind the cliff */ private gone = 0;
   private isBehind() {
     const p = this.h.g.hero.pos;
-    return p.z < (this.gone > 0.5 ? -86.2 : -87) && p.x < (this.gone > 0.5 ? 53 : 52);
+    return p.z < (this.gone > 0.5 ? -86.2 : -87) && p.x < (this.gone > 0.5 ? 49 : 48);
   }
   /** 0..1, how much of the mountain is in the picture */ private awe = 0;
   private hold = 0;
@@ -298,6 +298,13 @@ export class Caves implements Region {
     x: number,
     z: number,
   ): [number, number] {
+    /* on the short way down there used to be: rock and forest now. To the pool under the fall, outside in any case */ if (
+      z < SHELF.z &&
+      z > INDOORS.z - 4 &&
+      x > SHELF.x &&
+      edgeAt(x, z) > 0.2
+    )
+      return [POOLSIDE.x, POOLSIDE.z];
     const S = this.S,
       lies = S.open ? BED : PLUG;
     return z < INDOORS.z &&

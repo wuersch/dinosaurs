@@ -62,6 +62,30 @@ const SAVES = {
       },
     ]),
   ),
+  /* on the short way down there was until run 5 of docs/MAP_PLAN.md, and in the passage: rock and forest stand there now */ ...Object.fromEntries(
+    [
+      [57, -86.9],
+      [52, -83.5],
+      [45, -79.5],
+      [38, -77],
+      [33, -76.5],
+      [40, -95],
+      [49.5, -98],
+    ].map(([x, z]) => [
+      `asleep where rock is now (${x}, ${z})`,
+      {
+        v: 7,
+        hero: [x, z, 1],
+        clock: 11,
+        seconds: 300,
+        caught: 1,
+        learn: ['move', 'neck', 'act', 'eat'],
+        jungle: { ate: true, turned: true, caught: 1, given: [] },
+        caves: { met: true, entered: true, fed: true, open: true, told: true, slide: true },
+        loot: [],
+      },
+    ]),
+  ),
 };
 const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false };
 const loads = async () => {
@@ -123,6 +147,28 @@ const loads = async () => {
           r.at.fruit === 'gone',
         r,
       );
+    if (n.startsWith('asleep')) {
+      /* he walks to the clearing before the cave, out of the hall by the way that leads through it */ const w =
+        await page.evaluate(async (N) => {
+          const g = dbg.game,
+            h = g.hero,
+            { STEPS, THROUGH_HALL } = await import('/src/world/lines.ts'),
+            from = [h.pos.x, h.pos.z],
+            far = (q) => Math.hypot(q.x - h.pos.x, q.z - h.pos.z),
+            back = [...THROUGH_HALL.points].reverse(),
+            way = h.pos.z > -86 ? [STEPS] : back.slice(back.indexOf(back.reduce((a, b) => (far(b) < far(a) ? b : a))));
+          let i = 0;
+          for (; i < 5400 && Math.hypot(h.pos.x - STEPS.x, h.pos.z - STEPS.z) > 3; i++) {
+            if (way[1] && Math.hypot(h.pos.x - way[0].x, h.pos.z - way[0].z) < 2.2) way.shift();
+            const q = way[0],
+              d = Math.hypot(q.x - h.pos.x, q.z - h.pos.z) || 1;
+            g.override = { ...N, moveX: (q.x - h.pos.x) / d, moveY: -(q.z - h.pos.z) / d };
+            g.step(1 / 60);
+          }
+          return { from, to: [h.pos.x, h.pos.z], secs: i / 60 };
+        }, N);
+      ok(`  wakes at ${w.from.map((v) => v.toFixed(1))} and walks to the clearing in ${w.secs.toFixed(0)} s`, w.secs < 89, w);
+    }
     ok(`  the burnt stump ${r.pal === 'follow' ? 'lies' : 'stands'}`, r.lies === (r.S.jungle.pal === 'ally'), r);
     if (n === 'drum home')
       ok('  stays finished', r.S.jungle.done && r.S.jungle.empty && r.at.stone === 'gone' && r.at.drum === 'ground', r);

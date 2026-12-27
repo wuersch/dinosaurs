@@ -7,6 +7,11 @@ How the world should be, as one place. Nothing in the world was changed for this
 - **Reviewed by the user on 2026-12-26;** the answers are worked in, see "Decided in the review" at the end. The drawn map shows them too.
 - "Tried" means measured in the running game with the change made in memory only.
 
+**Changed by the user on 2026-12-27, at the stop in run 5.** Where the text below or the drawn map says otherwise, this holds:
+- The outlook is not raised and has no cliff edge. It will be low volcanic ground, made in the run "rock".
+- The pond at home has no rill and no spring.
+- The look and the form of mountain, cave mouth, tunnel and gate get a run of their own, "rock", before 5b.
+
 **The rule for barriers:** no *invisible* walls. What he can see and understand may stop him anywhere, also inside the jungle: rock, water, a thicket.
 
 ![](survey/map_plan.jpg)
@@ -49,14 +54,14 @@ The distances grow because the open ground shrinks: the nest clearing goes from 
 - **Source:** a small tarn on the mountain (O) feeds the waterfall over a visible upper lip.
 - **Mouth** (C): the stream runs 4 m further, to 35.8, -26.6, spreads from 2 m to about 8 m, gets slow and loses its white streaks. Where swamp and stream overlap the deeper ground wins. So the frogs' pool is not filled up, which was the reason for the early end.
 - **The swamp needs a way out** (T, my addition): a slow arm to the east through the outer edge, behind a jam of fallen cypresses that he cannot pass.
-- **The pond at home** (S, my addition): a seep under the rock on its north shore, and a rill you can step over that runs to the swamp. It explains the pond and follows the line of today's wrong road.
+- **The pond at home** (S): a pond and nothing else. The seep and the rill to the swamp that run 3 built were taken out again in run 5 (user, 2026-12-27).
 
 ### The mountain (D) and the outlook
 - **Form:** one body from -21 to 52 in x and from the cliff to beyond -114 in z. The front stays where the cliff is, 11 to 13 m high. Behind it, two steps up to about 22 m over the back of the hall. In the west it falls into the forest as scree and single blocks, without a square end.
 - **Inside:** roof, tunnel and front lift off the page when he is in the hall, as the front does today.
-- **Exit to the volcano** (P): the passage becomes a tunnel of 14 m that climbs 2.5 m and ends in a rock gate at 52, -98. The black wall with its vertical edge goes.
-- **Outlook:** 2.5 m higher than the forest. Its border is the drop, with a broken rim and a few loose stones, seen from the middle. In the north there is haze and the volcano behind it. The only way in is the tunnel.
-- **Hot springs:** the north one becomes smaller and blows. The south one, the bath, keeps its size. Its run-off, the warm pool in the forest below and the trail to it wait for the later run on the volcano's look.
+- **Exit to the volcano** (P): the passage becomes a level tunnel that ends in a rock gate at 48, -98. The black wall with its vertical edge goes.
+- **Outlook:** low volcanic ground, level with the forest, no cliff edge (user, 2026-12-27: a geyser on top of a lookout makes no sense). Until the run "rock" it is as it was before run 5. The only way in is the tunnel.
+- **Hot springs:** where they were. What becomes of them is part of the run "rock". The warm pool in the forest and the trail to it wait for later.
 - **Short way down** (E): shelf, boulder and upper ford go; forest grows there.
 
 ### The clearing before the cave (L, M)
@@ -83,7 +88,7 @@ Her whole corner moves 0.7 m east and 4.6 m south, granny to -37.8, 18. Every pi
 | North | The mountain; west of it a rock step that comes down from it |
 | West | The same rock step, 1.5 to 2 m, with roots over it |
 | South | Fallen giant trunks and thorns. Low, because the camera looks over it |
-| East | The far shore of the swamp with dead cypresses, the log jam, then the crag under the outlook |
+| East | The far shore of the swamp with dead cypresses, the log jam, then the edge of the volcanic ground; what stops him there is decided in the run "rock" |
 
 Behind it 10 to 15 m of dense forest, then thinner to the end of the sheet. The ground sheet is big enough already.
 
@@ -94,23 +99,23 @@ Behind it 10 to 15 m of dense forest, then thinner to the end of the sheet. The 
 | 1 Pond on the road, dead end beside it | Swamp road round the south side, the old line grows over, the dead end becomes the real way | 3 |
 | 2 The road north begins nowhere | It begins at the camp gate. From the nest only a hidden trail | 3 |
 | 3 Short way down | Goes, with boulder, ford and the 32 m of invisible border there | 5 |
-| 4 Cave without a mountain | Mountain, tarn, tunnel, rock gate | 5 |
+| 4 Cave without a mountain | Mountain, tarn, tunnel, rock gate: the body in 5, form and look in "rock" | 5, rock |
 | 5 Stream stops before the swamp | Mouth into the frogs' pool | 3 |
 | 6 Granny's corner in the way | Moves into the south half | 3 |
 | 7 The man at his lunch | Goes. The signs stay: whoever catches him inside the camp still puts them up | 4 |
 | 8 The path to the caves is a strip | New course, uneven width, bends with a reason. The block at 12.6, -67.6 goes | 3 |
 | 9 Regions packed together | Smaller clearings, 20 m of forest and more between places. The 26 m promised in DESIGN are replaced by "forest between, never clearing to clearing" | 6 |
-| 10 Rock as a carpet on a meadow | Rock only at the mountain, scree over 4 to 6 m | 5, 6 |
-| 11 Outlook without an edge, twin springs | Cliff edge; springs of two sizes. The run-off waits for the run on the volcano's look | 5, later |
+| 10 Rock as a carpet on a meadow | Rock only at the mountain, scree over 4 to 6 m | rock, 6 |
+| 11 Outlook without an edge, twin springs | Low volcanic ground instead of a cliff edge, springs with it | rock |
 | 12 Forest is a hem | Forest everywhere. The camp ring stays round, people built it. Its reeds stay for now: they are hiding places tuned for sneaking | 6 |
 | 13 Third stub south of home | Goes | 3 |
 | 13 Swamp, sudden change | Wetter over 12 m, plants of both kinds mixed | 3, 6 |
 | 13 He stops at low plants (red 7, 8, 9) | No border there any more | 7 |
 | 13 Boulders in a row behind the hall | Go, the mountain stands there | 5 |
 | 13 Mushroom hollow ends for no reason | Stays. It is a secret, and the ring of mushrooms is what is there to find | – |
-| Red 1 to 6, 11, 15, 16, 21, 22 | Gone with rock, shelf and outlook circle | 5, 7 |
+| Red 1 to 6, 11, 15, 16, 21, 22 | Gone with rock, shelf and outlook circle | 5, rock, 7 |
 | Red 7 to 10, 14, 17, 19, 20 | Gone with the lanes. Red 10 lies where the ring has its two gaps, which are filled in 5b | 5b, 7 |
-| Red 12, 13, 18 | Inside the hall: the wall gets a visible foot | 5 |
+| Red 12, 13, 18 | Inside the hall: the wall gets a visible foot | rock |
 | Worth keeping | The washing in of colour, lower ford, fire seen through the mouth, view of the volcano and the swamp's shore are not touched | – |
 
 ## The two checks you asked for
@@ -162,7 +167,7 @@ A check then says of every way: does it start and end at a place, does it cross 
 - **Why not later:** run 6 sows about as many plants again. Doing it first means judging the forest once, not twice.
 
 ## The runs
-Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look. Runs 5 and 6 also stop once on the way and wait. Run 5b has its number so that the others keep theirs.
+Each run holds one kind of change and leaves a playable game. I would commit after each and stop for your look. Runs 5 and 6 also stop once on the way and wait. Run 5b has its number so that the others keep theirs. The run "rock" was added on 2026-12-27 and comes between 5 and 5b.
 
 **Where I cut differently from your guess:**
 - **The stump and totem come before the mountain** (your f before e). The mountain takes away the boulder that teaches the hard head. The new teacher has to stand first.
@@ -180,6 +185,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 3 Ways and water | Lines, and what stands in them | Medium | about 30 min |
 | 4 Stump, totem, nobody caught outside | Things and rules of the story | Small | about 20 min |
 | 5 Mountain | Rock and height | Large | about 45 min |
+| Rock | Form and look of all rock, and the volcanic ground | Large | open, depends on the reference picture |
 | 5b Ridge and camp | Rock and height at the camp | Small | about 25 min |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
@@ -249,7 +255,7 @@ Two fresh testers, about the trail behind the nest:
 
 What is different from the plan:
 - The pond's water is raised by 30 cm: it lay 16 cm below the swamp's, and the rill would have run uphill.
-- The rill, the spring and the swamp's arm to the east are built here, since no other run claims them.
+- The rill, the spring and the swamp's arm to the east are built here, since no other run claims them. (Rill and spring were taken out again in run 5, and the pond's water is at its old height.)
 - The signpost stands at the new fork (14.4, -46.4), and each bend of the people's road on the rock has a boulder as its reason.
 - The painted wide place at the old stall is gone. The big tree at the gate, some ferns and some rocks were moved by hand, out of the ways.
 - The friend and the final chase go past the nest and round the pond. The pointer leads to the caves by the camp road and never gives the hidden trail away.
@@ -301,8 +307,48 @@ Mountain, tunnel, gate, tarn, cliff edge, height of the outlook. The short way d
 3. `den`, `slice --from=caves` and `room` pass.
 4. `reserve` before the cave, in the hall, tunnel and at the outlook: below 14 ms.
 
+**Stopped in the middle on 2026-12-27; the user cut the run down.** The mountain's size is fine. Its shape and surface are not ("a concrete parking deck"), and the mouth has no volume ("like paper"). So the run ends with the mountain as a solid body, and everything about how rock looks moves to the run "rock". The outlook goes back to what it was, the pond loses rill and spring.
+
+**Done on 2026-12-27, waiting for the user's review.** Proof:
+- `around`: today's border switched off, 381 walks against the rock from outside, every 1.6 m along its foot and in three directions, and 144 from inside. He gets through at the mouth and the tunnel, nowhere else.
+- `cheat --part=caves` all shut, with a new case: up to the outlook from below. `reach`: everything can be reached. `check` and `check --only=lines` pass.
+- `slice --from=caves` COMPLETE, 0 console errors, caught 0 times.
+- Old saves: all 466 places on a half-metre grid where he could stand before and cannot now. He wakes on free ground from each. `story` loads seven of them as real saves and walks him to the clearing.
+- Map before and after: ![](survey/run5_before_after.jpg)
+- Outlook and pond: the height of the ground is the same as before run 5 and before run 3, to the fourth decimal.
+
+What is different from the plan:
+- The mountain ends at x 48 instead of 52. At 52 it would stand on the north spring and the small fire, which are back in their old places. The tunnel is level and the gate stands at 48, -98.
+- The tarn lies straight above the waterfall (32.6, -102.6) so that its water runs straight down.
+- He keeps a small patch of ground beside the pool under the fall (`POOLSIDE`). It was part of the short way down, and without it he could not get near the water.
+- Where the shelf of the short way down was there is grass. The forest there comes with run 6.
+- The tilt of the camera in the clearing stays as it was at the stop. The user judges it once the mountain is worth looking at.
+- `den` and `room` were not run by themselves; `slice --from=caves` plays the hall with the same code. `reserve` was measured at the stop, with the raised outlook: 11.4 ms before the cave, 13.4 in the hall, 7.2 in the tunnel, 5.5 at the outlook; the slowest tenth of the pictures 17.6 and 15.8 ms in the first two.
+- The stored trace lost one entry, the boulder's.
+
+Seen on the way, not touched: whoever follows the pointer in a dead straight line from the tunnel to the clearing gets stuck at 23.8, -89.5, right of the mouth, because the pointer goes from "round the fire" to "outside" too early (`TURNS.fire`). It was the same before this run.
+
+### Run "rock": form and look of all rock
+Next, before 5b, so that the ridge is built from the same rock. Form and look together, after a reference picture that the user gives. It takes over what is left of run 5's look:
+- **Mountain:** its size stays. New form and new surface; no even steps, no parking deck. In the west it falls away into the forest as scree and single blocks. It throws no shadow on the ground yet.
+- **Cave mouth:** real volume, thick rock round a hole.
+- **Tunnel:** warm and dim, lighter towards the gate. It is grey and flat now.
+- **Rock gate:** a brown piece of the inner wall shows through it like a board.
+- **Hatching** on faces turned east or north looks like corrugated iron.
+- **Hall:** its wall gets a visible foot (red 12, 13, 18 of the survey).
+- **Foot of the mountain:** 4 to 6 m of scree between rock and grass.
+- **Outlook:** low volcanic ground, with springs, geyser and fire where they make sense on it, and an edge that he can see and understand. The burnt stump stays where it is.
+- **Tilt of the camera in the clearing:** judged here.
+
+**Done when**
+1. The user has given the reference picture and seen a first piece of rock beside it, before all of it is built.
+2. Pictures of the six spots of run 5 before and after (`mount`), and the mouth from both sides.
+3. `around` passes: still solid from every side.
+4. `slice --from=caves`, `cheat --part=caves` and `reach` pass; the three shadow pictures in the hall still work.
+5. `reserve` with a visible window before the cave, in the hall, in the tunnel and at the outlook: below 14 ms.
+
 ### Run 5b: ridge and camp
-The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. The border is still the old one, and nothing else in the camp moves.
+The ridge, the camp's higher floor and the two gaps in the stone ring. Not optional. The ridge is built from the rock of the run "rock". The border is still the old one, and nothing else in the camp moves.
 **Could go wrong:** the higher floor changes who sees whom, or what his neck reaches at the window; the reeds hide less; the step at the gate stops him or the guard; the ridge hides him or leaves a gap he can slip through; a boulder in the ring stands in somebody's daily round.
 **How you see it:** from the road, a wall of rock with the camp above it. In the camp, everything plays as you know it.
 
@@ -327,7 +373,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 4. `slice` passes.
 5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
 6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
-7. The line check also covers water: no tree or other solid thing stands in a stream or rill, except trees that belong in water, such as the swamp's cypresses. The check fails if one does. Known case: a tree stands in the rill where the swamp road arrives. Run 6 moves it and looks for others. By position it is the cypress at 26.9, -14.8, 0.2 m from the rill's line and set by hand in `bog.ts`; so the exception has to go by the water (the swamp's own), not by the kind of tree, or the check would let this one pass.
+7. The line check also covers water: no tree or other solid thing stands in the stream, except trees that belong in water, such as the swamp's cypresses. The check fails if one does. The exception has to go by the water (the swamp's own), not by the kind of tree. The one known case, the cypress at 26.9, -14.8 in the rill, is settled: the rill is gone since run 5.
 
 ### Run 7: open the jungle
 The lanes go. What is left is the outer edge with its rock step, trunks and water, the ring with its gaps filled, the ridge, and other things that are solid and look it.
@@ -346,13 +392,13 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
 ### Later, not in these runs
-- **Warm pool** below the outlook, its trail and the run-off of the bath: with the run on the volcano's look.
+- **Warm pool** near the outlook, its trail and the run-off of the bath, if they still make sense after the run "rock".
 
 ## Decided in the review (2026-12-26)
 The cut and the order of the runs stay.
 1. **Nest to camp** is a real path, as clear and as wide as today: his kind near the nest, the people's trodden earth from about the keep-out signs on. The other ways of his may be narrowed as planned.
 2. **He does not walk over the ridge.** It is rock that he cannot climb and that looks like it. The rule is "no invisible walls", not "no walls": a barrier he can see and understand is fine anywhere.
-3. **Additions:** the pond's rill (S), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (once V on the drawn map) and its trail wait.
+3. **Additions:** the pond's rill (S; taken back on 2026-12-27), the way out of the swamp (T) and the kinds of outer edge (U) are in. The warm pool (once V on the drawn map) and its trail wait.
 4. **Stump:** the hatchling knocks it over by himself right after hatching, and the key is shown then.
 5. **Ridge, camp floor and the two gaps in the ring:** out of runs 5 and 7, together in run 5b, which is not optional and has to show that the camp plays as before.
 6. **Run 5** stops once in the middle, and the camera's tilt belongs to it.

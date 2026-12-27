@@ -29,7 +29,7 @@ const r = await page.evaluate(async () => {
       gate: at(K.NODE.gate),
       bowl: [K.BOWL.x + 1.6, K.BOWL.z + 2],
       fall: [K.POOLSIDE.x, K.POOLSIDE.z],
-      brink: [K.OUTLOOK.x, K.OUTLOOK.z - 9],
+      outlook: [K.OUTLOOK.x, K.OUTLOOK.z - 9],
       fern: at(K.FERNWAY.points[1]),
       west: at(K.NODE.west),
       peek: [K.PEEK.x, K.PEEK.z],

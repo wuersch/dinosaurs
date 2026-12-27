@@ -367,9 +367,6 @@ export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' 
   }
   const last = K.COURSE[K.COURSE.length - 1]!,
     gap = Math.min(...Object.values(K.POOLS).map((q) => D({ x: K.SWAMP.x + q.x, z: K.SWAMP.z + q.z }, last) - q.r));
-  const rill = K.RILL[K.RILL.length - 1]!;
-  if (streamDist(rill.x, rill.z) > 0 || D(rill, K.SWAMP) > K.SWAMP.r || depthAt(rill.x, rill.z) < 0.05)
-    out.push({ id: 'rill', what: 'mouth', text: `does not reach the swamp's water, at ${n(rill.x)}, ${n(rill.z)}` });
   if (gap > 0)
     out.push({ id: 'stream', what: 'mouth', text: `stops at ${n(last.x)}, ${n(last.z)}, ${n(gap)} m before the nearest pool` });
   return out;

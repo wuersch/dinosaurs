@@ -219,7 +219,7 @@ export const groundMaterial = () =>
   c=mix(c,mix(deep,vec3(.55,.60,.60),open*.8),sh*.72); dens+=sh*mix(.40,.42,open);
   float pd=vG.y+(m.a-.5)*.5; { float bank=smoothstep(1.2,.1,pd); c=mix(c,vec3(.55,.60,.42),bank*.7); dens+=bank*.25; }
   float ink=0.; { ink=hatch(p,normalize(vec3(.55,0.,.85)),px,.35+.6*hc,m.a)*max(hc*sh,.0)*.9; ink=max(ink,hatch(p,normalize(vec3(.8,0.,.6)),px,.25,m.a)*sh*.30*smoothstep(.45,.6,m.r)); }
-  ink=max(ink,jo*stone); if(vW.z<-84.){ /* beyond the drop the land goes under in haze */ float hz=smoothstep(-.8,-5.,vW.y+(n.r-.5)*3.); dens*=1.-hz; ink*=1.-hz; } dens=soak(dens,rv)*mix(wf,1.,vG.w*(1.-uCave)*smoothstep(48.,24.,farAt(vW))); ink*=inf*(1.-.3*(1.-sat(rv))); put(c,dens,ink,m,0.); }`,
+  ink=max(ink,jo*stone); dens=soak(dens,rv)*mix(wf,1.,vG.w*(1.-uCave)*smoothstep(48.,24.,farAt(vW))); ink*=inf*(1.-.3*(1.-sat(rv))); put(c,dens,ink,m,0.); }`,
   });
 export const waterMaterial = () =>
   mat({
@@ -300,7 +300,7 @@ export const cliffMaterial = () =>
     uniforms: PICTURES,
     vert: /* glsl */ `in vec4 aRock; out vec3 vW,vN; out vec4 vK; void main(){ vW=position; vN=normal; vK=aRock; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
     frag: /* glsl */ `in vec3 vW,vN; in vec4 vK; uniform sampler2D uMural,uHerd; uniform float uRun,uDone;
- void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.; bool front=vK.z>.5; if(vK.z<1.5&&front&&(vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(front&&peek(vW,m.a)) discard;
+ void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.; bool front=vK.z>.5; if(front&&(vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(front&&peek(vW,m.a)) discard;
   vec3 N=normalize(gl_FrontFacing?vN:-vN); float inn=front?0.:1.; float wf=mix(washFade(vW,n.r),1.,front?.55:max((1.-uCave)*smoothstep(48.,24.,farAt(vW)),.55)), inf=max(inkFade(vW,n.a),.5); float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+N.xz*2.5)),n.a);
   vec3 L=front?uSun:normalize(vec3(0.,1.4,0.)+vec3(uSph[1].x,0.,-94.)-vW); float lit=dot(N,L)+(m.r-.5)*.5, shade=smoothstep(.30,-.10,lit), top=smoothstep(.55,.85,lit);
   vec3 warm=mix(vec3(.85,.79,.69),vec3(.80,.66,.49),inn), cool=mix(vec3(.58,.64,.68),vec3(.55,.47,.44),inn); float blot=smoothstep(.50,.55,n.b+(m.a-.5)*.16); vec3 c=mix(warm,cool,blot*.55+shade*.45); float chalk=0.; float dens=.16+.18*blot+.42*shade-.10*top+.14*smoothstep(.55,.59,m.b)+.10*inn; float ledge=0.;
@@ -312,8 +312,8 @@ export const cliffMaterial = () =>
   if(!front&&vW.z<${fl(WALL + 0.9)}){ vec2 u=vec2((vW.x-${fl(MURAL.x0)})/${fl(MURAL.x1 - MURAL.x0)},(vW.y-${fl(FLOOR)})/${fl(MURAL.h)}); float calm_=smoothstep(-.02,.03,u.x)*smoothstep(1.02,.97,u.x)*smoothstep(1.05,.85,u.y); ink*=1.-.75*calm_; dens*=1.-.35*calm_; c=mix(c,vec3(.90,.76,.55),calm_*.6);
    if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ u+=(f.ra-.5)*vec2(.0011,.0045); vec4 q=texture(uMural,u); { vec2 h=vec2((vW.x-${fl(HERD.x0)})/${fl(HERD.x1 - HERD.x0)},(vW.y-${fl(HERD.y0)})/${fl(HERD.y1 - HERD.y0)}); if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.){ vec4 g=texture(uHerd,vec2(h.x,(h.y+3.-mod(floor(uRun),4.))*.25)); q=mix(q,g,g.a); } }
     float a=q.a*(.72+.5*f.g)*smoothstep(.12,.34,q.a+f.g*.3); float white=smoothstep(.80,.92,min(q.r,min(q.g,q.b))); chalk=white*sat(a*1.6); ink=max(ink,white*smoothstep(.10,.35,q.a)*(1.-smoothstep(.45,.80,q.a))*step(.36,m.a)*.75); c=mix(c,q.rgb,sat(a*1.25)); dens=mix(dens,mix(.86,.03,white),sat(a)); if(uDone>0.&&chalk>.1){ /* he lays the colour on from the feet up while the shadow sits */ float on=smoothstep(.02,-.02,u.y+(m.r-.5)*.25-uDone*1.15); c=mix(c,vec3(.66,.29,.18),on); dens=mix(dens,.8,on); chalk*=1.-on; } ink=max(ink*(1.-a),(1.-white)*smoothstep(.20,.10,dot(q.rgb,vec3(.333)))*a); } }
-  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,mix(vec3(.30,.22,.24),c*vec3(.45,.34,.36),.35),s*.84); dens+=s*.62; { /* the tunnel gets lighter towards its end */ float o=(1.-uCave)*(1.-smoothstep(42.,50.,vW.x+(m.r-.5)*3.)); c=mix(c,vec3(.30,.27,.32),o*.85); dens+=o*1.15*smoothstep(-.2,.25,.9-vK.y*.4); ink*=1.-.6*o; } ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
-  float bh=front?behind(vW,m.r):0.; if(vK.z>1.5){ /* down there is only haze */ float hz=smoothstep(-.5,-5.5,vW.y+(n.r-.5)*3.); dens*=1.-hz; ink*=1.-hz; } dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
+  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,mix(vec3(.30,.22,.24),c*vec3(.45,.34,.36),.35),s*.84); dens+=s*.62; { /* the tunnel gets lighter towards its end */ float o=(1.-uCave)*(1.-smoothstep(38.,46.,vW.x+(m.r-.5)*3.)); c=mix(c,vec3(.30,.27,.32),o*.85); dens+=o*1.15*smoothstep(-.2,.25,.9-vK.y*.4); ink*=1.-.6*o; } ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
+  float bh=front?behind(vW,m.r):0.; dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** A geyser: puffs of boiling water thrown up and falling back, blue in the shade, bare paper in the light. */
 export const geyserMaterial = () =>
@@ -336,6 +336,6 @@ export const volcanoMaterial = () =>
   /* smoke first, it stands behind */ { float t=max(0.,y-18.); vec2 q=vec2(x-1.5-.42*t-1.2*sin(t*.35+uTime*.10),0.); float w=1.6+t*.34+(m.b-.5)*3.; float in_=smoothstep(w,w-.9,abs(q.x)+(f.r-.5)*1.6)*smoothstep(17.8,19.,y)*smoothstep(46.,30.,y); float sd=smoothstep(-.3,.5,q.x/w+(m.a-.5)); c=mix(vec3(.80,.79,.76),vec3(.55,.58,.62),sd); dens=in_*(.16+.40*sd+.15*step(.55,m.b)); float e=abs(abs(q.x)+(f.r-.5)*1.6-w)*px; ink=(1.-smoothstep(1.*K,2.6*K,e))*step(.42,m.g)*smoothstep(18.5,20.,y)*smoothstep(36.,24.,y)*.7; float glow=smoothstep(5.,0.,length(vec2(x*.8,y-19.5))+(f.r-.5)*3.); c=mix(c,vec3(.96,.56,.24),glow); dens=max(dens,glow*.75); }
   if(dC>0.){ float gul=nz(vec3((x)/(1.+max(0.,(24.-y)*.075))*.16,y*.012,.4)).a; float side=smoothstep(-.5,.9,x*.06+(gul-.5)*5.); c=mix(vec3(.80,.72,.62),vec3(.46,.50,.57),side); dens=(.22+.42*side+.16*smoothstep(.52,.56,m.b))*smoothstep(-1.,9.,y+(m.r-.5)*6.); float g=abs(gul-.5)/max(fwidth(gul),1e-5); ink=(1.-smoothstep(.6*K,2.*K,g))*step(.42,m.a)*smoothstep(2.,10.,y)*.8; ink=max(ink,1.-smoothstep(1.4*K,3.4*K,dC*px*.62));
    /* what runs down it, slowly */ float lx=x+1.2*sin(y*.55)+.5*sin(y*1.3)-.8, lw=.34+.05*(19.-y); float lv=smoothstep(lw,lw-.25,abs(lx)+(f.a-.5)*.5)*smoothstep(4.5,7.,y); float hot=.5+.5*sin(y*1.7+uTime*.8+m.r*6.); c=mix(c,mix(vec3(.90,.36,.16),vec3(.98,.76,.32),hot),lv); dens=mix(dens,.9,lv); ink=max(ink*(1.-lv),(1.-smoothstep(.8*K,2.2*K,abs(abs(lx)+(f.a-.5)*.5-lw)*px))*smoothstep(4.5,7.,y)*.8); }
-  if(dF>0.){ dens=mix(dens*.35,.20+.22*smoothstep(.5,.55,m.b),.85)*smoothstep(-2.,6.,y+(m.r-.5)*5.); c=vec3(.58,.66,.68); ink=(1.-smoothstep(1.*K,2.6*K,dF*px))*.6*smoothstep(.3,3.,y); /* their feet are in the haze */ }
+  if(dF>0.){ dens=mix(dens*.35,.20+.22*smoothstep(.5,.55,m.b),.85)*smoothstep(-2.,6.,y+(m.r-.5)*5.); c=vec3(.58,.66,.68); ink=(1.-smoothstep(1.*K,2.6*K,dF*px))*.6; }
   float s=smoothstep(.0,.30,uSeen*1.5-.35-n.r*.6+.18*(1.-abs(x)/50.)); if(max(dens*s,ink*smoothstep(0.,.25,uSeen))<.02) discard; put(c,dens*s,ink*smoothstep(0.,.25,uSeen),m,0.); }`,
   });

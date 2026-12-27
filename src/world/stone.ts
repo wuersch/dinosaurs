@@ -2,11 +2,8 @@ import { clamp, lerp, smooth } from '../core/rng';
 import { inside, noise2, seg, type Ground, type P2 } from './ground';
 import {
   BARE,
-  BRINK,
   CAVES_WIDER,
-  CLIMB,
   DOORWAY,
-  DROP,
   CORNER_SOUTH,
   FERNWAY,
   FORK,
@@ -21,7 +18,6 @@ import {
   PASSAGE,
   PLUG,
   POOLSIDE,
-  SCARP,
   SPRINGS,
   SWAMP,
   STEPS,
@@ -65,12 +61,11 @@ const boxed = (l: P2[], m = 26) => {
     z1 = Math.max(...l.map((p) => p.z)) + m;
   return (x: number, z: number) => (x < x0 || x > x1 || z < z0 || z > z1 ? 99 : inside(x, z, l));
 };
-/** metres to the drop round the outlook, negative on the outlook; and to the foot of the mountain, negative in it */
-export const rimDist = boxed(SCARP),
-  mountDist = boxed(MOUNTAIN);
+/** metres to the foot of the mountain, negative in it */
+export const mountDist = boxed(MOUNTAIN);
 /** The next corner on the way between the outside, the hall and the outlook: a pointer must not lead through rock. Null when there is none in between. */
 const zone = (p: P2) =>
-  (p.x > TURNS.outlook.x && p.z < TURNS.outlook.z) || rimDist(p.x, p.z) < 0
+  p.x > TURNS.outlook.x && p.z < TURNS.outlook.z
     ? 2
     : seg(p.x, p.z, HALL.a, HALL.b) < HALL.r + 0.6 || (p.x > TURNS.passage.x && p.z < TURNS.passage.z)
       ? 1
@@ -105,7 +100,7 @@ export const bywayEdge = (x: number, z: number) =>
 export const /** one, in the middle, and everything in the hall is lit by it */ FIRE = { x: 20.5, z: -94.5 },
   /** height of a flame over the floor */ FLAME = 1.75,
   /** where the armoured one sleeps later */ BED = { x: 32.8, z: -103.4 },
-  /** a small fire outside the rock gate, so that the way back can be seen */ BEACON = { x: 53.6, z: -94.2 },
+  /** a small fire outside the rock gate, so that the way back can be seen */ BEACON = { x: 50.6, z: -94.8 },
   TOY = { x: 25.4, z: -101.6 },
   ROOST = { x: 7.6, z: -98.6, y: 4.75 },
   PRINTS = { x: 10.2, z: WALL + 0.2 },
@@ -125,7 +120,7 @@ export const blowing = (i: number, time: number) => (time + GEYSERS[i]!.off) % G
 export const darkAt = (x: number, z: number) => 1 - smooth(7.6, 11.4, seg(x, z, HALL.a, HALL.b));
 /** and in the tunnel, less and less towards its end */
 export const tunnelAt = (x: number, z: number) =>
-  (1 - smooth(3, 5, Math.abs(z + 98))) * 0.42 * smooth(27, 30, x) * (1 - smooth(43, 51, x));
+  (1 - smooth(3, 5, Math.abs(z + 98))) * 0.42 * smooth(27, 30, x) * (1 - smooth(39, 47, x));
 /** out on the bare rock, where the camp's affairs are far away */
 export const upNorth = (p: P2) => p.z < NORTH.z && p.x > NORTH.x;
 export const rockEdge = (x: number, z: number) =>
@@ -137,7 +132,7 @@ export const rockEdge = (x: number, z: number) =>
     Math.hypot(x - POOLSIDE.x, z - POOLSIDE.z) - POOLSIDE.r,
     seg(x, z, HALL.a, HALL.b) - HALL.r + 0.7,
     seg(x, z, HALL.b, OUTLOOK) - PASSAGE,
-    /* on the outlook up to the drop, and not into the mountain */ Math.max(rimDist(x, z) + BRINK, 1.1 - mountDist(x, z)),
+    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - OUTLOOK.r + 0.5,
   );
 /** 1 where the forest floor has given way to stone. The way there changes slowly from one to the other. */
 export const rockMask = (x: number, z: number) => {
@@ -148,8 +143,9 @@ export const rockMask = (x: number, z: number) => {
     Math.hypot(x - STEPS.x, z - STEPS.z) - BARE.steps,
     seg(x, z, STEPS, INN) - BARE.doorway,
     seg(x, z, HALL.a, HALL.b) - BARE.hall,
-    rimDist(x, z) - BARE.outlook,
+    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - BARE.outlook,
     seg(x, z, HALL.b, OUTLOOK) - BARE.passage,
+    Math.max(z - BARE.beyond.z, BARE.beyond.x - x),
     mountDist(x, z) - BARE.foot,
   );
   return 1 - smooth(0, 5.5, bare);
@@ -160,31 +156,12 @@ export function rockHeight(x: number, z: number) {
     step = Math.floor(q) + smooth(0.62, 0.95, q - Math.floor(q));
   let h = 0.35 + step * 0.17 + 0.05 * noise2(x * 0.9, z * 0.9);
   h = lerp(h, FLOOR + 0.05 * noise2(x * 0.8, z * 0.8 + 3), 1 - smooth(9.5, 12, seg(x, z, HALL.a, HALL.b)));
-  /* smooth underfoot in the tunnel */ h = lerp(
-    h,
-    0.45,
-    (1 - smooth(2.6, 4, Math.abs(z + 98))) * smooth(36, 39, x) * smooth(56, 50, x),
-  );
   for (const s of SPRINGS) {
     const d = Math.hypot(x - s.x, z - s.z) / s.r;
     h = lerp(h, 0.42 + 0.16 * smooth(0.85, 1.05, d) * (1 - smooth(1.15, 1.5, d)), 1 - smooth(1.2, 1.75, d));
   }
-  /* the tunnel climbs, and the outlook lies higher than the forest */ const up = Math.min(rimDist(x, z), mountDist(x, z));
-  return up > 0.6 ? h : h + CLIMB.by * smooth(CLIMB.from, CLIMB.to, x) * (1 - smooth(0, 0.6, up));
+  return h;
 }
-/** the land beyond the rim: down to the forest in the south, and to the north and east so far that it ends in haze */
-export const ABYSS: Ground = {
-  mask: (x, z) => {
-    const d = rimDist(x, z);
-    if (d <= 0 || d > 98 || x < 34) return 0;
-    const deep = smooth(DROP.from, DROP.to, z);
-    return smooth(0, 0.45, d) * smooth(-0.6, 0.9, mountDist(x, z)) * smooth(34, 50, x) * (1 - smooth(5, 15, d) * (1 - deep));
-  },
-  height: (x, z) => lerp(DROP.south, DROP.north, smooth(DROP.from, DROP.to, z)) + 0.5 * noise2(x * 0.3, z * 0.3),
-  level: -Infinity,
-  open: () => 0,
-  edge: () => Infinity,
-};
 export const ROCK: Ground = {
   mask: rockMask,
   height: rockHeight,

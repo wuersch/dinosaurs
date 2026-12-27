@@ -1161,11 +1161,6 @@ const MAKE = {
     void r;
   },
   // a "Pamir", the ear defenders every Swiss recruit is given: two olive cups, a band over the head, and her bulrush wool for padding
-  /* a boulder that gives way to a hard head */ rock: (P: Pen, r: Rng) => {
-    P.blob([0, 0.85, 0], [1.55, 1.25, 1.35], r, 0.16, 6, 0, 7);
-    P.blob([0.9, 0.45, 0.6], [0.75, 0.6, 0.7], r, 0.14, 6, 0, 5);
-    P.blob([-0.95, 0.4, 0.5], [0.7, 0.55, 0.65], r, 0.14, 6, 0, 5);
-  },
   /* a ring of stones with something soft and warm in it */ bowl: (P: Pen, r: Rng) => {
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * 6.283;

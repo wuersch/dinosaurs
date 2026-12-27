@@ -38,7 +38,6 @@ const rows = await page.evaluate(
         'cave hall': [20, -100.4],
         'cave tunnel': [45, -98],
         'cave outlook': [T.VIEW.x, T.VIEW.z],
-        'cave brink': [T.VIEW.x, T.VIEW.z - 7],
       },
       out = [];
     const at_ = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)],

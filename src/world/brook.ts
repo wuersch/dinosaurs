@@ -3,7 +3,7 @@ import { type Rng, clamp, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
 import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
-import { BENDS, RILLS, STEPSTONES, streamDist } from './stream';
+import { BENDS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
 import { upperWater } from './mountain';
 import type { Sower } from './sow';
@@ -181,19 +181,6 @@ export function brook(f: Sower) {
       else put('grass', ...at(r.range(0.2, 1.2)), r.range(0.8, 1.5));
     }
   }
-  /* the rill at home: a stone or a tuft here and there */ for (const q of RILLS[0]!) {
-    const r = f.at(q.x, q.z, BANKS.dice);
-    if (marshMask(q.x, q.z) > 0.5 || q.s < 0.8) continue;
-    for (const side of [-1, 1]) {
-      const u = r.next(),
-        d = q.w + r.range(0.05, 0.5),
-        at = [q.x - q.dz * side * d, q.z + q.dx * side * d] as const;
-      if (u < 0.2) put('rock', ...at, r.range(0.14, 0.3), 6);
-      else if (u < 0.45) put('pebble', ...at, r.range(0.7, 1.5));
-      else if (u < 0.62) put('horsetail', ...at, r.range(0.4, 0.75));
-      else if (u < 0.85) put('grass', ...at, r.range(0.7, 1.2));
-    }
-  }
 }
 /** things on each piece of its banks */ const BANKS = { dice: 'banks 5163', each: 3.6 };
 /** The forest on both sides of the way through the ferns. Low things where he walks and in front of whoever looks, trees only behind. */
@@ -346,11 +333,6 @@ export function buildStream(scene: THREE.Scene) {
     );
     /* the pool under it is not one skin with the fall */ if (!i) idx.length -= M * 6;
   });
-  for (const r of RILLS)
-    r.forEach((q, i) => {
-      row(q.x, q.y, q.z, q.dz, -q.dx, q.w * 1.55, q.s, r === RILLS[0] ? -smooth(1.6, 0, r[r.length - 1]!.s - q.s) : 0);
-      if (!i) idx.length -= M * 6;
-    });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aRun', new THREE.Float32BufferAttribute(inf, 4));

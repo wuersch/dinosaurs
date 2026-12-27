@@ -55,7 +55,11 @@ Added with the one story for camp and swamp:
 - `slice`: the whole chain from a new save; `--from=caves|swamp|volcano|camp` starts later. `cheat`: the shortcuts that must not work; `--part=camp|drum|caves` runs a third of it. `tools/bog.mjs` and `tools/den.mjs` hold what they share.
 - `reserve`: true ms per frame and what is left of 16.7 at five spots. `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
 - `feel`: how often rocks stop him, from how far his steps wake a sleeper, how often a prompt lies on his body. Fixed steps, 7 s.
-- `story`: old saves (version 3) in six states, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
+- `story`: old saves (version 3) in six states, saves from places that are rock now, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
+
+Added with the mountain:
+- `around`: walks against the mountain from every side and from inside, with the border of the land switched off. Only mouth and tunnel may let him through. `--map` draws every walk.
+- `mount <dir>`: the spots round the mountain with the game's camera; `--model` from the air as well, `--cmp=<other dir>` side by side.
 
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
