@@ -447,10 +447,11 @@ export const HIGH = {
   /** between its foot and the road he can walk: the other side of that strip */ verge: (
     [
       [8.5, -81],
-      [9, -70],
-      [8, -58],
-      [7, -46],
-      [6, -36],
+      [9.5, -70],
+      [9, -58],
+      /* well into the road, or a sliver between the two would stop him */ [10, -50],
+      [10, -43],
+      [7, -36],
       [1, -29],
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
