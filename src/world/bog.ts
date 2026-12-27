@@ -1,7 +1,7 @@
 import { Rng, clamp, smooth } from '../core/rng';
 import { SPECIES, Pen, arc, frond, merge, type Species } from './plants';
 import { armDist, BONES, GALLERY, GATE, MOOR, PADS, PERCH, CROC, TRAPS, TURTLE, at, marshMask } from './marsh';
-import { depthAt, edgeAt, heightAt, noise2 } from './terrain';
+import { depthAt, tendedEdge, heightAt, noise2 } from './terrain';
 import { JAM, SLAB, SWAMP, TO_SWAMP } from './lines';
 import { wayDist } from './ways';
 import { dry as offStream } from './dressing';
@@ -947,7 +947,7 @@ export function swampland(f: Sower) {
       x = SWAMP.x + Math.cos(a) * R,
       z = SWAMP.z + Math.sin(a) * R;
     const s = ['fern', 'umbrella', 'broadleaf', 'sedge'][i % 4]!;
-    if (edgeAt(x, z) < 1 || (lane(x, z) < 3.4 && x < SWAMP.x) || !room(s, x, z)) continue;
+    if (tendedEdge(x, z) < 1 || (lane(x, z) < 3.4 && x < SWAMP.x) || !room(s, x, z)) continue;
     grown(s, x, z, [1.9, 1.5, 1.6, 1.7][i % 4]!);
   }
 }

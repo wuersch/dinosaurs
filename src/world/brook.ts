@@ -8,7 +8,7 @@ import { big, TREES, woods } from './dressing';
 import { theFall } from './mountain';
 import type { Sower } from './sow';
 import { bareAt } from './stone';
-import { edgeAt, heightAt, openness } from './terrain';
+import { tendedEdge, heightAt, openness } from './terrain';
 import { FALLS, FORDS, LAWNS, MOUTH_WIDE } from './lines';
 import { trailDist } from './ways';
 const stone = (tall: number, hull = 1) => ({
@@ -109,7 +109,7 @@ export function meadow(f: Sower) {
           marshMask(x, z) < 0.05 &&
           streamDist(x, z) > 0.9 &&
           openness(x, z) < 0.35 &&
-          ok(x, z, edgeAt(x, z, false))
+          ok(x, z, tendedEdge(x, z, false))
             ? 1
             : 0,
         gap: (x, z) =>

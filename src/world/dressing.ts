@@ -1,12 +1,13 @@
 import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 import { atWindow, CAVES, CORNER, COVERS, FURNITURE, WILD, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
-import { edgeAt, openness, noise2, pondDist } from './terrain';
+import { tendedEdge, openness, noise2, pondDist } from './terrain';
 import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { bareAt, rockEdge } from './stone';
 import { streamDist } from './stream';
+import { EDGE, outerDist } from './outer';
 import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
 /** kinds that need room round them */ export const TREES = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
@@ -38,6 +39,7 @@ export const woods = (s: string, x: number, z: number) =>
     (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
   /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
   dry(x, z) &&
+  /* room for what stands on the outer edge */ !(EDGE && TREES.includes(s) && Math.abs(outerDist(x, z)) < 1.8) &&
   !hers(x, z) &&
   CLEARED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
   /* the friend walks straight from one of his points to the next */ !(
@@ -227,7 +229,7 @@ export function wilds(f: Sower) {
         size,
         gap,
         apart,
-        ok: (x, z, s) => (belt(x, z) && woods(s, x, z) ? ok(x, z, edgeAt(x, z, false), openness(x, z)) : 0),
+        ok: (x, z, s) => (belt(x, z) && woods(s, x, z) ? ok(x, z, tendedEdge(x, z, false), openness(x, z)) : 0),
         put: (s, x, z, k) => big(f, s, x, z, k, false),
       }),
     wild = (o: number) => 1 - smooth(0.02, 0.4, o),

@@ -1,5 +1,6 @@
 import { smooth } from '../core/rng';
 import { curve, noise2, seg, type P2 } from './ground';
+import { EDGE } from './outer';
 import { BACK, FERNWAY, HIGH, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
 /** The ways as they lie on the ground. One line for each, bent and swinging, and everything asks this one: what is painted, where he can walk, what grows beside it, the map and the check. */
 interface Laid {
@@ -66,7 +67,7 @@ export function trodden(x: number, z: number): [open: number, earth: number] {
   }
   return [open, earth];
 }
-const LANED = [TO_SWAMP, BACK, ...TRAILS.filter((t) => !t.shut)].map((w) => LAID.get(w)!);
+const LANED = [TO_SWAMP, BACK, ...TRAILS.filter((t) => EDGE || !t.shut)].map((w) => LAID.get(w)!);
 /** metres to the edge of the ground he can walk on along the ways, negative on it; without the trails if one asks for what may grow there. Those over the rock are in stone.ts */
 export const laneEdge = (x: number, z: number, trails = true) => {
   let d = 99;

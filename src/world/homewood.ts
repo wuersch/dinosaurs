@@ -11,6 +11,7 @@ import { LOOT } from '../game/layout';
 import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
 import { SPECIES } from './plants';
 import { seg } from './ground';
+import { outerEdge } from './outer';
 import { lineOf, trailDist, wayDist } from './ways';
 import { Sower, type Bed } from './sow';
 import { homeOut, openness, pondDist } from './terrain';
@@ -22,6 +23,7 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   stage(f);
   furnish(f, false);
   landmarks(f);
+  outerEdge(f);
   homewood(f);
   wilds(f);
   swampland(f);

@@ -4,6 +4,7 @@ import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
+import { EDGE, outerDist } from './outer';
 import { laneEdge, trodden, wayDist } from './ways';
 import { earthAt, high, highDist, vergeEdge } from './high';
 import { ROCK, bareAt, darkAt } from './stone';
@@ -94,8 +95,8 @@ export function openness(x: number, z: number) {
   for (const g of GROUNDS) o = Math.max(o, g.open(x, z, g.mask(x, z)));
   return o;
 }
-/** Where he can walk: discs joined by lanes. Negative inside, metres to the edge. */
-export function edgeAt(x: number, z: number, trails = true) {
+/** The kept ground: discs joined by lanes, metres to the edge, negative inside. What is sown goes by it, so that ways and places stay clear. */
+export function tendedEdge(x: number, z: number, trails = true) {
   let d = Math.hypot(x, z) - (WORLD - 3.5);
   d = Math.min(
     d,
@@ -109,7 +110,12 @@ export function edgeAt(x: number, z: number, trails = true) {
   for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
-/** the same for himself: he can also go up to the face of the camp's high ground. What is sown goes by edgeAt. */
+/** Where he can walk: the whole jungle up to its outer edge, and through the mountain and behind it. What is solid in there has a body. Water does not stop him, but for the lake of the warm ground and the arm behind the jam. */
+export function edgeAt(x: number, z: number) {
+  const d = tendedEdge(x, z);
+  return EDGE ? Math.min(d, outerDist(x, z)) : d;
+}
+/** and up to the face of the camp's high ground */
 export const walkEdge = (x: number, z: number) => Math.min(edgeAt(x, z), vergeEdge(x, z));
 /** Beside the camp's gate and along its rock face the land has changed: whoever or whatever a save from before leaves in the rock, behind the ring's stones or in the overgrown strip goes to the nearest place he can walk to */
 export const reachable = (x: number, z: number, solid: { x: number; z: number; r: number }[]): [number, number] => {

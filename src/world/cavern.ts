@@ -3,7 +3,7 @@ import { Rng, clamp, smooth } from '../core/rng';
 import { cliffMaterial, geyserMaterial, poolMaterial, volcanoMaterial } from '../render/materials';
 import { SPECIES, type Species } from './plants';
 import { seg } from './ground';
-import { edgeAt, heightAt, noise2 } from './terrain';
+import { tendedEdge, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bareAt, bywayEdge, mountDist } from './stone';
@@ -504,13 +504,13 @@ export function cavern(f: Sower) {
       ok: (x, z) => {
         if (bareAt(x, z) < 0.3 || warmMask(x, z) > 0.02 || near(x, z) || !room(s, x, z)) return 0;
         /* nothing stands in the mountain */ if (mountDist(x, z) < 0.6 && seg(x, z, HALL.a, HALL.b) > HALL.r + 1.5) return 0;
-        const e = edgeAt(x, z);
+        const e = tendedEdge(x, z);
         return e > 9 ? 0 : ok(x, z, e, seg(x, z, HALL.a, HALL.b));
       },
       gap: (x, z) => !f.near(x, z, gap + 3).some((i) => Math.hypot(i.x - x, i.z - z) < gap + (i.s === 'dome' ? 2 * i.k : 0)),
       put: (_s, x, z, k) => {
         f.grow(s, x, z, k, SPECIES[s]!.tints[0]!);
-        body(s, x, z, k, hard ?? (edgeAt(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
+        body(s, x, z, k, hard ?? (tendedEdge(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
       },
     });
   const inHall = (h: number) => h < 12.5;

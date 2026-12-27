@@ -7,7 +7,7 @@ import { CAMP, HIGH, LAWN, OUTER, STEPS, SWAMP } from './lines';
 import { armDist, marshMask } from './marsh';
 import { bareAt, lawnAt, mountDist } from './stone';
 import type { Bed, Sower } from './sow';
-import { edgeAt, homeOut, openness } from './terrain';
+import { tendedEdge, homeOut, openness } from './terrain';
 import { trailDist } from './ways';
 import { warmMask } from './warmland';
 /** The forest between the places and out beyond the edge of the world (run 6). It is sown after everything else and takes the room that is left, so nothing that stood there before has moved. */
@@ -19,7 +19,7 @@ const rim = (x: number, z: number) => x > -15 && z < -30 && highDist(x, z) < 0 &
 /** what is looked at from the south and must be seen: the mountain with mouth and fall, and the warm ground over its ledges */
 const view = (x: number, z: number) => (z < -73 && x > -8 && x < 47) || (x >= 47 && z < -62);
 /** he walks a few metres behind it: a trunk would stand before him */
-const beforeHim = (x: number, z: number) => [2, 4, 6].some((d) => edgeAt(x, z - d) < -0.6);
+const beforeHim = (x: number, z: number) => [2, 4, 6].some((d) => tendedEdge(x, z - d) < -0.6);
 export function deepwood(f: Sower) {
   const free = (x: number, z: number, s: string) =>
       woods(s, x, z) && mountDist(x, z) > 2.5 && warmMask(x, z) < 0.02 && marshMask(x, z) < 0.12 && Math.hypot(x - CAMP.x, z - CAMP.z) > 20.5,
@@ -37,7 +37,7 @@ export function deepwood(f: Sower) {
         put: (s, x, z, k) => big(f, s, x, z, k, false),
       }),
     /* off the ways and not on a trail; the near side of a way belongs to low things */ off = (x: number, z: number, e: number) =>
-      openness(x, z) < 0.1 && edgeAt(x, z) > e && vergeEdge(x, z) > e && trailDist(x, z) > 2.2,
+      openness(x, z) < 0.1 && tendedEdge(x, z) > e && vergeEdge(x, z) > e && trailDist(x, z) > 2.2,
     clump = (x: number, z: number) => smooth(0.3, 0.6, noise2(x * 0.22 + 60, z * 0.22 + 20));
   sow('trunks', ['bigtree', 'bigtree', 'treefern'], 1, 0.5, 4.6, [0.85, 1.25], (x, z) => (off(x, z, 1.6) && !rim(x, z) && !view(x, z) && !beforeHim(x, z) ? 1 : 0), TREES);
   sow('trees', ['treefern', 'youngfern', 'youngfern', 'cycad'], 2, 0.6, 3.3, [0.8, 1.2], (x, z) => (off(x, z, 1.2) && !rim(x, z) && !view(x, z) && !beforeHim(x, z) ? 0.85 : 0), TREES);
