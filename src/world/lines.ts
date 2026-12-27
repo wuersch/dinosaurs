@@ -459,9 +459,10 @@ export const HIGH = {
     [-6.6, -48, 1.6, 1.9],
   ] as [number, number, number, number][],
   /** those that moved: where it stood, where it stands, by how much its size changed, its turn */ moved: [
-    [-5.3, -34.6, -8.9, -33.2, 0.58, 4.43],
-    [-4.8, -40.3, -6.1, -40.3, 1, 4.75],
-    [-5.3, -45.5, -6.7, -45.5, 1, 5.03],
+    /* these four have their backs to the camp: the rubble at their feet, large as they are, looked like a second ring inside (user, 2026-12-27) */ [-5.3, -34.6, -8.9, -33.2, 0.58, 1.29],
+    [-4.8, -40.3, -6.1, -40.3, 1, 1.61],
+    [-5.3, -45.5, -6.7, -45.5, 1, 1.89],
+    [-7.78, -50.1, -7.78, -50.1, 1, 2.17],
     /* right of the gate, as big as the posts on the left, and no gap between them */ [-10.8, -30.3, -10.5, -29.5, 1.4, 0.4],
     [-11.6, -29.8, -11.5, -27.9, 1.5, 2],
     [-9.9, -31.3, -9.7, -31.2, 1.4, 0.2],
