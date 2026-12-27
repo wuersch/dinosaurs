@@ -42,6 +42,11 @@ export function land(x: number, z: number, side?: 0 | 1) {
       ? lerp(to, Math.min(h, to), marshMask(x, z))
       : to;
   }
+  if (up && up.on > 0) {
+    const d = Math.hypot(x - CAMP.x, z - CAMP.z),
+      R = HIGH.round;
+    h = lerp(h, R.y, up.on * 0.75 * smooth(R.from, R.to, d) * (1 - smooth(40, 52, d)) * smooth(-36, -28, x));
+  }
   return h;
 }
 /** Surface of the water where a region has some, -Infinity elsewhere. The pond at home is only a puddle and does not count. */

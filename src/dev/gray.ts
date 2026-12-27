@@ -84,7 +84,17 @@ async function run() {
   /* the ridge */ const body = face();
   body.cell = 0.14;
   const made = skin(body);
-  add(made.geo, gray(0xc9c2b6));
+  /* where grass lies over the rock it is as green as the land */ {
+    const r = made.geo.attributes.aRock as THREE.BufferAttribute,
+      c = new Float32Array(r.count * 3),
+      a = new THREE.Color(0xc9c2b6),
+      b = new THREE.Color(0x9aa394);
+    for (let i = 0; i < r.count; i++) a.clone().lerp(b, THREE.MathUtils.smoothstep(r.getW(i), 0.1, 0.2)).toArray(c, i * 3);
+    made.geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const m = gray(0xffffff);
+    m.vertexColors = true;
+    add(made.geo, m);
+  }
   /* as the game's camera sees him, and from above; the mouse turns it freely */ const views: [string, number, number, number, number][] = [
       ['1 At the gate', -8, -27.5, 17, 22],
       ['2 On the road', 1, -30, 17, 20],

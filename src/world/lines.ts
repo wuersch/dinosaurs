@@ -451,11 +451,31 @@ export const HIGH = {
       [1, -29],
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
-  /** stones of the ring that fill it up to its outer edge: x, z, size, turn */ stones: [
-    [-7.7, -34, 1.15, 2.6],
-    [-4.8, -37.6, 1.5, 1.6],
+  /** the ring as the user set it in the gray scene (2026-12-27): one row of stones, a little back from the edge. Stones that are new: x, z, size, turn */ stones: [
+    [-7.7, -36.1, 1.5, 1.15],
     [-6.6, -48, 1.6, 1.9],
   ] as [number, number, number, number][],
+  /** those that moved: where it stood, where it stands, by how much its size changed, its turn */ moved: [
+    [-5.3, -34.6, -8.9, -33.2, 0.58, 4.43],
+    [-4.8, -40.3, -6.1, -40.3, 1, 4.75],
+    [-5.3, -45.5, -6.7, -45.5, 1, 5.03],
+    [-10.8, -30.3, -10.8, -29.2, 1, 0.4],
+    [-11.6, -29.8, -11.6, -28.1, 1, 2],
+    [-9.9, -31.3, -9.6, -30.9, 1, 0.2],
+  ] as [number, number, number, number, number, number][],
+  /** left of the gate and on round the south the wall stood on the inner slope. All of it that is nearer to the fire than this goes out to here, almost to the top of the hill: distance, and the two headings between which that holds, in degrees */ out: { d: 17, from: 318, to: 33 },
+  /** outside the ring the land lies a little lower and even, so that the wall stands highest: how high, from which distance to which it goes over */ round: { y: 4.7, from: 18.5, to: 24 },
+  /** and those that are gone: the small inner row, and the two stacks by the road */ gone: [
+    [-8.7, -38.9],
+    [-8.6, -40.4],
+    [-8.4, -42],
+    [-8.3, -43.5],
+    [-9.1, -33.2],
+    [-8.9, -34.9],
+    [-8.8, -36.9],
+    [2.4, -73.6],
+    [-1.6, -66.5],
+  ] as [number, number][],
 };
 /** Ridges of boulders on its open side: from, to. The body stays out, the neck does not. */
 export const RIDGES: [P2, P2][] = [

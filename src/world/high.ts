@@ -15,6 +15,7 @@ export function high(x: number, z: number, side?: 0 | 1) {
   const e = highDist(x, z),
     /* the ground drops inside the rock, where nobody sees it */ t = side ?? smooth(-1.5, -0.9, e);
   return {
+    /* 1 on top, 0 below the face and on the slopes */ on: 1 - (side ?? smooth(-1.5, -0.9, e)),
     lift: lerp(1, (1 - smooth(0, HIGH.slope, e)) * (1 - smooth(HIGH.down[0]!, HIGH.down[1]!, x)) * /* right at the rock it is trodden and washed out a little deeper */ (1 - 0.35 * smooth(-29, -30.6, z) * smooth(-10, -7.5, x) * (1 - smooth(0.8, 2.6, e))), t),
     rim: lerp(1, 1 - smooth(-9, 1, x), t),
   };

@@ -31,8 +31,40 @@ export function plantAll(seed: number, solid: Obstacle[]) {
       f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
       solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
     }
+    const at = (a: { x: number; z: number }, x: number, z: number, d = 0.08) => Math.abs(a.x - x) < d && Math.abs(a.z - z) < d,
+      RING = ['crag', 'ridge', 'boulder', 'dome'];
+    for (const [x, z, X, Z, size, yaw] of HIGH.moved) {
+      const i = f.items.find((q) => RING.includes(q.s) && at(q, x, z)),
+        o = i && solid.find((q) => q.x === i.x && q.z === i.z);
+      if (o) Object.assign(o, { x: X, z: Z, r: o.r * size });
+      if (i) Object.assign(i, { x: X, z: Z, k: i.k * size, yaw });
+    }
+    const O = HIGH.out,
+      far = (q: { x: number; z: number }) => {
+        const d = Math.hypot(q.x - CAMP.x, q.z - CAMP.z),
+          a = ((Math.atan2(q.x - CAMP.x, q.z - CAMP.z) * 180) / Math.PI + 360) % 360;
+        return d > 13 && d < O.d && (a > O.from || a < O.to) ? O.d / d : 1;
+      },
+      shift = (q: { x: number; z: number }) => {
+        const k = far(q);
+        q.x = CAMP.x + (q.x - CAMP.x) * k;
+        q.z = CAMP.z + (q.z - CAMP.z) * k;
+        return k;
+      };
+    /* the row of small bodies of the low wall */ for (const o of solid) if (o.r === 0.36 && shift(o) > 1) o.r = 0.42;
+    for (const i of f.items)
+      if (RING.includes(i.s) && far(i) > 1) {
+        const o = solid.find((q) => q.x === i.x && q.z === i.z),
+          k = shift(i);
+        if (i.s === 'ridge') i.k *= k;
+        if (o) Object.assign(o, { x: i.x, z: i.z });
+      }
+    const gone = f.items.filter((q) => RING.includes(q.s) && HIGH.gone.some(([x, z]) => at(q, x, z)));
+    /* a ridge's bodies are a row of their own */ for (let n = solid.length - 1; n >= 0; n--)
+      if (gone.some((q) => (q.s === 'ridge' ? solid[n]!.r === 0.36 && at(solid[n]!, q.x, q.z, 0.85) : at(solid[n]!, q.x, q.z)))) solid.splice(n, 1);
     /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
       (i) =>
+        gone.includes(i) ||
         (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
         /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
         /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z))),
