@@ -62,14 +62,21 @@ export const depthAt = (x: number, z: number) => {
   const w = waterAt(x, z, 0);
   return w > -Infinity ? Math.max(0, w - heightAt(x, z)) : 0;
 };
-/** The first clearing. */
-function openHome(x: number, z: number) {
+/** metres from the edge of the first clearing, negative inside */
+export function homeOut(x: number, z: number) {
   const r = Math.hypot(x, z),
     a = Math.atan2(z, x),
     /* no lobe to the south, it looked like a path that leads nowhere */ south = 1 - 0.85 * smooth(0.55, 0.95, z / (r || 1)),
-    wob = 1 + 0.16 * Math.sin(a * 5) * south + 0.1 * Math.sin(a * 3 + 2),
-    o = 1 - smooth((CLEARING - 2) * wob, CLEARING * wob, r);
-  return Math.max(o, 1 - smooth(-0.2, 0.9, pondDist(x, z)));
+    wob = 1 + 0.12 * Math.sin(a * 5) * south + 0.08 * Math.sin(a * 3 + 2);
+  return r - wob / Math.hypot(Math.cos(a) / CLEARING.w, Math.sin(a) / CLEARING.d);
+}
+function openHome(x: number, z: number) {
+  const { from, to } = CLEARING.bay;
+  return Math.max(
+    1 - smooth(-1.5, 0.1, homeOut(x, z)),
+    1 - smooth(-0.2, 0.9, pondDist(x, z)),
+    /* the bay gets fainter towards the trail */ (1 - smooth(0.9, 1.9, seg(x, z, from, to))) * (1 - 0.45 * smooth(from.z, to.z, z)),
+  );
 }
 /** 0 off the trail .. 1 on it, everywhere. */
 export function openness(x: number, z: number) {

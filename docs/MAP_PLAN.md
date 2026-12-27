@@ -439,6 +439,14 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 
 **Starts with the nest, then stops:** I shrink the nest clearing and show the opening view with it, before the rest of the forest is sown. Then I wait for your answer.
 
+**Where it stands (2026-12-27): at the stop with the nest.** The clearing is about 13 by 9 m (`CLEARING` in `lines.ts`), with a bay towards the trail. What grows where it used to be is there in three looks, `?nest=a` low ferns (what one gets without the switch), `b` trunks, `c` tall leaves; the switch goes when the user has chosen. `node tools/nest.mjs <out>` shows them. Nothing else of this run is sown yet.
+
+**Added by the user on 2026-12-27:**
+- The start of the trail at the nest stays readable: the gap between the two trunks and the open strip between them. Nothing is planted into it (`strip` in `homewood.ts`).
+- The foot of the rock face below the camp gets ferns and a few stones. Nothing grows out of rock, and the strip above the face stays low so that the camp shows.
+- Fresh reviewers, who have seen nothing of the conversations, look at the vegetation of the whole map.
+- The stored trace proves nothing until the gameplay run. This run is judged by the floor: the game loads without errors, `reach` passes, nobody gets through the ring, the face or the mountain, and frame time holds. What it breaks in the play goes on the list for the gameplay run and is not repaired here.
+
 **Could go wrong:** he disappears behind leaves; the nest loses its light, open stage; frame time.
 **How you see it:** from above, forest without holes. From the nest, trees all round.
 

@@ -71,6 +71,10 @@ Added with the camp's high ground (run 5b):
 - `check` compares with the stored trace without heights (`?legs=off`). All eight scenes are listed there as known to differ, so the trace proves nothing until the gameplay run records it anew.
 - `reserve` also measures before the gate and on the road along the face.
 
+Added with the deep forest (run 6):
+- **Key M** (dev only, `src/dev/marker.ts`): marks where he stands and numbers the plants round him; the list with their places is copied, to say which plant is meant.
+- `nest <out>`: the opening view unpainted and painted, the start of the trail without him in the way, and from above. `MORE='&nest=b'` for another look.
+
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
 - `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `places <dir>`: the places the user photographed, as they are now. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.

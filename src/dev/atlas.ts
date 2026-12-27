@@ -308,7 +308,8 @@ export function survey(p: Path, f: Floor) {
 /** What is wrong with the lines themselves: a way that begins or ends nowhere, runs through water without a ford, or has something solid in it, and a stream that does not reach the water it runs to. */
 export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' | 'thing' | 'mouth'; text: string }[] {
   const ENDS: { name: string; x: number; z: number; r: number }[] = [
-      { name: 'the clearing', ...K.HOME, r: K.CLEARING },
+      { name: 'the clearing', ...K.HOME, r: K.CLEARING.w },
+      { name: 'the bay of the clearing', ...K.CLEARING.bay.to, r: 1 },
       { name: 'the camp', ...CAMP },
       { name: "granny's glade", ...GLADE },
       { name: 'the wide place', ...STALL },

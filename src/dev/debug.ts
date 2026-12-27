@@ -6,6 +6,7 @@ import { Jungle } from '../game/jungle';
 import { Swamp } from '../game/swamp';
 import { Caves } from '../game/caves';
 import { CAMP } from '../world/lines';
+import { installMarker } from './marker';
 /** Named views used by every capture. Keep names stable: before/after comparisons depend on them. */
 interface Mark {
   hero: [number, number, number];
@@ -275,6 +276,7 @@ export function install(game: Game) {
     if (e.code === 'Digit2') api.aa(2);
     if (e.code === 'Digit4') api.aa(4);
   });
+  /* M: which plant is that? */ installMarker(game);
   (window as unknown as { dbg: typeof api }).dbg = api;
   /* ?skip&kitten: in the hall, three pictures on the wall, to try the kitten. Nothing is saved */ if (
     new URLSearchParams(location.search).has('kitten')

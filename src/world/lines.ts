@@ -8,7 +8,7 @@ import type { P2 } from './ground';
 // ------------------------------------------------------------------ places
 /** the nest, where every way begins */ export const HOME: P2 = { x: 0, z: 0 };
 export const /** radius of the first jungle; he can walk to 3.5 m from it */ WORLD = 27,
-  /** radius of the open ground round the nest */ CLEARING = 9.6;
+  /** the open ground round the nest: half its width and half its depth. bay: from it a strip of open ground reaches this far to where the trail behind the nest begins */ CLEARING = { w: 6.5, d: 4.5, bay: { from: { x: 1.2, z: -3 }, to: { x: 2, z: -7 } } };
 /** The caveman camp north-west, the old woman's glade west, a wide place on the way to the camp, and an overgrown path north of the glade that ends in a small clearing nobody goes to. */
 export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },

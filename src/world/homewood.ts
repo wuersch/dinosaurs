@@ -6,11 +6,15 @@ import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
 import { before, inFace } from './face';
 import { PLAIN, earthAt, vergeEdge } from './high';
-import { CAMP, HIGH, NEST_TRAIL, POND } from './lines';
+import { LOOT } from '../game/layout';
+import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
 import { SPECIES } from './plants';
-import { lineOf, trailDist } from './ways';
+import { seg } from './ground';
+import { lineOf, trailDist, wayDist } from './ways';
 import { Sower, type Bed } from './sow';
-import { openness, pondDist } from './terrain';
+import { homeOut, openness, pondDist } from './terrain';
+/** ?nest=a|b|c: three looks of the ground round the smaller clearing, to choose from. It goes when one is chosen */
+const LOOK = new URLSearchParams(location.search).get('nest') ?? 'a';
 const LOW = ['grass', 'flower', 'pebble', 'litter', 'clover'];
 const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
 /** Everything that stands and grows in the world. What is set by hand comes first, then every region is sown, large things before small ones. */
@@ -170,11 +174,20 @@ export const TRACKS = [3, 4, 9].map((i, n) => {
     d = n % 2 ? 0.24 : -0.24;
   return { x: a.x + Math.cos(yaw) * d, z: a.z - Math.sin(yaw) * d, yaw };
 });
+/** what he can take near the nest is seen from it: nothing grows on it or a few metres before it */
+const TAKEN = LOOT.filter((l) => ['fruit', 'wild', 'frog3'].includes(l.id)),
+  hides = (x: number, z: number) => TAKEN.some((l) => Math.abs(x - l.x - (z - l.z) * -0.3 * Math.sign(l.x)) < 1.5 && z > l.z - 1 && z < l.z + (l.id === 'frog3' ? 2.6 : 5));
+/** The start of the trail behind the nest stays open: the bay, and the strip between the two trunks (user, 2026-12-27) */
+const strip = (x: number, z: number) => z > -21 && Math.min(wayDist(NEST_TRAIL, x, z), seg(x, z, CLEARING.bay.from, CLEARING.bay.to)) < 1.9;
+/** the pond, and whatever would stand between it and the viewer */
+const shore = (x: number, z: number) => x > 4.5 && x < 18 && z > -7.5 && z < 6;
+/** what he sees of the north from his nest: no new trunk stands in it */
+const outlook = (x: number, z: number) => x > -5 && x < 8.5 && z > -17.5 && z < 0;
 /** The jungle round the nest, up to 33 m. */
 function homewood(f: Sower) {
   const area = [-34, 34, -34, 34] as const,
     here = (x: number, z: number, s: string) =>
-      Math.hypot(x, z) < 33 && Math.hypot(x - CAMP.x, z - CAMP.z) > 17 && pondDist(x, z) > 0.35 && woods(s, x, z),
+      Math.hypot(x, z) < 33 && Math.hypot(x - CAMP.x, z - CAMP.z) > 17 && pondDist(x, z) > 0.35 && woods(s, x, z) && !(strip(x, z) && !LOW.includes(s) && s !== 'mushroom') && !(hides(x, z) && ['fern', 'broadleaf', ...TREES].includes(s)),
     wild = (x: number, z: number) => 1 - smooth(0.02, 0.5, openness(x, z)),
     // paths have shoulders: low things at the edge, tall leaves only a few steps back
     deep = (x: number, z: number) =>
@@ -211,7 +224,7 @@ function homewood(f: Sower) {
       x: number,
       z: number,
     ) => z > 4 || (z > 0 && Math.abs(x) < 13),
-    tall = (x: number, z: number) => (Math.hypot(x, z) > 13.6 && openness(x, z) <= 0.12 && pondDist(x, z) > 1.5 ? 1 : 0);
+    tall = (x: number, z: number) => ((Math.hypot(x, z) > 13.6 || (LOOK === 'b' && homeOut(x, z) > 2.2 && !outlook(x, z) && !shore(x, z))) && openness(x, z) <= 0.12 && pondDist(x, z) > 1.5 ? 1 : 0);
   sow(
     ['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'rock'],
     158,
@@ -223,6 +236,20 @@ function homewood(f: Sower) {
     TREES,
   );
   sow(['rock', 'cycad'], 114, 0.546, 5, [0.6, 0.85], (x, z) => (south(x, z) ? tall(x, z) : 0), 'south', TREES);
+  /* where the clearing used to be the forest closes in. a: low, ferns to his belly. b: trunks. c: tall leaves and palms that bend over */ const ring = (x: number, z: number) =>
+    homeOut(x, z) > 0.3 && Math.hypot(x, z) < 15 && wild(x, z) > 0.5 ? (z > 4 ? 0.5 : 1) : 0;
+  if (LOOK === 'a') sow('fern', 61, 0.5, 1.25, [0.75, 1.25], ring, 'low ring', ['fern', 'broadleaf']);
+  if (LOOK === 'b') {
+    /* two of them where he sees them from the nest, one on each side of the gap and well away from it */ big(f, 'bigtree', -3.9, -13.9, 0.95, true);
+    big(f, 'bigtree', 9.2, -8.9, 1.0, true);
+    sow(['bigtree', 'bigtree', 'treefern'], 62, 0.6, 3, [0.8, 1.1], (x, z) => (south(x, z) || outlook(x, z) || shore(x, z) || Math.hypot(x, z) > 17 || homeOut(x, z) < 2 ? 0 : wild(x, z)), 'near trunks', TREES);
+    sow('fern', 63, 0.35, 1.5, [0.9, 1.5], ring, 'under trunks', ['fern', 'broadleaf']);
+  }
+  if (LOOK === 'c') {
+    sow(['youngfern', 'cycad', 'youngfern'], 64, 0.5, 2.5, [0.85, 1.15], (x, z) => (south(x, z) || outlook(x, z) ? 0 : ring(x, z)), 'near palms', TREES);
+    sow('broadleaf', 65, 0.4, 1.9, [1.1, 1.6], (x, z) => (Math.abs(x) < 6 && z > 0 && z < 7.5) || (shore(x, z) && x < 10) ? 0 : ring(x, z) * (z > 3 ? 0.6 : 1), 'tall leaves', ['fern', 'broadleaf']);
+    sow('fern', 66, 0.4, 1.4, [0.8, 1.2], ring, 'between them', ['fern', 'broadleaf']);
+  }
   // big shapes first, then medium, then small, with rests between the groups
   sow('broadleaf', 8, 0.03, 4.2, [1.3, 1.75], (x, z) => wild(x, z) * deep(x, z) * (z > 4 ? 0.12 : 1), 'large leaves');
   sow('fern', 18, 0.119, 3.2, [1.5, 2.1], (x, z) => wild(x, z) * deep(x, z) * (z > 6 ? 0.2 : 1), 'large ferns', [
