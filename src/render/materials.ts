@@ -330,7 +330,7 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
  float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
   if((vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
-  /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.11,.012)+.4).a,nz(vW*vec3(.012,.11,.012)+.9).a)-.5)*10.+(vec2(m.a,m.r)-.5)*1.6; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
+  /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.05,.012)+.4).a,nz(vW*vec3(.012,.05,.012)+.9).a)-.5)*6.+(vec2(m.a,m.r)-.5)*1.2; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
   ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
