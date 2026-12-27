@@ -1,12 +1,11 @@
-// The warm ground behind the tunnel: does what stops him show, do the geysers throw the egg out, does the bath count. usage: warm [--warm=hollow|shore]
+// The warm ground behind the tunnel: does what stops him show, do the geysers throw the egg out, does the bath count. usage: warm
 import { open } from './lib.mjs';
-const which = process.argv.find((a) => a.startsWith('--warm='))?.slice(7),
-  { browser, page, errors } = await open({ query: '?skip' + (which ? '&warm=' + which : ''), w: 640, h: 360 });
+const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
 const r = await page.evaluate(async () => {
   const K = await import('/src/world/lines.ts'),
     { GEYSERS, BATH } = await import('/src/world/stone.ts'),
     { edgeAt, heightAt } = await import('/src/world/terrain.ts'),
-    { warmWater, WARM } = await import('/src/world/warmland.ts'),
+    { warmWater, rimDist, POOLS_WARM } = await import('/src/world/warmland.ts'),
     g = dbg.game,
     h = g.hero,
     st = dbg.story;
@@ -18,7 +17,7 @@ const r = await page.evaluate(async () => {
       dbg.force({ ...still, ...o });
       for (let i = 0; i < secs * 60; i++) g.step(1 / 60);
     },
-    out = { warm: WARM, eggs: [], bare: [], ends: 0 };
+    out = { eggs: [], bare: [], ends: 0 };
   /* the egg at each geyser, as near to it as he gets */ for (const q of GEYSERS) {
     let at = null;
     for (let a = 0; a < 6.28; a += 0.1)
@@ -68,7 +67,7 @@ const r = await page.evaluate(async () => {
           Z = z + Math.cos(w) * d;
         deep = Math.max(deep, warmWater(X, Z) - heightAt(X, Z));
       }
-      /* the big geyser's cone is something to see as well */ if (rock > 1.5 && deep < 0.5 && Math.hypot(GEYSERS[1].x - x, GEYSERS[1].z - z) > 2.8) out.bare.push([x.toFixed(1), z.toFixed(1), 'rock at', rock.toFixed(1), 'water', deep.toFixed(1)].join(' '));
+      /* the big geyser's cone is something to see as well */ /* and so is the wall of a basin right before him */ if (rock > 1.5 && deep < 0.5 && !POOLS_WARM.some((p) => Math.abs(rimDist(p, x, z)) < 1.1) && Math.hypot(GEYSERS[1].x - x, GEYSERS[1].z - z) > 2.8) out.bare.push([x.toFixed(1), z.toFixed(1), 'rock at', rock.toFixed(1), 'water', deep.toFixed(1)].join(' '));
     }
   return out;
 });

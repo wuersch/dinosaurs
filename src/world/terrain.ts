@@ -6,7 +6,7 @@ import { ARM, CAMP, CLEARING, DAMP, GLADE, HOLLOW, HOME as O, LANES, POND, STALL
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
 import { ROCK, darkAt, rockMask } from './stone';
-import { WARM_BOX, rimmed } from './warmland';
+import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
 const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
@@ -113,7 +113,7 @@ export function buildTerrain() {
   g.rotateX(-Math.PI / 2);
   g.translate(x0 + (nx * cell) / 2, 0, z0 + (nz * cell) / 2);
   const coarse = g.attributes.position as THREE.BufferAttribute,
-    /* the warm ground, with its rims and run-offs, needs smaller squares: each of its own is cut into nine */ F = 3,
+    /* the warm ground, with its basins, needs smaller squares: each of its own is cut into nine */ F = 3,
     i0 = Math.ceil((WARM_BOX.x0 - x0) / cell),
     i1 = nx,
     j0 = Math.ceil((WARM_BOX.z0 - z0) / cell),
@@ -143,17 +143,21 @@ export function buildTerrain() {
   g.setIndex(idx);
   const p = g.attributes.position as THREE.BufferAttribute,
     o = new Float32Array(p.count * 4),
-    t = new Float32Array(p.count * 2);
+    t = new Float32Array(p.count * 2),
+    warm = new Float32Array(p.count * 2),
+    /* under a basin of rock the sheet lies lower, out of sight */ sheet = (x: number, z: number) => under(x, z, heightAt(x, z));
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i);
-    /* under a rim of rock it lies lower, out of sight */ p.setY(i, heightAt(x, z) - (i < n0 ? 0 : 0.14 * rimmed(x, z)));
+    p.setY(i, i < n0 ? heightAt(x, z) : sheet(x, z));
     o[i * 4] = openness(x, z);
     o[i * 4 + 1] = pondDist(x, z);
     o[i * 4 + 2] = rockMask(x, z);
     o[i * 4 + 3] = darkAt(x, z);
     t[i * 2] = trodden(x, z)[1];
     t[i * 2 + 1] = dampAt(x, z);
+    warm[i * 2] = glowAt(x, z);
+    warm[i * 2 + 1] = warm[i * 2]! > 0 ? 1 - Math.min(1, hotAt(x, p.getY(i), z) / 1.6) : 0;
   }
   /* where it meets the large squares it follows their straight sides */ for (let j = 0; j <= fz; j++)
     for (let i = 0; i <= fx; i++) {
@@ -167,6 +171,7 @@ export function buildTerrain() {
     }
   g.setAttribute('aGround', new THREE.BufferAttribute(o, 4));
   /* the people's brown earth, and how wet it is before the swamp */ g.setAttribute('aTrod', new THREE.BufferAttribute(t, 2));
+  /* the warm ground, and how near hot water is */ g.setAttribute('aWarm', new THREE.BufferAttribute(warm, 2));
   g.computeVertexNormals();
   /* the small squares have their slope from the land itself, so that no seam shows */ const N = g.attributes.normal as THREE.BufferAttribute,
     v = new THREE.Vector3();
@@ -174,7 +179,7 @@ export function buildTerrain() {
     const x = p.getX(i),
       z = p.getZ(i),
       e = cell / 2;
-    v.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize();
+    v.set(sheet(x - e, z) - sheet(x + e, z), 2 * e, sheet(x, z - e) - sheet(x, z + e)).normalize();
     N.setXYZ(i, v.x, v.y, v.z);
   }
   return g;

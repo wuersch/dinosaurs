@@ -379,8 +379,8 @@ export const POOLS = {
   ];
 /** hot springs at the outlook: x, z, radius. The first is just right */
 export const SPRINGS = [
-  { x: 54.8, z: -90.9, r: 2.3 },
-  { x: 54.6, z: -103.4, r: 1.8 },
+  { x: 54.8, z: -90.9, r: 2.65 },
+  { x: 54.6, z: -103.4, r: 1.9 },
 ];
 
 // ------------------------------------------------------------------ what stops him
@@ -492,127 +492,74 @@ export const BARE = {
 };
 
 // ------------------------------------------------------------------ the warm ground behind the tunnel
-/** Two ways to shape it, to choose from: ?warm=hollow or shore. Only until the user has answered. */
-export type Warm = 'hollow' | 'shore';
 /** What stops him there: once round, beginning at the gate and going south. The way through the gate itself is in `rockEdge`. */
-const WEST_SOUTH: [number, number][] = [
+export const WARM_EDGE: P2[] = (
+  [
     [47, -95.4],
     [50.2, -93.6],
-    [51.2, -90.6],
-    [53, -87.6],
-    [57, -86.4],
-    [62, -86.9],
-    [66, -87.6],
+    [51.4, -91.4],
+    [52.5, -89.1],
+    [54.4, -88.6],
+    [56.0, -88.8],
+    [57.3, -88.1],
+    [58.6, -87.2],
+    [59.8, -87.4],
+    [61.6, -88.2],
+    [63.0, -87.9],
+    [64.2, -87.5],
+    [66.2, -87.6],
     [68.6, -89.2],
-  ],
-  P = (l: [number, number][]) => l.map(([x, z]) => ({ x, z }));
-export const WARM_EDGE: Record<Warm, P2[]> = {
-  hollow: P([
-    ...WEST_SOUTH,
-    [69.6, -92],
-    [69.4, -94.5],
-    [69.6, -98],
-    [70.4, -101.5],
-    [69.5, -105],
-    [66.5, -107.6],
-    [62, -108.6],
-    [57.5, -108.2],
-    [53.6, -107],
-    [51.4, -104.2],
+    [69.2, -91.4],
+    [68.8, -94.4],
+    [68.5, -97.2],
+    [67.2, -98.9],
+    [65.0, -99.8],
+    [63.9, -102.2],
+    [63.8, -104.4],
+    [62.6, -105.2],
+    [60.6, -105.2],
+    [57.2, -104.0],
+    [56.4, -105.3],
+    [54.4, -105.8],
+    [52.2, -104.9],
+    [50.8, -102.8],
     [50.4, -101.6],
     [47, -100.6],
-  ]),
-  shore: P([
-    ...WEST_SOUTH,
-    [69.4, -91.6],
-    [68.8, -94.6],
-    [69, -98.4],
-    [68.2, -102],
-    [65.8, -104.8],
-    [62.4, -106.6],
-    [58.2, -107.6],
-    [54.4, -107.2],
-    [51.6, -104.4],
-    [50.4, -101.6],
-    [47, -100.6],
-  ]),
-};
-/** The rock round it. x, z, radius, height of its top, how much wider it is up there (1 = like a mushroom) */
-export type WarmRock = [number, number, number, number, number];
-const LOW_SOUTH: WarmRock[] = [
-  [49.2, -90.8, 1.5, 2.6, 0.5],
-  [50.4, -87.2, 2.0, 2.0, 0.6],
-  /* the camera looks over these: low */ [54.0, -84.0, 2.2, 1.0, 0.5],
-  [58.0, -83.4, 2.0, 0.45, 0.2],
-  [61.6, -83.7, 2.3, 0.8, 0.5],
-  [65.2, -84.2, 1.7, 0.4, 0.2],
-  [68.2, -85.0, 2.1, 0.95, 0.6],
-  [71.8, -86.0, 1.9, 1.9, 0.8],
-  [75.0, -88.8, 2.5, 3.9, 1.1],
+  ] as [number, number][]
+).map(([x, z]) => ({ x, z }));
+/** Terraces of hot water, in two flights that step down from the foot of the mountain. x, z, radius, height of the water, how deep. The first is the bath, the second blows, and so does the last, which stands alone. */
+export const WARM_POOLS: [number, number, number, number, number][] = [
+  [SPRINGS[0]!.x, SPRINGS[0]!.z, SPRINGS[0]!.r, 0.72, 1.0],
+  [SPRINGS[1]!.x, SPRINGS[1]!.z, SPRINGS[1]!.r, 0.9, 0.6],
+  /* over the bath */ [50.9, -88.3, 1.6, 1.55, 0.4],
+  [53.3, -86.6, 1.25, 1.12, 0.35],
+  /* and below it */ [58.5, -88.2, 1.7, 0.3, 0.45],
+  [61.5, -86.4, 1.55, 0.04, 0.4],
+  [64.2, -85.7, 1.1, -0.13, 0.3],
+  /* over the one that blows */ [52.3, -106.7, 1.6, 1.95, 0.4],
+  [55.2, -108.6, 1.75, 1.4, 0.45],
+  /* and down to the lake */ [57.7, -106.1, 1.6, 0.5, 0.45],
+  [60.4, -107.7, 1.75, 0.1, 0.4],
+  [58.7, -110.1, 1.3, 0.62, 0.35],
+  [63.3, -109.1, 1.25, -0.3, 0.3],
+  [70.6, -90.2, 0.95, 0.5, 0.7],
 ];
-export const WARM_ROCKS: Record<Warm, WarmRock[]> = {
-  hollow: [
-    ...LOW_SOUTH,
-    [74.6, -92.8, 1.6, 2.0, 0.6],
-    /* the warm stones lie in its lee */ [73.6, -96.6, 2.6, 4.7, 1.2],
-    [73.4, -100.4, 1.9, 1.7, 0.7],
-    [75.2, -105.0, 3.2, 6.4, 1.1],
-    [71.2, -108.6, 1.7, 2.7, 1],
-    [68.6, -110.6, 1.5, 1.0, 0.3],
-    [65.2, -111.8, 2.5, 2.2, 1.1],
-    [61.2, -111.4, 1.7, 0.7, 0.3],
-    [58.4, -111.8, 1.6, 1.3, 0.8],
-    [54.9, -110.6, 2.2, 2.9, 0.9],
-    [50.8, -108.0, 2.6, 5.8, 1.1],
-    [49.2, -104.0, 1.5, 2.6, 0.7],
-    /* further back, one behind the other */ [68.8, -117.0, 2.4, 5.0, 1.1],
-    [57.4, -118.0, 1.9, 4.4, 1],
-    /* one alone, inside */ [66.9, -103.8, 1.2, 2.4, 1],
-  ],
-  shore: [
-    ...LOW_SOUTH,
-    [73.6, -97.4, 2.1, 4.5, 1.2],
-    [77.4, -106.0, 3.2, 6.6, 1.1],
-    [79.6, -96.0, 1.7, 2.6, 0.9],
-    [69.6, -112.4, 1.6, 2.2, 1.1],
-    [66.4, -113.6, 1.1, 0.8, 0.8],
-    [60.0, -118.4, 2.3, 3.4, 1],
-    [73.0, -119.6, 3.0, 5.2, 1],
-    [54.0, -112.0, 2.0, 1.9, 0.8],
-    [50.8, -108.0, 2.6, 5.8, 1.1],
-    [49.2, -104.0, 1.5, 2.6, 0.7],
-  ],
-};
-/** Water that runs off a spring: along these points, the last one is where it ends. */
-export const WARM_RILLS: Record<Warm, P2[][]> = {
-  hollow: [
-    P([
-      [56.9, -90.4],
-      [59.2, -88.3],
-      [62.6, -88.5],
-      [65.8, -89.6],
-      [68.0, -90.3],
-    ]),
-    P([
-      [56.0, -104.3],
-      [58.2, -106.2],
-      [61.0, -106.7],
-      [63.6, -107.6],
-    ]),
-  ],
-  shore: [
-    P([
-      [56.9, -90.4],
-      [59.2, -88.3],
-      [62.6, -88.5],
-      [65.8, -89.6],
-      [68.2, -91.0],
-      [69.6, -92.6],
-    ]),
-    P([
-      [56.0, -104.3],
-      [58.4, -105.6],
-      [61.4, -107.8],
-    ]),
-  ],
-};
+/** Rock round it, in the mountain's beds. x, z, half its length, half its width, which way it lies, about how high (it ends where a bed ends). In the south the camera looks over it: low. */
+export const WARM_ROCKS: [number, number, number, number, number, number][] = [
+  /* the mountain runs out: beside the gate on both sides */ [48.8, -104.4, 1.9, 1.5, 0.3, 5.2],
+  [50.2, -110.4, 4.2, 2.6, 0.5, 4.6],
+  [55.2, -114.4, 3.4, 1.9, 0.2, 3],
+  [47.6, -89.8, 1.7, 1.2, 0.2, 2.6],
+  [48.6, -85.6, 2.9, 1.7, -0.3, 1.9],
+  /* one long ledge */ [56.8, -83.0, 3.9, 1.5, 0.12, 0.9],
+  [68.0, -85.8, 2.4, 1.4, -0.2, 0.75],
+  [73.0, -86.2, 2.4, 1.7, -0.7, 2.2],
+  /* the shelter: a wall in the east that bends round the warm stones */ [72.4, -94.6, 2.5, 1.9, 1.5, 4.4],
+  [72.2, -99.2, 3.2, 2.7, 1.1, 6.6],
+  [67.4, -101.7, 3.0, 1.35, 0.3, 2.0],
+  [69.9, -96.6, 2.0, 0.8, 1.45, 0.5],
+  /* out in the lake */ [66.4, -115.6, 3.4, 1.6, -0.1, 1.0],
+  [77.0, -108.8, 3.5, 2.7, 0.8, 7.4],
+  [74.6, -113.2, 1.9, 1.5, 0.2, 3.2],
+  [61.4, -120.4, 1.7, 1.2, 0.4, 1.4],
+];

@@ -6,7 +6,7 @@ export const rockKey = (of = 'rock') =>
   createHash('sha1')
     .update(readFileSync('src/world/rock.ts'))
     .update(of === 'warm' ? readFileSync('src/world/warmrock.ts') + readFileSync('src/world/warmland.ts') : '')
-    .update(JSON.stringify(of === 'warm' ? [L.WARM_ROCKS, L.WARM_EDGE, L.SPRINGS, L.WARM_RILLS] : [L.MOUNTAIN, L.GATES, L.FALLS, L.TARN, L.MOUTH]))
+    .update(JSON.stringify(of === 'warm' ? [L.WARM_ROCKS, L.WARM_EDGE, L.WARM_POOLS] : [L.MOUNTAIN, L.GATES, L.FALLS, L.TARN, L.MOUTH]))
     .digest('hex')
     .slice(0, 12);
 export const madeWith = (name = 'rock') => {

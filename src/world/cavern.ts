@@ -586,7 +586,7 @@ function warmPools() {
   const c = 0.2,
     nx = Math.round((BOX.x1 - BOX.x0) / c),
     nz = Math.round((BOX.z1 - BOX.z0) / c),
-    id = new Map<number, number>(),
+    id = new Map<string, number>(),
     pos: number[] = [],
     dep: number[] = [],
     idx: number[] = [],
@@ -597,13 +597,14 @@ function warmPools() {
       return [x, y, z, y > -9 ? y - heightAt(x, z) : -9] as const;
     }),
     corner = (q: number, y: number) => {
-      if (!id.has(q)) {
+      /* two basins may share a corner on the wall between them */ const k = q + ':' + y;
+      if (!id.has(k)) {
         const w = W[q]!;
-        id.set(q, dep.length);
-        pos.push(w[0], w[1] > -9 ? w[1] : y, w[2]);
-        dep.push(w[1] > -9 ? w[3] : Math.min(-0.05, y - heightAt(w[0], w[2])));
+        id.set(k, dep.length);
+        pos.push(w[0], y, w[2]);
+        dep.push(w[1] === y ? w[3] : Math.min(-0.05, y - heightAt(w[0], w[2])));
       }
-      return id.get(q)!;
+      return id.get(k)!;
     };
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
@@ -611,7 +612,7 @@ function warmPools() {
         l = [q, q + 1, q + nx + 1, q + nx + 2],
         wet = l.filter((k) => W[k]![3] > 0);
       if (!wet.length) continue;
-      const y = W[wet[0]!]![1],
+      const y = Math.max(...wet.map((k) => W[k]![1])),
         [a, b, d, e] = l.map((k) => corner(k, y)) as [number, number, number, number];
       idx.push(a, d, b, b, d, e);
     }

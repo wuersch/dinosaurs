@@ -1,5 +1,5 @@
 // The mountain at the six spots of run 5 (docs/MAP_PLAN.md), with the game's own camera, always the same way, to lay before and after side by side.
-// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--air=warm,top: only these] [--warm=shore] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
+// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--air=warm,top: only these] [--plain: fading with distance, as in the game] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
 import { existsSync } from 'node:fs';
 import { open, sheet, mkdirSync, readFileSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
@@ -13,16 +13,17 @@ const [out] = process.argv.slice(2),
     fall: [29.6, -79.2, 2.2, 0.3, 6, { fed: true }, 'waterfall'],
     falls: [28.6, -73.2, 2.6, 0, 7, { fed: true }, 'the whole waterfall'],
     hall: [20, -100.4, 1.35, 0, 4, { fed: true }, 'hall'],
-    exit: [45, -98, 1.5, 0, 6, open_, 'the way out to the outlook'],
-    view: [61, -100.6, 2.6, 0, 9, open_, 'outlook with the volcano'],
+    exit: [45, -98, 1.5, 0, 6, open_, 'the way out to the warm ground'],
+    view: [61, -100.6, 2.6, 0, 9, open_, 'the warm ground and the volcano'],
     stump: [64, -92.6, -2.2, 0, 5, open_, 'stump, warm stones and bath'],
-    gate: [56.4, -98, -1.4, 0, 5, open_, 'the rock gate from the outlook'],
+    gate: [56.4, -98, -1.4, 0, 5, open_, 'the rock gate from behind'],
     /* the warm ground, once round */ arrive: [51.4, -97.6, 1.5, 0, 6, open_, 'coming out of the tunnel'],
     middle: [61, -97, 1.57, 0, 6, open_, 'the middle of the warm ground'],
     north: [58, -105, 3.1, 0, 6, open_, 'its north side'],
-    east: [69.4, -99.6, 1.4, 0, 6, open_, 'its east side'],
+    east: [67.8, -97.4, 1.4, 0, 6, open_, 'its east side'],
     south: [66, -88.6, 0.3, 0, 6, open_, 'its south side'],
     bath: [56.6, -92.4, -1.2, 0, 6, open_, 'the bath'],
+    lie: [55.65, -90.9, 1.57, 0, 6, { ...open_, lie: true }, 'he lies in the bath, his neck on the rim'],
     stones: [62.6, -96.6, 1.2, 0, 6, open_, 'the warm stones'],
   },
   /* from, to, lens */ AIR = {
@@ -37,7 +38,7 @@ const [out] = process.argv.slice(2),
   want = Object.entries(SPOTS).filter(([n]) => !only || only.includes(n)),
   label = {};
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip&warm=' + (opt('warm') ?? 'shore'), w: 1600, h: 900 });
+const { browser, page, errors } = await open({ query: '?skip' + (process.argv.includes('--plain') ? '' : '&coloured'), w: 1600, h: 900 });
 await page.evaluate(() => {
   dbg.story.noSave();
   dbg.jump('stage');
@@ -45,12 +46,17 @@ await page.evaluate(() => {
 for (const [n, [x, z, yaw, ny, secs, den, text]] of want) {
   label[n] = text;
   const at = await page.evaluate(
-    ([x, z, yaw, ny, secs, den, time]) => {
+    ([x, z, yaw, ny, secs, { lie, ...den }, time]) => {
       dbg.story.caves.stage({ met: true, entered: true, poses: 0, told: false, open: false, seen: false, bowl: 'none', ...den });
       dbg.setTime(time);
       dbg.teleport(x, z, yaw);
       dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
-      for (let i = 0; i < secs * 60; i++) dbg.game.step(1 / 60);
+      const he = dbg.game.hero;
+      he.lie = he.wide = lie ? 1 : 0;
+      for (let i = 0; i < secs * 60; i++) {
+        if (lie) he.lie = 1, he.wide = 0.8;
+        dbg.game.step(1 / 60);
+      }
       dbg.reveal(1);
       dbg.step(1);
       const h = dbg.game.hero;

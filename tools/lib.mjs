@@ -35,8 +35,6 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady 
     });
   /* the bots think in directions on the screen */ if (!/steer=/.test(query))
     query += (query.includes('?') ? '&' : '?') + 'steer=screen';
-  /* WARM=shore: the other shape of the warm ground, while there are two */ if (process.env.WARM && !/warm=/.test(query))
-    query += (query.includes('?') ? '&' : '?') + 'warm=' + process.env.WARM;
   await page.goto(url + query);
   await page
     .waitForFunction((n) => window.dbg?.game.frames > n, steady ? 3 : 2, { timeout: 20000 })

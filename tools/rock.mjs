@@ -1,17 +1,16 @@
 // Makes the mountain's rock (src/world/rock.ts) and writes public/assets/rock.bin. Run it after any change there or to the mountain, the falls or the tarn in lines.ts; `check` says when that was forgotten.
-// usage: rock [--of=warm --warm=hollow or shore: the rock round the warm ground (src/world/warmrock.ts) instead, into warm_shore.bin] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
+// usage: rock [--of=warm : the rock round the warm ground (src/world/warmrock.ts) instead, into warm.bin] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 import { URL_ } from './lib.mjs';
 import { rockKey } from './rockkey.mjs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   of = arg('of') ?? 'rock',
-  which = arg('warm') ?? 'shore',
   err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? 0.012),
   browser = await chromium.launch({ channel: 'chrome', headless: true }),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.log(e.message));
-await page.goto(URL_ + 'LICENSE?warm=' + which);
+await page.goto(URL_ + 'LICENSE');
 const r = await page.evaluate(async ([err, of]) => {
   const t0 = performance.now(),
     K = await import('/src/world/rock.ts'),
@@ -25,6 +24,8 @@ const r = await page.evaluate(async ([err, of]) => {
     A = new Float32Array(n * W);
   for (let i = 0; i < n; i++) A.set([s.nor[i * 3], s.nor[i * 3 + 1], s.nor[i * 3 + 2], s.rock[i * 4], s.rock[i * 4 + 1], s.beds[i] / 18], i * W);
   /* left out: what lies under the ground, and inside the hall what faces north, away from everybody who could look in */ const { heightAt } = await import('/src/world/terrain.ts'),
+    { under } = await import('/src/world/warmland.ts'),
+    /* a basin's wall counts as rock, not as land */ land = (x, z) => (of === 'warm' ? under(x, z, heightAt(x, z)) : heightAt(x, z)),
     { HALL } = await import('/src/world/lines.ts'),
     seen = [],
     /* nothing may hang in the air: beds that break off along their own lines leave slivers that touch nothing. Of the mountain only the one great piece stays; round the warm ground each rock and each rim is a piece of its own */ up = Int32Array.from({ length: n }, (_, i) => i),
@@ -41,7 +42,7 @@ const r = await page.evaluate(async ([err, of]) => {
     if (sizes.get(root(s.idx[i])) < least) continue;
     const t = [s.idx[i], s.idx[i + 1], s.idx[i + 2]],
       in_ = (v) => s.pos[v * 3] > 0 && s.pos[v * 3] < HALL.b.x + 12.5 && s.pos[v * 3 + 1] < 12.5 && s.pos[v * 3 + 2] < -90.5 && s.pos[v * 3 + 2] > -113.5 && s.rock[v * 4 + 1] > 0.5;
-    if (t.every((v) => s.pos[v * 3 + 1] < heightAt(s.pos[v * 3], s.pos[v * 3 + 2]) - 0.3)) continue;
+    if (t.every((v) => s.pos[v * 3 + 1] < land(s.pos[v * 3], s.pos[v * 3 + 2]) - 0.3)) continue;
     if (t.every((v) => in_(v) && s.nor[v * 3 + 2] < -0.35)) continue;
     seen.push(...t);
   }
@@ -82,7 +83,7 @@ const r = await page.evaluate(async ([err, of]) => {
         }
         pos.push(0);
         nor.push(0);
-        inf.push(...[s.rock[v * 4], s.rock[v * 4 + 1], s.beds[v] / 18].map((q) => Math.round(Math.min(1, Math.max(0, q)) * 65535)), 0);
+        inf.push(...[s.rock[v * 4], s.rock[v * 4 + 1], s.beds[v] / 18].map((q) => Math.round(Math.min(1, Math.max(0, q)) * 65535)), Math.round(s.rock[v * 4 + 3] * 65535));
       }
       idx.push(seen.get(v));
     }
@@ -109,7 +110,7 @@ const n = Buffer.alloc(4);
 n.writeUInt32LE(Buffer.byteLength(head));
 const B = (T, a) => Buffer.from(T.from(a).buffer),
   file = Buffer.concat([n, Buffer.from(head), B(Uint16Array, pos), B(Int8Array, nor), B(Uint16Array, inf), B(Uint16Array, idx)]);
-writeFileSync(`public/assets/${of === 'warm' ? 'warm_' + which : 'rock'}.bin`, file);
+writeFileSync(`public/assets/${of === 'warm' ? 'warm' : 'rock'}.bin`, file);
 console.log(
   `${r.full} triangles, ${r.loose} loose pieces left out, ${r.seen} of them can be seen, thinned to ${idx.length / 3} (at most ${r.e.toFixed(3)} m off), ${pos.length / 4} corners, ${(file.length / 1024).toFixed(0)} KB, made in ${(r.ms / 1000).toFixed(1)} s`,
 );

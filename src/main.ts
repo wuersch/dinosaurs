@@ -97,6 +97,10 @@ export class Game {
       if (!/Ink|Pupils/.test(n.name)) this.pipe.heroShadow.add(dup(q.depth));
     });
     this.world = new Clearing(this.pipe, this.bus, this.seed, this.gray);
+    /* everything painted, near and far; nothing of it is saved */ if (import.meta.env.DEV && params.has('coloured')) {
+      U.uRevealAll.value = 1;
+      this.world.far.brush = this.world.far.all = 60;
+    }
     this.critters = new Critters(this.pipe.scene, this.bus, rng);
     this.hero.obstacles = this.world.obstacles;
     this.hero.onStep = (x, z, y, w, landing) => this.world.print(x, z, y, w, landing);

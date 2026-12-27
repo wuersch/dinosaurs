@@ -249,6 +249,7 @@ export interface Body {
   size: readonly [number, number, number];
   /** how far in from the light */ deep: (x: number, y: number, z: number) => number;
   /** by how much its beds lie higher in the ground than the mountain's */ lift?: (x: number) => number;
+  /** 1 at the edge of hot water, 0 where none is near */ hot?: (x: number, y: number, z: number) => number;
 }
 const mountain = (): Body => ({
   ...solid(),
@@ -267,7 +268,7 @@ export interface Skin {
 /** Surface nets: one corner in every cell the surface passes through. Only looked for where it can be. */
 export function skin(body = mountain()): Skin {
   const t0 = performance.now(),
-    { f, near, cell: CELL, low: LOW, size: SIZE, deep: inward, lift = () => 0 } = body,
+    { f, near, cell: CELL, low: LOW, size: SIZE, deep: inward, lift = () => 0, hot = () => 0 } = body,
     B = 8,
     nx = Math.ceil(SIZE[0] / CELL / B) * B,
     ny = Math.ceil(SIZE[1] / CELL / B) * B,
@@ -367,7 +368,7 @@ export function skin(body = mountain()): Skin {
     ] as const)
       o += w * clamp(1 - (f(x + a * r, y + b * r + 0.15 * r, z + c * r, l) - d) / r);
     const deep = inward(x, y, z);
-    inf.set([o, deep, noise2(x * 0.09, z * 0.09), 0], i * 4);
+    inf.set([o, deep, noise2(x * 0.09, z * 0.09), hot(x, y, z)], i * 4);
     bed[i] = bedAt(y + lift(x) - lean(x, z));
   }
   const geo = new THREE.BufferGeometry();

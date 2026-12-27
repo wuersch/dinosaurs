@@ -4,7 +4,6 @@ import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
 import { type P2 } from './ground';
 import { heightAt } from './terrain';
-import { WARM } from './warmland';
 import { rockMaterial } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
 const STEP = 0.42;
@@ -69,7 +68,7 @@ const load = async (name: string): Promise<Made> => {
   return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
 };
 export async function loadMountain() {
-  [mountain, warm] = await Promise.all([load('rock'), load('warm_' + WARM)]);
+  [mountain, warm] = await Promise.all([load('rock'), load('warm')]);
 }
 type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
@@ -110,7 +109,12 @@ export const rocks = (): Obstacle[] => {
     last = p.s;
     o.push({ x: p.x + p.nx * 0.35, z: p.z + p.nz * 0.35, r: 0.95, big: true, push: false });
   }
-  /* and those round the warm ground */ for (const [x, z, r, top, over] of WARM_ROCKS[WARM])
-    /* under a high one he stops before his head is in it */ o.push({ x, z, r: top > 2.2 ? r * (1 + 0.24 * over) + 0.9 : r * 0.95, big: true, push: false });
+  /* and those round the warm ground, a row of them along each */ for (const [x, z, a, b, w, top] of WARM_ROCKS) {
+    const n = Math.max(1, Math.round((2 * (a - b)) / b) + 1);
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? (i / (n - 1) - 0.5) * 2 * (a - b) : 0;
+      /* under a high one he stops before his head is in it */ o.push({ x: x + u * Math.cos(w), z: z + u * Math.sin(w), r: b + (top > 2 ? 0.7 : 0), big: true, push: false });
+    }
+  }
   return o;
 };
