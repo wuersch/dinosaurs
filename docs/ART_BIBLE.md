@@ -3,7 +3,7 @@
 **Test for every change:** would this survive as a page in a picture book, and can you still find him in half a second?
 
 ## How a frame is painted
-Chosen after a spike of two approaches (`captures/spike_A_vs_B.png`):
+Chosen after a spike of two approaches:
 - **A, post:** ink from depth/normal/ID edges, Kuwahara washes. Rejected: foliage clogs to black, every edge weighs the same.
 - **B, authored (used):** ink is drawn *inside* each surface. Leaves carry their own across/along coordinates; solids get a hull of varying width; his drawn strokes are ribbons modelled in Blender.
 

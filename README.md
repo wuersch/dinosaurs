@@ -4,7 +4,7 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 
 **[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and mouse, or a gamepad)
 
-![The hero standing in a jungle clearing](captures/final/stage.png)
+![The hero standing in a jungle clearing](docs/stage.png)
 
 **Status:** in development. There is a jungle clearing, a caveman camp to rob, a swamp and a cave full of paintings, tied together by one story from beginning to end. There is no sound yet.
 
@@ -64,7 +64,6 @@ The ink is drawn inside each surface rather than added by an edge filter, and pa
 | `src/` | The game: hero, world, people, story, camera and rendering |
 | `tools/` | Scripts that capture, playtest and measure the game in Chrome |
 | `blender/` | Source of the character models |
-| `captures/final/` | Current screenshots and motion strips |
 | `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
 
 The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with known problems and next steps.

@@ -1,8 +1,5 @@
 node_modules
 dist/
 .DS_Store
-captures/tmp/
 *.blend1
-captures/*
-!captures/spike_A_vs_B.png
-!captures/final/
+captures/
