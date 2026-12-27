@@ -488,11 +488,11 @@ export const HIGH = {
   ] as [number, number, number][],
   /** before the gate: trodden earth in a wide arc, from the reeds to the signs */ court: { x: -12.6, z: -24.9, r: 4.6 },
   /** where the road came down beside it the slope is overgrown, so that one sees why nobody goes there: what, x, z, size, turn */ hedge: [
+    /* the big one before the low start of the face (user, 2026-12-27) */ ['rock', -9, -28.7, 2, 2.6],
     ['rock', -7.3, -27.6, 1.15, 0.4],
     ['rock', -5.2, -31.3, 1.05, 2.1],
     ['rock', -1.2, -30.2, 0.95, 1.2],
     ['fern', -6.4, -26.4, 1.35, 0.3],
-    ['fern', -8.2, -28.9, 1.05, 1.9],
     ['fern', -5.6, -28.6, 1.5, 4.2],
     ['fern', -4.9, -26.2, 1.4, 2.6],
     ['fern', -6.6, -30.2, 1.1, 5.1],
