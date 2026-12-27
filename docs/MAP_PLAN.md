@@ -190,7 +190,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 5 Mountain | Rock and height | Large | about 45 min |
 | Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
 | 5b Ridge and camp | Rock and height at the camp | Small | stopped on 2026-12-27, only the gaps are closed |
-| 5b, second try | The camp on high ground | Medium | one stretch shown in two ways, waiting for the choice |
+| 5b, second try | The camp on high ground, and the ways round its gate | Medium | being built on the branch `camp-high-ground`, behind `?camp=wall` |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
 
@@ -397,7 +397,13 @@ The ridge, the camp's higher floor and the two gaps in the stone ring. Not optio
 4. Pictures and a try with real keys at the three places that depend on height: the window (he gets the bread), the reeds (they hide him), the gate (guard, frog, way in and out).
 
 ### Run 5b, second try: the camp on high ground
-**Replaces run 5b (user, 2026-12-27). Planned, one stretch built in two ways, waiting for the user's choice.** The game is as it was; `?camp=wall` and `?camp=steps` show it.
+**Replaces run 5b (user, 2026-12-27). Being built on the branch `camp-high-ground`.** The game is as it was; `?camp=wall` shows it. What stands below under "How high", "Where it ends" and "What it touches" is the first plan. Since then the user has changed:
+- **The face** is one line, drawn by the user, from the gate into the mountain, in uneven slabs with a few cracks. There is no wooded slope before the mountain any more. Its form is worked on in `gray.html`.
+- **The ring** left of the gate stands almost on top of the hill, and the gate is wider.
+- **The ways:** no road leads from the gate to the cave. The trail from the nest is the only way; it starts faint and is a trodden road by the foot of the face. The way from the swamp to the cave's road is only a gap in the plants. Before the gate lies a wider forecourt of trodden earth.
+- **Left open on purpose (user):** the plants south of the keep-out signs and the ferns by the pond. One can push through both to the trail; run 7 allows that everywhere. The start of the trail at the nest stays as it is.
+
+Two testers with the bread at the gate and without the pointer found the cave after 40 and 90 s, neither of them by the start of the trail at the nest. At least one had seen parts of the conversation with the user, so run 7 tests this again.
 
 ![](survey/run5b_two_faces.jpg)
 
@@ -423,7 +429,12 @@ Everywhere but at the face it is a slope he can walk, up to the stones of the ri
 
 **Looking in from the foot:** with his neck right up his head is about 1.5 m above the edge, but the stones of the ring still stand between him and most of the camp. Nobody noticed him at five places, 20 s each.
 
-**Still to do after the choice:** the face north of z -49 (a bare bank now), shade and look at dusk and night, frame time, `slice`.
+**Still to do:** look at dusk and night, the camera close to the face, how far people see out through the wider gate, old saves, frame time, the comparison of everything but the heights (does not pass since gate and ring moved).
+
+**For the gameplay run (user, 2026-12-27),** changed or touched by the new ways and not tried yet, all with `?camp=wall`:
+- the final chase from the camp to the swamp, over the new forecourt
+- the test player's route: `slice` now goes to the cave by the nest and the trail, and back
+- the pointer of the easy game, which leads by the nest and the trail, both ways
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
@@ -455,6 +466,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 5. A whole `slice` from a new save, and `reserve` (corrected on 2026-12-27) below 14 ms at the spots of run 6.
 6. The trees in the east are solid. That is done first, before the jungle is opened; since run 2 it is known that they have no body.
 7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
+8. **At the very end, two fresh testers** play the plain game from the gate with the bread, without the pointer and without knowing where the cave is (user, 2026-12-27). They must have seen nothing of the conversation with the user, nor this plan or CLAUDE.md: a subagent started in this project gets those by itself, so they have to be started outside it. Reported is how long each needed and what led them.
 
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
 
