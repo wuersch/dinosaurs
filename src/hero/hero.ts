@@ -4,7 +4,8 @@ import type { Bus } from '../core/events';
 import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
-import { depthAt, heightAt, pondDist, edgeAt, edgeOut } from '../world/terrain';
+import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain';
+import { FACE, PLAIN } from '../world/high';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
@@ -54,7 +55,9 @@ const BODY = 0.88;
 /** how near the middle of a large thing he must be heading for it to stop him, as a share of its width with his; anywhere further out he walks round it */
 const HEAD_ON = 0.25;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
+/** on trial with the camp's high ground */ const TIRES = FACE && !PLAIN;
 export class Hero {
+  /** 0 on the flat, 1 on the steepest way */ private climb = 0;
   readonly root = new THREE.Group();
   readonly pos = V(0, 0, 0);
   readonly vel = V();
@@ -262,6 +265,13 @@ export class Hero {
           (inWater ? lerp(0.62, 0.86, this.sunk) /* deep water carries him */ : 1) *
           (1 - 0.45 * this.wade);
     if (way.stop) sp = this.halted ? 0 : Math.min(sp, 0.9 + way.room * 3.2);
+    if (TIRES) {
+      /* uphill he gets slow: at 25 degrees a little more than half as fast */ const sx = Math.sin(this.yaw),
+        sz = Math.cos(this.yaw),
+        grade = (heightAt(this.pos.x + sx * 0.8, this.pos.z + sz * 0.8) - heightAt(this.pos.x - sx * 0.5, this.pos.z - sz * 0.5)) / 1.3;
+      this.climb = damp(this.climb, smooth(0.1, 0.5, grade), 5, dt);
+      if (sp > 0) sp *= 1 - 0.45 * this.climb;
+    }
     let ns = damp(this.fwd, sp, Math.abs(sp) > Math.abs(this.fwd) ? 4.2 : 6.0, dt);
     const ox = this.pos.x,
       oz = this.pos.z,
@@ -845,7 +855,7 @@ export class Hero {
       }
     }
     let base = wish;
-    const R = edgeAt(this.pos.x, this.pos.z),
+    const R = walkEdge(this.pos.x, this.pos.z),
       look = 1.0 + Math.max(0, this.fwd) * 0.3;
     if (R > -1.4) {
       const out = edgeOut(this.pos.x, this.pos.z),
@@ -923,7 +933,7 @@ export class Hero {
         }
       }
     for (let n = 0; n < 2; n++) {
-      const r = edgeAt(this.pos.x, this.pos.z);
+      const r = walkEdge(this.pos.x, this.pos.z);
       if (r > 0) {
         const a = edgeOut(this.pos.x, this.pos.z);
         this.pos.x -= Math.sin(a) * r;

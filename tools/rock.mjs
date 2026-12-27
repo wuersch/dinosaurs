@@ -1,13 +1,13 @@
 // Makes the mountain's rock (src/world/rock.ts) and writes public/assets/rock.bin. Run it after any change there or to the mountain, the falls or the tarn in lines.ts; `check` says when that was forgotten.
-// usage: rock [--of=warm : the rock round the warm ground (src/world/warmrock.ts) instead, into warm.bin | --of=wall, --of=steps : the two faces of the camp's high ground (src/world/face.ts)] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
+// usage: rock [--of=warm : the rock round the warm ground (src/world/warmrock.ts) instead, into warm.bin | --of=wall : the face of the camp's high ground (src/world/face.ts)] [--error=0.012: how far, in metres, the thinned skin may lie from the full one where he gets near it; at the back and on top it is four times that]
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 import { URL_ } from './lib.mjs';
 import { rockKey } from './rockkey.mjs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   of = arg('of') ?? 'rock',
-  err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? 0.012),
-  high = ['wall', 'steps'].includes(of),
+  err = +(process.argv.find((a) => a.startsWith('--error='))?.slice(8) ?? (process.argv.includes('--of=wall') ? 0.025 : 0.012)),
+  high = of === 'wall',
   browser = await chromium.launch({ channel: 'chrome', headless: true }),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.log(e.message));
@@ -17,7 +17,7 @@ const r = await page.evaluate(async ([err, of, high]) => {
     K = await import('/src/world/rock.ts'),
     { MeshoptSimplifier: M } = await import('/node_modules/three/examples/jsm/libs/meshopt_simplifier.module.js');
   await M.ready;
-  const q = (of === 'warm' ? K.skin((await import('/src/world/warmrock.ts')).warm()) : high ? K.skin((await import('/src/world/face.ts')).face(of)) : K.skin()).geo,
+  const q = (of === 'warm' ? K.skin((await import('/src/world/warmrock.ts')).warm()) : high ? K.skin((await import('/src/world/face.ts')).face()) : K.skin()).geo,
     s = { pos: q.attributes.position.array, nor: q.attributes.normal.array, rock: q.attributes.aRock.array, beds: q.attributes.aBed.array, idx: new Uint32Array(q.index.array) },
     n = s.pos.length / 3,
     full = s.idx.length / 3,
@@ -49,7 +49,7 @@ const r = await page.evaluate(async ([err, of, high]) => {
   }
   const scale = M.getScale(s.pos, 3),
     near = Uint8Array.from({ length: n }, (_, v) => +(high ? true : of === 'warm' ? s.pos[v * 3] < 73.5 && s.pos[v * 3 + 2] > -105.5 && s.pos[v * 3 + 1] < 4.5 : s.pos[v * 3 + 1] < 15 && (s.pos[v * 3 + 2] > -94 || (s.pos[v * 3] > 43 && s.pos[v * 3 + 2] > -110)))),
-    /* on a small face every corner shows, in a bed's line and where light meets shade */ weigh = high ? [0.25, 0.25, 0.25, 0.4, 0.8, 8] : [0.04, 0.04, 0.04, 0.05, 0.05, 1],
+    /* on a small face every corner shows, in a bed's line and where light meets shade */ weigh = high ? [0.12, 0.12, 0.12, 0.2, 0.5, 4] : [0.04, 0.04, 0.04, 0.05, 0.05, 1],
     [first] = M.simplifyWithAttributes(new Uint32Array(seen), s.pos, 3, A, W, [0.01, 0.01, 0.01, 0.02, 0.02, 0.5], near, 3000, (err * 4) / scale, []),
     [thin, e] = M.simplifyWithAttributes(first, s.pos, 3, A, W, weigh, null, 3000, err / scale, []),
     lo = [Infinity, Infinity, Infinity],

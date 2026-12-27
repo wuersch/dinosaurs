@@ -267,7 +267,7 @@ export class Jungle implements Region {
   // ---------------------------------------------------------------- what the player may do right now
   /** on the road under the face of the camp's high ground the camera looks up past him, to the camp */ get rise() {
     const { x, z } = this.s.g.hero.pos;
-    return FACE && x > -8 && x < 9 && z < -26 && z > -44 && highDist(x, z) > 0 ? 6 : 0;
+    return FACE && x > -8 && x < 9 && z < -26 && z > -50 && highDist(x, z) > 0 ? 6 : 0;
   }
   get busy() {
     return this.midway || this.nap >= 0;

@@ -405,39 +405,57 @@ export const CRAGS: [number, number, number][] = [
   /* and beside them the two that close the ring to the south ridge */ [308.5, 17.6, 1.8],
   [315.2, 16.3, 1.6],
 ];
-/** The camp's high ground, only with ?camp=wall or ?camp=steps until one is chosen: by how many metres all of it lies higher, the foot of its rock face from the gate round to the north, and the rest of its edge, where it runs down as a slope */
+/** The camp's high ground, only with ?camp=wall until it is final: by how many metres all of it lies higher, the foot of its rock face from the gate's right-hand stone round under the ring and on into the mountain, and the rest of its edge */
 export const HIGH = {
   up: 3,
-  face: (
+  /* one calm line, after the user's drawing of 2026-12-27 */ face: (
     [
-      [-9.4, -31],
-      [-5.2, -31.9],
-      [-2.2, -32.9],
-      [0.8, -35],
-      [1.9, -38.5],
-      [1.6, -43],
-      [1, -48],
-      [-0.2, -54],
-      [-3, -59],
-      [-7, -62.5],
+      [-9.7, -29.9],
+      [-7.2, -30.9],
+      [-4.6, -32.5],
+      [-2.8, -35.2],
+      [-2.1, -39],
+      [-2, -44],
+      [-1.5, -50],
+      [-0.1, -56],
+      [1.8, -62],
+      [3.4, -68],
+      [4.4, -73.5],
+      [4.3, -78],
+      [2.6, -82],
+      [0.5, -85.5],
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
   rest: (
     [
-      [-20, -64],
-      [-34, -64],
-      [-90, -64],
+      /* in the mountain, and west of it to the end of the world */ [-6, -88],
+      [-20, -96],
+      [-90, -96],
       [-90, -16.5],
       [-42, -16.5],
       [-35, -22.5],
       [-24, -21],
       [-14, -22],
-      [-8, -26],
+      [-9.9, -26],
     ] as [number, number][]
   ).map(([x, z]) => ({ x, z })),
   /** metres over which the slope runs down */ slope: 18,
-  /** outside, from the gate eastward, the land goes down between these two x: there the face grows out of the ground */ down: [-10, 2],
-  /** built so far: north of this z the face is only a bank */ built: -49,
+  /** outside, from the gate eastward, the land goes down between these two x: there the face grows out of the ground */ down: [-10.5, 0.5],
+  /** between its foot and the road he can walk: the other side of that strip */ verge: (
+    [
+      [8.5, -81],
+      [9, -70],
+      [8, -58],
+      [7, -46],
+      [6, -36],
+      [1, -29],
+    ] as [number, number][]
+  ).map(([x, z]) => ({ x, z })),
+  /** stones of the ring that fill it up to its outer edge: x, z, size, turn */ stones: [
+    [-7.7, -34, 1.15, 2.6],
+    [-4.8, -37.6, 1.5, 1.6],
+    [-6.6, -48, 1.6, 1.9],
+  ] as [number, number, number, number][],
 };
 /** Ridges of boulders on its open side: from, to. The body stays out, the neck does not. */
 export const RIDGES: [P2, P2][] = [

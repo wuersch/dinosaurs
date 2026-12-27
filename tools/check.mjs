@@ -1,5 +1,5 @@
 // Everything that can be checked without playing: the rules, the tables, saves, and the same game twice. Exits with 1 if something is wrong. About 20 s.
-// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
+// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock|heights] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { MORE, URL_, readFileSync, writeFileSync } from './lib.mjs';
@@ -27,7 +27,7 @@ await page.addInitScript(() => {
 await page.waitForFunction(() => window.dbg, null, { polling: 100, timeout: 20000 });
 const all = {
   /** fixed input: a run through the camp, a sneak, the swamp with a dive, a night, and far away from everybody */
-  async trace() {
+  async trace(heights = false) {
     const now = await page.evaluate(() => {
       const g = dbg.game,
         S = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false },
@@ -66,7 +66,7 @@ const all = {
       return out;
     });
     const file = new URL('trace.json', import.meta.url);
-    if (accept || !existsSync(file)) {
+    if (!heights && (accept || !existsSync(file))) {
       writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
       console.log('stored a new trace');
       return;
@@ -79,8 +79,8 @@ const all = {
             ? []
             : [`${p}: ${a} -> ${b}`];
     for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) {
-      const d = diff(was[k], now[k]);
-      ok(`same game as before: ${k}`, !d.length, [d.length + ' differences', ...d.slice(0, 6)]);
+      const d = diff(was[k], now[k]).filter((q) => !heights || !(q.startsWith('/head/') || /* plants before the face are gone, so fewer of them rustle */ q.startsWith('/events/foliage.rustle')));
+      ok(`${heights ? 'on the high ground, all but his head' : 'same game as before'}: ${k}`, !d.length, [d.length + ' differences', ...d.slice(0, 6)]);
     }
   },
   async tables() {
@@ -518,7 +518,12 @@ const all = {
   };
 /* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
   ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
-  ok('wall.bin and steps.bin fit face.ts (else: node tools/rock.mjs --of=wall, --of=steps)', ['wall', 'steps'].every((n) => madeWith(n) === rockKey(n)));
+  ok('wall.bin fits face.ts (else: node tools/rock.mjs --of=wall)', madeWith('wall') === rockKey('wall'));
+/* the camp's high ground, only with ?camp=wall: everything but the heights has to be as in the stored trace. His legs do not tire here, or he would be somewhere else on a slope */ all.heights = async () => {
+  await page.goto(URL_ + '?new&skip&steer=screen&camp=wall&legs=off');
+  await page.waitForFunction(() => window.dbg, null, { polling: 100, timeout: 20000 });
+  await all.trace(true);
+};
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

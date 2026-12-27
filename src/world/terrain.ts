@@ -5,7 +5,7 @@ import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
-import { FACE, high } from './high';
+import { FACE, high, vergeEdge } from './high';
 import { ROCK, darkAt, rockMask } from './stone';
 import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
@@ -37,7 +37,7 @@ export function land(x: number, z: number, side?: 0 | 1) {
   for (const g of GROUNDS) {
     const k = g.mask(x, z);
     if (k <= 0) continue;
-    const to = lerp(h, g.height(x, z), k);
+    const to = lerp(h, g.height(x, z) + (up && g === ROCK ? HIGH.up * up.lift : 0), k);
     /* where running water meets the swamp, the deeper ground wins: it must not fill them up */ h = g.surface
       ? lerp(to, Math.min(h, to), marshMask(x, z))
       : to;
@@ -96,10 +96,12 @@ export function edgeAt(x: number, z: number, trails = true) {
   for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
+/** the same for himself: he can also go up to the face of the camp's high ground. What is sown goes by edgeAt. */
+export const walkEdge = (x: number, z: number) => Math.min(edgeAt(x, z), vergeEdge(x, z));
 /** Heading that leads straight out over the edge. */
 export function edgeOut(x: number, z: number) {
   const e = 0.15;
-  return Math.atan2(edgeAt(x + e, z) - edgeAt(x - e, z), edgeAt(x, z + e) - edgeAt(x, z - e));
+  return Math.atan2(walkEdge(x + e, z) - walkEdge(x - e, z), walkEdge(x, z + e) - walkEdge(x, z - e));
 }
 /** how wet the ground is on the way to the swamp, before the swamp begins: more and more over the last twelve metres */
 export const dampAt = (x: number, z: number) =>

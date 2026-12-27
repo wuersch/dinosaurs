@@ -122,6 +122,6 @@ export const rocks = (): Obstacle[] => {
       /* under a high one he stops before his head is in it */ o.push({ x: x + u * Math.cos(w), z: z + u * Math.sin(w), r: b + (top > 2 ? 0.7 : 0), big: true, push: false });
     }
   }
-  if (FACE) o.push(...faceBodies(FACE));
+  if (FACE) o.push(...faceBodies());
   return o;
 };

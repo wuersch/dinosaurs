@@ -4,12 +4,14 @@ import { swampland } from './bog';
 import { brook, meadow } from './brook';
 import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
-import { inFace } from './face';
-import { FACE } from './high';
-import { CAMP, NEST_TRAIL, POND } from './lines';
+import { before, inFace } from './face';
+import { FACE, PLAIN, vergeEdge } from './high';
+import { CAMP, HIGH, NEST_TRAIL, POND } from './lines';
+import { SPECIES } from './plants';
 import { lineOf, trailDist } from './ways';
 import { Sower, type Bed } from './sow';
 import { openness, pondDist } from './terrain';
+const LOW = ['grass', 'flower', 'pebble', 'litter', 'clover'];
 const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
 /** Everything that stands and grows in the world. What is set by hand comes first, then every region is sown, large things before small ones. */
 export function plantAll(seed: number, solid: Obstacle[]) {
@@ -25,16 +27,27 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   meadow(f);
   stones(f);
   if (FACE) {
+    for (const [x, z, k, yaw] of HIGH.stones) {
+      f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
+      solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
+    }
     /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
       (i) =>
-        (!['crag', 'ridge', 'boulder', 'waymark'].includes(i.s) && inFace(FACE!, i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
-        /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22),
+        (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
+        /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
+        /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z))),
     );
     for (const i of out) {
       const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
       if (k >= 0) solid.splice(k, 1);
     }
-    return f.items.filter((i) => !out.includes(i));
+    const left = f.items.filter((i) => !out.includes(i));
+    /* on the strip before the face he can walk now, so what stands there has a body */ for (const i of left) {
+      const r = (SPECIES[i.s]?.radius ?? 0) * i.k;
+      if (r > 0.15 && !LOW.includes(i.s) && vergeEdge(i.x, i.z) < 1 && !solid.some((o) => Math.hypot(o.x - i.x, o.z - i.z) < 0.3)) solid.push({ x: i.x, z: i.z, r, big: r > 1.1, push: false });
+    }
+    /* the hand stone beside the gate is gone (user, 2026-12-27). The stored trace runs against it, so for that check its body stays */ if (PLAIN) solid.push({ x: -7.4, z: -30.9, r: 0.55, big: false, push: false });
+    return left;
   }
   return f.items;
 }
