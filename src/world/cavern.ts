@@ -6,7 +6,7 @@ import { seg } from './ground';
 import { edgeAt, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
-import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
+import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
 import { WARM_BOX as BOX, warmMask, warmWater } from './warmland';
 import { buildMountain, rocks } from './mountain';
@@ -348,9 +348,6 @@ export function cavern(f: Sower) {
     }
     solid.push({ x: f.x, z: f.z, r: 1.15, big: true, push: false });
   }
-  put('pit', BEACON.x, BEACON.z, 0.9);
-  put('flame', BEACON.x, BEACON.z, 0.75, 1, 5, 0);
-  solid.push({ x: BEACON.x, z: BEACON.z, r: 0.8, big: false, push: false });
   put('pit', HEARTH.x, HEARTH.z, 0.9);
   put('flame', HEARTH.x, HEARTH.z, 0.7, 2, 5, 0);
   put('stool', SEAT.x, SEAT.z, 1, 0, undefined, 0);
@@ -422,7 +419,7 @@ export function cavern(f: Sower) {
   put('juniper', 1.4, -52.6, 1.05, 1.2);
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   const near = (x: number, z: number) =>
-    [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, BEACON, FIRE].some(
+    [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, FIRE].some(
       (q) => Math.hypot(q.x - x, q.z - z) < 3.4,
     );
   const sow = (
@@ -623,7 +620,7 @@ function warmPools() {
   return g;
 }
 /** Everything here that is not planted: the walls, the cliff with the mouth in it, geysers, and the mountain at the end of the world. */
-export function caveRock(scene: THREE.Scene) {
+export function caveRock(scene: THREE.Scene, dark: THREE.Scene) {
   const add = (g: THREE.BufferGeometry, m: THREE.Material, order = 0) => {
       const q = new THREE.Mesh(g, m);
       q.frustumCulled = false;
@@ -636,7 +633,7 @@ export function caveRock(scene: THREE.Scene) {
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
   add(sheet(CLIFFS.hall, top, ground, flat), m);
-  buildMountain(add);
+  buildMountain(add, dark);
   add(warmPools(), poolMaterial(), 5);
   // geysers
   const N = 90,

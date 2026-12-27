@@ -314,6 +314,9 @@ export const cliffMaterial = () =>
   dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** The rock of the mountain. It is laid down in beds. hull: its ink line, which stands behind every edge that lies before something else. */
+/** the same rock, for the sun's picture of what stands in its way */
+export const rockShade = (uniforms: Record<string, THREE.IUniform>) =>
+  depthMat(`uniform vec3 uLow; uniform float uSize; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position*uSize+uLow,1.); }`, {}, uniforms);
 export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUniform>, /** goes from the page while he is in the hall */ lifts = true) =>
   mat({
     uniforms,
@@ -329,13 +332,18 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
   if(${lifts ? 1 : 0}==1&&(vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
   /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.05,.012)+.4).a,nz(vW*vec3(.012,.05,.012)+.9).a)-.5)*6.+(vec2(m.a,m.r)-.5)*1.2; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
-  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; ${lifts ? '' : '{ vec3 a=uCam,d=uSph[1].xyz+vec3(0.,.6,0.)-a; float t=dot(vW-a,d)/dot(d,d); if(t>.5&&t<1.02&&length(vW-a-d*t)<2.5) discard; }'} put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
+  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; /* and on the warm ground, wherever the picture is taken through a rock: ink that faces away is no outline */ if(uSph[1].x>50.&&uSph[1].z<-79.){ vec3 a=uCam,d=uSph[1].xyz-a; float t=dot(vW-a,d)/dot(d,d); if(t>0.&&t<1.02&&length(vW-a-d*t)<8.&&dot(normalize(vW-a),normalize(vN))>.15) discard; } ${lifts ? '' : '{ vec3 a=uCam,d=uSph[1].xyz+vec3(0.,.6,0.)-a; float t=dot(vW-a,d)/dot(d,d); if(t>.5&&t<1.02&&length(vW-a-d*t)<2.5) discard; }'} put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
   float mid=smoothstep(.60,.55,lit), shade=smoothstep(.24,.18,lit), under=smoothstep(.56,.62,occ+.16*smoothstep(.1,-.6,N.y)), flat_=smoothstep(.62,.76,N.y+(m.a-.5)*.25);
   vec3 c=mix(vec3(.94,.87,.73),vec3(.87,.72,.52),mid*.8); float dens=.13+.20*mid+.10*smoothstep(.52,.57,m.b)*mid; float ink=0.;
   c=mix(c,vec3(.55,.60,.65),shade*.88); dens=mix(dens,.52+.12*smoothstep(.50,.55,n.b),shade);
   /* each bed has its own colour; the thin ones are rust */ float id=floor(vB), h=hs(id); vec3 t=h<.34?vec3(.93,.84,.68):h<.62?vec3(.82,.76,.67):h<.84?vec3(.90,.73,.50):vec3(.80,.52,.34); c=mix(c,t,.55*(1.-.6*shade)); dens+=.12*h*(1.-flat_); ink=line(vB,2.6,1.*K)*step(.36,m.a+.3*under)*(1.-flat_); { float q=vB*3.+(n.a-.5)*2.; ink=max(ink,line(q,1.3,K)*step(.56,m.g*.5+f.a*.5)*.5*(1.-flat_)); }
+  ${
+    lifts
+      ? ''
+      : `/* the warm ground's own: every bed a wash of its own, sand, ochre, rose; the thin ones rust */ float warmth=0.; { float b=mod(id,18.); bool thin=b==1.||b==4.||b==6.||b==8.||b==11.||b==15.; vec3 w=thin?vec3(.74,.44,.29):h<.36?vec3(.91,.73,.48):h<.66?vec3(.87,.63,.45):vec3(.93,.80,.56); w=mix(w,w*vec3(.92,.84,.80),smoothstep(.52,.57,n.b+(m.a-.5)*.2)); w=mix(w,w*vec3(.68,.66,.76),shade); warmth=.84*(1.-.30*flat_); c=mix(c,w,warmth); dens=mix(dens,.36+.13*smoothstep(.50,.55,m.b)+.20*shade+(thin?.10:0.),warmth); }`
+  }
   /* what lies flat is dusty and pale, with a little lichen */ c=mix(c,mix(vec3(.93,.86,.70),vec3(.78,.76,.50),smoothstep(.57,.61,m.b+(f.a-.5)*.1)*.7),flat_*.8); dens=mix(dens,.16+.14*smoothstep(.57,.61,m.b),flat_*.85);
   { /* round the fall it is wet, dark and cool, and moss grows where the spray lies */ float fx=abs(vW.x-${fl(FALLS.x)}), k=smoothstep(-91.,-88.,vW.z), wet=smoothstep(2.5,2.2,fx-.10*max(0.,8.-vW.y)+(m.r-.5)*2.2+(f.a-.5)*.4)*k, mo=smoothstep(5.4,2.6,fx+(m.a-.5)*2.)*k*smoothstep(13.,8.,vW.y)*smoothstep(.56,.64,N.y*.62+(n.a-.5)*.55+(m.b-.5)*.45+.04); c=mix(c,vec3(.47,.53,.56),wet*.62); dens+=.26*wet; c=mix(c,mix(vec3(.60,.70,.40),vec3(.42,.56,.36),smoothstep(.5,.56,m.b)),mo*.85); dens+=.16*mo; ink*=1.-.5*mo; }
   { /* the hollow behind the water lies in the shade of the slab */ float al=smoothstep(-83.2,-83.6,vW.z)*smoothstep(-89.5,-89.,vW.z)*smoothstep(11.1,10.8,vW.y), h=vW.y-.34*pow(abs(vW.x-${fl(FALLS.x)}),1.6)+(n.a-.5)*5.+(m.a-.5)*1.6; under=max(under,al*(.62*smoothstep(3.1,3.5,h)+.38*smoothstep(6.2,6.6,h))); }

@@ -1,7 +1,7 @@
 import { clamp, lerp, smooth } from '../core/rng';
 import { WARM_ROCKS } from './lines';
 import { bedAt, lean, noise3, relief, type Body } from './rock';
-import { LAKE, LIP, POOLS_WARM, THICK, floorAt, hotAt, lakeward, lipAt, rimDist, type Pool } from './warmland';
+import { LAKE, LIP, POOLS_WARM, floorAt, hotAt, lakeward, lipAt, rimDist, thickAt, type Pool } from './warmland';
 /** The rock round the warm ground, as a solid: outcrops of the mountain's own beds, and the basins the hot water has built. Made ahead: node tools/rock.mjs --of=warm */
 const SQUARE = 3.4,
   /* the mountain's beds lean down to the east; here they come up again, or the lowest would be missing */ lift = (x: number) => 3.6 * smooth(48, 56, x) + 0.06 * Math.max(0, x - 56);
@@ -45,9 +45,9 @@ const basin = (d: number, p: Pool, x: number, y: number, z: number) => {
   const m = rimDist(p, x, z);
   if (m > 2) return d;
   const lip = lipAt(p, x, z),
-    a = Math.atan2(z - p.z, x - p.x),
+    a = Math.atan2(z - p.mid.z, x - p.mid.x),
     low = clamp((lip - y) / 0.9),
-    out = THICK + 0.16 * low + 0.07 * low * Math.sin(a * Math.round(p.r * 7) + 2 * Math.sin(a * 3)),
+    out = thickAt(p, x, z) + 0.16 * low + 0.07 * low * Math.sin(a * Math.round(p.far * 7) + 2 * Math.sin(a * 3)),
     u = m - out + 0.12,
     v = y - lip + 0.12,
     wall = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - 0.12;
@@ -72,12 +72,13 @@ export const warm = (): Body & { all: Mass[] } => {
     near: (x, y, z, r) => all.filter((m) => Math.hypot(x - m.x, z - m.z) - m.a - 1 < r && y - m.top < r + 0.5),
     cell: 0.17,
     low: [44.5, -2.1, -124.5],
-    size: [38, 11.5, 44.5],
+    size: [38, 11.5, 48],
     deep: () => 0,
     lift,
     hot: (x, y, z) => {
-      const d = hotAt(x, y, z),
-        /* a basin is coloured all over, rock only where the water touches it */ own = POOLS_WARM.some((p) => rimDist(p, x, z) < 0.75 && y < p.level + LIP + 0.1) || (lakeward(x, z) > 0.3 && y < LAKE + 0.4);
+      const pool = !all.some((m) => at(m, x, y, z) < 0.12) && POOLS_WARM.some((p) => rimDist(p, x, z) < 0.75 && y < p.level + LIP + 0.1),
+        /* a basin is coloured down to its foot, rock only where the water touches it */ d = pool ? Math.min(0.64, hotAt(x, y, z)) : hotAt(x, y, z),
+        own = pool || (lakeward(x, z) > 0.3 && y < LAKE + 0.4);
       return own ? clamp(1 - d / 1.6) : 0;
     },
   };

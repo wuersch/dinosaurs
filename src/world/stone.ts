@@ -19,6 +19,7 @@ import {
   PLUG,
   POOLSIDE,
   SPRINGS,
+  WARM_ROCKS,
   SWAMP,
   STEPS,
   TO_CAVES,
@@ -64,6 +65,26 @@ const boxed = (l: P2[], m = 26) => {
 };
 /** metres to the foot of the mountain, negative in it */
 export const mountDist = boxed(MOUNTAIN);
+/** Round the warm ground there is rock behind whoever looks at him. Is a place from which he is seen free of it, and what lies between? c: the place, f: what it looks at */
+export const seesHim = (cx: number, cy: number, cz: number, fx: number, fy: number, fz: number) => {
+  for (let i = 1; i <= 8; i++) {
+    const t = 0.2 + 0.1 * i,
+      x = lerp(fx, cx, t),
+      y = lerp(fy, cy, t),
+      z = lerp(fz, cz, t),
+      /* the picture gets wider towards him, but close to its place nothing may be at all */ m = 0.8 + 1.2 * t;
+    if (mountDist(x, z) < m + 0.6) return false;
+    for (const [X, Z, a, b, w, top] of WARM_ROCKS) {
+      if (top + 0.9 < y) continue;
+      const dx = x - X,
+        dz = z - Z,
+        u = Math.abs(dx * Math.cos(w) + dz * Math.sin(w)),
+        v = Math.abs(dz * Math.cos(w) - dx * Math.sin(w));
+      if (Math.hypot(Math.max(0, u - (a - b)), v) < b * 1.15 + m) return false;
+    }
+  }
+  return true;
+};
 /** The next corner on the way between the outside, the hall and the outlook: a pointer must not lead through rock. Null when there is none in between. */
 const zone = (p: P2) =>
   p.x > TURNS.outlook.x && p.z < TURNS.outlook.z
@@ -111,7 +132,6 @@ export const bywayEdge = (x: number, z: number) =>
 export const /** one, in the middle, and everything in the hall is lit by it */ FIRE = { x: 20.5, z: -94.5 },
   /** height of a flame over the floor */ FLAME = 1.75,
   /** where the armoured one sleeps later */ BED = { x: 32.8, z: -103.4 },
-  /** a small fire outside the rock gate, so that the way back can be seen */ BEACON = { x: 50.6, z: -94.8 },
   TOY = { x: 25.4, z: -101.6 },
   ROOST = { x: 7.6, z: -98.6, y: 4.75 },
   PRINTS = { x: 10.2, z: WALL + 0.2 },

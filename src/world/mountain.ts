@@ -4,7 +4,7 @@ import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
 import { type P2 } from './ground';
 import { heightAt } from './terrain';
-import { rockMaterial } from '../render/materials';
+import { rockMaterial, rockShade } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
 const STEP = 0.42;
 interface Foot extends P2 {
@@ -72,14 +72,15 @@ export async function loadMountain() {
 }
 type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
-function build({ head, data, at }: Made, add: Add, lifts: boolean) {
+function build({ head, data, at }: Made, add: Add, lifts: boolean, dark?: THREE.Scene) {
   const N = head.corners,
     pos = new Uint16Array(data, at, N * 4),
     nor = new Int8Array(data, at + N * 8, N * 4),
     inf = new Uint16Array(data, at + N * 12, N * 4),
     idx = new Uint16Array(data, at + N * 20, head.indices),
     uniforms = { uLow: { value: new THREE.Vector3(...head.low) }, uSize: { value: head.size } },
-    paint = [rockMaterial(0, uniforms, lifts), rockMaterial(1, uniforms, lifts)];
+    paint = [rockMaterial(0, uniforms, lifts), rockMaterial(1, uniforms, lifts)],
+    shade = dark && rockShade(uniforms);
   for (const [v, n, i, m] of head.parts) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(v * 4, (v + n) * 4), 4, true));
@@ -93,11 +94,13 @@ function build({ head, data, at }: Made, add: Add, lifts: boolean) {
     g.boundingBox = b;
     g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
     for (const p of paint) add(g, p).frustumCulled = true;
+    if (dark && shade) dark.add(new THREE.Mesh(g, shade));
   }
 }
-export const buildMountain = (add: Add) => {
+/** dark: what throws a shadow. The mountain throws none yet, the rock of the warm ground does. */
+export const buildMountain = (add: Add, dark: THREE.Scene) => {
   build(mountain, add, true);
-  build(warm, add, false);
+  build(warm, add, false, dark);
 };
 export const theFall = () => mountain.head.water;
 /** Bodies along the foot: with these alone nobody gets in or out but by its two holes. */

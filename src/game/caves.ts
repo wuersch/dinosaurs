@@ -7,7 +7,6 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import {
   BED,
-  BEACON,
   BLOW,
   BATH,
   FIRE,
@@ -1266,10 +1265,7 @@ export class Caves implements Region {
       put(15, ROOST.x + 0.9, ROOST.y - 1.6, ROOST.z + 0.6, 3.7, 0.8 * k, true);
     /* some light falls on the three of them and on whom they will not leave alone */ if (k > 0.02 && this.S.poses < 3)
       put(16, PLUG.x - 2.4, FLOOR + 1.4, PLUG.z + 0.6, 6.4, 0.85 * k);
-    /* the way back from the outlook: a small fire, and light in the passage */ if (n > 0.02) {
-      put(12, BEACON.x, FLOOR + 1.2, BEACON.z, 6, n);
-      put(13, 44, FLOOR + 1.6, -98, 5, 0.8 * n);
-    }
+    /* the way back from the warm ground: light in the passage */ if (n > 0.02) put(13, 44, FLOOR + 1.6, -98, 5, 0.8 * n);
     if (n > 0.05) put(14, HEARTH.x, FLOOR + 1.2, HEARTH.z, 6.2, n);
     for (const l of this.h.loot) {
       if (l.kind !== 'glowcap' || !l.prop.visible) continue;

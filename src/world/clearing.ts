@@ -11,10 +11,11 @@ import { furnish } from './dressing';
 import { TRACKS, plantAll } from './homewood';
 import { Sower, spot, type Item } from './sow';
 import { caveRock } from './cavern';
+import { rimNear } from './warmland';
 import { MOOR } from './marsh';
 import { addSmoke } from './smoke';
 import { buildStream } from './brook';
-import { BEACON, FIRE as DEN_FIRE, HEARTH } from './stone';
+import { FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
 import { POND, WORLD, SWAMP, BOWL, STUMP, SPRINGS } from './lines';
 interface Lod {
@@ -86,7 +87,6 @@ export class Clearing {
       { ...BOWL, size: 0.6, rise: 2.6, n: 8 },
       { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
       { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
-      { ...BEACON, size: 0.42, rise: 4, n: 6 },
       /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
       ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
@@ -114,7 +114,7 @@ export class Clearing {
     for (const q of TRACKS) this.mark(this.old++, q.x, q.z, q.yaw, 1);
     this.items = plantAll(seed, this.obstacles);
     buildStream(pipe.scene);
-    caveRock(pipe.scene);
+    caveRock(pipe.scene, pipe.shadowScene);
     this.plant(seed);
   }
   private plant(seed: number) {
@@ -338,6 +338,7 @@ export class Clearing {
       return;
     }
     if (landing) return;
+    /* in a basin and on its wall he leaves none */ if (rimNear(x, z) < 0.8) return;
     for (let q = Math.max(0, this.pI - 24); q < this.pI; q++) {
       const j = (this.old + (q % (400 - this.old))) * 4,
         a = this.pPos.array;
