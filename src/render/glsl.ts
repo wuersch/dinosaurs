@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARM, RIM, SWAMP } from '../world/lines';
+import { ARM, MOUTH, RIM, SWAMP } from '../world/lines';
 import { ARM_RIM } from '../world/marsh';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
 export function makeNoise() {
@@ -101,6 +101,8 @@ uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; u
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
 float revealAt(vec2 xz){return max(uRevealAll,texture(uReveal,(xz-uRevealMid)/uRevealSize+.5).r);}
+/* how far the colour has come at the mouth of the cave */
+float mouthAt(){return revealAt(vec2(${MOUTH.x.toFixed(1)},${(MOUTH.z + 3).toFixed(1)}));}
 /* px per world unit at a point: uPx is px per unit at distance 1 */
 float pxAt(vec3 w){return uPx/max(1.,distance(w,uCam));}
 `;
