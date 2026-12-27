@@ -23,8 +23,8 @@ export function heightAt(x: number, z: number) {
     smooth(13, 34, r) * 1.7 * (0.6 + 0.8 * noise2(x * 0.07, z * 0.07 + 4));
   {
     const d = Math.hypot(x - CAMP.x, z - CAMP.z);
-    /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor =
-      0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25;
+    /* up above the ridge and the road: at the gate one goes in level, and only a little lower lies the middle */ const floor =
+      1.55 + 0.7 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25;
     h = h + (floor - h) * (1 - smooth(17, 26, d));
   }
   const p = pondDist(x, z);

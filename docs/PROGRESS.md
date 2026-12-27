@@ -61,6 +61,10 @@ Added with the mountain:
 - `around`: walks against the mountain from every side and from inside, with the border of the land switched off. Only mouth and tunnel may let him through. `--map` draws every walk.
 - `mount <dir>`: the spots round the mountain with the game's camera; `--model` from the air as well, `--cmp=<other dir>` side by side.
 
+Added with the ridge (run 5b):
+- `ring`: floods the ground from the nest with the gate shut, then walks against ridge and ring from every side with the border switched off. Only the gate may let him in. `--flood` only the first part, `--map` draws every walk. Two browsers side by side, about 45 s.
+- `rock --of=ridge` makes the ridge; `mount --air=ridge` shows it from the air (`--only=none` leaves out the other spots); `spot` and `mount` take `--query=`.
+
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
 - `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `places <dir>`: the places the user photographed, as they are now. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.

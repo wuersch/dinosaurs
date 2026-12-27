@@ -187,7 +187,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 4 Stump, totem, nobody caught outside | Things and rules of the story | Small | about 20 min |
 | 5 Mountain | Rock and height | Large | about 45 min |
 | Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
-| 5b Ridge and camp | Rock and height at the camp | Small | about 25 min |
+| 5b Ridge and camp | Rock and height at the camp | Small | built on 2026-12-27, one point open |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
 
@@ -390,6 +390,19 @@ The ridge, the camp's higher floor and the two gaps in the stone ring. Not optio
 2. The stored trace passes in `check`, as it was stored before this run and not recorded anew.
 3. `cheat --part=camp` passes, and so does a walk against ridge and ring from every side: no way over or through, except the gate.
 4. Pictures and a try with real keys at the three places that depend on height: the window (he gets the bread), the reeds (they hide him), the gate (guard, frog, way in and out).
+
+**Built on 2026-12-27, waiting for the user's review. Point 2 is not met:** with ridge, rubble and both boulders the stored trace passes as it was; with the higher floor all eight scenes differ. It has not been recorded anew.
+- **What differs in play:** from outside the low wall the people see him less. The ground there is as high as before, floor and wall are higher. Over all places and lines of sight at the ring and outside it, his body is seen in 34 % instead of 46 %; inside the ring in 66.5 % instead of 67.8 %. In `room`, "flee" and "stroll" only ever get to the outside of the wall: they raised 6 and 4 alarms before and none now. "Sneak" gets the food 3 of 3 as before, "hide" raises 5 alarms instead of 6.
+- **1:** `docs/survey/run5b_before_after.jpg`.
+- **3:** `cheat --part=camp` all shut. `ring`: 456 walks from outside, inside and against the ridge, nobody over or through; the strip behind the ridge cannot be entered.
+- **4:** `slice` COMPLETE from a new save with real keys, 0 console errors: turned away by the guard, frog, in, bread from the window, out again, caught 4 times. In three beds of reeds he is hidden all the time, with the same suspicion as before.
+- **Also:** `reach`, `story`, `camp`, `outside --n=6`, `hints` and the build pass. `reserve`: slowest spot 9.4 ms, its slowest tenth 9.5. Of 31 reference pictures 24 are the same to the pixel, the other seven show the ridge or the camp.
+
+What is different from the plan:
+- The ridge curves east in the middle, as on the drawn map. Its beds stand on edge, chosen by the user out of three ways.
+- One crooked tree of the road grows on top of the ridge, its old place lies in the rock.
+- The strip is filled with broken blocks, without a new thicket: what grew there still does, and the blocks alone close it.
+- Open: a striped patch on one soft bed near that tree, seen from the air only.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
