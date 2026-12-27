@@ -170,7 +170,7 @@ export const face = (): Body => {
         c = f(x, y, z + e) - f(x, y, z - e),
         l = Math.hypot(a, c) || 1;
       let m = 9;
-      for (let h = 0.12; h < 0.8; h += 0.08) m = Math.min(m, f(x + (a / l) * 0.07, y + h, z + (c / l) * 0.07) + 0.12 * h);
+      for (let h = 0.12; h < 0.75; h += 0.07) m = Math.min(m, f(x + (a / l) * 0.05, y + h, z + (c / l) * 0.05) + 0.1 * h);
       return clamp(0.5 - m / 0.3);
     },
     /* how far behind its rim: there the grass begins, not in one line */ hot: (x, y, z) => {

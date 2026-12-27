@@ -5,7 +5,7 @@ import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
-import { FACE, high, vergeEdge } from './high';
+import { FACE, earthAt, high, vergeEdge } from './high';
 import { ROCK, darkAt, rockMask } from './stone';
 import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
@@ -162,11 +162,12 @@ export function buildTerrain() {
     const x = p.getX(i),
       z = p.getZ(i);
     p.setY(i, i < n0 ? heightAt(x, z) : sheet(x, z));
-    o[i * 4] = openness(x, z);
+    const soil = earthAt(x, z);
+    o[i * 4] = openness(x, z) * (1 - soil);
     o[i * 4 + 1] = pondDist(x, z);
-    o[i * 4 + 2] = rockMask(x, z);
+    o[i * 4 + 2] = rockMask(x, z) * (1 - soil);
     o[i * 4 + 3] = darkAt(x, z);
-    t[i * 2] = trodden(x, z)[1];
+    t[i * 2] = Math.max(trodden(x, z)[1], /* bare in the middle of it */ 0.9 * smooth(0.4, 0.55, noise2(x * 0.5 + 3, z * 0.5)) * smooth(0.3, 0.7, soil));
     t[i * 2 + 1] = dampAt(x, z);
     warm[i * 2] = glowAt(x, z);
     warm[i * 2 + 1] = warm[i * 2]! > 0 ? 1 - Math.min(1, hotAt(x, p.getY(i), z) / 1.6) : 0;

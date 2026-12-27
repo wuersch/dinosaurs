@@ -24,7 +24,10 @@ export const CAMP = { x: -23.2, z: -39.7, r: 17 },
 const C = (x: number, z: number): P2 => ({ x: CAMP.x + x, z: CAMP.z + z }),
   S = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
 /** the one way into the camp, where the guard stands, and how much of the way he fills */
-export const GATE = { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 },
+export const GATE =
+    /* with the camp's high ground (?camp=wall) the opening is wider and lies further out, and he stands in the middle of it */ typeof location !== 'undefined' && new URLSearchParams(location.search).get('camp') === 'wall'
+      ? { ...C(9.3, 13.65), r: 1.5, yaw: 0.66 }
+      : { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 },
   /** a hole in the back of the camp to look through */ PEEK = C(-15.4, 1.4);
 export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 },
   /** where the swamp ends: all of it within the first radius, nothing beyond the second */ RIM = [20, 25.5] as const,
@@ -415,12 +418,12 @@ export const HIGH = {
       [-4.6, -32.5],
       [-2.8, -35.2],
       [-2.1, -39],
-      [-2, -44],
-      [-1.5, -50],
-      [-0.1, -56],
-      [1.8, -62],
-      [3.4, -68],
-      [4.4, -73.5],
+      [-2.1, -44],
+      /* here it bows in towards the camp */ [-3, -50],
+      [-2.9, -56],
+      [-1.4, -62],
+      [1.4, -68],
+      [4, -73.5],
       [4.3, -78],
       [2.6, -82],
       [0.5, -85.5],
@@ -459,11 +462,19 @@ export const HIGH = {
     [-5.3, -34.6, -8.9, -33.2, 0.58, 4.43],
     [-4.8, -40.3, -6.1, -40.3, 1, 4.75],
     [-5.3, -45.5, -6.7, -45.5, 1, 5.03],
-    [-10.8, -30.3, -10.8, -29.2, 1, 0.4],
-    [-11.6, -29.8, -11.6, -28.1, 1, 2],
-    [-9.9, -31.3, -9.6, -30.9, 1, 0.2],
+    /* right of the gate, as big as the posts on the left, and no gap between them */ [-10.8, -30.3, -10.5, -29.5, 1.4, 0.4],
+    [-11.6, -29.8, -11.5, -27.9, 1.5, 2],
+    [-9.9, -31.3, -9.7, -31.2, 1.4, 0.2],
+    /* and the posts on the left, further out, so that the opening is wider */ [-16.5, -26.2, -17.7, -23.55, 1, -0.5],
+    [-15.7, -26.8, -16.4, -24.05, 1, 1.1],
   ] as [number, number, number, number, number, number][],
   /** left of the gate and on round the south the wall stood on the inner slope. All of it that is nearer to the fire than this goes out to here, almost to the top of the hill: distance, and the two headings between which that holds, in degrees */ out: { d: 17, from: 318, to: 33 },
+  /** at the foot of the face, where nobody walks, soil has gathered and grass grows on it: x, z, how far */ earth: [
+    [0.9, -58.6, 3.6],
+    [3, -59.6, 2.7],
+    [0.6, -63.4, 2.4],
+    [-0.4, -53, 2.6],
+  ] as [number, number, number][],
   /** outside the ring the land lies a little lower and even, so that the wall stands highest: how high, from which distance to which it goes over */ round: { y: 4.7, from: 18.5, to: 24 },
   /** and those that are gone: the small inner row, and the two stacks by the road */ gone: [
     [-8.7, -38.9],

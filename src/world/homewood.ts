@@ -5,7 +5,7 @@ import { brook, meadow } from './brook';
 import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
 import { before, inFace } from './face';
-import { FACE, PLAIN, vergeEdge } from './high';
+import { FACE, PLAIN, earthAt, vergeEdge } from './high';
 import { CAMP, HIGH, NEST_TRAIL, POND } from './lines';
 import { SPECIES } from './plants';
 import { lineOf, trailDist } from './ways';
@@ -31,6 +31,14 @@ export function plantAll(seed: number, solid: Obstacle[]) {
       f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
       solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
     }
+    /* grass on the soil at the foot of the face */ HIGH.earth.forEach(([x, z, r], n) => {
+      for (let k = 0; k < r * 9; k++) {
+        const a = k * 2.4 + n,
+          d = r * 0.85 * Math.sqrt((k + 0.5) / (r * 9)),
+          q = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d };
+        if (earthAt(q.x, q.z) > 0.5 && !solid.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.2) && /* not out of a stone */ !f.items.some((o) => ['block', 'waymark'].includes(o.s) && Math.hypot(o.x - q.x, o.z - q.z) < o.k * 1.1 + 0.15)) f.set(k % 6 === 5 ? 'flower' : 'grass', q.x, q.z, 0.9 + 0.5 * ((k * 0.37) % 1), 0, a);
+      }
+    });
     const at = (a: { x: number; z: number }, x: number, z: number, d = 0.08) => Math.abs(a.x - x) < d && Math.abs(a.z - z) < d,
       RING = ['crag', 'ridge', 'boulder', 'dome'];
     for (const [x, z, X, Z, size, yaw] of HIGH.moved) {

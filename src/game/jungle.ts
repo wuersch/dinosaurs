@@ -1058,7 +1058,7 @@ export class Jungle implements Region {
     return (
       Math.hypot(x - CAMP.x, z - CAMP.z) < 17.5 &&
       (x - GATE.x) * Math.sin(GATE.yaw) + (z - GATE.z) * Math.cos(GATE.yaw) < 0 &&
-      /* the outside of the south ridge is not the camp */ !(z > CAMP.z + 14.2)
+      /* the outside of the south ridge is not the camp */ (!!FACE || !(z > CAMP.z + 14.2))
     );
   }
   private finale(dt: number, it: Intent, at: (T: number, t: number) => boolean) {

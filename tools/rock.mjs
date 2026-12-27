@@ -49,7 +49,7 @@ const r = await page.evaluate(async ([err, of, high]) => {
   }
   const scale = M.getScale(s.pos, 3),
     near = Uint8Array.from({ length: n }, (_, v) => +(high ? true : of === 'warm' ? s.pos[v * 3] < 73.5 && s.pos[v * 3 + 2] > -105.5 && s.pos[v * 3 + 1] < 4.5 : s.pos[v * 3 + 1] < 15 && (s.pos[v * 3 + 2] > -94 || (s.pos[v * 3] > 43 && s.pos[v * 3 + 2] > -110)))),
-    /* on a small face every corner shows, in a bed's line and where light meets shade */ weigh = high ? [0.12, 0.12, 0.12, 0.2, 0.5, 4] : [0.04, 0.04, 0.04, 0.05, 0.05, 1],
+    /* on a small face every corner shows, in a bed's line and where light meets shade */ weigh = high ? [0.12, 0.12, 0.12, 1.2, 0.5, 4] : [0.04, 0.04, 0.04, 0.05, 0.05, 1],
     [first] = M.simplifyWithAttributes(new Uint32Array(seen), s.pos, 3, A, W, [0.01, 0.01, 0.01, 0.02, 0.02, 0.5], near, 3000, (err * 4) / scale, []),
     [thin, e] = M.simplifyWithAttributes(first, s.pos, 3, A, W, weigh, null, 3000, err / scale, []),
     lo = [Infinity, Infinity, Infinity],
