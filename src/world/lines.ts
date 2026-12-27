@@ -488,7 +488,7 @@ export const HIGH = {
   ] as [number, number, number][],
   /** before the gate: trodden earth in a wide arc, from the reeds to the signs */ court: { x: -12.6, z: -24.9, r: 4.6 },
   /** where the road came down beside it the slope is overgrown, so that one sees why nobody goes there: what, x, z, size, turn */ hedge: [
-    /* the big one before the low start of the face (user, 2026-12-27) */ ['rock', -9, -28.7, 2, 2.6],
+    /* a bigger one before the low start of the face (user, 2026-12-27) */ ['rock', -9, -28.5, 1.45, 2.6],
     ['rock', -7.3, -27.6, 1.15, 0.4],
     ['rock', -5.2, -31.3, 1.05, 2.1],
     ['rock', -1.2, -30.2, 0.95, 1.2],
