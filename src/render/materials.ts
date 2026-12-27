@@ -162,13 +162,14 @@ void main(){ vec4 n=nz(vW*.10+.3), m=nz(vO*.6+vInst.y*3.); vec3 N=normalize(gl_F
   if(uVeins<.5){ /* clumps are painted as two or three masses, not leaf by leaf */ float t=vAo+(n.b-.5)*.35+(m.b-.5)*.22+(vLeaf.z-.5)*.22+(nz(vW*.045+.7).b-.5)*.7; float hi=smoothstep(.62,.68,t), lo=1.-smoothstep(.34,.40,t); dens=.44+.10*half_-.24*hi+.30*lo; c=mix(c,c*vec3(1.14,1.10,.80),hi*.6); c=mix(c,c*vec3(.72,.90,.92),lo*.7);} /* sparkles of unpainted paper */
  } else { /* solids: bark, rock, stems, caps */
   float shade=smoothstep(.35,-.15,lit+(m.r-.5)*.6); dens=.26+.25*m.r+.55*shade+.2*smoothstep(.55,.6,m.b); float bark=vInfo.w; if(bark<1.5&&uStiff>.9){ /* rock: moss on top, a few cracks */ float mo=step(.95,uTall)*step(uLean,.5)*(vInfo.z>19.5?0.:1.)*smoothstep(.66,.80,N.y*.80+(m.r-.5)*.34+(m.a-.5)*.22)*.75; c=mix(mix(c,vec3(.72,.66,.56),smoothstep(.45,.6,m.b)),vec3(.60,.68,.44),mo); dens+=mo*.14; }  sh=max(sh*.7,shade*.6);
+  if(uLean<0.&&uStiff>.9&&bark<1.5&&vInfo.z>19.5&&vInfo.z<20.5){ float md=smoothstep(.60,.55,lit+(m.a-.5)*.3), sd=smoothstep(.24,.18,lit+(m.a-.5)*.3); c=mix(mix(vec3(.94,.87,.73),vec3(.87,.72,.52),md*.8),vec3(.55,.60,.65),sd*.88); dens=mix(.20+.26*md,.66,sd)/(.55+.9*n.r); shade*=.6; }
   if(bark>1.5){ float u=vLeaf.x*6.2832; float scar=step(3.,uTall)*step(uTall,8.5); float c1=mix(vLeaf.x*floor(9.+7.*fract(vInst.y*5.3))+(m.a-.5)*(.2+.35*fract(vInst.y*3.1))+sin(vO.y*1.7+vInst.y*9.)*.25, vO.y*4.6+.35*sin(u*2.+floor(vO.y*4.6)*2.1)+(m.a-.5)*.5, scar); /* tree ferns carry leaf scars, others furrows */ float fw=fwidth(c1); if(fw>.5)fw=.5; float ln=(1.-smoothstep(.04,.04+fw*1.3,abs(fract(c1)-.5)))*smoothstep(.45,.55,nz(mix(vec3(floor(c1)*.31,vO.y*.22,vInst.y),vec3(cos(u)*.3,floor(c1)*.31,sin(u)*.3),scar)).a+.18*shade); ink=max(ink,ln*.8*smoothstep(.5,.2,fw)); float ring=vO.y*2.2+(m.a-.5); dens*=.85+.3*smoothstep(.4,.6,fract(ring)); }
   if(shade>.1&&near>.05&&uStiff>.02) ink=max(ink,hatch(vW,normalize(vec3(.6,.7,-.4)),px,shade,m.a)*shade*.75*near);
  }
  float depthDark=(1.-smoothstep(0.,.55,vAo))*(1.-uStiff); dens+=.42*depthDark; dens+=.30*sh; c=mix(c,c*c*vec3(.80,.95,1.),sat(.62*depthDark+.30*sh)); c=mix(c,c*vec3(1.12,1.10,.86),.5*smoothstep(.6,1.,vAo)*(1.-uStiff)); 
  dens*=.55+.9*n.r; c=mix(c,vec3(.55,.68,.70),smoothstep(9.,20.,farAt(vW))*.6);
  { float q=calm(vW); if(uStiff<.79||vInfo.w<.5) dens=mix(dens,.46,q*.5); ink*=1.-.25*q; } float bh=behind(vW,m.r); dens*=1.-.42*bh; ink*=1.-.65*bh;
- if(uLean<0.){ float o=(1.-uCave)*inRock(vW); c=mix(c,vec3(.32,.29,.34),o*.8); dens+=o*.8; }
+ if(uLean<0.){ float o=(1.-uCave)*inRock(vW); c=mix(c,vec3(.32,.29,.34),o*.8); dens+=o*.8; wf=max(wf,o); }
  dens=soak(dens,rv)*wf; float bare=1.-sat(rv); ink*=inf*(1.-.22*bare); 
  put(c,dens,ink,m,0.); }`;
 export interface PlantLook {
@@ -311,9 +312,44 @@ export const cliffMaterial = () =>
   if(vK.y>=0.){ float e=(1.-vK.y)*vK.x*px; ink=max(ink,1.-smoothstep(1.6*K,3.4*K,e)); }
   if(!front&&vW.z<${fl(WALL + 0.9)}){ vec2 u=vec2((vW.x-${fl(MURAL.x0)})/${fl(MURAL.x1 - MURAL.x0)},(vW.y-${fl(FLOOR)})/${fl(MURAL.h)}); float calm_=smoothstep(-.02,.03,u.x)*smoothstep(1.02,.97,u.x)*smoothstep(1.05,.85,u.y); ink*=1.-.75*calm_; dens*=1.-.35*calm_; c=mix(c,vec3(.90,.76,.55),calm_*.6);
    if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ u+=(f.ra-.5)*vec2(.0011,.0045); vec4 q=texture(uMural,u); { vec2 h=vec2((vW.x-${fl(HERD.x0)})/${fl(HERD.x1 - HERD.x0)},(vW.y-${fl(HERD.y0)})/${fl(HERD.y1 - HERD.y0)}); if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.){ vec4 g=texture(uHerd,vec2(h.x,(h.y+3.-mod(floor(uRun),4.))*.25)); q=mix(q,g,g.a); } }
-    float a=q.a*(.72+.5*f.g)*smoothstep(.12,.34,q.a+f.g*.3); float white=smoothstep(.80,.92,min(q.r,min(q.g,q.b))); chalk=white*sat(a*1.6); ink=max(ink,white*smoothstep(.10,.35,q.a)*(1.-smoothstep(.45,.80,q.a))*step(.36,m.a)*.75); c=mix(c,q.rgb,sat(a*1.25)); dens=mix(dens,mix(.86,.03,white),sat(a)); if(uDone>0.&&chalk>.1){ /* he lays the colour on from the feet up while the shadow sits */ float on=smoothstep(.02,-.02,u.y+(m.r-.5)*.25-uDone*1.15); c=mix(c,vec3(.66,.29,.18),on); dens=mix(dens,.8,on); chalk*=1.-on; } ink=max(ink*(1.-a),(1.-white)*smoothstep(.20,.10,dot(q.rgb,vec3(.333)))*a); } }
-  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,mix(vec3(.30,.22,.24),c*vec3(.45,.34,.36),.35),s*.84); dens+=s*.62; { /* the tunnel gets lighter towards its end */ float o=(1.-uCave)*(1.-smoothstep(38.,46.,vW.x+(m.r-.5)*3.)); c=mix(c,vec3(.30,.27,.32),o*.85); dens+=o*1.15*smoothstep(-.2,.25,.9-vK.y*.4); ink*=1.-.6*o; } ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
+    float a=q.a*(.72+.5*f.g)*smoothstep(.12,.34,q.a+f.g*.3)*mix(.22,1.,uCave); float white=smoothstep(.80,.92,min(q.r,min(q.g,q.b))); chalk=white*sat(a*1.6); ink=max(ink,white*smoothstep(.10,.35,q.a)*(1.-smoothstep(.45,.80,q.a))*step(.36,m.a)*.75); c=mix(c,q.rgb,sat(a*1.25)); dens=mix(dens,mix(.86,.03,white),sat(a)); if(uDone>0.&&chalk>.1){ /* he lays the colour on from the feet up while the shadow sits */ float on=smoothstep(.02,-.02,u.y+(m.r-.5)*.25-uDone*1.15); c=mix(c,vec3(.66,.29,.18),on); dens=mix(dens,.8,on); chalk*=1.-on; } ink=max(ink*(1.-a),(1.-white)*smoothstep(.20,.10,dot(q.rgb,vec3(.333)))*a); } }
+  if(!front){ float s=fireShade(vW,m.a,f.a)*(1.-.93*chalk); c=mix(c,mix(vec3(.30,.22,.24),c*vec3(.45,.34,.36),.35),s*.84); dens+=s*.62; { /* the tunnel gets lighter towards its end */ float o=(1.-uCave)*(1.-smoothstep(38.,46.,vW.x+(m.r-.5)*3.)); c=mix(c,vec3(.30,.27,.32),o*.85); dens+=o*1.35*smoothstep(-.2,.25,.9-vK.y*.4); ink*=1.-.88*o; } ink=max(ink,hatch(vW,normalize(vec3(.7,.7,.1)),px,.55,m.a)*s*.5); }
   float bh=front?behind(vW,m.r):0.; dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
+  });
+/** The rock of the mountain. how: laid down in beds, run down as sinter, or split into blocks; the paint is the same. hull: its ink line, which stands behind every edge that lies before something else. */
+export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number) =>
+  mat({
+    side: hull ? THREE.BackSide : THREE.FrontSide,
+    vert: /* glsl */ `in vec4 aRock; in vec3 aBed; out vec3 vW,vN,vB; out vec4 vK; void main(){ vec3 w=position; ${
+      hull
+        ? `float px=pxAt(w), v=nz(w*.21).r; w+=normal*(1.2+2.4*smoothstep(.3,.7,v)+1.1*smoothstep(.2,-.7,normal.y))*clamp(px/40.,.5,1.3)*uRes.y/1080./px;`
+        : ''
+    } vW=w; vN=normal; vK=aRock; vB=aBed; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    frag: /* glsl */ `in vec3 vW,vN,vB; in vec4 vK;
+ float line(float c,float w,float K){ return 1.-smoothstep(w*.4*K,w*K,min(fract(c),1.-fract(c))/max(fwidth(c),1e-5)); }
+ float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }
+ void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
+  if((vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
+  float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+vN.xz*2.5)),n.a), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
+  ${hull ? `put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
+  vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
+  /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
+  float mid=smoothstep(.60,.55,lit), shade=smoothstep(.24,.18,lit), under=smoothstep(.56,.62,occ+.16*smoothstep(.1,-.6,N.y)), flat_=smoothstep(.62,.76,N.y+(m.a-.5)*.25);
+  vec3 c=mix(vec3(.94,.87,.73),vec3(.87,.72,.52),mid*.8); float dens=.13+.20*mid+.10*smoothstep(.52,.57,m.b)*mid; float ink=0.;
+  c=mix(c,vec3(.55,.60,.65),shade*.88); dens=mix(dens,.52+.12*smoothstep(.50,.55,n.b),shade);
+  ${
+    how === 'beds'
+      ? /* each bed has its own colour; the thin ones are rust */ `float id=floor(vB.y), h=hs(id); vec3 t=h<.34?vec3(.93,.84,.68):h<.62?vec3(.82,.76,.67):h<.84?vec3(.90,.73,.50):vec3(.80,.52,.34); c=mix(c,t,.55*(1.-.6*shade)); dens+=.12*h*(1.-flat_); ink=line(vB.y,2.6,1.*K)*step(.36,m.a+.3*under)*(1.-flat_); { float q=vB.y*3.+(n.a-.5)*2.; ink=max(ink,line(q,1.3,K)*step(.56,m.g*.5+f.a*.5)*.5*(1.-flat_)); }`
+      : how === 'blocks'
+        ? `vec3 j=floor(vB); float h=hs(j.x*1.3+j.y*5.7+j.z*9.1); c=mix(c,h<.5?vec3(.93,.84,.68):h<.8?vec3(.80,.78,.72):vec3(.88,.68,.46),.40*(1.-.5*shade)); dens+=.12*h; float jl=max(max(line(vB.x,2.6,K)*step(.35,abs(N.x)+abs(N.y)),line(vB.z,2.6,K)*step(.35,abs(N.z)<.8?1.:0.)),line(vB.y,2.6,K)*(1.-flat_)); ink=jl*step(.34,m.a+.3*under);`
+        : `/* what ran down it left its colour */ float st=nz(vec3(vW.x*.42,vW.y*.03,vW.z*.42)).a; float run=smoothstep(.55,.60,st+(f.a-.5)*.06)*(1.-flat_); c=mix(c,vec3(.80,.60,.42),run*.55*(1.-.6*shade)); dens+=.16*run; float q=nz(vec3(vW.x*.5+.3,vW.y*.035,vW.z*.5)).a; ink=(1.-smoothstep(.6*K,1.9*K,abs(q-.5)/max(fwidth(q),1e-5)))*step(.56,m.a)*(1.-flat_)*(1.-shade)*(1.-under)*.6;`
+  }
+  /* what lies flat is dusty and pale, with a little lichen */ c=mix(c,mix(vec3(.93,.86,.70),vec3(.78,.76,.50),smoothstep(.57,.61,m.b+(f.a-.5)*.1)*.7),flat_*.8); dens=mix(dens,.16+.14*smoothstep(.57,.61,m.b),flat_*.85);
+  c=mix(c,vec3(.44,.38,.36),under*.78); dens+=.34*under;
+  { /* hatching only where rock hangs over rock, and here and there in the shade */ float o=hatch(vW,normalize(vec3(.42,.80,.42)),px,.35+.5*under,m.a); ink=max(ink,o*max(shade*.40*smoothstep(.54,.60,n.g*.0+m.b),under*.62)*(1.-.5*flat_)); }
+  /* from outside it gets dark on the way in */ { float o=smoothstep(.10,.16,vK.y+(m.r-.5)*.20)*.34+smoothstep(.34,.41,vK.y+(m.a-.5)*.22)*.33+smoothstep(.66,.74,vK.y+(m.r-.5)*.2)*.33; o*=1.-uCave; c=mix(c,mix(vec3(.46,.38,.34),vec3(.27,.24,.28),o),o*.92); dens+=1.05*o; }
+  { /* the steps behind are paler: one stands before the other */ float b=smoothstep(-90.,-103.,vW.z+(m.r-.5)*4.)*step(vK.y,.02); dens*=1.-.45*b; ink*=1.-.45*b; c=mix(c,vec3(.72,.77,.80),.35*b*shade); }
+  float bh=behind(vW,m.r); dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** A geyser: puffs of boiling water thrown up and falling back, blue in the shade, bare paper in the light. */
 export const geyserMaterial = () =>

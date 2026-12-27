@@ -1,5 +1,5 @@
 // The mountain at the six spots of run 5 (docs/MAP_PLAN.md), with the game's own camera, always the same way, to lay before and after side by side.
-// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--cmp=<other dir>: one sheet, that one on the left]
+// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--rock=beds: how the rock is made] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
 import { existsSync } from 'node:fs';
 import { open, sheet, mkdirSync, readFileSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
@@ -26,7 +26,7 @@ const [out] = process.argv.slice(2),
   want = Object.entries(SPOTS).filter(([n]) => !only || only.includes(n)),
   label = {};
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip', w: 1600, h: 900 });
+const { browser, page, errors } = await open({ query: '?skip' + (opt('rock') ? `&rock=${opt('rock')}` : ''), w: 1600, h: 900 });
 await page.evaluate(() => {
   dbg.story.noSave();
   dbg.jump('stage');
@@ -34,9 +34,9 @@ await page.evaluate(() => {
 for (const [n, [x, z, yaw, ny, secs, den, text]] of want) {
   label[n] = text;
   const at = await page.evaluate(
-    ([x, z, yaw, ny, secs, den]) => {
+    ([x, z, yaw, ny, secs, den, time]) => {
       dbg.story.caves.stage({ met: true, entered: true, poses: 0, told: false, open: false, seen: false, bowl: 'none', ...den });
-      dbg.setTime(10);
+      dbg.setTime(time);
       dbg.teleport(x, z, yaw);
       dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
       for (let i = 0; i < secs * 60; i++) dbg.game.step(1 / 60);
@@ -49,7 +49,7 @@ for (const [n, [x, z, yaw, ny, secs, den, text]] of want) {
         .project(dbg.game.rig.cam);
       return [h.pos.x, h.pos.y, h.pos.z, p.x, p.y].map((v) => +v.toFixed(2));
     },
-    [x, z, yaw, ny, secs, den],
+    [x, z, yaw, ny, secs, den, +(opt('time') ?? 10)],
   );
   console.log(n.padEnd(6), 'stands at', at.slice(0, 3).join(', '), ' in the picture at', at.slice(3).join(', '));
   await page.screenshot({ path: `${dir}/${n}.png` });

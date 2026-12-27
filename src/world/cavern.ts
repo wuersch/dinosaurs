@@ -8,7 +8,7 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { buildMountain, rocks } from './mountain';
+import { TRY, buildMountain, rocks } from './mountain';
 import { TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
@@ -389,7 +389,8 @@ export function cavern(f: Sower) {
     [73.8, -94, 1.15, -0.7],
     [50.4, -107.6, 0.9, 0.35],
   ] as const)
-    put('dome', x, z, k, y);
+    /* the two at the foot are masses of the mountain now, only their bodies are left */ if (TRY && z === -82 || TRY && z === -82.2) solid.push({ x, z, r: 2.6 * k, big: true, push: false });
+    else put('dome', x, z, k, y);
   /* fallen from the cliff, long ago */ for (const [x, z, k, y] of [
     [24.4, -81.4, 2.1, 0.6],
     [26.6, -80.6, 1.0, 2.1],

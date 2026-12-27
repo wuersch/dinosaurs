@@ -4,6 +4,9 @@ import type { Obstacle } from '../hero/hero';
 import { CREST, FALLS, GATES, MOUNTAIN, TARN } from './lines';
 import { noise2, type P2 } from './ground';
 import { heightAt } from './terrain';
+import { rockMaterial } from '../render/materials';
+import { skin, type Make } from './rock';
+/** while the rock is being chosen: ?rock=beds, sinter or blocks */ export const TRY = new URLSearchParams(location.search).get('rock') as Make | null;
 /** The mountain over the hall and the tunnel. Form only; where they are is in lines.ts. */
 type P3 = [number, number, number];
 const STEP = 0.42;
@@ -102,7 +105,7 @@ const column = (p: Foot): { at: P3; h: number; v: number }[] => {
   return o;
 };
 /** aRock: height of the wall, how far up it (-1 on the flat), kind 1: it lifts off the page while he is behind it, metres along */
-const skin = (feet: Foot[]) => {
+const sheets = (feet: Foot[]) => {
   const pos: number[] = [],
     inf: number[] = [],
     idx: number[] = [];
@@ -127,7 +130,11 @@ const skin = (feet: Foot[]) => {
   return g;
 };
 export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) => unknown, m: THREE.Material) {
-  add(skin(feet()), m);
+  if (!TRY) return void add(sheets(feet()), m);
+  const s = skin(TRY);
+  console.info(`rock ${TRY}: ${Math.round(s.ms)} ms, ${s.geo.index!.count / 3} triangles`);
+  add(s.geo, rockMaterial(TRY, 0));
+  add(s.geo, rockMaterial(TRY, 1));
 }
 /** From the tarn over every step down to where the fall begins: points on the rock, half as wide as this */
 export const upperWater = (): { at: P3; w: number; steep: number }[] => {
