@@ -7,7 +7,7 @@ A small browser game: a sauropod who can't sleep because the camp drums. Waterco
 | File | What it holds |
 |---|---|
 | `docs/MAP_PLAN.md` | The map rework and where it stands: its runs, each with a "done when" and its stops |
-| `docs/DESIGN.md` | How the game works now. A run rewrites the lines it makes untrue |
+| `docs/DESIGN.md` | How the game works now, its rules included. A run rewrites the lines it makes untrue |
 | `docs/ART_BIBLE.md` | The look |
 | `docs/PROGRESS.md` | All tools, one line each |
 | `docs/concept/BACKLOG.md` | Ideas only. Nothing in it is built unless a prompt names it |
@@ -35,15 +35,6 @@ A small browser game: a sauropod who can't sleep because the camp drums. Waterco
 - When Michael describes a fault, the fix is yours to find. When he states a wish, build that.
 - Approved, not touched unless he asks: the mountain's layered beds, the cave mouth, the waterfall, the tunnel and gate, the warm area with its terrace pools, the camp's rock.
 - Pictures are judged by a fresh subagent that has seen neither the code nor the references. For before and after, don't tell it which is which.
-
-## Rules of the game
-
-- No words in the game. Drawn keys, thought bubbles, marks over heads.
-- No invisible walls. What stops him is something he can see and understand: rock, water, a thicket.
-- To give something away, his head has to be where it is taken: near the ground, or level with the hands. With his head up he just drops it.
-- The camp has one gate, and its people lay no hand on him outside it. In the swamp the fisherman can net him. At the caves nobody hunts him.
-- A path starts and ends at a place or another path. Nothing solid stands in a path, and paths cross water only at fords.
-- The mouse is his neck. The iPad with a keyboard must keep working: neck by touch, the rest by keys.
 
 ## When something fails
 
