@@ -11,7 +11,7 @@ const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
   browser = await chromium.launch({ channel: 'chrome', headless: true }),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.log(e.message));
-await page.goto(URL_ + 'LICENSE' + (high ? `?camp=${of}` : ''));
+await page.goto(URL_ + 'LICENSE');
 const r = await page.evaluate(async ([err, of, high]) => {
   const t0 = performance.now(),
     K = await import('/src/world/rock.ts'),

@@ -5,7 +5,7 @@ import { brook, meadow } from './brook';
 import { cavern } from './cavern';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
 import { before, inFace } from './face';
-import { FACE, PLAIN, earthAt, vergeEdge } from './high';
+import { PLAIN, earthAt, vergeEdge } from './high';
 import { CAMP, HIGH, NEST_TRAIL, POND } from './lines';
 import { SPECIES } from './plants';
 import { lineOf, trailDist } from './ways';
@@ -26,72 +26,69 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   brook(f);
   meadow(f);
   stones(f);
-  if (FACE) {
-    for (const [x, z, k, yaw] of HIGH.stones) {
-      f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
-      solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
-    }
-    /* grass on the soil at the foot of the face */ HIGH.earth.forEach(([x, z, r], n) => {
-      for (let k = 0; k < r * 9; k++) {
-        const a = k * 2.4 + n,
-          d = r * 0.85 * Math.sqrt((k + 0.5) / (r * 9)),
-          q = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d };
-        if (earthAt(q.x, q.z) > 0.5 && !solid.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.2) && /* not out of a stone */ !f.items.some((o) => ['block', 'waymark'].includes(o.s) && Math.hypot(o.x - q.x, o.z - q.z) < o.k * 1.1 + 0.15)) f.set(k % 6 === 5 ? 'flower' : 'grass', q.x, q.z, 0.9 + 0.5 * ((k * 0.37) % 1), 0, a);
-      }
-    });
-    for (const [s, x, z, k, yaw] of HIGH.hedge) big(f, s, x, z, k, true, undefined, yaw);
-    const at = (a: { x: number; z: number }, x: number, z: number, d = 0.08) => Math.abs(a.x - x) < d && Math.abs(a.z - z) < d,
-      RING = ['crag', 'ridge', 'boulder', 'dome'];
-    for (const [x, z, X, Z, size, yaw] of HIGH.moved) {
-      const i = f.items.find((q) => RING.includes(q.s) && at(q, x, z)),
-        o = i && solid.find((q) => q.x === i.x && q.z === i.z);
-      if (o) Object.assign(o, { x: X, z: Z, r: o.r * size });
-      if (i) Object.assign(i, { x: X, z: Z, k: i.k * size, yaw });
-    }
-    const O = HIGH.out,
-      far = (q: { x: number; z: number }) => {
-        const d = Math.hypot(q.x - CAMP.x, q.z - CAMP.z),
-          a = ((Math.atan2(q.x - CAMP.x, q.z - CAMP.z) * 180) / Math.PI + 360) % 360;
-        return d > 13 && d < O.d && (a > O.from || a < O.to) ? O.d / d : 1;
-      },
-      shift = (q: { x: number; z: number }) => {
-        const k = far(q);
-        q.x = CAMP.x + (q.x - CAMP.x) * k;
-        q.z = CAMP.z + (q.z - CAMP.z) * k;
-        return k;
-      };
-    /* the row of small bodies of the low wall */ for (const o of solid) if (o.r === 0.36 && shift(o) > 1) o.r = 0.42;
-    for (const i of f.items)
-      if (RING.includes(i.s) && far(i) > 1) {
-        const o = solid.find((q) => q.x === i.x && q.z === i.z),
-          k = shift(i);
-        if (i.s === 'ridge') i.k *= k;
-        if (o) Object.assign(o, { x: i.x, z: i.z });
-      }
-    const gone = f.items.filter((q) => RING.includes(q.s) && HIGH.gone.some(([x, z]) => at(q, x, z)));
-    /* a ridge's bodies are a row of their own */ for (let n = solid.length - 1; n >= 0; n--)
-      if (gone.some((q) => (q.s === 'ridge' ? solid[n]!.r === 0.36 && at(solid[n]!, q.x, q.z, 0.85) : at(solid[n]!, q.x, q.z)))) solid.splice(n, 1);
-    /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
-      (i) =>
-        !HIGH.hedge.some(([s, x, z]) => s === i.s && at(i, x, z)) &&
-        (gone.includes(i) ||
-        (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
-        /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
-        /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z)))),
-    );
-    for (const i of out) {
-      const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
-      if (k >= 0) solid.splice(k, 1);
-    }
-    const left = f.items.filter((i) => !out.includes(i));
-    /* on the strip before the face he can walk now, so what stands there has a body */ for (const i of left) {
-      const r = (SPECIES[i.s]?.radius ?? 0) * i.k;
-      if (r > 0.15 && !LOW.includes(i.s) && vergeEdge(i.x, i.z) < 1 && !solid.some((o) => Math.hypot(o.x - i.x, o.z - i.z) < 0.3)) solid.push({ x: i.x, z: i.z, r, big: r > 1.1, push: false });
-    }
-    /* the hand stone beside the gate is gone (user, 2026-12-27). The stored trace runs against it, so for that check its body stays */ if (PLAIN) solid.push({ x: -7.4, z: -30.9, r: 0.55, big: false, push: false });
-    return left;
+  for (const [x, z, k, yaw] of HIGH.stones) {
+    f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
+    solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
   }
-  return f.items;
+  /* grass on the soil at the foot of the face */ HIGH.earth.forEach(([x, z, r], n) => {
+    for (let k = 0; k < r * 9; k++) {
+      const a = k * 2.4 + n,
+        d = r * 0.85 * Math.sqrt((k + 0.5) / (r * 9)),
+        q = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d };
+      if (earthAt(q.x, q.z) > 0.5 && !solid.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.2) && /* not out of a stone */ !f.items.some((o) => ['block', 'waymark'].includes(o.s) && Math.hypot(o.x - q.x, o.z - q.z) < o.k * 1.1 + 0.15)) f.set(k % 6 === 5 ? 'flower' : 'grass', q.x, q.z, 0.9 + 0.5 * ((k * 0.37) % 1), 0, a);
+    }
+  });
+  for (const [s, x, z, k, yaw] of HIGH.hedge) big(f, s, x, z, k, true, undefined, yaw);
+  const at = (a: { x: number; z: number }, x: number, z: number, d = 0.08) => Math.abs(a.x - x) < d && Math.abs(a.z - z) < d,
+    RING = ['crag', 'ridge', 'boulder', 'dome'];
+  for (const [x, z, X, Z, size, yaw] of HIGH.moved) {
+    const i = f.items.find((q) => RING.includes(q.s) && at(q, x, z)),
+      o = i && solid.find((q) => q.x === i.x && q.z === i.z);
+    if (o) Object.assign(o, { x: X, z: Z, r: o.r * size });
+    if (i) Object.assign(i, { x: X, z: Z, k: i.k * size, yaw });
+  }
+  const O = HIGH.out,
+    far = (q: { x: number; z: number }) => {
+      const d = Math.hypot(q.x - CAMP.x, q.z - CAMP.z),
+        a = ((Math.atan2(q.x - CAMP.x, q.z - CAMP.z) * 180) / Math.PI + 360) % 360;
+      return d > 13 && d < O.d && (a > O.from || a < O.to) ? O.d / d : 1;
+    },
+    shift = (q: { x: number; z: number }) => {
+      const k = far(q);
+      q.x = CAMP.x + (q.x - CAMP.x) * k;
+      q.z = CAMP.z + (q.z - CAMP.z) * k;
+      return k;
+    };
+  /* the row of small bodies of the low wall */ for (const o of solid) if (o.r === 0.36 && shift(o) > 1) o.r = 0.42;
+  for (const i of f.items)
+    if (RING.includes(i.s) && far(i) > 1) {
+      const o = solid.find((q) => q.x === i.x && q.z === i.z),
+        k = shift(i);
+      if (i.s === 'ridge') i.k *= k;
+      if (o) Object.assign(o, { x: i.x, z: i.z });
+    }
+  const gone = f.items.filter((q) => RING.includes(q.s) && HIGH.gone.some(([x, z]) => at(q, x, z)));
+  /* a ridge's bodies are a row of their own */ for (let n = solid.length - 1; n >= 0; n--)
+    if (gone.some((q) => (q.s === 'ridge' ? solid[n]!.r === 0.36 && at(solid[n]!, q.x, q.z, 0.85) : at(solid[n]!, q.x, q.z)))) solid.splice(n, 1);
+  /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
+    (i) =>
+      !HIGH.hedge.some(([s, x, z]) => s === i.s && at(i, x, z)) &&
+      (gone.includes(i) ||
+      (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
+      /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
+      /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z)))),
+  );
+  for (const i of out) {
+    const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
+    if (k >= 0) solid.splice(k, 1);
+  }
+  const left = f.items.filter((i) => !out.includes(i));
+  /* on the strip before the face he can walk now, so what stands there has a body */ for (const i of left) {
+    const r = (SPECIES[i.s]?.radius ?? 0) * i.k;
+    if (r > 0.15 && !LOW.includes(i.s) && vergeEdge(i.x, i.z) < 1 && !solid.some((o) => Math.hypot(o.x - i.x, o.z - i.z) < 0.3)) solid.push({ x: i.x, z: i.z, r, big: r > 1.1, push: false });
+  }
+  /* the hand stone beside the gate is gone (user, 2026-12-27). The stored trace runs against it, so for that check its body stays */ if (PLAIN) solid.push({ x: -7.4, z: -30.9, r: 0.55, big: false, push: false });
+  return left;
 }
 /** Round the nest, by hand. Composition first: a stage, a dark frame behind it, low things in front, three ways out. */
 function stage(f: Sower) {

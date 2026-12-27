@@ -12,7 +12,7 @@ How the world should be, as one place. Nothing in the world was changed for this
 - The pond at home has no rill and no spring.
 - The look and the form of mountain, cave mouth, tunnel and gate get a run of their own, "rock", before 5b.
 
-**Changed by the user on 2026-12-27, after run 5b:** there is no ridge between the camp and the people's road. The two gaps in the ring are closed. The whole camp is to stand on high ground with a face of rock towards the road, see "Run 5b, second try"; until that is chosen and built its floor stays as low as it was. Where the text below or the drawn map shows a ridge or a higher camp, this holds.
+**Changed by the user on 2026-12-27, after run 5b:** there is no ridge between the camp and the people's road. The two gaps in the ring are closed. The whole camp stands on high ground with a face of rock towards the road, and no road leads from its gate to the cave, see "Run 5b, second try". Where the text below or the drawn map says otherwise, this holds.
 
 **The rule for barriers:** no *invisible* walls. What he can see and understand may stop him anywhere, also inside the jungle: rock, water, a thicket.
 
@@ -190,7 +190,7 @@ Times are mine, a rough guess from the size of the change and how long the check
 | 5 Mountain | Rock and height | Large | about 45 min |
 | Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
 | 5b Ridge and camp | Rock and height at the camp | Small | stopped on 2026-12-27, only the gaps are closed |
-| 5b, second try | The camp on high ground, and the ways round its gate | Medium | being built on the branch `camp-high-ground`, behind `?camp=wall` |
+| 5b, second try | The camp on high ground, and the ways round its gate | Large | done on 2026-12-27 |
 | 6 Deep forest | Plants only | Medium | about 30 min |
 | 7 Open the jungle | Border and rules | Medium | about 35 min |
 
@@ -397,44 +397,42 @@ The ridge, the camp's higher floor and the two gaps in the stone ring. Not optio
 4. Pictures and a try with real keys at the three places that depend on height: the window (he gets the bread), the reeds (they hide him), the gate (guard, frog, way in and out).
 
 ### Run 5b, second try: the camp on high ground
-**Replaces run 5b (user, 2026-12-27). Being built on the branch `camp-high-ground`.** The game is as it was; `?camp=wall` shows it. What stands below under "How high", "Where it ends" and "What it touches" is the first plan. Since then the user has changed:
-- **The face** is one line, drawn by the user, from the gate into the mountain, in uneven slabs with a few cracks. There is no wooded slope before the mountain any more. Its form is worked on in `gray.html`.
-- **The ring** left of the gate stands almost on top of the hill, and the gate is wider.
-- **The ways:** no road leads from the gate to the cave. The trail from the nest is the only way; it starts faint and is a trodden road by the foot of the face. The way from the swamp to the cave's road is only a gap in the plants. Before the gate lies a wider forecourt of trodden earth.
-- **Left open on purpose (user):** the plants south of the keep-out signs and the ferns by the pond. One can push through both to the trail; run 7 allows that everywhere. The start of the trail at the nest stays as it is.
+**Done on 2026-12-27. It is the game now:** no switch, no other variant, no flat land. Replaces run 5b as planned above.
 
-Two testers with the bread at the gate and without the pointer found the cave after 40 and 90 s, neither of them by the start of the trail at the nest. At least one had seen parts of the conversation with the user, so run 7 tests this again.
+**As it was done**
+- **The camp lies 3 m higher,** all of it by the same amount, with its ring. In the south a slope of 18 m; the way from the nest climbs to the gate, and uphill he gets slower. In the west it runs on to the edge of the world. Numbers and lines: `HIGH` in `lines.ts`.
+- **The face** towards the people's road is one line, drawn by the user, from the gate into the mountain, in uneven slabs with ledges, juts and a few cracks. He can walk right up to its foot. Nothing grows out of it. Two boulders stand where it starts low beside the gate, as a hint that nobody goes there.
+- **The ring** is one row of stones, left of the gate almost on top of the hill, and the gate is about 4 m wide. Before it lies a forecourt of trodden earth, from the reeds to the keep-out signs.
+- **The ways:** no road leads from the gate to the cave, the slope there is overgrown. The trail from the nest is the only way; it starts faint and is a trodden road by the foot of the face. The way from the swamp is only a gap in the plants, and the signpost has no arm to the camp.
+- **The camera** stays on the open side beside the face. Before, it looked through the rock at him or the rock was torn open.
+- **Old saves:** whoever or whatever one leaves in the rock, behind the stones or in the overgrown strip goes to the nearest place he can walk to (`reachable` in `terrain.ts`).
 
-![](survey/run5b_two_faces.jpg)
+**What differs from the plan**
+| Plan | Done | Why |
+|---|---|---|
+| Floor 1.2 m higher, a ridge beside it | 3 m, and the ground behind the face is really higher | A ridge on flat land was just another wall (user) |
+| Two faces to choose from, sheer or broken | Neither: one calm line in slabs | Steps looked like stairs, the sheer one like a retaining wall (user) |
+| A wooded slope before the mountain | The face runs on into the mountain | The gap between them was an invisible wall (user) |
+| The camp's gate and ring stay as they are | Gate wider and further out, ring moved, stones turned | The wall belongs on top of the hill (user) |
+| The people's road leads from the gate to the cave | Only the trail from the nest does | It climbed to the gate and dropped again at once (user) |
+| Rock and look are one from the start | The form was found in a gray scene first (`gray.html`) | Painting every try took too long (user) |
+| The stored trace passes as it is | It does not, see below | Gate and ring moved |
 
-**How high:** all of the camp rises by 3 m, by the same amount everywhere, with the ring and the ground just outside it. The camp was a bowl that lay lower than the road (fire 0.35 m, road beside it 0.9 to 2.1 m). Now: fire 3.35, rim about 5.2, foot of the face about 1.5. The face is up to 3.7 m high. Numbers and lines: `HIGH` in `lines.ts`.
+**Left open on purpose (user):** the plants south of the keep-out signs and the ferns by the pond. One can push through both to the trail; run 7 allows that everywhere. The start of the trail at the nest stays as it is.
 
-**Where it ends**
-| Side | How |
-|---|---|
-| Road, east | The face, from the gate round to the north, 3 to 5 m outside the ring. It grows out of the ground beside the gate, because the road goes down there |
-| Mountain, north | A wooded slope over 18 m, ends before the mountain's foot |
-| West | Does not end: it runs on to the edge of the world. The hollow with the mushroom ring lies on it |
-| Nest, south | A slope over 18 m. The way climbs about 5 m to the gate |
-| Granny's glade | Not touched. The old path to the hollow climbs instead |
+**Two testers** with the bread at the gate and without the pointer found the cave after 40 and 90 s, neither of them by the start of the trail at the nest. At least one had seen parts of the conversation with the user, so run 7 tests this again.
 
-Everywhere but at the face it is a slope he can walk, up to the stones of the ring, which stop him.
+**Proof, without the switch:** things, bodies, heights, borders, ways and pointer are the same numbers as with `?camp=wall` before. `reach`: everything can be reached. `ring`: tight, only the gate. `around`: the mountain is solid. The face: 93 runs against it at three angles, nobody through. `cheat`: all shut. `story` passes, and saves at eleven changed places all end where he can walk away. Frame time with a visible window (`reserve`): before the gate 9.6 ms, on the road at the face 5.9, at the camp's edge 9.9, in its middle 8.7; the slowest tenth at most 10.2, the limit is 16.7.
 
-**What it touches**
-- **Stored trace:** place, heading, events and people are the same to the last digit in all eight scenes, with either face. Only his head's position differs, by the lift and by how he stands on the slope. The trace holds that height, so with the camp raised it cannot pass literally. For that the ground must rise from 21 m south of the ring's middle; with less, one more person grows suspicious.
-- **The way to the gate** is up to 25 degrees steep over a short stretch (17 today), the road down from the gate 27 (16 today).
-- **Chase, friend, cavemen:** they find their way on the flat, so nothing changes there. Not yet played through.
-- **Old saves** hold no height. 5 to 7 m² of verge under the face are shut; whoever was saved there is pushed onto the road.
-- **Run 6** plants on the slope, keeps the strip above the face low so that the ring is seen from the road, and plants nothing in the face (`inFace`). **Run 7** opens the slope; the face needs its bodies all the way round, and `ring` has to pass again.
+**What run 6 has to know:** it keeps the strip above the face low so that the ring is seen from the road, and plants nothing in the face (`inFace`). **Run 7** opens the slope; `ring` has to pass again.
 
-**Looking in from the foot:** with his neck right up his head is about 1.5 m above the edge, but the stones of the ring still stand between him and most of the camp. Nobody noticed him at five places, 20 s each.
-
-**Still to do:** look at dusk and night, the camera close to the face, how far people see out through the wider gate, old saves, frame time, the comparison of everything but the heights (does not pass since gate and ring moved).
-
-**For the gameplay run (user, 2026-12-27),** changed or touched by the new ways and not tried yet, all with `?camp=wall`:
-- the final chase from the camp to the swamp, over the new forecourt
-- the test player's route: `slice` now goes to the cave by the nest and the trail, and back
-- the pointer of the easy game, which leads by the nest and the trail, both ways
+### For the gameplay run (user, 2026-12-27)
+Changed or touched by the high ground and the new ways, not settled yet:
+- **The comparison with the stored trace, all but the heights, differs in all eight scenes:** start; camp; camp, back; sneak; swamp; dive; up again; night. `check` lists them as known. Nothing was recorded anew. When it is, the list in `check.mjs` and `?legs=off` go.
+- **How far people see out through the wider gate:** as far as the old stall place, so he can be noticed outside the gate.
+- The final chase from the camp to the swamp, over the new forecourt.
+- The test player's route: `slice` now goes to the cave by the nest and the trail, and back.
+- The pointer of the easy game, which leads by the nest and the trail, both ways.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.

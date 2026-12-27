@@ -15,7 +15,6 @@ import {
   MOUTH,
   NORTH,
   NEST_TRAIL,
-  RAISED,
   OUTLOOK,
   PASSAGE,
   PLUG,
@@ -35,7 +34,7 @@ import { warmEdge, warmHeight, warmMask } from './warmland';
 /** The caves and the bare rock around them, north of the clearing. Three places in a row: a wide place of bare rock under a waterfall, a dark hall with a painted wall, and behind it a terrace from which the volcano is seen. Shape only; where they and the ways to them are is in lines.ts. */
 export const FLOOR = 0.3,
   /** pictures lie between these two x on the painted wall and are this high */ MURAL = { x0: 8, x1: 32, h: 7 };
-const /* with the high ground it begins behind the nest */ WAY = RAISED ? [...NEST_TRAIL.points.slice(0, -2), ...TO_CAVES.points] : TO_CAVES.points,
+const /* it begins behind the nest */ WAY = [...NEST_TRAIL.points.slice(0, -2), ...TO_CAVES.points],
   HOMEWARD = [...NEST_TRAIL.points].slice(0, -1).reverse(),
   SOUTH = TO_SWAMP.points,
   NORTHWARD = [...SOUTH].reverse(),
@@ -43,7 +42,7 @@ const /* with the high ground it begins behind the nest */ WAY = RAISED ? [...NE
 /** the next bend of a way for somebody who is on it or not far from it, and not yet at its end */
 const onward = (x: number, z: number, w = WAY): P2 | null => {
   /* on the trail only whoever is on it: from the forest beside it one goes to where it begins */ let k = -1,
-    d = RAISED && z > CORNER_SOUTH.z + 3 && w !== SOUTH && w !== NORTHWARD ? 5 : 13;
+    d = z > CORNER_SOUTH.z + 3 && w !== SOUTH && w !== NORTHWARD ? 5 : 13;
   w.slice(1).forEach((b, i) => {
     const q = seg(x, z, w[i]!, b);
     if (q < d) [k, d] = [i + 1, q];
@@ -59,9 +58,9 @@ const roundThePond = (p: P2, to: P2): P2 | null => {
   if (to.x > SOUTH[2]!.x || p.x < SOUTH[2]!.x) return null;
   return bogged(p) && Math.hypot(p.x - NORTHWARD[0]!.x, p.z - NORTHWARD[0]!.z) > 6 ? NORTHWARD[0]! : onward(p.x, p.z, NORTHWARD);
 };
-/** With the high ground: from the road back to the nest there is only the trail. Null for whoever is not up there, or is off it */
+/** From the road back to the nest there is only the trail. Null for whoever is not up there, or is off it */
 export const homeward = (p: P2, to: P2): P2 | null => {
-  if (!RAISED || bogged(p) || p.x < NORTH.x || p.z < NORTH.z || p.x > TURNS.fern.x1 || to.x > TURNS.fern.x0 || to.z < TURNS.start - 4) return null;
+  if (bogged(p) || p.x < NORTH.x || p.z < NORTH.z || p.x > TURNS.fern.x1 || to.x > TURNS.fern.x0 || to.z < TURNS.start - 4) return null;
   if (p.z < TURNS.bend || (p.z < TURNS.corner && p.x > FORK.x + 5)) return FORK;
   return p.z < TURNS.corner ? CORNER_SOUTH : onward(p.x, p.z, HOMEWARD);
 };
@@ -106,13 +105,9 @@ export const lead = (p: P2, to: P2): P2 | null => {
   if (p.z > NORTH.z || p.x < NORTH.x) {
     if (to.z < NORTH.z && p.z < TURNS.start && p.x > FORK.x + 5) return FORK;
     if (to.z < NORTH.z) return onward(p.x, p.z) ?? (p.z > TURNS.start ? WAY[0]! : STEPS);
-    if (RAISED && to.x < TURNS.fern.x0) return homeward(p, { x: to.x, z: 0 }) ?? roundThePond(p, to);
+    if (to.x < TURNS.fern.x0) return homeward(p, { x: to.x, z: 0 }) ?? roundThePond(p, to);
     /* going home, or over to the swamp */ if (p.z < TURNS.bend && p.x > NORTH.x) return FORK;
     if (p.z < TURNS.fern.z && to.x > TURNS.fern.x0 && p.x < TURNS.fern.x1 && p.x > NORTH.x) return FERNWAY.points[0]!;
-    if (p.x > NORTH.x && p.x < TURNS.fern.x1 && !bogged(p)) {
-      if (p.z < TURNS.corner && to.x < TURNS.fern.x0) return CORNER_SOUTH;
-      /* into the camp only by its gate */ if (p.z < TURNS.camp.z && to.x < TURNS.camp.x && to.z < TURNS.camp.z) return WAY[1]!;
-    }
     return p.z > TURNS.start ? roundThePond(p, to) : null;
   }
   const a = zone(p),

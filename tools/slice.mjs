@@ -5,7 +5,7 @@ import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
 import { mkdirSync } from 'node:fs';
-import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NEST_TRAIL, NODE, RAISED, RUG as MAT, THROUGH_HALL, TO_CAVES } from '../src/world/lines.ts';
+import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NEST_TRAIL, NODE, RUG as MAT, THROUGH_HALL, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
   SHOTS = process.argv.includes('--shots');
@@ -209,7 +209,7 @@ const HOME = [0, 0.5],
   TRAIL = [-1.8, -14.6],
   xz = (p) => [p.x, p.z],
   STALL = xz(NODE.stall),
-  /* corners of the ways: to the caves without the steps, from the swamp, down from the outlook */ WALK = RAISED ? [...NEST_TRAIL.points.slice(0, -2), ...TO_CAVES.points] : TO_CAVES.points.slice(1),
+  /* corners of the ways: to the caves without the steps, from the swamp, down from the outlook */ WALK = [...NEST_TRAIL.points.slice(0, -2), ...TO_CAVES.points],
   ROAD = WALK.slice(0, -1).map(xz),
   /* from where the way from the swamp meets it, north */ NORTH = ROAD.slice(WALK.indexOf(FORK)),
   FERN = FERNWAY.points.map(xz),

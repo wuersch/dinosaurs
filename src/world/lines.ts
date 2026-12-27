@@ -6,10 +6,6 @@
 import type { P2 } from './ground';
 
 // ------------------------------------------------------------------ places
-/** The camp's high ground, and with it the ways round its gate, on trial: ?camp=wall in the address, or MORE='&camp=wall' for the tools */
-export const RAISED = /[?&]camp=wall\b/.test(
-  typeof location === 'undefined' ? ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.MORE ?? '') : location.search,
-);
 /** the nest, where every way begins */ export const HOME: P2 = { x: 0, z: 0 };
 export const /** radius of the first jungle; he can walk to 3.5 m from it */ WORLD = 27,
   /** radius of the open ground round the nest */ CLEARING = 9.6;
@@ -29,9 +25,7 @@ const C = (x: number, z: number): P2 => ({ x: CAMP.x + x, z: CAMP.z + z }),
   S = (x: number, z: number): P2 => ({ x: SWAMP.x + x, z: SWAMP.z + z });
 /** the one way into the camp, where the guard stands, and how much of the way he fills */
 export const GATE =
-    /* with the camp's high ground (?camp=wall) the opening is wider and lies further out, and he stands in the middle of it */ RAISED
-      ? { ...C(9.3, 13.65), r: 1.5, yaw: 0.66 }
-      : { ...C(9.55, 11.4), r: 1.5, yaw: 0.53 },
+    { ...C(9.3, 13.65), r: 1.5, yaw: 0.66 },
   /** a hole in the back of the camp to look through */ PEEK = C(-15.4, 1.4);
 export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 },
   /** where the swamp ends: all of it within the first radius, nothing beyond the second */ RIM = [20, 25.5] as const,
@@ -49,15 +43,11 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
   INSIDE = { x: 17.4, z: -92 },
   /** where he stands to look at the volcano */ VIEW = { x: 61, z: -101 },
   /** a bowl of rock with warm steam coming through it */ BOWL = { x: 67.6, z: -97.2 };
-/** where three ways part: a post says which is which. arms: to the right or left, and how much each one points up; the caves, the swamp, the camp */
+/** where three ways part: a post says which is which. arms: to the right or left, and how much each one points up; the caves, the swamp. None to the camp: no road leads there from here */
 export const CROSSPOST = {
   x: 14.4,
   z: -46.4,
-  /* on the high ground no road leads from here to the camp */ arms: { caves: [-1, -0.2], swamp: [1, 0.06], camp: RAISED ? null : [-1, 0.2] } as {
-    caves: [-1 | 1, number];
-    swamp: [-1 | 1, number];
-    camp: [-1 | 1, number] | null;
-  },
+  arms: { caves: [-1, -0.2], swamp: [1, 0.06] } as Record<'caves' | 'swamp', [-1 | 1, number]>,
 };
 /** north of z and east of x he is out on the bare rock, where the camp's affairs are far away */ export const NORTH = {
     z: -58,
@@ -137,14 +127,13 @@ export const BACK: Way = {
 };
 /** where the way from the swamp meets the people's road */ export const FORK: P2 = { x: 11.4, z: -44.3 },
   /** where the trail from the nest meets it, south of the end of the ridge */ CORNER_SOUTH: P2 = { x: 4.6, z: -31 };
-/** the people's road: from the gate of their camp round the end of the ridge and north. A long way, on purpose: nobody lives there */
+/** the people's road: from the foot of the camp's rock face north. A long way, on purpose: nobody lives there */
 export const TO_CAVES: Way = {
     id: 'caves',
-    name: "People's road, camp to caves",
+    name: "People's road to the caves",
     kind: 'people',
     points: [
-      /* with the high ground it does not go by the gate: it grows out of the trail from the nest */ ...(RAISED ? [] : [GATE, { x: -11.3, z: -26.4 }, { x: -5, z: -28.4 }]),
-      CORNER_SOUTH,
+      /* it does not go by the gate of the camp: it grows out of the trail from the nest */ CORNER_SOUTH,
       { x: 9.3, z: -37.4 },
       FORK,
       { x: 8.6, z: -57.5 },
@@ -167,7 +156,7 @@ export const TO_CAVES: Way = {
   /** from the north side of the swamp to the people's road, so that nobody has to go round by the nest */ FERNWAY: Way = {
     id: 'fernway',
     name: 'Swamp to caves',
-    /* with the high ground only a gap in the plants (user, 2026-12-27) */ kind: RAISED ? 'faint' : 'his',
+    /* only a gap in the plants (user, 2026-12-27) */ kind: 'faint',
     points: [
       { x: 42.5, z: -33.6 },
       { x: 38.4, z: -36.3 },
@@ -177,7 +166,7 @@ export const TO_CAVES: Way = {
       { x: 16, z: -43 },
       FORK,
     ],
-    trod: RAISED ? [0.4, 1.15] : [0.6, 1.4],
+    trod: [0.4, 1.15],
     green: true,
     lane: 2.6,
   };
@@ -186,9 +175,9 @@ export const NEST_TRAIL: Way = {
     id: 'hidden',
     name: 'Trail behind the nest to the road',
     kind: 'faint',
-    points: [{ x: 2, z: -7 }, { x: 0.2, z: -13.4 }, { x: 2.4, z: -19.6 }, { x: 5.2, z: -25 }, CORNER_SOUTH, /* on into the road, so that there is no corner */ ...(RAISED ? [{ x: 6.9, z: -34.4 }] : [])],
+    points: [{ x: 2, z: -7 }, { x: 0.2, z: -13.4 }, { x: 2.4, z: -19.6 }, { x: 5.2, z: -25 }, CORNER_SOUTH, /* on into the road, so that there is no corner */ { x: 6.9, z: -34.4 }],
     trod: [0.4, 1.15],
-    ...(RAISED ? { grows: { from: -10.5, to: -28.5, trod: [1.05, 1.9] as [number, number] } } : {}),
+    grows: { from: -10.5, to: -28.5, trod: [1.05, 1.9] },
     lane: 2.3,
   },
   TRAILS: Way[] = [
@@ -271,7 +260,6 @@ export const LAWNS = [
 ];
 /** stones with a red hand on them, along the people's road: somebody lives there */
 export const WAYMARKS = [
-  ...(RAISED ? [] : [{ x: -7.4, z: -30.9, yaw: 0.35 }]),
   /* seen from behind the nest it stands at the end of the trail */ { x: 4.4, z: -35, yaw: 0.1 },
   { x: 5.2, z: -59.8, yaw: 0.5 },
 ];
@@ -279,8 +267,7 @@ export const WAYMARKS = [
 export const TURNS = {
   /** further north than this, to the caves by the steps; else to where the road begins, at the camp */ start: -30,
   /** on the way home: back to the bend north of this, over to the swamp between the two */ bend: -47,
-  /** then to its corner north of this, and from there to the gate for whoever goes into the camp */ corner: -34,
-  camp: { x: -5, z: -24 },
+  /** then to its corner north of this */ corner: -34,
   fern: { z: -36, x0: 30, x1: 34 },
   /** from the steps homewards: past the rocks, then into the forest */ steps: { z: -66, to: { x: 11, z: -64 } },
   forest: { x: 7, z: -55 },
@@ -416,7 +403,7 @@ export const CRAGS: [number, number, number][] = [
   /* and beside them the two that close the ring to the south ridge */ [308.5, 17.6, 1.8],
   [315.2, 16.3, 1.6],
 ];
-/** The camp's high ground, only with ?camp=wall until it is final: by how many metres all of it lies higher, the foot of its rock face from the gate's right-hand stone round under the ring and on into the mountain, and the rest of its edge */
+/** The camp's high ground: by how many metres all of it lies higher, the foot of its rock face from the gate's right-hand stone round under the ring and on into the mountain, and the rest of its edge */
 export const HIGH = {
   up: 3,
   /* one calm line, after the user's drawing of 2026-12-27 */ face: (

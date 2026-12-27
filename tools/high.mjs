@@ -1,8 +1,7 @@
-// The camp's high ground (docs/MAP_PLAN.md, run 5b) from the road, from the gate and from above, with the game's own camera. usage: high <dir under captures> [--of=wall,now: now = the land without it] [--only=road,air] [--time=10] [--plain: fading with distance, as in the game; else in full colour]
+// The camp's high ground (docs/MAP_PLAN.md, run 5b) from the road, from the gate and from above, with the game's own camera. usage: high <dir under captures> [--only=road,air] [--time=10] [--plain: fading with distance, as in the game; else in full colour]
 import { open, sheet, mkdirSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
   opt = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
-  of = (opt('of') ?? 'wall').split(','),
   only = opt('only')?.split(','),
   dir = `captures/${out}`,
   /* x, z, heading, neck*/ SPOTS = {
@@ -20,75 +19,68 @@ const [out] = process.argv.slice(2),
   AIR = { air: [[9, 17, -10], [-3, 2, -39], 40], north: [[26, 24, -44], [0, 2, -66], 42], top: [[-6, 100, -55.4], [-6, 0, -56], 42] },
   cells = {};
 mkdirSync(dir, { recursive: true });
-let bad = [];
-for (const f of of) {
-  const { browser, page, errors } = await open({ query: '?skip' + (process.argv.includes('--plain') ? '' : '&coloured') + (f === 'now' ? '' : `&camp=${f}`), w: 1600, h: 900 });
-  await page.evaluate(() => {
-    dbg.story.noSave();
-    dbg.jump('stage');
-    const m = dbg.story.swamp;
-    m.mute();
-    m.man.update = () => {};
-  });
-  for (const [n, [x, z, yaw, ny, text]] of Object.entries(SPOTS)) {
-    if (only && !only.includes(n)) continue;
-    await page.evaluate(
-      ([x, z, yaw, ny, time]) => {
-        const g = dbg.game;
-        dbg.setTime(time);
-        dbg.teleport(x, z, yaw);
-        dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
-        for (let i = 0; i < 300; i++) g.step(1 / 60);
-        dbg.reveal(1);
-        dbg.step(1);
-        g.render();
-      },
-      [x, z, yaw, ny, +(opt('time') ?? 10)],
-    );
-    const png = await page.screenshot({ path: `${dir}/${f}_${n}.png` });
-    (cells[n] ??= []).push({ png, label: `${f}: ${text}` });
-  }
-  for (const [n, [from, to, fov]] of Object.entries(AIR)) {
-    if (only && !only.includes(n)) continue;
-    await page.evaluate(
-      ([from, to, fov]) => {
-        const g = dbg.game,
-          c = g.rig.cam;
-        if (!g.rig.locked) {
-          g.rig.locked = true;
-          g.pipe.scene.traverse((o) => {
-            const m = o.material;
-            if (!m?.fragmentShader?.includes('float farAt(vec3 w){')) return;
-            m.fragmentShader = m.fragmentShader.replace('float farAt(vec3 w){', 'float farAt(vec3 w){return 0.;');
-            m.vertexShader = m.vertexShader.replace('float nc=length(P0.xz-uCam.xz);', 'float nc=99.;');
-            m.needsUpdate = true;
-          });
-          g.world.far.brush = g.world.far.all = 90;
-          dbg.teleport(9, -52, 3);
-          for (let i = 0; i < 90; i++) g.step(1 / 60);
-        }
-        c.position.set(...from);
-        c.fov = fov;
-        c.near = 2;
-        c.far = 400;
-        c.lookAt(...to);
-        c.updateProjectionMatrix();
-        c.updateMatrixWorld();
-        g.rig.focus.set(...to);
-        dbg.reveal(1);
-        g.render();
-        g.render();
-      },
-      [from, to, fov],
-    );
-    const png = await page.screenshot({ path: `${dir}/${f}_${n}.png` });
-    (cells[n] ??= []).push({ png, label: `${f}: from above` });
-  }
-  bad.push(...errors);
-  if (f !== of[of.length - 1]) await browser.close();
-  else {
-    await sheet(browser, Object.values(cells).flat(), of.length, `${dir}/sheet.png`, 1900);
-    await browser.close();
-  }
+const { browser, page, errors } = await open({ query: '?skip' + (process.argv.includes('--plain') ? '' : '&coloured'), w: 1600, h: 900 });
+await page.evaluate(() => {
+  dbg.story.noSave();
+  dbg.jump('stage');
+  const m = dbg.story.swamp;
+  m.mute();
+  m.man.update = () => {};
+});
+for (const [n, [x, z, yaw, ny, text]] of Object.entries(SPOTS)) {
+  if (only && !only.includes(n)) continue;
+  await page.evaluate(
+    ([x, z, yaw, ny, time]) => {
+      const g = dbg.game;
+      dbg.setTime(time);
+      dbg.teleport(x, z, yaw);
+      dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
+      for (let i = 0; i < 300; i++) g.step(1 / 60);
+      dbg.reveal(1);
+      dbg.step(1);
+      g.render();
+    },
+    [x, z, yaw, ny, +(opt('time') ?? 10)],
+  );
+  const png = await page.screenshot({ path: `${dir}/${n}.png` });
+  (cells[n] ??= []).push({ png, label: text });
 }
-console.log('console errors', bad.length, bad.join('\n').slice(0, 1800));
+for (const [n, [from, to, fov]] of Object.entries(AIR)) {
+  if (only && !only.includes(n)) continue;
+  await page.evaluate(
+    ([from, to, fov]) => {
+      const g = dbg.game,
+        c = g.rig.cam;
+      if (!g.rig.locked) {
+        g.rig.locked = true;
+        g.pipe.scene.traverse((o) => {
+          const m = o.material;
+          if (!m?.fragmentShader?.includes('float farAt(vec3 w){')) return;
+          m.fragmentShader = m.fragmentShader.replace('float farAt(vec3 w){', 'float farAt(vec3 w){return 0.;');
+          m.vertexShader = m.vertexShader.replace('float nc=length(P0.xz-uCam.xz);', 'float nc=99.;');
+          m.needsUpdate = true;
+        });
+        g.world.far.brush = g.world.far.all = 90;
+        dbg.teleport(9, -52, 3);
+        for (let i = 0; i < 90; i++) g.step(1 / 60);
+      }
+      c.position.set(...from);
+      c.fov = fov;
+      c.near = 2;
+      c.far = 400;
+      c.lookAt(...to);
+      c.updateProjectionMatrix();
+      c.updateMatrixWorld();
+      g.rig.focus.set(...to);
+      dbg.reveal(1);
+      g.render();
+      g.render();
+    },
+    [from, to, fov],
+  );
+  const png = await page.screenshot({ path: `${dir}/${n}.png` });
+  (cells[n] ??= []).push({ png, label: 'from above' });
+}
+await sheet(browser, Object.values(cells).flat(), 2, `${dir}/sheet.png`, 1900);
+await browser.close();
+console.log('console errors', errors.length, errors.join('\n').slice(0, 1800));

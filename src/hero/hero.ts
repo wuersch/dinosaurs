@@ -5,7 +5,7 @@ import type { Intent } from '../core/input';
 import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
 import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain';
-import { FACE, PLAIN } from '../world/high';
+import { PLAIN } from '../world/high';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
@@ -55,7 +55,7 @@ const BODY = 0.88;
 /** how near the middle of a large thing he must be heading for it to stop him, as a share of its width with his; anywhere further out he walks round it */
 const HEAD_ON = 0.25;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
-/** on trial with the camp's high ground */ const TIRES = FACE && !PLAIN;
+/** uphill */ const TIRES = !PLAIN;
 export class Hero {
   /** 0 on the flat, 1 on the steepest way */ private climb = 0;
   readonly root = new THREE.Group();

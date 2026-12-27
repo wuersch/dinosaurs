@@ -1,6 +1,6 @@
 import { smooth } from '../core/rng';
 import { curve, noise2, seg, type P2 } from './ground';
-import { BACK, FERNWAY, HIGH, RAISED, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
+import { BACK, FERNWAY, HIGH, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
 /** The ways as they lie on the ground. One line for each, bent and swinging, and everything asks this one: what is painted, where he can walk, what grows beside it, the map and the check. */
 interface Laid {
   way: Way;
@@ -58,7 +58,7 @@ export function trodden(x: number, z: number): [open: number, earth: number] {
     );
     earth = Math.max(earth, o * (kind === 'people' ? 1 : soil ? smooth(soil[0], soil[1], z) : /* first only patches of it */ smooth(0.2, 0.95, g)));
   }
-  if (RAISED) {
+  {
     const { x: a, z: b, r } = HIGH.court,
       o = 1 - smooth(r - 0.9, r + 0.2, Math.hypot(x - a, z - b) + 1.5 * (noise2(x * 0.45 + 11, z * 0.45) - 0.5) + 0.4 * (noise2(x * 1.3, z * 1.3) - 0.5));
     open = Math.max(open, o);

@@ -47,7 +47,7 @@ When a test, a script or a shortcut into the middle of the game fails, suspect t
 - Don't edit `src/` or `public/` while a playthrough runs: Vite reloads the game under it.
 - Measure frame time and loading with a visible window and nothing else running, never with `HEADLESS=1`. If the machine is busy or the screen locked, say so and leave the check open.
 - The limit is 16.7 ms a frame. `reserve` gives the true cost; report the slowest frames too. Its numbers from before 2026-12-27 are too high.
-- After a change to `rock.ts`, or to the mountain, falls or tarn in `lines.ts`: `node tools/rock.mjs`. After one to `warmrock.ts`, `warmland.ts` or the warm lines: the same with `--of=warm`. `check` says when it was forgotten.
+- After a change to `rock.ts`, or to the mountain, falls or tarn in `lines.ts`: `node tools/rock.mjs`. After one to `warmrock.ts`, `warmland.ts` or the warm lines: the same with `--of=warm`. After one to `face.ts`, `high.ts`, `terrain.ts` or `HIGH`: with `--of=wall`. `check` says when it was forgotten.
 
 ## Tools you will use most
 
@@ -60,5 +60,5 @@ When a test, a script or a shortcut into the middle of the game fails, suspect t
 | `node tools/spot.mjs <name> "x,z,yaw"` | A quick picture of any place |
 | `node tools/slice.mjs` | The whole game with real keys. `--from=caves` and the like for a part; only the whole counts as proof |
 | `node tools/cheat.mjs` | Whether the shortcuts stay shut |
-| `node tools/reserve.mjs` | What a frame costs at nine spots |
+| `node tools/reserve.mjs` | What a frame costs at eleven spots |
 | `npm run map`, `npm run walk` | The world from above; every path on foot with pictures |

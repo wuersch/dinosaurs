@@ -32,6 +32,8 @@ const rows = await page.evaluate(
         home: [0, 0.5],
         mere: [46, -12.6],
         stall: [T.STALL.x, T.STALL.z + 3],
+        'before the gate': [T.GATE.x + 1.5, T.GATE.z + 2.5],
+        'road at the face': [7.5, -56],
         'camp edge': [T.CAMP.x + 7, T.CAMP.z + 9],
         'camp middle': [T.CAMP.x, T.CAMP.z + 2],
         'cave before': [T.STEPS.x + 1, T.STEPS.z],
