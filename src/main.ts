@@ -8,6 +8,7 @@ import { Sheet } from './render/sheet';
 import { U, makeNoise } from './render/glsl';
 import { castMaterials, heroMaterials } from './render/materials';
 import { fromWig } from './game/props';
+import { loadMountain } from './world/mountain';
 import { Clearing } from './world/clearing';
 import { Critters } from './world/critters';
 import { Hero } from './hero/hero';
@@ -65,7 +66,7 @@ export class Game {
   }
   async load() {
     U.uNoise.value = makeNoise();
-    const g = await loadModel('hero'),
+    const [g] = await Promise.all([loadModel('hero'), loadMountain()]),
       rng = new Rng(this.seed);
     this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1));
     const extra: THREE.SkinnedMesh[] = [];

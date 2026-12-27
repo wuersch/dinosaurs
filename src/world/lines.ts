@@ -274,7 +274,12 @@ export const TURNS = {
   /** from the steps homewards: past the rocks, then into the forest */ steps: { z: -66, to: { x: 11, z: -64 } },
   forest: { x: 7, z: -55 },
   /** before the mouth, outside */ door: { z: -85, out: { x: 20, z: -83.5 } },
-  /** in the hall, right of this the fire is in the way */ fire: 25,
+  /** in the hall the fire is in the way: right of this x round its east side, else round its west; then out by the middle of the mouth */ fire: {
+    x: 23,
+    east: { x: 24.4, z: -91.6 },
+    west: { x: 16.4, z: -95.5 },
+    out: { x: 19.8, z: -89.9 },
+  },
   /** behind the armoured one */ beyond: 53,
   /** the outlook, and the passage to it */ outlook: { x: 49, z: -87.5 },
   passage: { x: 34, z: -92 },

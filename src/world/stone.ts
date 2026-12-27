@@ -89,9 +89,19 @@ export const lead = (p: P2, to: P2): P2 | null => {
   if (a === 1)
     return b === 2
       ? { x: p.x < PLUG.x - 2.5 ? PLUG.x - 1 : TURNS.beyond, z: PLUG.z }
-      : p.x > TURNS.fire
-        ? INSIDE
-        : TURNS.door.out;
+      : /* round the fire: whoever is east of it goes along the south wall, whoever is behind it by the west; then out through the middle of the mouth */ p.x >
+            TURNS.fire.x ||
+          (p.x > FIRE.x && p.z > FIRE.z - 1.5)
+        ? p.z < TURNS.fire.east.z - 0.9
+          ? TURNS.fire.east
+          : p.z < TURNS.fire.out.z - 0.5
+            ? TURNS.fire.out
+            : TURNS.door.out
+        : p.z < FIRE.z + 1 && p.x > TURNS.fire.west.x + 1.6
+          ? TURNS.fire.west
+          : p.z < TURNS.fire.out.z - 0.5
+            ? TURNS.fire.out
+            : TURNS.door.out;
   return { x: PLUG.x - 1, z: PLUG.z };
 };
 /** metres to the edge of the two narrow ways and the grass beside them, negative on them. They are kept clear: even low things stand only at their edge. */

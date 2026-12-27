@@ -1,8 +1,9 @@
 // Everything that can be checked without playing: the rules, the tables, saves, and the same game twice. Exits with 1 if something is wrong. About 20 s.
-// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
+// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { URL_, readFileSync, writeFileSync } from './lib.mjs';
+import { madeWith, rockKey } from './rockkey.mjs';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
   accept = process.argv.includes('--accept'),
   root = new URL('..', import.meta.url),
@@ -515,6 +516,7 @@ const all = {
     for (const q of r) ok(`lines: ${q.id}: ${q.text}`, false);
     if (!r.length) ok('lines: every way and all the water is as it should be', true);
   };
+/* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey());
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

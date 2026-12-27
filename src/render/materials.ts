@@ -317,14 +317,15 @@ export const cliffMaterial = () =>
   float bh=front?behind(vW,m.r):0.; dens*=1.-.35*bh; ink*=1.-.6*bh; dens=soak(dens,rv)*wf; put(c,dens,ink*inf,m,0.); }`,
   });
 /** The rock of the mountain. how: laid down in beds, run down as sinter, or split into blocks; the paint is the same. hull: its ink line, which stands behind every edge that lies before something else. */
-export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number) =>
+export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number, uniforms?: Record<string, THREE.IUniform>) =>
   mat({
+    ...(uniforms ? { uniforms } : {}),
     side: hull ? THREE.BackSide : THREE.FrontSide,
-    vert: /* glsl */ `in vec4 aRock; in vec3 aBed; out vec3 vW,vN,vB; out vec4 vK; void main(){ vec3 w=position; ${
+    vert: /* glsl */ `in vec4 aRock; ${uniforms ? 'uniform vec3 uLow; uniform float uSize;' : 'in vec3 aBed;'} out vec3 vW,vN,vB; out vec4 vK; void main(){ vec3 w=${uniforms ? 'position*uSize+uLow' : 'position'}; ${
       hull
         ? `float px=pxAt(w), v=nz(w*.21).r; w+=normal*(1.2+2.4*smoothstep(.3,.7,v)+1.1*smoothstep(.2,-.7,normal.y))*clamp(px/40.,.5,1.3)*uRes.y/1080./px;`
         : ''
-    } vW=w; vN=normal; vK=aRock; vB=aBed; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    } vW=w; vN=normal; vK=aRock; vB=${uniforms ? 'vec3(0.,aRock.z*18.,0.)' : 'aBed'}; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
     frag: /* glsl */ `in vec3 vW,vN,vB; in vec4 vK;
  float line(float c,float w,float K){ return 1.-smoothstep(w*.4*K,w*K,min(fract(c),1.-fract(c))/max(fwidth(c),1e-5)); }
  float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }

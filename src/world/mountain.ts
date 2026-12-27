@@ -129,8 +129,51 @@ const sheets = (feet: Foot[]) => {
   g.computeVertexNormals();
   return g;
 };
-export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) => unknown, m: THREE.Material) {
+/* ------------------------------------------------ the beds, made ahead by rock.ts: node tools/rock.mjs */
+interface Head {
+  /** from corner, how many; from index, how many */ parts: [number, number, number, number][];
+  corners: number;
+  indices: number;
+  low: [number, number, number];
+  size: number;
+}
+let head: Head, data: ArrayBuffer, at: number;
+export async function loadMountain() {
+  if (TRY !== 'beds') return;
+  const r = await fetch('/assets/rock.bin');
+  if (!r.ok) throw new Error('rock.bin ' + r.status);
+  data = await r.arrayBuffer();
+  const n = new Uint32Array(data, 0, 1)[0]!;
+  head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n)));
+  at = 4 + n;
+}
+/** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
+function buildBeds(add: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh) {
+  const N = head.corners,
+    pos = new Uint16Array(data, at, N * 4),
+    nor = new Int8Array(data, at + N * 8, N * 4),
+    inf = new Uint16Array(data, at + N * 12, N * 4),
+    idx = new Uint16Array(data, at + N * 20, head.indices),
+    uniforms = { uLow: { value: new THREE.Vector3(...head.low) }, uSize: { value: head.size } },
+    paint = [rockMaterial('beds', 0, uniforms), rockMaterial('beds', 1, uniforms)];
+  for (const [v, n, i, m] of head.parts) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(v * 4, (v + n) * 4), 4, true));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(v * 4, (v + n) * 4), 4, true));
+    g.setAttribute('aRock', new THREE.BufferAttribute(inf.subarray(v * 4, (v + n) * 4), 4, true));
+    g.setIndex(new THREE.BufferAttribute(idx.subarray(i, i + m), 1));
+    const b = new THREE.Box3();
+    for (let k = v; k < v + n; k++)
+      b.expandByPoint(new THREE.Vector3(pos[k * 4]!, pos[k * 4 + 1]!, pos[k * 4 + 2]!).multiplyScalar(head.size / 65535));
+    b.translate(new THREE.Vector3(...head.low)).expandByScalar(0.3);
+    g.boundingBox = b;
+    g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+    for (const p of paint) add(g, p).frustumCulled = true;
+  }
+}
+export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh, m: THREE.Material) {
   if (!TRY) return void add(sheets(feet()), m);
+  if (TRY === 'beds') return buildBeds(add);
   const s = skin(TRY);
   console.info(`rock ${TRY}: ${Math.round(s.ms)} ms, ${s.geo.index!.count / 3} triangles`);
   add(s.geo, rockMaterial(TRY, 0));
