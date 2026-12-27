@@ -439,7 +439,19 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 
 **Starts with the nest, then stops:** I shrink the nest clearing and show the opening view with it, before the rest of the forest is sown. Then I wait for your answer.
 
-**Where it stands (2026-12-27): at the stop with the nest.** The clearing is about 13 by 9 m (`CLEARING` in `lines.ts`), with a bay towards the trail. What grows where it used to be is there in three looks, `?nest=a` low ferns (what one gets without the switch), `b` trunks, `c` tall leaves; the switch goes when the user has chosen. `node tools/nest.mjs <out>` shows them. Nothing else of this run is sown yet.
+**Where it stands (2026-12-27): sown, waiting for the user's review.** The user chose look B, trunks round the nest; the switch is gone. `CLEARING` is about 13 by 9 m with a bay towards the trail. The forest is in `deepwood.ts`, sown after everything else.
+
+| Done when | Result |
+|---|---|
+| 1. 18 m of forest | Nest to swamp 19.9 m (was 16.7). Nest to the camp's ring 24.2 m (was 20.4), but to the open ground before its gate only 17.5 m (was 13.8) |
+| 2. Pictures from the ground | He is found at once in all of them, say two fresh reviewers |
+| 3. `reserve`, 15 spots, 4 in the forest | The slowest spot 11.5 ms, its slowest tenth 11.9; the build before the run 11.5 and 11.9. Readings swing by about 1 ms |
+| 4. `slice` | Passes from a new save to the end, 0 console errors, caught 3 times |
+| 5. `census --move` | No plant more than 8 m away changes, the farthest 6.8 m, measured from the way as it is laid |
+| 6. Stream trail | Tried and shut again: he was held for more than 3 s in 46 of 112 pushes, by the old border. It opens with run 7 |
+| 7. Nothing solid in the water | `check` fails on it now. The exception goes by the swamp's water |
+
+**The two fresh reviewers** both named: grey rods in the air, trunks cut off flat at the foot, a treeless carpet of ferns south of the nest. The last two are settled. The rods are what the game leaves of a big tree when it fades before him (`ghostLine` in `materials.ts`): outlines and a hollow foot. That is older than this run, but more trees show it more often. Not changed here, since it is drawing and not planting.
 
 **Added by the user on 2026-12-27:**
 - The start of the trail at the nest stays readable: the gap between the two trunks and the open strip between them. Nothing is planted into it (`strip` in `homewood.ts`).
