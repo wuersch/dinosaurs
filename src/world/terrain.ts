@@ -5,7 +5,7 @@ import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
-import { FACE, high } from './high';
+import { earthAt, high, highDist, vergeEdge } from './high';
 import { ROCK, darkAt, rockMask } from './stone';
 import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
@@ -20,7 +20,7 @@ export function pondDist(x: number, z: number) {
 export const heightAt = (x: number, z: number) => land(x, z);
 /** side: the ground above the camp's face (0) or below it (1), also where the other one lies */
 export function land(x: number, z: number, side?: 0 | 1) {
-  const up = FACE && high(x, z, side);
+  const up = high(x, z, side);
   const r = Math.hypot(x, z);
   let h =
     (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.7 * smooth(3, 12, r) +
@@ -29,18 +29,23 @@ export function land(x: number, z: number, side?: 0 | 1) {
     const d = Math.hypot(x - CAMP.x, z - CAMP.z);
     /* a hollow: a floor sunk between rocks, its rim a man's height above it */ const floor =
       0.35 + 1.9 * smooth(10.5, 18, d) + (noise2(x * 0.16 + 9, z * 0.16) - 0.5) * 0.25;
-    h = h + (floor - h) * (1 - smooth(17, 26, d)) * (up ? up.rim : 1);
-    if (up) h += HIGH.up * up.lift;
+    h = h + (floor - h) * (1 - smooth(17, 26, d)) * up.rim;
+    h += HIGH.up * up.lift;
   }
   const p = pondDist(x, z);
   h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
   for (const g of GROUNDS) {
     const k = g.mask(x, z);
     if (k <= 0) continue;
-    const to = lerp(h, g.height(x, z), k);
+    const to = lerp(h, g.height(x, z) + (g === ROCK ? HIGH.up * up.lift : 0), k);
     /* where running water meets the swamp, the deeper ground wins: it must not fill them up */ h = g.surface
       ? lerp(to, Math.min(h, to), marshMask(x, z))
       : to;
+  }
+  if (up.on > 0) {
+    const d = Math.hypot(x - CAMP.x, z - CAMP.z),
+      R = HIGH.round;
+    h = lerp(h, R.y, up.on * 0.75 * smooth(R.from, R.to, d) * (1 - smooth(40, 52, d)) * smooth(-36, -28, x));
   }
   return h;
 }
@@ -93,13 +98,29 @@ export function edgeAt(x: number, z: number, trails = true) {
     ...Object.values(LANES).map((l) => seg(x, z, O, l.to) - l.r),
   );
   d = Math.min(d, laneEdge(x, z, trails), Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
+  d = Math.min(d, Math.hypot(x - HIGH.court.x, z - HIGH.court.z) - HIGH.court.r);
   for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
+/** the same for himself: he can also go up to the face of the camp's high ground. What is sown goes by edgeAt. */
+export const walkEdge = (x: number, z: number) => Math.min(edgeAt(x, z), vergeEdge(x, z));
+/** Beside the camp's gate and along its rock face the land has changed: whoever or whatever a save from before leaves in the rock, behind the ring's stones or in the overgrown strip goes to the nearest place he can walk to */
+export const reachable = (x: number, z: number, solid: { x: number; z: number; r: number }[]): [number, number] => {
+  const good = (x: number, z: number, room: number) => walkEdge(x, z) < -room && highDist(x, z) > 1.5;
+  if (x < -10.2 || x > 9 || z < -86 || z > -25 || highDist(x, z) < -3 || good(x, z, 0)) return [x, z];
+  for (let r = 0.5; r < 14; r += 0.5)
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2,
+        X = x + Math.sin(a) * r,
+        Z = z + Math.cos(a) * r;
+      if (good(X, Z, 0.7) && !solid.some((o) => Math.hypot(o.x - X, o.z - Z) < o.r + 1.7)) return [X, Z];
+    }
+  return [x, z];
+};
 /** Heading that leads straight out over the edge. */
 export function edgeOut(x: number, z: number) {
   const e = 0.15;
-  return Math.atan2(edgeAt(x + e, z) - edgeAt(x - e, z), edgeAt(x, z + e) - edgeAt(x, z - e));
+  return Math.atan2(walkEdge(x + e, z) - walkEdge(x - e, z), walkEdge(x, z + e) - walkEdge(x, z - e));
 }
 /** how wet the ground is on the way to the swamp, before the swamp begins: more and more over the last twelve metres */
 export const dampAt = (x: number, z: number) =>
@@ -155,11 +176,12 @@ export function buildTerrain() {
     const x = p.getX(i),
       z = p.getZ(i);
     p.setY(i, i < n0 ? heightAt(x, z) : sheet(x, z));
-    o[i * 4] = openness(x, z);
+    const soil = earthAt(x, z);
+    o[i * 4] = openness(x, z) * (1 - soil);
     o[i * 4 + 1] = pondDist(x, z);
-    o[i * 4 + 2] = rockMask(x, z);
+    o[i * 4 + 2] = rockMask(x, z) * (1 - soil);
     o[i * 4 + 3] = darkAt(x, z);
-    t[i * 2] = trodden(x, z)[1];
+    t[i * 2] = Math.max(trodden(x, z)[1], /* bare in the middle of it */ 0.9 * smooth(0.4, 0.55, noise2(x * 0.5 + 3, z * 0.5)) * smooth(0.3, 0.7, soil));
     t[i * 2 + 1] = dampAt(x, z);
     warm[i * 2] = glowAt(x, z);
     warm[i * 2 + 1] = warm[i * 2]! > 0 ? 1 - Math.min(1, hotAt(x, p.getY(i), z) / 1.6) : 0;

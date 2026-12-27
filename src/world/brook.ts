@@ -40,7 +40,7 @@ const pointer = (P: Pen, r: Rng, y: number, dir: 1 | -1, tilt: number, w: number
   return (a: number, q: number, z = 0.155): [number, number, number] => [X + a * c - q * s, y + a * s + q * c, z];
 };
 Object.assign(SPECIES, {
-  /** swamp to the right, the caves up and to the left, the camp down and to the left, as one sees it from the south */ crosspost:
+  /** swamp to the right, the caves up and to the left, as one sees it from the south */ crosspost:
     {
       look: stone(2.6, 0.9),
       variants: 1,
@@ -87,15 +87,6 @@ Object.assign(SPECIES, {
             5,
             3,
           );
-        /* the camp: the drum */ q = pointer(P, r, 0.86, ...CROSSPOST.arms.camp, 0.8, 0.33);
-        P.blob(q(0.02, -0.06, 0.14), [0.3, 0.2, 0.04], r, 0, 11, -9, 4);
-        P.blob(q(0.02, 0.12, 0.165), [0.32, 0.09, 0.035], r, 0, 17, -9, 4);
-        P.tube(
-          [-0.25, -0.16, -0.07, 0.02, 0.11, 0.2, 0.29].map((x, i) => q(x, i % 2 ? 0.03 : -0.17, 0.19)),
-          [0.022, 0.022, 0.022, 0.022, 0.022, 0.022, 0.022],
-          5,
-          9,
-        );
       },
     },
   flatstone: {

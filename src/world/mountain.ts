@@ -4,7 +4,6 @@ import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
 import { type P2 } from './ground';
 import { heightAt } from './terrain';
-import { FACE } from './high';
 import { faceBodies } from './face';
 import { rockMaterial, rockShade } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
@@ -61,7 +60,7 @@ interface Made {
   data: ArrayBuffer;
   at: number;
 }
-let mountain: Made, warm: Made, high: Made | undefined;
+let mountain: Made, warm: Made, high: Made;
 const load = async (name: string): Promise<Made> => {
   const r = await fetch(`/assets/${name}.bin`);
   if (!r.ok) throw new Error(`${name}.bin ${r.status}`);
@@ -70,7 +69,7 @@ const load = async (name: string): Promise<Made> => {
   return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
 };
 export async function loadMountain() {
-  [mountain, warm, high] = await Promise.all([load('rock'), load('warm'), FACE && load(FACE)]);
+  [mountain, warm, high] = await Promise.all([load('rock'), load('warm'), load('wall')]);
 }
 type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
@@ -103,7 +102,7 @@ function build({ head, data, at }: Made, add: Add, lifts: boolean, dark?: THREE.
 export const buildMountain = (add: Add, dark: THREE.Scene) => {
   build(mountain, add, true);
   build(warm, add, false, dark);
-  if (high) build(high, add, true, dark, true);
+  build(high, add, true, dark, true);
 };
 export const theFall = () => mountain.head.water;
 /** Bodies along the foot: with these alone nobody gets in or out but by its two holes. */
@@ -122,6 +121,6 @@ export const rocks = (): Obstacle[] => {
       /* under a high one he stops before his head is in it */ o.push({ x: x + u * Math.cos(w), z: z + u * Math.sin(w), r: b + (top > 2 ? 0.7 : 0), big: true, push: false });
     }
   }
-  if (FACE) o.push(...faceBodies(FACE));
+  o.push(...faceBodies());
   return o;
 };

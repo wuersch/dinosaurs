@@ -11,7 +11,7 @@ import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
 import { CROC, TRAPS } from '../world/marsh';
-import { lead, upNorth } from '../world/stone';
+import { homeward, lead, upNorth } from '../world/stone';
 import {
   atWindow,
   STOVE,
@@ -34,7 +34,7 @@ import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { FACE, highDist } from '../world/high';
+import { highDist } from '../world/high';
 import { CAMP, STALL, SHORE, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
 /** The totem: how high it is, by how much it leans once it is hit, and where to: away from the drum, or the loop would fall off by itself. How high his mouth has to go to lift the loop over the top */
 const TOP = 3.4,
@@ -267,7 +267,7 @@ export class Jungle implements Region {
   // ---------------------------------------------------------------- what the player may do right now
   /** on the road under the face of the camp's high ground the camera looks up past him, to the camp */ get rise() {
     const { x, z } = this.s.g.hero.pos;
-    return FACE && x > -8 && x < 9 && z < -26 && z > -44 && highDist(x, z) > 0 ? 6 : 0;
+    return x > -8 && x < 9 && z < -26 && z > -50 && highDist(x, z) > 0 ? 6 : 0;
   }
   get busy() {
     return this.midway || this.nap >= 0;
@@ -1057,8 +1057,7 @@ export class Jungle implements Region {
   isIn(x: number, z: number) {
     return (
       Math.hypot(x - CAMP.x, z - CAMP.z) < 17.5 &&
-      (x - GATE.x) * Math.sin(GATE.yaw) + (z - GATE.z) * Math.cos(GATE.yaw) < 0 &&
-      /* the outside of the south ridge is not the camp */ !(z > CAMP.z + 14.2)
+      (x - GATE.x) * Math.sin(GATE.yaw) + (z - GATE.z) * Math.cos(GATE.yaw) < 0
     );
   }
   private finale(dt: number, it: Intent, at: (T: number, t: number) => boolean) {
@@ -1444,6 +1443,8 @@ export class Jungle implements Region {
   private toGate(i: Icon): [{ x: number; z: number }, Icon] | null {
     const p = this.s.g.hero.pos,
       front = { x: GATE.x + 2.6, z: GATE.z + 4.4 };
+    /* from the road to the cave there is only the trail back to the nest */ const back = homeward(p, GATE);
+    if (back) return [back, i];
     if (p.x < WESTWARD.x) return [WESTWARD.by, i];
     return Math.hypot(p.x - front.x, p.z - front.z) > 5 ? [front, i] : [GATE, i];
   }

@@ -4,6 +4,7 @@ import type { Intent } from '../core/input';
 import { DUSK, darkness, isNight } from '../core/clock';
 import { clamp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
+import { reachable } from '../world/terrain';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { Page } from '../ui/page';
 import { Cast } from './cast';
@@ -163,13 +164,17 @@ export class Session {
       }
     let [x, z] = s.hero;
     for (const r of this.regions) [x, z] = r.shelter?.(x, z) ?? [x, z];
+    [x, z] = reachable(x, z, g.world.obstacles);
     g.hero.teleport(x, z, s.hero[2]);
     g.rig.snap(g.hero);
     for (const [id, at, lx, lz] of s.loot) {
       const l = this.loot.find((q) => q.spot.id === id);
       if (!l) continue;
       l.at = at;
-      if (at === 'ground') l.p.set(lx, floorAt(lx, lz) + 0.25, lz);
+      if (at === 'ground') {
+        const [X, Z] = reachable(lx, lz, g.world.obstacles);
+        l.p.set(X, floorAt(X, Z) + 0.25, Z);
+      }
     }
     for (const r of this.regions) r.settle();
   }

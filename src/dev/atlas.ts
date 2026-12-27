@@ -11,7 +11,7 @@ import { streamDist } from '../world/stream';
 import * as K from '../world/lines';
 import { CAMP, FALLS, FORDS, GATE, GLADE, HOLLOW, PEEK, POND, STALL, WORLD, type Way } from '../world/lines';
 import { lineOf } from '../world/ways';
-import { depthAt, edgeAt, edgeOut, heightAt, openness, pondDist } from '../world/terrain';
+import { depthAt, walkEdge as edgeAt, edgeOut, heightAt, openness, pondDist } from '../world/terrain';
 
 /** half his width when he bumps into something, as BODY in hero.ts */ const BODY = 0.88;
 const CELL = 0.4;

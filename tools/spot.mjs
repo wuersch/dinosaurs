@@ -1,4 +1,4 @@
-// Quick look at any places, one window, one sheet. usage: spot out "x,z,yaw,neckY,hour;..." [--query=&camp=wall: more for the address] ; swamp-relative with a leading s: "s0,3,1"
+// Quick look at any places, one window, one sheet. usage: spot out "x,z,yaw,neckY,hour;..." [--query=&coloured: more for the address] ; swamp-relative with a leading s: "s0,3,1"
 import { open, sheet } from './lib.mjs';
 import { SWAMP } from '../src/world/lines.ts';
 const [out, list] = process.argv.slice(2),

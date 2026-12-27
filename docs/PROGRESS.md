@@ -53,7 +53,7 @@ Two `shots` runs of the same code are not pixel-identical, because the game runs
 
 Added with the one story for camp and swamp:
 - `slice`: the whole chain from a new save; `--from=caves|swamp|volcano|camp` starts later. `cheat`: the shortcuts that must not work; `--part=camp|drum|caves` runs a third of it. `tools/bog.mjs` and `tools/den.mjs` hold what they share.
-- `reserve`: true ms per frame and what is left of 16.7 at nine spots (corrected on 2026-12-27, older numbers were too high, see MAP_PLAN, run "rock"). `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
+- `reserve`: true ms per frame and what is left of 16.7 at eleven spots (corrected on 2026-12-27, older numbers were too high, see MAP_PLAN, run "rock"). `--compare`: draw range and anti-aliasing against each other. `--at=stall,camp` for some spots only.
 - `feel`: how often rocks stop him, from how far his steps wake a sleeper, how often a prompt lies on his body. Fixed steps, 7 s.
 - `story`: old saves (version 3) in six states, saves from places that are rock now, egg and bread come back when lost, what granny takes. Fixed steps, no walking.
 
@@ -64,9 +64,12 @@ Added with the mountain:
 Added with the closed ring (run 5b):
 - `ring`: floods the ground from the nest with the gate shut, then walks against the stone ring from every side with the border switched off. Only the gate may let him in. `--flood` only the first part, `--map` draws every walk. Two browsers side by side, about 45 s.
 
-Added with the camp's high ground (on trial, `?camp=wall` or `?camp=steps`):
-- `high <dir>`: the face from the road, the gate and above, both ways side by side; `--of=now` the land without it.
-- `rock --of=wall`, `--of=steps` make the two faces. `MORE='&camp=wall'` before any tool that opens the game adds to its address.
+Added with the camp's high ground (run 5b):
+- `high <dir>`: the face and the gate from the road, from the way up and from above, one sheet.
+- `rock --of=wall`: makes the face into `wall.bin`, after a change to `face.ts`, `high.ts`, `terrain.ts` or `HIGH` in `lines.ts`. `MORE='&coloured'` before any tool that opens the game adds to its address.
+- <http://localhost:5173/gray.html>: mountain, land, face and ring in plain gray, to work on their form. Every stone can be moved, turned, scaled and marked as deleted; "Copy changes" gives the positions as text.
+- `check` compares with the stored trace without heights (`?legs=off`). All eight scenes are listed there as known to differ, so the trace proves nothing until the gameplay run records it anew.
+- `reserve` also measures before the gate and on the road along the face.
 
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
