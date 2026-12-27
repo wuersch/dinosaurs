@@ -26,27 +26,24 @@ const r = await page.evaluate(async ([err, of]) => {
   for (let i = 0; i < n; i++) A.set([s.nor[i * 3], s.nor[i * 3 + 1], s.nor[i * 3 + 2], s.rock[i * 4], s.rock[i * 4 + 1], s.beds[i] / 18], i * W);
   /* left out: what lies under the ground, and inside the hall what faces north, away from everybody who could look in */ const { heightAt } = await import('/src/world/terrain.ts'),
     { HALL } = await import('/src/world/lines.ts'),
-    seen = [];
+    seen = [],
+    /* nothing may hang in the air: beds that break off along their own lines leave slivers that touch nothing. Of the mountain only the one great piece stays; round the warm ground each rock and each rim is a piece of its own */ up = Int32Array.from({ length: n }, (_, i) => i),
+    root = (v) => {
+      while (up[v] !== v) v = up[v] = up[up[v]];
+      return v;
+    },
+    sizes = new Map();
+  for (let i = 0; i < s.idx.length; i += 3) for (const k of [1, 2]) up[root(s.idx[i])] = root(s.idx[i + k]);
+  for (let i = 0; i < s.idx.length; i += 3) sizes.set(root(s.idx[i]), (sizes.get(root(s.idx[i])) ?? 0) + 1);
+  const least = of === 'warm' ? 700 : Math.max(...sizes.values()),
+    loose = [...sizes.values()].filter((v) => v < least).length;
   for (let i = 0; i < s.idx.length; i += 3) {
+    if (sizes.get(root(s.idx[i])) < least) continue;
     const t = [s.idx[i], s.idx[i + 1], s.idx[i + 2]],
       in_ = (v) => s.pos[v * 3] > 0 && s.pos[v * 3] < HALL.b.x + 12.5 && s.pos[v * 3 + 1] < 12.5 && s.pos[v * 3 + 2] < -90.5 && s.pos[v * 3 + 2] > -113.5 && s.rock[v * 4 + 1] > 0.5;
     if (t.every((v) => s.pos[v * 3 + 1] < heightAt(s.pos[v * 3], s.pos[v * 3 + 2]) - 0.3)) continue;
     if (t.every((v) => in_(v) && s.nor[v * 3 + 2] < -0.35)) continue;
     seen.push(...t);
-  }
-  if (of === 'warm') {
-    /* no loose slivers: every piece needs a certain size */ const up = Int32Array.from({ length: n }, (_, i) => i),
-      root = (v) => {
-        while (up[v] !== v) v = up[v] = up[up[v]];
-        return v;
-      },
-      size = new Map();
-    for (let i = 0; i < seen.length; i += 3) for (const k of [1, 2]) up[root(seen[i])] = root(seen[i + k]);
-    for (let i = 0; i < seen.length; i += 3) size.set(root(seen[i]), (size.get(root(seen[i])) ?? 0) + 1);
-    const keep = [];
-    for (let i = 0; i < seen.length; i += 3) if (size.get(root(seen[i])) > 700) keep.push(seen[i], seen[i + 1], seen[i + 2]);
-    seen.length = 0;
-    for (const v of keep) seen.push(v);
   }
   const scale = M.getScale(s.pos, 3),
     near = Uint8Array.from({ length: n }, (_, v) => +(of === 'warm' || s.pos[v * 3 + 1] < 15 && (s.pos[v * 3 + 2] > -94 || (s.pos[v * 3] > 43 && s.pos[v * 3 + 2] > -110)))),
@@ -92,7 +89,7 @@ const r = await page.evaluate(async ([err, of]) => {
     if (seen.size > 65535) throw new Error('part too large');
     parts.push([v0, seen.size, i0, l.length]);
   }
-  return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: of === 'warm' ? {} : K.water(), ms: performance.now() - t0 };
+  return { full, loose, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: of === 'warm' ? {} : K.water(), ms: performance.now() - t0 };
 }, [err, of]);
 await browser.close();
 if (r.water.sunk) throw new Error(`the water lies in the rock at ${r.water.sunk} places`);
@@ -114,5 +111,5 @@ const B = (T, a) => Buffer.from(T.from(a).buffer),
   file = Buffer.concat([n, Buffer.from(head), B(Uint16Array, pos), B(Int8Array, nor), B(Uint16Array, inf), B(Uint16Array, idx)]);
 writeFileSync(`public/assets/${of === 'warm' ? 'warm_' + which : 'rock'}.bin`, file);
 console.log(
-  `${r.full} triangles, ${r.seen} of them can be seen, thinned to ${idx.length / 3} (at most ${r.e.toFixed(3)} m off), ${pos.length / 4} corners, ${(file.length / 1024).toFixed(0)} KB, made in ${(r.ms / 1000).toFixed(1)} s`,
+  `${r.full} triangles, ${r.loose} loose pieces left out, ${r.seen} of them can be seen, thinned to ${idx.length / 3} (at most ${r.e.toFixed(3)} m off), ${pos.length / 4} corners, ${(file.length / 1024).toFixed(0)} KB, made in ${(r.ms / 1000).toFixed(1)} s`,
 );
