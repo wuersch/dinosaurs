@@ -294,7 +294,7 @@ export const PICTURES = {
   uRun: { value: 0 },
   /** how much of the waiting picture is painted, 0..1 */ uDone: { value: 0 },
 };
-/** The wall of the hall. vK: height of the wall, how far up it, -, metres along */
+/** The wall of the hall. vK: height of the wall, how far up it, which bed, metres along */
 export const cliffMaterial = () =>
   mat({
     side: THREE.DoubleSide,
@@ -305,8 +305,9 @@ export const cliffMaterial = () =>
   vec3 N=normalize(gl_FrontFacing?vN:-vN); float wf=mix(washFade(vW,n.r),1.,max((1.-uCave)*smoothstep(48.,24.,farAt(vW)),.55)), inf=max(inkFade(vW,n.a),.5); float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+N.xz*2.5)),n.a); /* from outside it is only the dark in the hole, and comes with the mouth */ rv=max(rv,(1.-uCave)*washIn(mouthAt(),n.a));
   vec3 L=normalize(vec3(0.,1.4,0.)+vec3(uSph[1].x,0.,-94.)-vW); float lit=dot(N,L)+(m.r-.5)*.5, shade=smoothstep(.30,-.10,lit), top=smoothstep(.55,.85,lit);
   vec3 warm=vec3(.80,.66,.49), cool=vec3(.55,.47,.44); float blot=smoothstep(.50,.55,n.b+(m.a-.5)*.16); vec3 c=mix(warm,cool,blot*.55+shade*.45); float chalk=0.; float dens=.16+.18*blot+.42*shade-.10*top+.14*smoothstep(.55,.59,m.b)+.10;
-  /* water has run down it for ten thousand years */ float st=nz(vec3(vW.x*.23+vW.z*.11,vW.y*.018,vW.z*.23)).a, s2=nz(vec3(vW.x*.7,vW.y*.03,vW.z*.7)).a; float run=smoothstep(.56,.62,st+(f.a-.5)*.05)*smoothstep(.05,.45,vK.y)+.55*smoothstep(.62,.66,s2); c=mix(c,vec3(.46,.36,.32),run*.7); dens+=.34*run;
-  /* joints: long upright ones, and shells that have split off */ float a1=nz(vec3(vW.x*.13+vW.z*.07,vW.y*.022,vW.z*.13)+.31).a, a2=nz(vec3(vW.x*.06,vW.y*.10,vW.z*.06)+.7).a; float ink=(1.-smoothstep(.7*K,2.3*K,abs(a1-.5)/max(fwidth(a1),1e-5)))*step(.40,m.a)*.85; ink=max(ink,(1.-smoothstep(.6*K,1.9*K,abs(a2-.52)/max(fwidth(a2),1e-5)))*step(.46,m.g+.0)*.7); ink=max(ink,hatch(vW,abs(N.x)>abs(N.z)?normalize(vec3(.15,.7,.7)):normalize(vec3(.6,.75,.2)),px,shade,m.a)*shade*(abs(N.x)>abs(N.z)?.36:.6));
+  float tu=smoothstep(37.,41.,vW.x+(m.r-.5)*3.); /* 1 in the tunnel: there it is the mountain's beds */
+  /* water has run down it for ten thousand years */ float st=nz(vec3(vW.x*.23+vW.z*.11,vW.y*.018,vW.z*.23)).a, s2=nz(vec3(vW.x*.7,vW.y*.03,vW.z*.7)).a; float run=smoothstep(.56,.62,st+(f.a-.5)*.05)*smoothstep(.05,.45,vK.y)+.55*smoothstep(.62,.66,s2); run*=1.-.85*tu; c=mix(c,vec3(.46,.36,.32),run*.7); dens+=.34*run;
+  /* joints: long upright ones, and shells that have split off */ float a1=nz(vec3(vW.x*.13+vW.z*.07,vW.y*.022,vW.z*.13)+.31).a, a2=nz(vec3(vW.x*.06,vW.y*.10,vW.z*.06)+.7).a; float ink=(1.-smoothstep(.7*K,2.3*K,abs(a1-.5)/max(fwidth(a1),1e-5)))*step(.40,m.a)*.85; ink=max(ink,(1.-smoothstep(.6*K,1.9*K,abs(a2-.52)/max(fwidth(a2),1e-5)))*step(.46,m.g+.0)*.7); ink*=1.-tu; if(tu>0.){ float bi=floor(vK.z), bu=fract(vK.z), bh=fract(sin(bi*127.1+11.7)*43758.5453); vec3 bt=bh<.34?vec3(.93,.84,.68):bh<.62?vec3(.82,.76,.67):bh<.84?vec3(.90,.73,.50):vec3(.80,.52,.34); c=mix(c,mix(bt,vec3(.55,.60,.65),shade*.7),tu*.85); dens+=.16*bh*tu; float bl=1.-smoothstep(1.*K,2.6*K,min(bu,1.-bu)/max(fwidth(vK.z),1e-5)); ink=max(ink,bl*step(.34,m.a)*tu); dens+=.22*tu*smoothstep(.30,.0,bu+(f.a-.5)*.2); } ink=max(ink,hatch(vW,abs(N.x)>abs(N.z)?normalize(vec3(.15,.7,.7)):normalize(vec3(.6,.75,.2)),px,shade,m.a)*shade*(abs(N.x)>abs(N.z)?.36:.6));
   if(vK.y>=0.){ float e=(1.-vK.y)*vK.x*px; ink=max(ink,1.-smoothstep(1.6*K,3.4*K,e)); }
   if(vW.z<${fl(WALL + 0.9)}){ vec2 u=vec2((vW.x-${fl(MURAL.x0)})/${fl(MURAL.x1 - MURAL.x0)},(vW.y-${fl(FLOOR)})/${fl(MURAL.h)}); float calm_=smoothstep(-.02,.03,u.x)*smoothstep(1.02,.97,u.x)*smoothstep(1.05,.85,u.y); ink*=1.-.75*calm_; dens*=1.-.35*calm_; c=mix(c,vec3(.90,.76,.55),calm_*.6);
    if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ u+=(f.ra-.5)*vec2(.0011,.0045); vec4 q=texture(uMural,u); { vec2 h=vec2((vW.x-${fl(HERD.x0)})/${fl(HERD.x1 - HERD.x0)},(vW.y-${fl(HERD.y0)})/${fl(HERD.y1 - HERD.y0)}); if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.){ vec4 g=texture(uHerd,vec2(h.x,(h.y+3.-mod(floor(uRun),4.))*.25)); q=mix(q,g,g.a); } }
@@ -330,7 +331,7 @@ export const rockMaterial = (hull: number, uniforms: Record<string, THREE.IUnifo
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
   if((vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
   /* the colour climbs up the rock with an edge that wanders from height to height, so that it leaves no white holes */ vec2 wo=vW.xz+(vec2(nz(vW*vec3(.012,.11,.012)+.4).a,nz(vW*vec3(.012,.11,.012)+.9).a)-.5)*10.+(vec2(m.a,m.r)-.5)*1.6; float rv=max(washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a),(1.-uCave)*smoothstep(.10,.16,vK.y+(m.r-.5)*.2)*washIn(mouthAt(),n.a)), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
-  ${hull ? `put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
+  ${hull ? `/* where the rock before him is gone one would look at the back of its ink */ if(uGone>.2&&vW.x>40.) discard; put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
   float mid=smoothstep(.60,.55,lit), shade=smoothstep(.24,.18,lit), under=smoothstep(.56,.62,occ+.16*smoothstep(.1,-.6,N.y)), flat_=smoothstep(.62,.76,N.y+(m.a-.5)*.25);

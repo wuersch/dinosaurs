@@ -467,8 +467,10 @@ export const CLIFFS: Record<'hall', [number, number][]> = {
     [31.6, WALL],
     [35.4, -106.4],
     [38.2, -103.6],
-    [40.6, -101.8],
-    [48.6, -101.7],
+    [40.6, -101.9],
+    [44.4, -102.2],
+    [47.2, -103.6],
+    [48.4, -105.6],
   ],
 };
 /** what stands south of z and west of x before the cliff lifts off the page with it once he is inside */ export const LIFTS = {

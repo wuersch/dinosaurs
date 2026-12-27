@@ -9,6 +9,7 @@ import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
 import { buildMountain, rocks } from './mountain';
+import { bedAt, lean, relief } from './rock';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
@@ -17,25 +18,26 @@ const G = 20,
   RED = 24,
   stone = (tall: number, hull = 1.15) => ({ stiff: 1, tall, veins: 0, hull, lean: -1 });
 const KIND: Record<string, Species> = {
-  // half a dome, as if somebody had cut the mountain with a wire
+  // what is left standing of the mountain's own beds: thick ones and thin ones, wider at the top than at the foot
   dome: {
     look: stone(5.5, 1.5),
     variants: 3,
     radius: 2.6,
     tints: [G],
     build: (P, r) => {
-      const at = P.p.length;
-      P.blob([0, 0.2, 0], [2.9, 5.2, 2.5], r, 0.07, G, -0.6, 14);
-      const cut = r.range(0.7, 1.3);
-      for (let i = at; i < P.p.length; i += 3)
-        if (P.p[i + 2]! > cut) {
-          P.p[i + 2] = cut + (P.p[i + 2]! - cut) * 0.12;
-          P.n[i] = P.n[i]! * 0.3;
-          P.n[i + 1] = 0.12;
-          P.n[i + 2] = 0.95;
-        }
-      for (let k = 0; k < 5; k++)
-        P.blob([r.range(-2.6, 2.6), 0.1, r.range(1.0, 2.0)], [r.range(0.4, 0.9), r.range(0.3, 0.7), 0.45], r, 0.1, G, -0.5, 6, 7);
+      let y = -0.5,
+        x = 0;
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const soft = i % 2 === 1,
+          h = soft ? r.range(0.5, 0.75) : r.range(1.25, 1.75),
+          w = (soft ? 1.65 : 2.1) + 0.16 * i + r.range(-0.12, 0.2);
+        x += r.range(-0.16, 0.16);
+        P.blob([x, y + h / 2, r.range(-0.1, 0.1)], [w, h * 0.72, w * 0.84], r, 0.06, G, -0.6, 10, 14);
+        y += h * 0.88;
+      }
+      for (let k = 0; k < 4; k++)
+        P.blob([r.range(-2.4, 2.4), 0.1, r.range(1.2, 2.0)], [r.range(0.4, 0.8), r.range(0.3, 0.55), 0.45], r, 0.1, G, -0.5, 6, 7);
     },
   },
   block: {
@@ -523,7 +525,6 @@ function sheet(
   pts: [number, number][],
   h: (s: number, x: number) => number,
   foot: (x: number) => number,
-  kind: number,
   flat: (x: number, z: number) => number,
 ) {
   const c = new THREE.CatmullRomCurve3(
@@ -533,7 +534,7 @@ function sheet(
     ),
     L = c.getLength(),
     n = Math.round(L / 0.42),
-    m = 26,
+    m = 40,
     pos: number[] = [],
     nor: number[] = [],
     inf: number[] = [],
@@ -552,9 +553,10 @@ function sheet(
         calm = flat(q.x, q.z) * (1 - smooth(6.6, 8, y)),
         /* pillars side by side, shells split off, a brow at the top */ bulge =
           0.75 * Math.pow(Math.abs(Math.sin(s * 0.62 + 1.3 * noise2(s * 0.2, 3))), 0.6) +
-          1.1 * (noise2(s * 0.28 + kind * 9, y * 0.16) - 0.5) +
+          1.1 * (noise2(s * 0.28, y * 0.16) - 0.5) +
           0.35 * (noise2(s * 0.8, y * 0.5 + 4) - 0.5),
-        o = bulge * (1 - 0.94 * calm) - 0.5 * smooth(0.72, 1, v) * (1 - calm) + (1 - smooth(0, 0.12, v)) * 0.35 * (1 - calm);
+        /* in the tunnel it is made of the mountain's beds */ beds = smooth(37, 41, q.x),
+        o = beds * 1.1 * relief(q.x, y, q.z) + (1 - beds) * (bulge * (1 - 0.94 * calm) - 0.5 * smooth(0.72, 1, v) * (1 - calm) + (1 - smooth(0, 0.12, v)) * 0.35 * (1 - calm));
       return [q.x + ox * o, y, q.z + oz * o] as P3;
     };
   for (let i = 0; i <= n; i++)
@@ -569,7 +571,7 @@ function sheet(
           .normalize();
       pos.push(...p);
       nor.push(k.x, k.y, k.z);
-      inf.push(h((i / n) * L, p[0]), j / m, kind, p[0]);
+      inf.push(h((i / n) * L, p[0]), j / m, bedAt(p[1] - lean(p[0], p[2])), p[0]);
       if (i < n && j < m) {
         const q = i * (m + 1) + j;
         idx.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2);
@@ -595,7 +597,7 @@ export function caveRock(scene: THREE.Scene) {
     top = (s: number) => 10.2 + 1.3 * noise2(s * 0.22, 1) + 0.8 * Math.abs(Math.sin(s * 0.31)),
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
-  add(sheet(CLIFFS.hall, top, ground, 0, flat), m);
+  add(sheet(CLIFFS.hall, top, ground, flat), m);
   buildMountain(add);
   // geysers
   const N = 90,

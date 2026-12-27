@@ -29,15 +29,15 @@ export const noise3 = (x: number, y: number, z: number) => {
 const BEDS = [1.5, 0.8, 2.0, 1.2, 0.7, 2.3, 1.0, 1.7, 0.7, 2.5, 1.3, 0.8, 1.9, 1.1, 2.2, 0.8, 1.6, 2.4],
   FROM = BEDS.reduce<number[]>((a, b) => [...a, a[a.length - 1]! + b], [-1.2]);
 /** which bed, and how far up in it: 3.25 is a quarter up in the fourth */
-const bedAt = (y: number) => {
+export const bedAt = (y: number) => {
   let i = 0;
   while (i < BEDS.length - 1 && y > FROM[i + 1]!) i++;
   return i + clamp((y - FROM[i]!) / BEDS[i]!, 0, 0.9999);
 };
 /** the beds are not level: they lean to the east and sag */
-const lean = (x: number, z: number) => 0.06 * (x - 20) + 3.4 * (noise3(x * 0.05, 3.3, z * 0.05) - 0.5);
+export const lean = (x: number, z: number) => 0.06 * (x - 20) + 3.4 * (noise3(x * 0.05, 3.3, z * 0.05) - 0.5);
 /** how far the surface stands out there, in metres */
-const relief = (x: number, y: number, z: number) => {
+export const relief = (x: number, y: number, z: number) => {
     const b = bedAt(y - lean(x, z)),
       i = Math.floor(b),
       t = BEDS[i]!,
@@ -228,8 +228,12 @@ export const solid = () => {
     /* near the ground it keeps to the line where he is stopped */ const low = smooth(0.4, 4.5, y);
     return Math.abs(d) > 3 ? d : d - relief(x, y, z) * lerp(0.5, 1, low);
   };
-  const f = (x: number, y: number, z: number, near = all) =>
-    washed(plain(x, y, z, near), x, y, z);
+  const f = (x: number, y: number, z: number, near = all) => {
+    const d = washed(plain(x, y, z, near), x, y, z);
+    /* west of the mouth the gullies must not reach through to the hall */ return x < 13.5 && z < -86 && z > -92 && y < 10
+      ? Math.min(d, Math.max(Math.abs(z + 89.1) - 0.8, Math.abs(x - 5) - 7.5, y - 8.5))
+      : d;
+  };
   const near = (x: number, y: number, z: number, r: number) =>
     all.filter((m) => Math.hypot(x - m.x, z - m.z) - m.r - m.over < r && y - m.top < r);
   return { f, near, all };
@@ -255,7 +259,7 @@ export function skin(): Skin {
     V = new Float32Array(X * Y * (nz + 1)).fill(9),
     at = (i: number, j: number, k: number) => (k * Y + j) * X + i,
     half = (B * CELL) / 2,
-    reach = half * 1.75 + 1.5,
+    /* the relief moves the surface by up to three metres, so it is looked for that much further out */ reach = half * 1.75 + 3.4,
     blocks: [number, number, number][] = [],
     P = (i: number, j: number, k: number) => [LOW[0] + i * CELL, LOW[1] + j * CELL, LOW[2] + k * CELL] as const;
   for (let k = 0; k < nz; k += B)
@@ -345,7 +349,8 @@ export function skin(): Skin {
     ] as const)
       o += w * clamp(1 - (f(x + a * r, y + b * r + 0.15 * r, z + c * r, l) - d) / r);
     const cut = Math.min(throat(x, y, z), hall(x, y, z), tunnel(x, y, z)),
-      /* how far in from the light */ deep = cut < 1.6 ? Math.min(smooth(-84, -89.5, z), smooth(48.5, 42, x)) : 0;
+      /* how far in from the light */ deep =
+        cut < 1.6 ? Math.min(smooth(-84, -89.5, z), smooth(48.5, 42, x)) * /* a cleft outside that comes near the hall is not in it */ (x < 12 ? smooth(1.2, 0.5, cut) * smooth(-88.5, -90, z) : 1) : 0;
     inf.set([o, deep, noise2(x * 0.09, z * 0.09), 0], i * 4);
     bed[i] = bedAt(y - lean(x, z));
   }
