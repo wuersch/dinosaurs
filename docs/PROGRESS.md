@@ -76,6 +76,10 @@ Added with the deep forest (run 6):
 - `nest <out>`: the opening view unpainted and painted, the start of the trail without him in the way, and from above.
 - `check` fails when something solid stands in stream or pond. `census --move` measures from the way as it is laid. `reserve` also measures four spots in the forest. `spot` lets trees before him fade as the game does.
 
+Added with the open jungle (run 7):
+- `water`: walks him into every water and says how far he got. Only the warm lake and the swamp's arm behind the jam may stop him. About two minutes.
+- `?edge=a|b|c` opens the old border and shows one of three outer edges, until the user has chosen.
+
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
 - `frog`: the guard and his frog at four distances, fixed steps. `poses`: measures the three shadows and writes `poses.json`. `places <dir>`: the places the user photographed, as they are now. `models <tag>`: the big animals and the eggshell from the game camera, enlarged. `map x0 x1 z0 z1`: the ground as letters. `pics out.jpg cols width a.png=label ...`: any pictures side by side.

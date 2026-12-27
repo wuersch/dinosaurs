@@ -4,11 +4,24 @@ const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 })
 /* what lies behind the hungry one and the armoured one counts once they have moved */ await page.evaluate(() =>
   dbg.story.caves.stage({ fed: true, open: true, told: true }),
 );
+await page.evaluate(() => {
+  /* what stands near a place, so that not every body is asked for every step */ window.nearby = (solid) => {
+      const m = new Map(), G = 4;
+      for (const o of solid)
+        for (let i = Math.floor((o.x - o.r - 1.3) / G); i <= Math.floor((o.x + o.r + 1.3) / G); i++)
+          for (let j = Math.floor((o.z - o.r - 1.3) / G); j <= Math.floor((o.z + o.r + 1.3) / G); j++) {
+            const k = i + ',' + j;
+            m.has(k) ? m.get(k).push(o) : m.set(k, [o]);
+          }
+      return (x, z) => m.get(Math.floor(x / G) + ',' + Math.floor(z / G)) ?? [];
+    };
+});
 const r = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     L = await import('/src/game/layout.ts'),
     K = await import('/src/world/lines.ts'),
     solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
+    near_ = window.nearby(solid),
     C = (x, z) => [K.CAMP.x + x, K.CAMP.z + z],
     at = (p) => [p.x, p.z],
     cell = 0.4,
@@ -41,7 +54,7 @@ const r = await page.evaluate(async () => {
     };
   for (const l of L.LOOT) want['loot ' + l.id] ??= [l.x, l.z];
   for (const wide of [0.7, 0.95, 1.2]) {
-    const ok = (x, z) => T.edgeAt(x, z) < 0 && solid.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + wide),
+    const ok = (x, z) => T.edgeAt(x, z) < 0 && near_(x, z).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + wide),
       key = (i, j) => i * 1000 + j,
       seen = new Set([key(0, 1)]),
       q = [[0, 1]];
@@ -75,9 +88,10 @@ const legs = await page.evaluate(async () => {
   const T = await import('/src/world/terrain.ts'),
     F = await import('/src/world/lines.ts'),
     solid = dbg.game.world.obstacles.filter((o) => !o.push && !o.his),
+    near_ = window.nearby(solid),
     c = 0.4,
     out = [];
-  const ok = (x, z) => T.edgeAt(x, z) < -0.1 && solid.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.95);
+  const ok = (x, z) => T.edgeAt(x, z) < -0.1 && near_(x, z).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.95);
   for (const [a, b] of F.LINK) {
     const A = F.NODE[a],
       B = F.NODE[b],
