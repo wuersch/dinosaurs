@@ -1,5 +1,5 @@
 // The mountain at the six spots of run 5 (docs/MAP_PLAN.md), with the game's own camera, always the same way, to lay before and after side by side.
-// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--air=warm,top: only these] [--plain: fading with distance, as in the game] [--time=19] [--query=ridge=slabs: more for the address] [--cmp=<other dir>: one sheet, that one on the left]
+// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--air=warm,top: only these] [--plain: fading with distance, as in the game] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
 import { existsSync } from 'node:fs';
 import { open, sheet, mkdirSync, readFileSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
@@ -46,14 +46,12 @@ const [out] = process.argv.slice(2),
     top: [[24, 150, -91.9], [24, 0, -92], 38],
     warm: [[62, 24, -66], [62, 0, -97], 42],
     warm_east: [[92, 17, -84], [61, 0, -97], 44],
-    ridge: [[27, 15, -38], [1, 1.5, -48.5], 38],
-    ridge_south: [[7, 11, -14], [1, 1.5, -44], 40],
     warm_top: [[62, 60, -96.9], [62, 0, -97], 34],
   },
   want = Object.entries(SPOTS).filter(([n]) => !only || only.includes(n)),
   label = {};
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip' + (process.argv.includes('--plain') ? '' : '&coloured') + (opt('query') ? '&' + process.argv.find((a) => a.startsWith('--query=')).slice(8) : ''), w: 1600, h: 900 });
+const { browser, page, errors } = await open({ query: '?skip' + (process.argv.includes('--plain') ? '' : '&coloured'), w: 1600, h: 900 });
 await page.evaluate(() => {
   dbg.story.noSave();
   dbg.jump('stage');
@@ -128,8 +126,7 @@ if (process.argv.includes('--model') || opt('air')) {
     await page.screenshot({ path: `${dir}/air_${n}.png` });
   }
 }
-if (!want.length);
-else if (opt('cmp')) {
+if (opt('cmp')) {
   const cells = want.flatMap(([n]) =>
     [opt('cmp'), out].map((d) => ({ png: readFileSync(`captures/${d}/${n}.png`), label: `${label[n]}: ${d}` })).filter(Boolean),
   );

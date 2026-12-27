@@ -11,7 +11,6 @@ import { wayDist, trailDist } from './ways';
 import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
 import { buildMountain, rocks } from './mountain';
-import { ridgeBodies, ridgeDist, ridgeTop } from './ridge';
 import { bedAt, lean, relief } from './rock';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, VENT, CLIFFS } from './lines';
 type P3 = [number, number, number];
@@ -378,7 +377,7 @@ Object.assign(SPECIES, KIND);
 /** Bare rock wants to be bare: few things, large ones first, hardly anything green. */
 export function cavern(f: Sower) {
   warmth(f);
-  f.solid.push(...rocks(), ...ridgeBodies());
+  f.solid.push(...rocks());
   const { solid } = f,
     body = (s: string, x: number, z: number, k: number, hard: number) => {
       if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
@@ -397,7 +396,6 @@ export function cavern(f: Sower) {
     },
     /* the water, the two narrow ways and the bowl of warm stones stay clear */ room = (s: string, x: number, z: number) =>
       dry(x, z) &&
-      ridgeDist(x, z) > (SMALL.includes(s) ? 0.3 : 0.9) &&
       bywayEdge(x, z) > (SMALL.includes(s) ? -1.4 : 0.5) &&
       (SMALL.includes(s) || (wayDist(TO_CAVES, x, z) > 2.9 && wayDist(TO_MOUTH, x, z) > 2.4 && trailDist(x, z) > 2)) &&
       Math.hypot(x - BOWL.x, z - BOWL.z) > 2.7;
@@ -480,7 +478,7 @@ export function cavern(f: Sower) {
   // three alone on the way there, each a landmark for the next
   put('dome', 22.6, -52.5, 0.95, -0.5);
   put('dome', -1.6, -66.5, 0.8, 0.7);
-  /* this one has found a hold up on the ridge */ f.set('juniper', 1.6, -52.6, 0.8, SPECIES.juniper!.tints[0]!, 1.2, ridgeTop({ x: 1.6, z: -52.6 }));
+  put('juniper', 1.4, -52.6, 1.05, 1.2);
   put('juniper', 5.4, -40.6, 0.85, 2.6);
   const near = (x: number, z: number) =>
     [...SPRINGS, ...GEYSERS, STUMP, HEARTH, SEAT, TOY, MOUTH, VIEW, PLUG, BED, FIRE].some(

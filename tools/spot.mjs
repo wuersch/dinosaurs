@@ -1,9 +1,8 @@
-// Quick look at any places, one window, one sheet. usage: spot out "x,z,yaw,neckY,hour;..." [--query=ridge=slabs: more for the address] ; swamp-relative with a leading s: "s0,3,1"
+// Quick look at any places, one window, one sheet. usage: spot out "x,z,yaw,neckY,hour;..." [--reveal] ; swamp-relative with a leading s: "s0,3,1"
 import { open, sheet } from './lib.mjs';
 import { SWAMP } from '../src/world/lines.ts';
 const [out, list] = process.argv.slice(2),
-  more = process.argv.find((a) => a.startsWith('--query='))?.slice(8),
-  { browser, page, errors } = await open({ query: '?skip' + (more ? '&' + more : '') }),
+  { browser, page, errors } = await open({ query: '?skip' }),
   cells = [];
 await page.evaluate(() => {
   dbg.jump('stage');

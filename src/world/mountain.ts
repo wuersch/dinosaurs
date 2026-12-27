@@ -59,7 +59,7 @@ interface Made {
   data: ArrayBuffer;
   at: number;
 }
-let mountain: Made, warm: Made, ridge: Made;
+let mountain: Made, warm: Made;
 const load = async (name: string): Promise<Made> => {
   const r = await fetch(`/assets/${name}.bin`);
   if (!r.ok) throw new Error(`${name}.bin ${r.status}`);
@@ -68,18 +68,18 @@ const load = async (name: string): Promise<Made> => {
   return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
 };
 export async function loadMountain() {
-  [mountain, warm, ridge] = await Promise.all([load('rock'), load('warm'), load('ridge')]);
+  [mountain, warm] = await Promise.all([load('rock'), load('warm')]);
 }
 type Add = (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh;
 /** Cut into parts from west to east, so that only what is in the picture is drawn. Each has its paint and its ink line. */
-function build({ head, data, at }: Made, add: Add, lifts: boolean, dark?: THREE.Scene, blend = false) {
+function build({ head, data, at }: Made, add: Add, lifts: boolean, dark?: THREE.Scene) {
   const N = head.corners,
     pos = new Uint16Array(data, at, N * 4),
     nor = new Int8Array(data, at + N * 8, N * 4),
     inf = new Uint16Array(data, at + N * 12, N * 4),
     idx = new Uint16Array(data, at + N * 20, head.indices),
     uniforms = { uLow: { value: new THREE.Vector3(...head.low) }, uSize: { value: head.size } },
-    paint = [rockMaterial(0, uniforms, lifts, blend), rockMaterial(1, uniforms, lifts, blend)],
+    paint = [rockMaterial(0, uniforms, lifts), rockMaterial(1, uniforms, lifts)],
     shade = dark && rockShade(uniforms);
   for (const [v, n, i, m] of head.parts) {
     const g = new THREE.BufferGeometry();
@@ -101,7 +101,6 @@ function build({ head, data, at }: Made, add: Add, lifts: boolean, dark?: THREE.
 export const buildMountain = (add: Add, dark: THREE.Scene) => {
   build(mountain, add, true);
   build(warm, add, false, dark);
-  build(ridge, add, false, dark, true);
 };
 export const theFall = () => mountain.head.water;
 /** Bodies along the foot: with these alone nobody gets in or out but by its two holes. */

@@ -413,29 +413,6 @@ export const RIDGES: [P2, P2][] = [
   [C(14.4, 1.6), C(15.0, -4.6)],
   [C(14.0, 7.4), C(14.4, 4.0)],
 ];
-/** The ridge between the camp and the people's road, which goes round its south end: its middle line from south to north, and half its width at the foot. Rock he cannot climb. */
-export const RIDGE = {
-  line: (
-    [
-      [-0.9, -34.9],
-      [1.3, -40],
-      [2.7, -45],
-      [2.5, -50],
-      [1.4, -55.5],
-      [-0.6, -60.2],
-      [-1.8, -62.8],
-    ] as [number, number][]
-  ).map(([x, z]) => ({ x, z })),
-  half: 2,
-  /** what has broken off towards the camp fills the strip between it and the ring, so that nobody squeezes in: x, z, half its length, height, half its width, turned by */ strip: [
-    [-3.2, -36.7, 1.0, 1.2, 0.8, 0.5],
-    [-1.8, -38.6, 0.9, 0.9, 0.75, -0.6],
-    [-1.7, -42.3, 1.1, 1.3, 0.9, 1.1],
-    [-2.3, -45.9, 1.2, 1.5, 1.0, 0.2],
-    [-0.1, -46.4, 1.0, 1.1, 0.85, -0.5],
-    [0.4, -48.6, 0.8, 0.7, 0.6, 0.8],
-  ] as [number, number, number, number, number, number][],
-};
 /** a burnt tree beside the warm stones, off his way to them. The small one runs into it as soon as he is out of the egg */ export const STUMP =
   {
     x: 63,

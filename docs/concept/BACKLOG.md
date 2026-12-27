@@ -10,7 +10,6 @@ Status: 27 December 2026. Ideas and open work, collected from the chats. Prompts
 
 | Run | What |
 |---|---|
-| 5b | Ridge at the camp in the same beds, the camp's higher floor, the two gaps in the stone ring |
 | 6 | Deep forest, nest clearing shrunk (stops at the opening view), grass before the cave, the cypress out of the rill, the trial move of the caves road repeated |
 | 7 | The jungle opens: no invisible lanes, trees in the east solid, the stream trail reopened |
 

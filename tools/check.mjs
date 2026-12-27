@@ -517,8 +517,7 @@ const all = {
     if (!r.length) ok('lines: every way and all the water is as it should be', true);
   };
 /* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
-  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
-  ok('ridge.bin fits ridge.ts (else: node tools/rock.mjs --of=ridge)', madeWith('ridge') === rockKey('ridge'));
+  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm'));
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);

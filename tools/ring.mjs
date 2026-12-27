@@ -1,5 +1,5 @@
-// Ridge and ring are tight: with the border of the land switched off he walks against both from every side, from outside and from inside, and may get into the camp only through the gate and never over the ridge. The boulders beside the gate count as part of it.
-// First the ground is flooded from the nest for a body as wide as his, then he walks. usage: ring [--flood: only that] [--map: a picture of it all under captures/run5b]
+// The stone ring round the camp is tight: with the border of the land switched off he walks against it from every side, from outside and from inside, and may get in and out only through the gate. The boulders beside the gate count as part of it.
+// First the ground is flooded from the nest for a body as wide as his, then he walks. usage: ring [--flood: only that] [--map: a picture of it all, captures/ring.png]
 import { chromium } from 'playwright-core';
 import { URL_ } from './lib.mjs';
 const errors = [],
@@ -26,9 +26,8 @@ async function run(half) {
       const K = await import('/src/world/lines.ts'),
         g = dbg.game,
         h = g.hero,
-        { CAMP, GATE, RIDGE } = K,
+        { CAMP, GATE } = K,
         /* everything solid but the guard, who is the gate */ solid = h.obstacles.filter((o) => !o.push && !o.his),
-        P = RIDGE?.line ?? [],
         BODY = 0.88,
         X0 = -52,
         X1 = 16,
@@ -39,16 +38,7 @@ async function run(half) {
         nz = Math.round((Z1 - Z0) / ST),
         /* behind the line through the gate, inside the ring */ camp = (x, z) =>
           dbg.story.regions?.[0]?.isIn?.(x, z) ?? g.session.regions[0].isIn(x, z),
-        atGate = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < 2.2,
-        /* which side of the ridge's line, and whether beside it at all */ side = (x, z) => {
-          for (let i = 1; i < P.length; i++) {
-            const a = P[i - 1],
-              b = P[i];
-            if (z > a.z || z < b.z) continue;
-            return Math.sign(x - a.x - ((b.x - a.x) * (z - a.z)) / (b.z - a.z));
-          }
-          return 0;
-        };
+        atGate = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < 2.2;
       dbg.story.noSave();
       /* 1. flood, a hair narrower than he is; the gate itself is shut */ const free = new Uint8Array(nx * nz).fill(1),
         seen = new Int32Array(nx * nz).fill(-2);
@@ -76,21 +66,14 @@ async function run(half) {
       const goal = q.find((c) => Math.hypot(X0 + (c % nx) * ST - CAMP.x, Z0 + Math.floor(c / nx) * ST - CAMP.z) < 11.5),
         way = [];
       for (let c = goal ?? -1; c >= 0; c = seen[c]) way.push([X0 + (c % nx) * ST, Z0 + Math.floor(c / nx) * ST]);
-      /* pockets on the strip between ridge and ring that can be entered */ const strip = q.filter((c) => {
-        const x = X0 + (c % nx) * ST,
-          z = Z0 + Math.floor(c / nx) * ST;
-        return z < -34 && z > -46 && x > -7 && side(x, z) < 0;
-      }).length;
       const out = {
         leak: way
           .reverse()
           .filter((_, i) => i % 5 === 0)
           .map((p) => p.map((v) => +v.toFixed(1))),
-        strip: strip * ST * ST,
         bad: [],
         outside: 0,
         inside: 0,
-        ridge: 0,
         gate: 0,
         walks: [],
       };
@@ -132,8 +115,6 @@ async function run(half) {
                 )
                   return void out.bad.push([kind, from, p[p.length - 1].map((v) => +v.toFixed(1))]);
               }
-              if (P.length && side(x, z) * side(a, b) < 0)
-                return void out.bad.push(['over the ridge', from, [x, z].map((v) => +v.toFixed(1))]);
             }
           };
         for (let k = half; k < 72; k += 2) {
@@ -150,19 +131,8 @@ async function run(half) {
               judge(kind, walk(x, z, a + (kind === 'outside' ? Math.PI : 0) + turn, 5), [k * 5, turn]);
           }
         }
-        for (let i = 1; i < P.length; i++)
-          for (let t = half * 0.25; t < 1; t += 0.5) {
-            const x = P[i - 1].x + (P[i].x - P[i - 1].x) * t,
-              z = P[i - 1].z + (P[i].z - P[i - 1].z) * t;
-            for (const s of [-1, 1]) {
-              const d = [3.4, 4, 4.6, 3].find((d) => clear(x + s * d, z));
-              if (!d) continue;
-              for (const turn of [-0.6, 0, 0.6])
-                judge('ridge', walk(x + s * d, z, (-s * Math.PI) / 2 + turn, 5), [+x.toFixed(1), +z.toFixed(1), s, turn]);
-            }
-          }
       }
-      return { ...out, solid: solid.filter((o) => o.x > X0 && o.x < X1 && o.z > Z0 && o.z < Z1).map((o) => [o.x, o.z, o.r]), P };
+      return { ...out, solid: solid.filter((o) => o.x > X0 && o.x < X1 && o.z > Z0 && o.z < Z1).map((o) => [o.x, o.z, o.r]) };
     },
     [only, half],
   );
@@ -171,29 +141,26 @@ async function run(half) {
 const [A, B] = await Promise.all((only ? [0] : [0, 1]).map(run)),
   { r, page } = A;
 if (B)
-  for (const k of ['outside', 'inside', 'ridge', 'gate', 'bad', 'walks'])
+  for (const k of ['outside', 'inside', 'gate', 'bad', 'walks'])
     r[k] = Array.isArray(r[k]) ? [...r[k], ...B.r[k]] : r[k] + B.r[k];
 console.log(
   r.leak.length
     ? 'BAD  a way into the camp beside the gate: ' + JSON.stringify(r.leak.slice(-12))
     : 'ok   flooded from the nest, the gate shut: the camp stays dry',
 );
-console.log(r.strip > 0.5 ? 'BAD ' : 'ok  ', `ground between ridge and ring that can be entered: ${r.strip.toFixed(1)} m2`);
 if (!only) {
-  console.log(
-    `walked: ${r.outside} from outside, ${r.inside} from inside, ${r.ridge} against the ridge; ${r.gate} went through the gate`,
-  );
+  console.log(`walked: ${r.outside} from outside, ${r.inside} from inside; ${r.gate} went through the gate`);
   for (const b of r.bad) console.log('BAD ', JSON.stringify(b));
 }
 if (process.argv.includes('--map')) {
   const l = (p) => p.map(([x, z]) => `${x.toFixed(2)},${z.toFixed(2)}`).join(' ');
   await page.setViewportSize({ width: 1020, height: 990 });
   await page.setContent(
-    `<body style="margin:0;background:#fff"><svg width="1020" height="990" viewBox="-52 -76 68 66">${r.solid.map(([x, z, q]) => `<circle cx="${x}" cy="${z}" r="${q}" fill="#999"/>`).join('')}${r.walks.map((p) => `<polyline points="${l(p)}" fill="none" stroke="#0a58ca" stroke-width=".08" opacity=".6"/>`).join('')}<polyline points="${l(r.P.map((p) => [p.x, p.z]))}" fill="none" stroke="#c2410c" stroke-width=".3"/><polyline points="${l(r.leak)}" fill="none" stroke="red" stroke-width=".3"/></svg>`,
+    `<body style="margin:0;background:#fff"><svg width="1020" height="990" viewBox="-52 -76 68 66">${r.solid.map(([x, z, q]) => `<circle cx="${x}" cy="${z}" r="${q}" fill="#999"/>`).join('')}${r.walks.map((p) => `<polyline points="${l(p)}" fill="none" stroke="#0a58ca" stroke-width=".08" opacity=".6"/>`).join('')}<polyline points="${l(r.leak)}" fill="none" stroke="red" stroke-width=".3"/></svg>`,
   );
-  await page.screenshot({ path: 'captures/run5b/ring.png' });
+  await page.screenshot({ path: 'captures/ring.png' });
 }
-const bad = !!r.leak.length || r.strip > 0.5 || r.bad.length > 0 || errors.length > 0;
+const bad = !!r.leak.length || r.bad.length > 0 || errors.length > 0;
 console.log(bad ? 'not tight' : 'tight all round', '| console errors', errors.length, errors.join('\n').slice(0, 600));
 await Promise.all([A, B].map((q) => q?.browser.close()));
 process.exit(bad ? 1 : 0);
