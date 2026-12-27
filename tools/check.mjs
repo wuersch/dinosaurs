@@ -518,7 +518,7 @@ const all = {
   async () => {
     const r = await page.evaluate(async () => {
       dbg.story.caves.stage({ fed: true, open: true, told: true });
-      return (await import('/src/dev/atlas.ts')).faults(dbg.game.world.obstacles.filter((o) => !o.push && !o.his));
+      return (await import('/src/dev/atlas.ts')).faults(dbg.game.world.obstacles.filter((o) => !o.push && !o.his), dbg.game.world.items);
     });
     for (const q of r) ok(`lines: ${q.id}: ${q.text}`, false);
     if (!r.length) ok('lines: every way and all the water is as it should be', true);

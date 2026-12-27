@@ -7,7 +7,7 @@ import { BENDS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
 import { theFall } from './mountain';
 import type { Sower } from './sow';
-import { rockMask } from './stone';
+import { bareAt } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
 import { FALLS, FORDS, CROSSPOST, LAWNS, MOUTH_WIDE } from './lines';
 import { trailDist } from './ways';
@@ -177,7 +177,7 @@ export function meadow(f: Sower) {
         kinds,
         size,
         ok: (x, z) =>
-          rockMask(x, z) < 0.45 &&
+          bareAt(x, z) < 0.45 &&
           marshMask(x, z) < 0.05 &&
           streamDist(x, z) > 0.9 &&
           openness(x, z) < 0.35 &&

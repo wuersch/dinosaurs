@@ -6,7 +6,7 @@ import { seg } from './ground';
 import { edgeAt, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
-import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
+import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bareAt, bywayEdge, mountDist } from './stone';
 import { wayDist, trailDist } from './ways';
 import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
@@ -502,7 +502,7 @@ export function cavern(f: Sower) {
       kinds: s,
       size,
       ok: (x, z) => {
-        if (rockMask(x, z) < 0.3 || warmMask(x, z) > 0.02 || near(x, z) || !room(s, x, z)) return 0;
+        if (bareAt(x, z) < 0.3 || warmMask(x, z) > 0.02 || near(x, z) || !room(s, x, z)) return 0;
         /* nothing stands in the mountain */ if (mountDist(x, z) < 0.6 && seg(x, z, HALL.a, HALL.b) > HALL.r + 1.5) return 0;
         const e = edgeAt(x, z);
         return e > 9 ? 0 : ok(x, z, e, seg(x, z, HALL.a, HALL.b));

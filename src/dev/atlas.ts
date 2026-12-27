@@ -306,7 +306,7 @@ export function survey(p: Path, f: Floor) {
   return { id: p.id, name: p.name, metres: +len.toFixed(1), straight: run, pts };
 }
 /** What is wrong with the lines themselves: a way that begins or ends nowhere, runs through water without a ford, or has something solid in it, and a stream that does not reach the water it runs to. */
-export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' | 'thing' | 'mouth'; text: string }[] {
+export function faults(solid: Solid[], items: { s: string; x: number; z: number }[] = []): { id: string; what: 'nowhere' | 'water' | 'thing' | 'mouth' | 'wood'; text: string }[] {
   const ENDS: { name: string; x: number; z: number; r: number }[] = [
       { name: 'the clearing', ...K.HOME, r: K.CLEARING.w },
       { name: 'the bay of the clearing', ...K.CLEARING.bay.to, r: 1 },
@@ -366,6 +366,12 @@ export function faults(solid: Solid[]): { id: string; what: 'nowhere' | 'water' 
         });
     }
   }
+  /* nothing solid stands in stream or pond. In the swamp trees belong in the water, and the fall comes down between two rocks */ for (const o of [
+    ...solid,
+    ...items.filter((i) => ['bigtree', 'treefern', 'youngfern', 'cycad', 'cypress', 'snag'].includes(i.s)),
+  ])
+    if ((streamDist(o.x, o.z) < 0 || pondDist(o.x, o.z) < 0) && M.marshMask(o.x, o.z) < 0.35 && D(o, FALLS) > 3.4)
+      out.push({ id: 'water', what: 'wood', text: `${'s' in o ? o.s : 'something solid'} stands in the water at ${n(o.x)}, ${n(o.z)}` });
   const last = K.COURSE[K.COURSE.length - 1]!,
     gap = Math.min(...Object.values(K.POOLS).map((q) => D({ x: K.SWAMP.x + q.x, z: K.SWAMP.z + q.z }, last) - q.r));
   if (gap > 0)

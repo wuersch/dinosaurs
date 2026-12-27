@@ -10,6 +10,7 @@ import {
   HALL,
   INN,
   INSIDE,
+  LAWN,
   LAWNS,
   MOUNTAIN,
   MOUTH,
@@ -170,7 +171,24 @@ export const rockEdge = (x: number, z: number) =>
     seg(x, z, HALL.b, OUTLOOK) - PASSAGE,
     warmEdge(x, z),
   );
-/** 1 where the forest floor has given way to stone. The way there changes slowly from one to the other. */
+/** 1 where bare rock shows. On the way to the caves the land has the shape of rock too (rockMask), but earth and grass lie on it (run 6). */
+export const bareAt = (x: number, z: number) => {
+  if (z > -40) return 0;
+  const bare = Math.min(
+    seg(x, z, TURNS.door.out, INN) - LAWN.mouth - 1.2 * noise2(x * 0.5, z * 0.5),
+    seg(x, z, HALL.a, HALL.b) - BARE.hall + 3,
+    Math.hypot(x - OUTLOOK.x, z - OUTLOOK.z) - BARE.outlook,
+    seg(x, z, HALL.b, OUTLOOK) - BARE.passage,
+    Math.max(z - BARE.beyond.z, BARE.beyond.x - x),
+    warmMask(x, z) > 0.5 ? -9 : 99,
+    mountDist(x, z) - BARE.foot,
+  );
+  return Math.min(rockMask(x, z), 1 - smooth(0, 5.5, bare));
+};
+/** the grass of the clearing before the cave, 0..1, with an edge that wanders */
+export const lawnAt = (x: number, z: number) =>
+  1 - smooth(LAWN.r - 1.5, LAWN.r + 1.5, Math.hypot(x - STEPS.x, z - STEPS.z) + 3 * (noise2(x * 0.3 + 5, z * 0.3) - 0.5));
+/** 1 where the land has the shape of stone. The way there changes slowly from one to the other. */
 export const rockMask = (x: number, z: number) => {
   const bare = Math.min(
     /* first patches, then more and more of it */ way(x, z) -
@@ -200,7 +218,7 @@ export const ROCK: Ground = {
   mask: rockMask,
   height: rockHeight,
   level: -Infinity,
-  open: (_x, _z, k) => k,
+  open: (x, z, k) => (k <= 0 ? 0 : Math.max(bareAt(x, z), 0.42 * lawnAt(x, z))),
   edge: rockEdge,
 };
 export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));

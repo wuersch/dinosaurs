@@ -43,7 +43,7 @@ if (a === '--cmp') {
 }
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 /** the plants, with the region each stands in; more = lines added to world/lines.ts for this page only */
-async function plants(more = '') {
+async function plants(more = '', put = null) {
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0;
@@ -63,7 +63,7 @@ async function plants(more = '') {
       region:
         M.marshMask(i.x, i.z) >= 0.35
           ? 'swamp'
-          : R.rockMask(i.x, i.z) >= 0.12
+          : R.bareAt(i.x, i.z) >= 0.12
             ? 'rock'
             : Math.hypot(i.x, i.z) < 26.5
               ? 'home'
@@ -72,12 +72,23 @@ async function plants(more = '') {
                 : 'east',
     }));
   });
+  /* every way as it is laid on the ground, a point each metre or so */ if (put)
+    Object.assign(
+      put,
+      await page.evaluate(async () => {
+        const own = (f) => import(performance.getEntriesByType('resource').map((q) => q.name).find((n) => n.includes(f))),
+          L = await own('/src/world/lines.ts'),
+          W = await own('/src/world/ways.ts');
+        return { BACK: W.lineOf(L.BACK), FERNWAY: W.lineOf(L.FERNWAY), TO_CAVES: W.lineOf(L.TO_CAVES) };
+      }),
+    );
   await page.close();
   return l;
 }
 if (a === '--move') {
   const { BACK, FERNWAY, TO_CAVES } = await import('../src/world/lines.ts'),
-    was = await plants(),
+    laid = {},
+    was = await plants('', laid),
     key = (i) => [i.s, i.x, i.z, i.k, i.yaw, i.tint, i.v].join(),
     seg = (p, a, b) => {
       const dx = b.x - a.x,
@@ -85,19 +96,19 @@ if (a === '--move') {
         t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
       return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
     };
-  for (const [name, way, n, x, z] of [
+  for (const [name, , n, x, z] of [
     ['BACK', BACK, 1, -5, 0],
     ['FERNWAY', FERNWAY, 1, 0, -5],
     ['TO_CAVES', TO_CAVES, 1, 5, 0],
     ['TO_CAVES', TO_CAVES, 3, -5, 0],
   ]) {
-    const now = await plants(`${name}.points[${n}] = { x: ${name}.points[${n}].x + ${x}, z: ${name}.points[${n}].z + ${z} };`),
+    const then = {},
+      now = await plants(`${name}.points[${n}] = { x: ${name}.points[${n}].x + ${x}, z: ${name}.points[${n}].z + ${z} };`, then),
       A = new Set(was.map(key)),
       B = new Set(now.map(key)),
-      moved = way.points.map((p, i) => (i === n ? { x: p.x + x, z: p.z + z } : p)),
-      /* the part of it that has moved, where it was and where it is */ legs = [way.points, moved].flatMap((l) =>
-        l.slice(1).flatMap((q, i) => (i === n || i + 1 === n ? [[l[i], q]] : [])),
-      ),
+      /* the parts that lie elsewhere now, where they were and where they are */ far = (p, l) => Math.min(...l.slice(1).map((q, i) => seg(p, l[i], q))),
+      part = (a, b) => a.slice(1).flatMap((q, i) => (far(q, b) > 0.02 || far(a[i], b) > 0.02 ? [[a[i], q]] : [])),
+      legs = [...part(laid[name], then[name]), ...part(then[name], laid[name])],
       d = [...was.filter((i) => !B.has(key(i))), ...now.filter((i) => !A.has(key(i)))].map((i) => [
         Math.min(...legs.map(([p, q]) => seg(i, p, q))),
         i,

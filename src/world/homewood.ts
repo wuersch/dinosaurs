@@ -3,6 +3,7 @@ import { smooth } from '../core/rng';
 import { swampland } from './bog';
 import { brook, meadow } from './brook';
 import { cavern } from './cavern';
+import { deepwood, foot } from './deepwood';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
 import { before, inFace } from './face';
 import { PLAIN, earthAt, vergeEdge } from './high';
@@ -28,6 +29,7 @@ export function plantAll(seed: number, solid: Obstacle[]) {
   brook(f);
   meadow(f);
   stones(f);
+  deepwood(f);
   for (const [x, z, k, yaw] of HIGH.stones) {
     f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
     solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });
@@ -85,6 +87,11 @@ export function plantAll(seed: number, solid: Obstacle[]) {
     if (k >= 0) solid.splice(k, 1);
   }
   const left = f.items.filter((i) => !out.includes(i));
+  /* what grows at its foot comes last: everything else there was taken out just now */ {
+    const n = f.items.length;
+    foot(f);
+    left.push(...f.items.slice(n));
+  }
   /* on the strip before the face he can walk now, so what stands there has a body */ for (const i of left) {
     const r = (SPECIES[i.s]?.radius ?? 0) * i.k;
     if (r > 0.15 && !LOW.includes(i.s) && vergeEdge(i.x, i.z) < 1 && !solid.some((o) => Math.hypot(o.x - i.x, o.z - i.z) < 0.3)) solid.push({ x: i.x, z: i.z, r, big: r > 1.1, push: false });

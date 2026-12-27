@@ -18,7 +18,10 @@ for (const q of list.split(';')) {
       dbg.setTime(hour);
       dbg.teleport(x, z, yaw);
       dbg.force({ moveX: 0, moveY: 0, neckX: 0, neckY: ny, run: false, sneak: false, camX: 0, own: false });
-      for (let i = 0; i < secs * 60; i++) dbg.game.step(1 / 60);
+      for (let i = 0; i < secs * 60; i++) {
+        dbg.game.step(1 / 60);
+        /* what stands before him lifts off the page picture by picture, as in the game */ dbg.game.world.cull(dbg.game.rig.cam, dbg.game.rig.focus);
+      }
       dbg.reveal(1);
       dbg.step(1);
       dbg.game.render();

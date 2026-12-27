@@ -6,7 +6,7 @@ import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND,
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
 import { earthAt, high, highDist, vergeEdge } from './high';
-import { ROCK, darkAt, rockMask } from './stone';
+import { ROCK, bareAt, darkAt } from './stone';
 import { WARM_BOX, glowAt, hotAt, under } from './warmland';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
@@ -186,7 +186,7 @@ export function buildTerrain() {
     const soil = earthAt(x, z);
     o[i * 4] = openness(x, z) * (1 - soil);
     o[i * 4 + 1] = pondDist(x, z);
-    o[i * 4 + 2] = rockMask(x, z) * (1 - soil);
+    o[i * 4 + 2] = bareAt(x, z) * (1 - soil);
     o[i * 4 + 3] = darkAt(x, z);
     t[i * 2] = Math.max(trodden(x, z)[1], /* bare in the middle of it */ 0.9 * smooth(0.4, 0.55, noise2(x * 0.5 + 3, z * 0.5)) * smooth(0.3, 0.7, soil));
     t[i * 2 + 1] = dampAt(x, z);

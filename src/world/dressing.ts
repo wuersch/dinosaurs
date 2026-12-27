@@ -5,7 +5,7 @@ import { edgeAt, openness, noise2, pondDist } from './terrain';
 import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
-import { rockEdge, rockMask } from './stone';
+import { bareAt, rockEdge } from './stone';
 import { streamDist } from './stream';
 import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
@@ -33,7 +33,7 @@ export const dry = (x: number, z: number) => streamDist(x, z) > 0.45 && Math.hyp
 /** Whether something of the forest may stand here at all: not in the swamp, on the rock, in the water, or where room is kept for something. */
 export const woods = (s: string, x: number, z: number) =>
   marshMask(x, z) < 0.35 &&
-  rockMask(x, z) < 0.12 &&
+  bareAt(x, z) < 0.12 &&
   /* soft things come right up to the road, or it would lie in a lawn */ rockEdge(x, z) >
     (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
   /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
