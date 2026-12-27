@@ -194,3 +194,8 @@ export const inFace = (i: Pick<Item, 'x' | 'z'>, room: number) => {
 };
 /** how far something stands out from the foot, negative in or behind it */
 export const before = (x: number, z: number) => along(x, z).e;
+/** The same with whatever juts out over it. For the picture: it is not to be taken through the rock */
+export const beside = (x: number, z: number) => {
+  const { s, e } = along(x, z);
+  return e - 0.4 - Math.max(0, jut(s, 1.5));
+};

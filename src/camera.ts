@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { Spring, damp, clamp } from './core/rng';
+import { Spring, damp, clamp, lerp } from './core/rng';
 import type { Hero } from './hero/hero';
 import { openness } from './world/terrain';
 import { seesHim } from './world/stone';
+import { beside } from './world/face';
 /** how far the picture can be turned */ const TURN = 0.65;
 /** Composes like an illustrator: hero low in frame, room where he is heading, back and up when he scouts. */
 export class Rig {
@@ -19,6 +20,7 @@ export class Rig {
   private side = 0;
   private wood = 0;
   /** how far it can be turned here to one side and to the other before it would be taken from within a rock */ private free = [TURN, TURN];
+  /** beside the camp's rock face: how far to the open side it has to stand at least, so that no rock comes between it and him */ private least = -2;
   locked = false;
   /** metres further back, for places with a lot going on */ room = 0;
   private roomS = 0;
@@ -35,11 +37,12 @@ export class Rig {
     this.side = 0;
     this.wood = 1 - openness(h.pos.x, h.pos.z);
     this.free = [TURN, TURN];
+    this.least = -2;
     this.tiltS = this.tilt;
     this.riseS = this.rise;
-    this.update(0.0001, h, 0);
+    this.update(0.0001, h, 0, 0, true);
   }
-  update(dt: number, h: Hero, turn: number, drag = 0) {
+  update(dt: number, h: Hero, turn: number, drag = 0, snapped = false) {
     if (this.locked) return;
     this.yawT = clamp(this.yawT + turn * dt * 1.1 + drag, -this.free[0]!, this.free[1]!);
     if (!turn && !drag && Math.hypot(h.vel.x, h.vel.z) > 0.5) this.yawT = damp(this.yawT, 0, 0.12, dt);
@@ -72,7 +75,21 @@ export class Rig {
       }
       this.free[i] = damp(this.free[i]!, Math.min(k, TURN), k < this.free[i]! ? 7 : 1.5, dt);
     });
-    const a = this.yaw + this.side,
+    /* the rock is always to the left of him. What is looked at is the line to his feet: over the first seven metres it is lower than the rim */ let least = -2;
+    const { x, y, z: z0 } = h.pos;
+    if (x > -11 && x < 14 && z0 < -26 && z0 > -90 && beside(x, z0) < 11) {
+      const clear = (a: number) => {
+        const c = from(a);
+        for (const t of [0.1, 0.18, 0.26, 0.34, 0.42, 0.5])
+          if (lerp(y, c[1], t) < y + 4.2 && beside(lerp(x, c[0], t), lerp(z0, c[2], t)) < Math.min(0.5 + t, beside(x, z0) - 0.15)) return false;
+        return true;
+      };
+      least = 0.6;
+      while (least > -1 && clear(least - 0.1)) least -= 0.1;
+    }
+    this.least = snapped ? least : damp(this.least, least, least > this.least ? 4 : 1.2, dt);
+    this.free[0] = Math.min(this.free[0]!, Math.max(0, -this.least));
+    const a = Math.max(this.least, this.yaw + this.side),
       /* elsewhere it may drift past that a little, as ever */ held = this.focus.x > 49 && this.focus.z < -79 ? clamp(a, -this.free[0]!, this.free[1]!) : a;
     this.cam.position.set(...from(held));
     this.cam.lookAt(this.focus);
