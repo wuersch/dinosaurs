@@ -4,7 +4,7 @@ import { streamMaterial } from '../render/materials';
 import { marshMask } from './marsh';
 import { SPECIES, type Species } from './plants';
 import { BENDS, STEPSTONES, streamDist } from './stream';
-import { woods } from './dressing';
+import { big, TREES, woods } from './dressing';
 import { theFall } from './mountain';
 import type { Sower } from './sow';
 import { bareAt } from './stone';
@@ -120,7 +120,8 @@ export function meadow(f: Sower) {
                 !['pebble', 'litter'].includes(i.s) &&
                 Math.hypot(i.x - x, i.z - z) < gap * (['grass', 'flower'].includes(i.s) ? 0.6 : 1),
             ),
-        put: (s, x, z, k, r: Rng) => f.grow(s, x, z, k, r.pick(SPECIES[s]!.tints)),
+        /* trees have a body, like everywhere else */ put: (s, x, z, k, r: Rng) =>
+          TREES.includes(s) ? big(f, s, x, z, k, false, r.pick(SPECIES[s]!.tints)) : f.grow(s, x, z, k, r.pick(SPECIES[s]!.tints)),
       }),
     lawn = (x: number, z: number) => LAWNS.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + 0.4),
     /* behind the ways and east of them: a tree further west would stand before him */ grove = (x: number, z: number) =>
