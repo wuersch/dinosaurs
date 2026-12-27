@@ -5,7 +5,7 @@ import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
 import { BENDS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
-import { upperWater } from './mountain';
+import { theFall, upperWater } from './mountain';
 import type { Sower } from './sow';
 import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
@@ -152,7 +152,21 @@ export function brook(f: Sower) {
   const { solid } = f,
     put = (s: string, x: number, z: number, k: number, tint = SPECIES[s]!.tints[0]!, yaw?: number) =>
       f.grow(s, x, z, k, tint, yaw);
-  put('ledges', FALLS.x, FALLS.z, 1, undefined, 0);
+  if (theFall()) {
+    /* what has come down with the water, and what likes the spray */ for (const [s, x, z, k] of [
+      ['block', 29.4, -82.6, 1.05],
+      ['block', 37.6, -82.7, 1.3],
+      ['block', 30.6, -81.2, 0.5],
+      ['block', 35.7, -81.2, 0.75],
+      ['fern', 29.0, -80.9, 0.75],
+      ['fern', 36.9, -80.9, 0.95],
+      ['fern', 38.6, -81.7, 1.1],
+      ['grass', 30.0, -80.3, 1.1],
+      ['grass', 35.9, -80.1, 1.2],
+      ['horsetail', 36.2, -79.8, 0.8],
+    ] as const)
+      put(s, x, z, k);
+  } else put('ledges', FALLS.x, FALLS.z, 1, undefined, 0);
   solid.push(
     { x: FALLS.x - 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
     { x: FALLS.x + 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
@@ -266,6 +280,7 @@ export function meadow(f: Sower) {
 export function buildStream(scene: THREE.Scene) {
   const pos: number[] = [],
     inf: number[] = [],
+    foam: number[] = [],
     idx: number[] = [],
     M = 16,
     row = (x: number, y: number, z: number, nx: number, nz: number, w: number, s: number, steep: number) => {
@@ -294,14 +309,40 @@ export function buildStream(scene: THREE.Scene) {
           );
     };
   const lift = heightAt(FALLS.x, FALLS.z),
-    above = upperWater();
+    fall = theFall(),
+    above = fall ? [] : upperWater();
   let s = 0;
+  if (fall) {
+    fall.above.forEach(([x, y, z, w], i) => {
+      const p = fall.above[i - 1];
+      if (p) s += Math.hypot(x - p[0], y - p[1], z - p[2]);
+      row(x, y, z, 1, 0, w, s, 0.03);
+    });
+    /* each row is one height; where it lies on a shelf two rows are far apart, and there it is flat and white */ const S = Array.from({ length: M + 1 }, () => s),
+      white = Array.from({ length: M + 1 }, () => 0);
+    fall.rows.forEach((r, i) => {
+      const q = fall.rows[i - 1];
+      row(0, r.y, 0, 0, 0, 0, 0, 1);
+      for (let j = 0; j <= M; j++) {
+        const v = pos.length / 3 - M - 1 + j,
+          run = q ? r.z[j]! - q.z[j]! : 0,
+          mid = r.x[M / 2]!;
+        S[j]! += Math.hypot(run, 0.16);
+        white[j] = Math.max(white[j]! * 0.8, q && q.gap[j]! > 0.5 && r.gap[j]! < 0.3 ? 1 : 0, Math.min(1, run / 0.5));
+        pos[v * 3] = r.x[j]!;
+        pos[v * 3 + 2] = r.z[j]!;
+        inf.splice(v * 4, 4, S[j]!, r.x[j]! - mid, (1 - Math.abs((j / M) * 2 - 1)) * 0.4, Math.max(0.35, 0.16 / Math.hypot(run, 0.16)));
+        foam[v] = white[j]!;
+      }
+      s = S[M / 2]!;
+    });
+  }
   above.forEach(({ at: [x, y, z], w, steep }, i) => {
     const p = above[i - 1]?.at;
     if (p) s += Math.hypot(x - p[0], y - p[1], z - p[2]);
     row(x, y, z, 1, 0, w, s, steep);
   });
-  DROP.forEach(([o, y, w], i) => {
+  if (!fall) DROP.forEach(([o, y, w], i) => {
     /* its first bit is in the rock */ if (!i) return;
     const p = DROP[i - 1];
     if (p) s += Math.hypot(o - p[0], y - p[1]);
@@ -336,6 +377,7 @@ export function buildStream(scene: THREE.Scene) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aRun', new THREE.Float32BufferAttribute(inf, 4));
+  g.setAttribute('aFoam', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, (_, i) => foam[i] ?? 0), 1));
   g.setIndex(idx);
   const q = new THREE.Mesh(g, streamMaterial());
   q.frustumCulled = false;

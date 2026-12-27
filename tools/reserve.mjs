@@ -1,6 +1,6 @@
 // How many ms a frame really costs, and how much of the 16.7 is left. Drawn back to back with a GPU sync, so the display's rhythm hides nothing; the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--at=stall,camp] (--compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
 import { open } from './lib.mjs';
-const { browser, page, errors } = await open({ query: '?skip&new' }),
+const { browser, page, errors } = await open({ query: '?skip&new' + (process.argv.includes('--beds') ? '&rock=beds' : '') }),
   all = process.argv.includes('--compare'),
   at = process.argv
     .find((a) => a.startsWith('--at='))

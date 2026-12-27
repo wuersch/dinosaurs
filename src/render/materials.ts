@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { U, mat, depthMat } from './glsl';
 import { HERD, MURAL, FLOOR } from '../world/stone';
-import { LIFTS, SPRINGS, WALL } from '../world/lines';
+import { FALLS, LIFTS, SPRINGS, WALL } from '../world/lines';
 const fl = (x: number) => x.toFixed(3);
 /* ------------------------------------------------ hero */
 const SK = /* glsl */ `#include <skinning_pars_vertex>
@@ -240,13 +240,13 @@ export const waterMaterial = () =>
 export const streamMaterial = () =>
   mat({
     side: THREE.DoubleSide,
-    vert: /* glsl */ `in vec4 aRun; out vec3 vW; out vec4 vR; void main(){ vW=position; vR=aRun; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    frag: /* glsl */ `in vec3 vW; in vec4 vR; void main(){ if(vW.y>.9&&uGone>.35) discard; vec3 p=vec3(vW.x,0.,vW.z); vec4 m=nz(p*.3), f=nz(p*.95), n=nz(p*.07); float px=pxAt(vW),K=uRes.y/1080., st=max(0.,vR.w), rest=max(0.,-vR.w); /* in the swamp it goes under the swamp's own water, with a crumbling edge */ if(rest+(m.r-.5)*.5+(f.a-.5)*.2>.62) discard; float e=vR.z+(m.a-.5)*.09+(f.a-.5)*.05; if(e<0.) discard;
+    vert: /* glsl */ `in vec4 aRun; in float aFoam; out vec3 vW; out vec4 vR; out float vF; void main(){ vW=position; vR=aRun; vF=aFoam; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    frag: /* glsl */ `in vec3 vW; in vec4 vR; in float vF; void main(){ if(vW.y>.9&&uGone>.35) discard; vec3 p=vec3(vW.x,0.,vW.z); vec4 m=nz(p*.3), f=nz(p*.95), n=nz(p*.07); float px=pxAt(vW),K=uRes.y/1080., st=max(0.,vR.w), rest=max(0.,-vR.w); /* in the swamp it goes under the swamp's own water, with a crumbling edge */ if(rest+(m.r-.5)*.5+(f.a-.5)*.2>.62) discard; float e=vR.z+(m.a-.5)*.09+(f.a-.5)*.05; if(st>.2){ /* it falls in strands: the rock shows between them, less so where it breaks on a shelf */ float g=nz(vec3(vR.y*1.15+.3,vR.x*.045-uTime*.02,.55)).a+(nz(vec3(vR.y*2.6,vR.x*.12-uTime*.30,.1)).a-.5)*.22; e-=.02+.31*smoothstep(.50,.64,g)*(1.-.8*vF); } if(e<0.) discard;
   float rv=max(washIn(revealAt(vW.xz),m.a),.3), wf=washFade(vW,n.r), inf=inkFade(vW,n.a); float shore=e/max(fwidth(vR.z),1e-5); float ink=(1.-smoothstep(1.*K,2.6*K,abs(shore-1.6*K)))*smoothstep(.30,.42,m.r)*.95;
   /* what drifts: long strokes, two speeds */ float a=nz(vec3(vR.x*.115-uTime*.10,vR.y*.95,.2)).b, b=nz(vec3(vR.x*.21-uTime*.17,vR.y*1.7,.7)).a; float g=max(smoothstep(.565,.625,a+(f.r-.5)*.07),.8*smoothstep(.60,.655,b+(m.g-.5)*.06))*smoothstep(.02,.10,e)*(1.-smoothstep(.05,.6,rest));
   float l=abs(fract(vR.y*1.6+.5*nz(vec3(vR.x*.13-uTime*.09,vR.y*.4,.5)).r*2.)-.5)/1.6; ink=max(ink,(1.-smoothstep(.4*K,1.5*K,l*px))*smoothstep(.55,.63,nz(vec3(vR.x*.17-uTime*.13,vR.y*.7,.9)).a)*.6*(1.-st));
   vec3 c=mix(vec3(.55,.76,.78),vec3(.30,.55,.60),smoothstep(.08,.24,e)); c=mix(c,vec3(.45,.60,.44),.5*smoothstep(-62.,-34.,vW.z)); float dens=.34+.34*smoothstep(.05,.24,e)+.16*smoothstep(.5,.54,n.b); float sh=shadowAt(vW,m.a); dens+=.3*sh; c=mix(c,vec3(.20,.38,.44),sh*.4); dens*=1.-.9*g;
-  if(st>.01){ /* falling: upright strokes, fast */ float q=nz(vec3(vR.y*1.5,vR.x*.10-uTime*.42,.3)).a, w=nz(vec3(vR.y*3.1,vR.x*.16-uTime*.62,.8)).r; float blue=smoothstep(.52,.58,q+(f.r-.5)*.05); c=mix(c,mix(vec3(.62,.82,.86),vec3(.30,.56,.66),blue),st); dens=mix(dens,.05+.46*blue,st); ink=max(ink,smoothstep(.60,.655,w)*(1.-smoothstep(.67,.70,w))*.8*st); }
+  if(st>.01){ /* falling: upright strokes, fast */ float q=nz(vec3(vR.y*1.5,vR.x*.10-uTime*.42,.3)).a, w=nz(vec3(vR.y*3.1,vR.x*.16-uTime*.62,.8)).r; float blue=smoothstep(.49,.55,q+(f.r-.5)*.05); c=mix(c,mix(vec3(.62,.82,.86),vec3(.30,.56,.66),blue),st); dens=mix(dens,.12+.46*blue,st); ink=max(ink,smoothstep(.60,.655,w)*(1.-smoothstep(.67,.70,w))*.8*st*(1.-.8*vF)); float w2=smoothstep(.38,.62,vF+(q-.5)*1.3+(m.g-.5)*.3); dens*=1.-.85*w2; ink*=1.-.6*w2; }
   /* foam where it lands */ { float d=length((vW.xz-vec2(33.,-81.6))*vec2(.8,1.)); float fo=smoothstep(1.7,.4,d+(nz(vec3(p.x*.5,uTime*.25,p.z*.5)).a-.5)*1.7)*(1.-st); dens*=1.-.92*fo; ink=max(ink,smoothstep(.05,.0,abs(fo-.45))*step(.45,f.a)*.6); }
   float wet=0.; for(int i=0;i<10;i++){float t=uTime-uRip[i].z; if(t<0.||t>2.4)continue; float d=length((vW.xz-uRip[i].xy)*vec2(1.,1.15)); float R=.25+t*1.0; for(int j=0;j<2;j++){float q=abs(d-R+float(j)*.34+(m.a-.5)*.12)*px; ink=max(ink,(1.-smoothstep(.6*K,1.9*K,q))*step(.36,f.g)*(1.-t/2.4)*uRip[i].w*step(float(j)*.34,R)); wet+=smoothstep(.3,.0,abs(d-R+.12))*(1.-t/2.4)*.4;} }
   dens=max(.02,dens-wet); float bh=behind(vW,m.r); dens*=1.-.34*bh; put(c,soak(dens,rv)*wf,ink*inf,m,0.); }`,
@@ -331,7 +331,7 @@ export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number, un
  float hs(float n){ return fract(sin(n*127.1+11.7)*43758.5453); }
  void main(){ vec4 n=nz(vW*vec3(.05,.03,.05)+.2), m=nz(vW*.19+.6), f=nz(vW*.6); float px=pxAt(vW), K=uRes.y/1080.;
   if((vW.x<${fl(LIFTS.x)}||vW.z>${fl(LIFTS.gate)})&&n.r*.35+m.r*.4+f.a*.25<uGone*1.15-.12) discard; if(peek(vW,m.a)) discard;
-  float rv=washIn(max(revealAt(vW.xz),revealAt(vW.xz+vN.xz*2.5)),n.a), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
+  /* the colour climbs up the rock in blots, not along a plumb line */ vec2 wo=vW.xz+(vec2(nz(vW*.11+.4).a,nz(vW*.11+.9).a)-.5)*11.+(vec2(m.a,m.r)-.5)*2.; float rv=washIn(max(revealAt(wo),revealAt(wo+vec2(0.,3.))),n.a), wf=mix(washFade(vW,n.r),1.,.6), inf=max(inkFade(vW,n.a),.55);
   ${hull ? `put(vec3(.42,.40,.40),.4*wf*rv,inf,m,0.); return;` : ''}
   vec3 N=normalize(vN); float occ=vK.x+(m.r-.5)*.22+(f.a-.5)*.10, lit=dot(N,uSun)+(m.a-.5)*.34+(f.a-.5)*.12;
   /* three washes with edges: bare paper in the light, sand, then cool granite on the far side; and umber where rock hangs over rock */
@@ -346,6 +346,11 @@ export const rockMaterial = (how: 'beds' | 'sinter' | 'blocks', hull: number, un
         : `/* what ran down it left its colour */ float st=nz(vec3(vW.x*.42,vW.y*.03,vW.z*.42)).a; float run=smoothstep(.55,.60,st+(f.a-.5)*.06)*(1.-flat_); c=mix(c,vec3(.80,.60,.42),run*.55*(1.-.6*shade)); dens+=.16*run; float q=nz(vec3(vW.x*.5+.3,vW.y*.035,vW.z*.5)).a; ink=(1.-smoothstep(.6*K,1.9*K,abs(q-.5)/max(fwidth(q),1e-5)))*step(.56,m.a)*(1.-flat_)*(1.-shade)*(1.-under)*.6;`
   }
   /* what lies flat is dusty and pale, with a little lichen */ c=mix(c,mix(vec3(.93,.86,.70),vec3(.78,.76,.50),smoothstep(.57,.61,m.b+(f.a-.5)*.1)*.7),flat_*.8); dens=mix(dens,.16+.14*smoothstep(.57,.61,m.b),flat_*.85);
+  ${
+    how === 'beds'
+      ? `{ /* round the fall it is wet, dark and cool, and moss grows where the spray lies */ float fx=abs(vW.x-${fl(FALLS.x)}), k=smoothstep(-91.,-88.,vW.z), wet=smoothstep(2.5,2.2,fx-.10*max(0.,8.-vW.y)+(m.r-.5)*2.2+(f.a-.5)*.4)*k, mo=smoothstep(5.4,2.6,fx+(m.a-.5)*2.)*k*smoothstep(13.,8.,vW.y)*smoothstep(.56,.64,N.y*.62+(n.a-.5)*.55+(m.b-.5)*.45+.04); c=mix(c,vec3(.47,.53,.56),wet*.62); dens+=.26*wet; c=mix(c,mix(vec3(.60,.70,.40),vec3(.42,.56,.36),smoothstep(.5,.56,m.b)),mo*.85); dens+=.16*mo; ink*=1.-.5*mo; }`
+      : ''
+  }
   c=mix(c,vec3(.44,.38,.36),under*.78); dens+=.34*under;
   { /* hatching only where rock hangs over rock, and here and there in the shade */ float o=hatch(vW,normalize(vec3(.42,.80,.42)),px,.35+.5*under,m.a); ink=max(ink,o*max(shade*.40*smoothstep(.54,.60,n.g*.0+m.b),under*.62)*(1.-.5*flat_)); }
   /* from outside it gets dark on the way in */ { float o=smoothstep(.10,.16,vK.y+(m.r-.5)*.20)*.34+smoothstep(.34,.41,vK.y+(m.a-.5)*.22)*.33+smoothstep(.66,.74,vK.y+(m.r-.5)*.2)*.33; o*=1.-uCave; c=mix(c,mix(vec3(.46,.38,.34),vec3(.27,.24,.28),o),o*.92); dens+=1.05*o; }

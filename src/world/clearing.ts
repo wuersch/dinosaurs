@@ -88,7 +88,8 @@ export class Clearing {
       { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
       { ...BEACON, size: 0.42, rise: 4, n: 6 },
       /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
-      /* spray */ { x: FALLS.x, z: FALLS.z + 3.6, size: 0.6, rise: 0.9, n: 7 },
+      /* spray */ { x: FALLS.x - 0.7, z: FALLS.z + 3.7, size: 0.22, rise: 0.9, n: 8 },
+      { x: FALLS.x + 0.8, z: FALLS.z + 3.5, size: 0.26, rise: 0.7, n: 8 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },
       ...SPRINGS.map((p) => ({ x: p.x, z: p.z, size: 0.75, rise: 2.2, n: 6 })),
     ]);

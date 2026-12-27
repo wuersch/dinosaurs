@@ -130,12 +130,18 @@ const sheets = (feet: Foot[]) => {
   return g;
 };
 /* ------------------------------------------------ the beds, made ahead by rock.ts: node tools/rock.mjs */
+/** the water from the tarn to the edge (x, y, z, half its width), and then for every height and column how far out it falls and how far that is from the rock */
+export interface Fall {
+  above: [number, number, number, number][];
+  rows: { y: number; x: number[]; z: number[]; gap: number[] }[];
+}
 interface Head {
   /** from corner, how many; from index, how many */ parts: [number, number, number, number][];
   corners: number;
   indices: number;
   low: [number, number, number];
   size: number;
+  water: Fall;
 }
 let head: Head, data: ArrayBuffer, at: number;
 export async function loadMountain() {
@@ -171,6 +177,7 @@ function buildBeds(add: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Me
     for (const p of paint) add(g, p).frustumCulled = true;
   }
 }
+export const theFall = () => (TRY === 'beds' ? head.water : null);
 export function buildMountain(add: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh, m: THREE.Material) {
   if (!TRY) return void add(sheets(feet()), m);
   if (TRY === 'beds') return buildBeds(add);

@@ -75,7 +75,7 @@ const r = await page.evaluate(async (err) => {
     if (seen.size > 65535) throw new Error('part too large');
     parts.push([v0, seen.size, i0, l.length]);
   }
-  return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, ms: performance.now() - t0 };
+  return { full, seen: seen.length / 3, e: e * scale, pos, nor, inf, idx, parts, low: lo, size, water: K.water(), ms: performance.now() - t0 };
 }, err);
 await browser.close();
 const { pos, nor, inf, idx } = r;
@@ -86,6 +86,7 @@ let head = JSON.stringify({
   indices: idx.length,
   low: r.low,
   size: r.size,
+  water: r.water,
 });
 while ((Buffer.byteLength(head) + 4) % 8) head += ' ';
 const n = Buffer.alloc(4);
