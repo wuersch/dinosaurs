@@ -39,6 +39,7 @@ export function plantAll(seed: number, solid: Obstacle[]) {
         if (earthAt(q.x, q.z) > 0.5 && !solid.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + 0.2) && /* not out of a stone */ !f.items.some((o) => ['block', 'waymark'].includes(o.s) && Math.hypot(o.x - q.x, o.z - q.z) < o.k * 1.1 + 0.15)) f.set(k % 6 === 5 ? 'flower' : 'grass', q.x, q.z, 0.9 + 0.5 * ((k * 0.37) % 1), 0, a);
       }
     });
+    for (const [s, x, z, k, yaw] of HIGH.hedge) big(f, s, x, z, k, true, undefined, yaw);
     const at = (a: { x: number; z: number }, x: number, z: number, d = 0.08) => Math.abs(a.x - x) < d && Math.abs(a.z - z) < d,
       RING = ['crag', 'ridge', 'boulder', 'dome'];
     for (const [x, z, X, Z, size, yaw] of HIGH.moved) {
@@ -72,10 +73,11 @@ export function plantAll(seed: number, solid: Obstacle[]) {
       if (gone.some((q) => (q.s === 'ridge' ? solid[n]!.r === 0.36 && at(solid[n]!, q.x, q.z, 0.85) : at(solid[n]!, q.x, q.z)))) solid.splice(n, 1);
     /* where the camp's face stands nothing grows; the ring itself is rock too */ const out = f.items.filter(
       (i) =>
-        gone.includes(i) ||
+        !HIGH.hedge.some(([s, x, z]) => s === i.s && at(i, x, z)) &&
+        (gone.includes(i) ||
         (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
         /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
-        /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z))),
+        /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z)))),
     );
     for (const i of out) {
       const k = solid.findIndex((o) => o.x === i.x && o.z === i.z);
@@ -154,7 +156,7 @@ function trace(f: Sower) {
       nz = (b.x - a.x) / L;
     for (const side of [-1, 1]) {
       const r = f.at(a.x, a.z, 'trace' + side),
-        d = side * r.range(0.95, 1.25),
+        /* where it has become a road they stand beside it */ d = side * r.range(0.95, 1.25) * (NEST_TRAIL.grows ? 1 + 1.1 * smooth(NEST_TRAIL.grows.from, NEST_TRAIL.grows.to, a.z) : 1),
         x = a.x + nx * d,
         z = a.z + nz * d;
       big(f, 'fern', x, z, i < 6 ? r.range(1.15, 1.4) : r.range(0.8, 1.15), true);

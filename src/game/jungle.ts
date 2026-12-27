@@ -11,7 +11,7 @@ import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
 import { drawSignal, fanStrength } from './watch';
 import { CROC, TRAPS } from '../world/marsh';
-import { lead, upNorth } from '../world/stone';
+import { homeward, lead, upNorth } from '../world/stone';
 import {
   atWindow,
   STOVE,
@@ -1444,6 +1444,8 @@ export class Jungle implements Region {
   private toGate(i: Icon): [{ x: number; z: number }, Icon] | null {
     const p = this.s.g.hero.pos,
       front = { x: GATE.x + 2.6, z: GATE.z + 4.4 };
+    /* from the road to the cave there is only the trail back to the nest */ const back = homeward(p, GATE);
+    if (back) return [back, i];
     if (p.x < WESTWARD.x) return [WESTWARD.by, i];
     return Math.hypot(p.x - front.x, p.z - front.z) > 5 ? [front, i] : [GATE, i];
   }

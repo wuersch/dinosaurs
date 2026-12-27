@@ -87,6 +87,7 @@ Object.assign(SPECIES, {
             5,
             3,
           );
+        if (!CROSSPOST.arms.camp) return;
         /* the camp: the drum */ q = pointer(P, r, 0.86, ...CROSSPOST.arms.camp, 0.8, 0.33);
         P.blob(q(0.02, -0.06, 0.14), [0.3, 0.2, 0.04], r, 0, 11, -9, 4);
         P.blob(q(0.02, 0.12, 0.165), [0.32, 0.09, 0.035], r, 0, 17, -9, 4);

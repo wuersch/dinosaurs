@@ -1,6 +1,6 @@
 import { smooth } from '../core/rng';
 import { curve, noise2, seg, type P2 } from './ground';
-import { BACK, FERNWAY, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
+import { BACK, FERNWAY, HIGH, RAISED, TO_CAMP, TO_CAVES, TO_GRANNY, TO_MOUTH, TO_SWAMP, TRAILS, type Way } from './lines';
 /** The ways as they lie on the ground. One line for each, bent and swinging, and everything asks this one: what is painted, where he can walk, what grows beside it, the map and the check. */
 interface Laid {
   way: Way;
@@ -44,17 +44,25 @@ export function trodden(x: number, z: number): [open: number, earth: number] {
     earth = 0;
   for (const l of DRAWN) {
     const d = metres(l, x, z),
-      { trod, kind, thin, soil } = l.way;
+      { kind, thin, soil, grows } = l.way,
+      /* how far it has become a road */ g = grows ? smooth(grows.from, grows.to, z) : 0,
+      trod = grows ? l.way.trod!.map((t, i) => t + (grows.trod[i]! - t) * g) : l.way.trod;
     if (d > 4) continue;
     /* no edge is even: wide and narrow in turn, and ragged */ const k =
         (1 + 0.36 * (noise2(x * 0.21 + 50, z * 0.21) - 0.5)) * (thin ? 1 - (1 - thin.k) * smooth(thin.from, thin.to, z) : 1),
-      e = d + (noise2(x * 1.1 + 7, z * 1.1) - 0.5) * (kind === 'people' ? 0.5 : 0.25),
+      e = d + (noise2(x * 1.1 + 7, z * 1.1) - 0.5) * (kind === 'people' ? 0.5 : 0.25 + 0.25 * g),
       o = 1 - smooth(trod![0] * k, trod![1] * k, e);
     /* a trail is a line of lower plants and no more; and where only he walks, grass stays between his feet */ open = Math.max(
       open,
-      kind === 'faint' ? 0.34 * o : l.way.green ? o * (1 - 0.5 * (1 - smooth(0.08, 0.42, d))) : o,
+      kind === 'faint' ? (0.34 + 0.66 * g) * o : l.way.green ? o * (1 - 0.5 * (1 - smooth(0.08, 0.42, d))) : o,
     );
-    earth = Math.max(earth, o * (kind === 'people' ? 1 : soil ? smooth(soil[0], soil[1], z) : 0));
+    earth = Math.max(earth, o * (kind === 'people' ? 1 : soil ? smooth(soil[0], soil[1], z) : /* first only patches of it */ smooth(0.2, 0.95, g)));
+  }
+  if (RAISED) {
+    const { x: a, z: b, r } = HIGH.court,
+      o = 1 - smooth(r - 0.9, r + 0.2, Math.hypot(x - a, z - b) + 1.5 * (noise2(x * 0.45 + 11, z * 0.45) - 0.5) + 0.4 * (noise2(x * 1.3, z * 1.3) - 0.5));
+    open = Math.max(open, o);
+    earth = Math.max(earth, o);
   }
   return [open, earth];
 }

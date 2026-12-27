@@ -2,7 +2,7 @@ import { STREAM } from './stream';
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
-import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
+import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, RAISED, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { laneEdge, trodden, wayDist } from './ways';
 import { FACE, earthAt, high, vergeEdge } from './high';
@@ -98,6 +98,7 @@ export function edgeAt(x: number, z: number, trails = true) {
     ...Object.values(LANES).map((l) => seg(x, z, O, l.to) - l.r),
   );
   d = Math.min(d, laneEdge(x, z, trails), Math.hypot(x - HOLLOW.x, z - HOLLOW.z) - HOLLOW.r);
+  if (RAISED) d = Math.min(d, Math.hypot(x - HIGH.court.x, z - HIGH.court.z) - HIGH.court.r);
   for (const g of GROUNDS) d = Math.min(d, g.edge(x, z));
   return d;
 }
