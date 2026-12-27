@@ -3,7 +3,6 @@ import { Rng, clamp, lerp, smooth } from '../core/rng';
 import { inside, noise2 } from './ground';
 import { FALLS, HALL, MOUNTAIN, MOUTH, TARN } from './lines';
 /** The mountain as a solid: masses that stand side by side and behind each other, with the mouth, the hall and the tunnel cut out of them, and then a skin laid round what is left. */
-export type Make = 'beds' | 'sinter' | 'blocks';
 /* ------------------------------------------------ noise */
 const N = 32,
   LAT = (() => {
@@ -25,10 +24,6 @@ export const noise3 = (x: number, y: number, z: number) => {
     q = (c: number) => (at(0, 0, c) * (1 - u) + at(1, 0, c) * u) * (1 - v) + (at(0, 1, c) * (1 - u) + at(1, 1, c) * u) * v;
   return q(0) * (1 - w) + q(1) * w;
 };
-const hash = (n: number) => {
-  const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return s - Math.floor(s);
-};
 /* ------------------------------------------------ how the rock is made */
 /** thickness of the beds from below; thin ones are soft and lie further back */
 const BEDS = [1.5, 0.8, 2.0, 1.2, 0.7, 2.3, 1.0, 1.7, 0.7, 2.5, 1.3, 0.8, 1.9, 1.1, 2.2, 0.8, 1.6, 2.4],
@@ -41,19 +36,8 @@ const bedAt = (y: number) => {
 };
 /** the beds are not level: they lean to the east and sag */
 const lean = (x: number, z: number) => 0.06 * (x - 20) + 3.4 * (noise3(x * 0.05, 3.3, z * 0.05) - 0.5);
-const jointsAt = (x: number, y: number, z: number): [number, number, number] => {
-  const wx = x + 1.6 * (noise3(x * 0.11, y * 0.07, z * 0.11) - 0.5),
-    wz = z + 1.6 * (noise3(x * 0.11 + 9, y * 0.07, z * 0.11) - 0.5),
-    /* the joints lean, and stand now close, now wide */ u0 = (wx * 0.94 + wz * 0.34 + y * 0.22) / 3.0,
-    u = u0 + 0.28 * Math.sin(u0 * 2.1) + 0.2 * Math.sin(u0 * 0.9 + 2),
-    w = (wz * 0.94 - wx * 0.34 + y * 0.12) / 3.4,
-    q = hash(Math.floor(u) * 3.1 + Math.floor(w) * 7.7),
-    v = (y - wx * 0.16 + 1.4 * (noise3(x * 0.07, 7.7, z * 0.07) - 0.5)) / lerp(2.6, 8, q * q) + q * 3;
-  return [u, v, w];
-};
 /** how far the surface stands out there, in metres */
-const relief: Record<Make, (x: number, y: number, z: number) => number> = {
-  beds: (x, y, z) => {
+const relief = (x: number, y: number, z: number) => {
     const b = bedAt(y - lean(x, z)),
       i = Math.floor(b),
       t = BEDS[i]!,
@@ -64,27 +48,12 @@ const relief: Record<Make, (x: number, y: number, z: number) => number> = {
       o = lerp(-0.6, 0.35, hard) + 1.5 * (smooth(0.32, 0.62, br) - 0.5) + 0.5 * (noise3(x * 0.55 + i * 3.7, i, z * 0.55) - 0.5),
       /* and water has cut gullies down through all of them */ g = Math.abs(noise3(x * 0.13 + 4, y * 0.02, z * 0.13 + 8) - 0.5) * 2;
     return lerp(-0.7, o, k) - 1.9 * (1 - smooth(0, 0.2, g)) + 0.2 * (noise3(x * 0.7, y * 0.4, z * 0.7) - 0.5);
-  },
-  sinter: (x, y, z) => {
-    const a = Math.abs(noise3(x * 0.3, y * 0.3, z * 0.3) - 0.5) * 2,
-      b = Math.abs(noise3(x * 0.75 + 7, y * 0.6, z * 0.75) - 0.5) * 2,
-      /* what ran down it stands on it like folds of cloth */ c = Math.abs(noise3(x * 0.95 + 3, y * 0.07, z * 0.95) - 0.5) * 2;
-    return 1.0 * Math.sqrt(a) - 0.65 + 0.22 * Math.sqrt(b) + 0.34 * Math.sqrt(c) - 0.25;
-  },
-  blocks: (x, y, z) => {
-    const [u, v, w] = jointsAt(x, y, z),
-      f = (q: number, m: number) => Math.min(q - Math.floor(q), 1 - q + Math.floor(q)) * m,
-      e = Math.min(f(u, 3.1), f(v, 3.3), f(w, 3.4)),
-      k = smooth(0.02, 0.4, e),
-      o = 2.3 * (hash(Math.floor(u) * 1.3 + Math.floor(v) * 5.7 + Math.floor(w) * 9.1) - 0.5);
-    return lerp(-0.6, o, k) + 0.2 * (noise3(x * 0.5, y * 0.5, z * 0.5) - 0.5);
-  },
 };
-const HOW: Record<Make, { over: number; k: number; p: number; round: number }> = {
-  /* how much wider at the top, how softly two masses grow together, round or square, its rim */ beds: { over: 0.2, k: 0.25, p: 2.4, round: 0.7 },
-  sinter: { over: 0.42, k: 0.9, p: 2, round: 1.3 },
-  blocks: { over: 0.1, k: 0.05, p: 5, round: 0.25 },
-};
+/** how much wider a mass is at the top, how softly two grow together, round or square, its rim */
+const OVER = 0.2,
+  SOFT = 0.25,
+  SQUARE = 2.4,
+  RIM = 0.7;
 /* ------------------------------------------------ the masses */
 interface Mass {
   x: number;
@@ -97,9 +66,8 @@ interface Mass {
   id: number;
 }
 const west = (x: number) => 0.27 + 0.73 * smooth(-19, 5, x);
-const masses = (how: Make): Mass[] => {
+const masses = (): Mass[] => {
   const rng = new Rng(77),
-    H = HOW[how],
     o: Mass[] = [],
     c = new THREE.CatmullRomCurve3(
       MOUNTAIN.map((p) => new THREE.Vector3(p.x, 0, p.z)),
@@ -108,12 +76,9 @@ const masses = (how: Make): Mass[] => {
     ),
     put = (x: number, z: number, r: number, top: number, over = 1) => {
       const a = rng.range(-0.5, 0.5);
-      let y = top * west(x);
-      /* a terrace ends where a bed ends */ if (how === 'beds') {
-        const l = lean(x, z);
-        y = FROM.reduce((b, q) => (Math.abs(q + l - y) < Math.abs(b - y) ? q + l : b), 99);
-      }
-      o.push({ x, z, r, top: y, over: over * H.over * r, c: Math.cos(a), s: Math.sin(a), id: o.length });
+      /* a terrace ends where a bed ends */ const l = lean(x, z),
+        y = FROM.reduce((b, q) => (Math.abs(q + l - top * west(x)) < Math.abs(b - top * west(x)) ? q + l : b), 99);
+      o.push({ x, z, r, top: y, over: over * OVER * r, c: Math.cos(a), s: Math.sin(a), id: o.length });
     };
   c.arcLengthDivisions = 1200;
   const L = c.getLength(),
@@ -151,17 +116,17 @@ const masses = (how: Make): Mass[] => {
   row(6, 10.5, [4.6, 6.4], [17.5, 22.5]);
   return o;
 };
-const massAt = (m: Mass, x: number, y: number, z: number, p: number, round: number) => {
+const massAt = (m: Mass, x: number, y: number, z: number) => {
   const dx = x - m.x,
     dz = z - m.z,
     a = Math.abs(dx * m.c - dz * m.s),
     b = Math.abs(dx * m.s + dz * m.c),
-    q = p === 2 ? Math.hypot(a, b) : (a ** p + b ** p) ** (1 / p),
+    q = (a ** SQUARE + b ** SQUARE) ** (1 / SQUARE),
     t = y / Math.max(2, m.top),
     /* narrow above its foot, widest just under its rim */ R = m.r - 0.35 * m.over * Math.sin(clamp(t * 2.2) * Math.PI) + m.over * smooth(0.45, 0.85, t),
-    u = q - R + round,
-    v = y - m.top + round;
-  return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - round;
+    u = q - R + RIM,
+    v = y - m.top + RIM;
+  return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - RIM;
 };
 /* ------------------------------------------------ what is cut out */
 const arch = (a: number, y: number, w: number, h: number) =>
@@ -201,7 +166,7 @@ const washed = (d: number, x: number, y: number, z: number) => {
         : lerp(-86.2, -83.1, smooth(0.4, 5.8, -side)),
     left = smooth(1, 4, -side);
   if (y < 12.5 && z > -90) {
-    const bed = relief.beds(x, y, z) * (0.2 + 0.45 * left),
+    const bed = relief(x, y, z) * (0.2 + 0.45 * left),
       round = (a: number, b: number, w: number) => {
         const h = Math.max(0, w - Math.abs(a - b)) / w;
         return Math.max(a, b) + (h * h * w) / 4;
@@ -245,15 +210,14 @@ const core = (y: number) => {
     }
   return 24;
 };
-export const solid = (how: Make) => {
-  const all = masses(how),
-    { k, p, round } = HOW[how],
-    rel = relief[how];
+export const solid = () => {
+  const all = masses(),
+    k = SOFT;
   /** negative in the rock. near: only these masses */
   const plain = (x: number, y: number, z: number, near = all) => {
     let d = core(y / west(x)) + inside(x, z, MOUNTAIN);
     for (const m of near) {
-      const q = massAt(m, x, y, z, p, round),
+      const q = massAt(m, x, y, z),
         h = Math.max(0, k - Math.abs(d - q)) / k;
       d = Math.min(d, q) - h * h * k * 0.25;
     }
@@ -262,10 +226,10 @@ export const solid = (how: Make) => {
       /* the lip is worn round */ h = Math.max(0, 0.9 - Math.abs(d + cut)) / 0.9;
     d = e + h * h * 0.9 * 0.25;
     /* near the ground it keeps to the line where he is stopped */ const low = smooth(0.4, 4.5, y);
-    return Math.abs(d) > 3 ? d : d - rel(x, y, z) * lerp(0.5, 1, low);
+    return Math.abs(d) > 3 ? d : d - relief(x, y, z) * lerp(0.5, 1, low);
   };
   const f = (x: number, y: number, z: number, near = all) =>
-    how === 'beds' ? washed(plain(x, y, z, near), x, y, z) : plain(x, y, z, near);
+    washed(plain(x, y, z, near), x, y, z);
   const near = (x: number, y: number, z: number, r: number) =>
     all.filter((m) => Math.hypot(x - m.x, z - m.z) - m.r - m.over < r && y - m.top < r);
   return { f, near, all };
@@ -279,9 +243,9 @@ export interface Skin {
   ms: number;
 }
 /** Surface nets: one corner in every cell the surface passes through. Only looked for where it can be. */
-export function skin(how: Make): Skin {
+export function skin(): Skin {
   const t0 = performance.now(),
-    { f, near, all } = solid(how),
+    { f, near } = solid(),
     B = 8,
     nx = Math.ceil(SIZE[0] / CELL / B) * B,
     ny = Math.ceil(SIZE[1] / CELL / B) * B,
@@ -356,13 +320,10 @@ export function skin(how: Make): Skin {
           if (i && k && V[at(i, j + 1, k)]! < 0 !== s) quad(id[at(i - 1, j, k - 1)]!, id[at(i - 1, j, k)]!, id[at(i, j, k - 1)]!, id[at(i, j, k)]!, !s);
           if (i && j && V[at(i, j, k + 1)]! < 0 !== s) quad(id[at(i - 1, j - 1, k)]!, id[at(i, j - 1, k)]!, id[at(i - 1, j, k)]!, id[at(i, j, k)]!, !s);
         }
-  const own = pos.length / 3,
-    dn: number[] = [];
-  if (how === 'sinter') drips(all, f, pos, idx, dn);
   const n = pos.length / 3,
     nor = new Float32Array(n * 3),
     inf = new Float32Array(n * 4),
-    bed = new Float32Array(n * 3),
+    bed = new Float32Array(n),
     e = 0.25;
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3]!,
@@ -374,8 +335,7 @@ export function skin(how: Make): Skin {
       b = f(x, y + e, z, l) - f(x, y - e, z, l),
       c = f(x, y, z + e, l) - f(x, y, z - e, l);
     const L = Math.hypot(a, b, c) || 1;
-    if (i >= own) [a, b, c] = dn.slice((i - own) * 3, (i - own) * 3 + 3) as [number, number, number];
-    else [a, b, c] = [a / L, b / L, c / L];
+    [a, b, c] = [a / L, b / L, c / L];
     nor.set([a, b, c], i * 3);
     /* how much rock stands round it: 0 out in the open, 1 deep in a fold */ let o = 0;
     for (const [r, w] of [
@@ -387,19 +347,19 @@ export function skin(how: Make): Skin {
     const cut = Math.min(throat(x, y, z), hall(x, y, z), tunnel(x, y, z)),
       /* how far in from the light */ deep = cut < 1.6 ? Math.min(smooth(-84, -89.5, z), smooth(48.5, 42, x)) : 0;
     inf.set([o, deep, noise2(x * 0.09, z * 0.09), 0], i * 4);
-    bed.set(how === 'beds' ? [0, bedAt(y - lean(x, z)), 0] : how === 'blocks' ? jointsAt(x, y, z) : [0, y, 0], i * 3);
+    bed[i] = bedAt(y - lean(x, z));
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('aRock', new THREE.BufferAttribute(inf, 4));
-  geo.setAttribute('aBed', new THREE.BufferAttribute(bed, 3));
+  geo.setAttribute('aBed', new THREE.BufferAttribute(bed, 1));
   geo.setIndex(idx);
   return { geo, ms: performance.now() - t0 };
 }
 /** The water. Each: height, z, half its width. The tarn on top; and what comes out of the cleft and falls clear of the rock, down to a little above the river, which it joins in a curve (brook.ts). */
 export const water = () => {
-  const { f } = solid('beds'),
+  const { f } = solid(),
     R = (v: number) => Math.round(v * 1000) / 1000,
     tarn: number[][] = [],
     fall: number[][] = [];
@@ -419,38 +379,3 @@ export const water = () => {
   for (const [y, z, w] of fall) for (let u = -1; u <= 1; u += 0.1) if (Math.abs(u) < 0.95 && z! > -86 && f(FALLS.x + u * w!, y!, z!) < 0.02) sunk++;
   return { tarn: tarn.map((q) => q.map(R)), fall: fall.map((q) => q.map(R)), sunk };
 };
-/** What hangs from the rims: every mass has a fringe on the side that is free. */
-function drips(all: Mass[], f: ReturnType<typeof solid>['f'], pos: number[], idx: number[], nor: number[]) {
-  const r = new Rng(9);
-  for (const m of all) {
-    const R = m.r + m.over,
-      n = Math.round(R * 4.5);
-    for (let i = 0; i < n; i++) {
-      const a = ((i + r.next() * 0.8) / n) * Math.PI * 2,
-        q = R - r.range(0.5, 1.7),
-        x = m.x + Math.cos(a) * q,
-        z = m.z + Math.sin(a) * q,
-        long = 0.35 + 3.4 * noise2(a * 3 + m.id * 9, 2) ** 2 + r.range(0, 0.8);
-      let y = m.top - 0.8;
-      if (f(x, y, z) > 0) continue;
-      while (y > m.top * 0.4 && f(x, y, z) < 0) y -= 0.15;
-      if (y <= m.top * 0.4 || y < 4 || f(x, y - 0.8, z) < 0 || f(x, y + 0.6, z) > -0.35) continue;
-      const at = pos.length / 3,
-        w = 0.15 + long * 0.11,
-        S = 8,
-        T = 6;
-      for (let j = 0; j <= T; j++)
-        for (let k = 0; k < S; k++) {
-          const t = j / T,
-            b = (k / S) * Math.PI * 2,
-            c = w * (1 - t) ** 0.8 * (1 + 0.9 * (1 - t) ** 5) + 0.015;
-          pos.push(x + Math.cos(b) * c, y + 0.7 - (long + 0.7) * t, z + Math.sin(b) * c);
-          nor.push(Math.cos(b) * 0.98, -0.2, Math.sin(b) * 0.98);
-          if (j < T) {
-            const k1 = (k + 1) % S;
-            idx.push(at + j * S + k, at + j * S + k1, at + (j + 1) * S + k, at + j * S + k1, at + (j + 1) * S + k1, at + (j + 1) * S + k);
-          }
-        }
-    }
-  }
-}

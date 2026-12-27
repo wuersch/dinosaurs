@@ -8,7 +8,7 @@ import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
 import { BEACON, BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bywayEdge, mountDist, rockMask } from './stone';
 import { wayDist, trailDist } from './ways';
-import { TRY, buildMountain, rocks, theFall } from './mountain';
+import { buildMountain, rocks } from './mountain';
 import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
@@ -389,7 +389,7 @@ export function cavern(f: Sower) {
     [73.8, -94, 1.15, -0.7],
     [50.4, -107.6, 0.9, 0.35],
   ] as const)
-    /* the two at the foot are masses of the mountain now, only their bodies are left */ if (TRY && z === -82 || TRY && z === -82.2) solid.push({ x, z, r: 2.6 * k, big: true, push: false });
+    /* the two at the foot are masses of the mountain now, only their bodies are left */ if (z === -82 || z === -82.2) solid.push({ x, z, r: 2.6 * k, big: true, push: false });
     else put('dome', x, z, k, y);
   /* fallen from the cliff, long ago */ for (const [x, z, k, y] of [
     [24.4, -81.4, 2.1, 0.6],
@@ -467,7 +467,7 @@ export function cavern(f: Sower) {
     ok: (x, z) => {
       const out = z + 84.4 - Math.abs(x - 20) * 0.05;
       return out > 0 &&
-        /* there the shelves of the waterfall stand */ (!theFall() || Math.abs(x - FALLS.x) > 5.6) &&
+        /* not round the waterfall */ Math.abs(x - FALLS.x) > 5.6 &&
         out < 1.9 &&
         Math.abs(x - MOUTH.x) > 4.6 &&
         Math.hypot(x - HEARTH.x, z - HEARTH.z) > 2.6 &&
@@ -596,7 +596,7 @@ export function caveRock(scene: THREE.Scene) {
     flat = (x: number, z: number) => (1 - smooth(-106.9, -105.6, z)) * smooth(6.6, 8.6, x) * (1 - smooth(32, 34.5, x)),
     ground = () => -0.4;
   add(sheet(CLIFFS.hall, top, ground, 0, flat), m);
-  buildMountain(add, m);
+  buildMountain(add);
   // geysers
   const N = 90,
     g = new THREE.InstancedBufferGeometry(),

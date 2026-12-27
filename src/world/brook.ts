@@ -5,7 +5,7 @@ import { marshMask } from './marsh';
 import { SPECIES, type Pen, type Species } from './plants';
 import { BENDS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
-import { theFall, upperWater } from './mountain';
+import { theFall } from './mountain';
 import type { Sower } from './sow';
 import { rockMask } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
@@ -18,22 +18,6 @@ const stone = (tall: number, hull = 1) => ({
   hull,
   lean: -1,
 });
-/** out from the cliff and up: the line the water takes down it. lip = where it leaves the rock */
-const DROP: [number, number, number][] = [
-  /* out, height, half width */ [-0.9, 7.5, 0.5],
-  [0.35, 7.35, 0.55],
-  [0.75, 6.9, 0.55],
-  [0.95, 5.2, 0.6],
-  [1.05, 4.55, 0.7],
-  [1.75, 4.4, 0.78],
-  [2.1, 4.0, 0.78],
-  [2.25, 2.75, 0.85],
-  [2.35, 2.2, 0.95],
-  [3.0, 2.05, 1.0],
-  [3.3, 1.7, 1.0],
-  [3.45, 0.75, 1.1],
-  [3.55, 0.5, 1.2],
-];
 /** a hewn plank that points: dir 1 to the right, -1 to the left; put() places a point of the picture on it */
 const pointer = (P: Pen, r: Rng, y: number, dir: 1 | -1, tilt: number, w: number, h: number) => {
   const from = P.p.length,
@@ -114,31 +98,6 @@ Object.assign(SPECIES, {
         );
       },
     },
-  ledges: {
-    look: stone(4.5, 1.2),
-    variants: 1,
-    radius: 0,
-    tints: [20],
-    build: (P, r) => {
-      for (const [y, z, w, d, h] of [
-        [6.7, -0.5, 1.5, 1.3, 0.75],
-        [3.7, 0.65, 1.75, 1.35, 0.8],
-        [1.35, 1.9, 2.0, 1.35, 0.85],
-      ] as const) {
-        P.blob([0, y, z], [w, h, d], r, 0.06, 20, -9, 9, 8);
-        P.blob([-w * 0.95, y - 0.5, z - 0.2], [w * 0.55, h * 1.1, d * 0.8], r, 0.08, 20, -9, 7, 7);
-        P.blob([w * 0.98, y - 0.25, z - 0.3], [w * 0.5, h * 1.25, d * 0.75], r, 0.08, 20, -9, 7, 7);
-        P.blob([0.2, y - 1.35, z - 0.5], [w * 1.15, 1.2, d * 0.8], r, 0.06, 21, -9, 7, 6);
-      }
-      for (const [x, z, k] of [
-        [-2.5, 2.9, 0.75],
-        [2.7, 2.6, 0.9],
-        [-1.9, 4.1, 0.42],
-        [2.1, 4.0, 0.5],
-      ] as const)
-        P.blob([x, k * 0.4, z], [k, k * 0.75, k * 0.85], r, 0.1, 20, -0.3, 7, 7);
-    },
-  },
   flatstone: {
     look: stone(0.4, 0.8),
     variants: 3,
@@ -152,8 +111,7 @@ export function brook(f: Sower) {
   const { solid } = f,
     put = (s: string, x: number, z: number, k: number, tint = SPECIES[s]!.tints[0]!, yaw?: number) =>
       f.grow(s, x, z, k, tint, yaw);
-  if (theFall()) {
-    /* what has come down with the water, and what likes the spray */ for (const [s, x, z, k] of [
+  /* what has come down with the water, and what likes the spray */ for (const [s, x, z, k] of [
       ['fern', 29.0, -80.9, 0.75],
       ['fern', 36.9, -80.9, 0.95],
       ['fern', 38.6, -81.7, 1.1],
@@ -162,7 +120,6 @@ export function brook(f: Sower) {
       ['horsetail', 36.2, -79.8, 0.8],
     ] as const)
       put(s, x, z, k);
-  } else put('ledges', FALLS.x, FALLS.z, 1, undefined, 0);
   solid.push(
     { x: FALLS.x - 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
     { x: FALLS.x + 1.6, z: FALLS.z + 1.8, r: 1.6, big: true, push: false },
@@ -180,7 +137,7 @@ export function brook(f: Sower) {
           return [q.x - q.dz * side * (q.w + d) + q.dx * l, q.z + q.dx * side * (q.w + d) + q.dz * l];
         },
         u = r.next();
-      if (theFall() && Math.hypot(q.x - FALLS.x, q.z - FALLS.z) < 6 && u < 0.36) continue;
+      if (Math.hypot(q.x - FALLS.x, q.z - FALLS.z) < 6 && u < 0.36) continue;
       if (u < 0.26 - 0.05 * green) put('rock', ...at(r.range(-0.1, 0.35)), ford ? r.range(0.16, 0.26) : r.range(0.2, 0.55), 6);
       else if (u < 0.485) put('pebble', ...at(r.range(-0.9, 0.7)), r.range(0.8, 1.8));
       else if (ford) continue;
@@ -305,11 +262,9 @@ export function buildStream(scene: THREE.Scene) {
             k * (M + 1) + j + 1,
           );
     };
-  const lift = heightAt(FALLS.x, FALLS.z),
-    fall = theFall(),
-    above = fall ? [] : upperWater();
+  const fall = theFall();
   let s = 0;
-  if (fall) {
+  {
     for (const [y, z, w] of fall.tarn) row(FALLS.x, y, z, 1, 0, w, z, 0.03);
     const B = BENDS[0]!,
       end = fall.fall[fall.fall.length - 1]!,
@@ -343,28 +298,6 @@ export function buildStream(scene: THREE.Scene) {
         }
     });
   }
-  above.forEach(({ at: [x, y, z], w, steep }, i) => {
-    const p = above[i - 1]?.at;
-    if (p) s += Math.hypot(x - p[0], y - p[1], z - p[2]);
-    row(x, y, z, 1, 0, w, s, steep);
-  });
-  if (!fall) DROP.forEach(([o, y, w], i) => {
-    /* its first bit is in the rock */ if (!i) return;
-    const p = DROP[i - 1];
-    if (p) s += Math.hypot(o - p[0], y - p[1]);
-    const n = DROP[Math.min(DROP.length - 1, i + 1)]!,
-      a = p ?? DROP[0]!;
-    row(
-      FALLS.x + 0.12 * Math.sin(y * 1.3),
-      /* the ledges stand on the ground, so the water has to know how high that is */ y + 0.05 + lift * smooth(0.6, 1.4, y),
-      FALLS.z + o,
-      1,
-      0,
-      w,
-      s,
-      0.25 + 0.75 * smooth(0.4, 1.6, (a[1] - n[1]) / Math.max(0.1, n[0] - a[0])),
-    );
-  });
   BENDS.forEach((q, i) => {
     const n = -q.dz,
       m = q.dx;
@@ -378,8 +311,7 @@ export function buildStream(scene: THREE.Scene) {
       s + q.s,
       -smooth(MOUTH_WIDE.over + 1, 0, BENDS[BENDS.length - 1]!.s - q.s),
     );
-    if (fall) for (let j = 0; j <= M; j++) foam[pos.length / 3 - 1 - j] = 1 - smooth(0, 2.4, q.s);
-    /* the pool under it is not one skin with the fall */ else if (!i) idx.length -= M * 6;
+    for (let j = 0; j <= M; j++) foam[pos.length / 3 - 1 - j] = 1 - smooth(0, 2.4, q.s);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

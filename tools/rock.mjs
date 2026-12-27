@@ -14,13 +14,13 @@ const r = await page.evaluate(async (err) => {
     K = await import('/src/world/rock.ts'),
     { MeshoptSimplifier: M } = await import('/node_modules/three/examples/jsm/libs/meshopt_simplifier.module.js');
   await M.ready;
-  const q = K.skin('beds').geo,
+  const q = K.skin().geo,
     s = { pos: q.attributes.position.array, nor: q.attributes.normal.array, rock: q.attributes.aRock.array, beds: q.attributes.aBed.array, idx: new Uint32Array(q.index.array) },
     n = s.pos.length / 3,
     full = s.idx.length / 3,
     W = 6,
     A = new Float32Array(n * W);
-  for (let i = 0; i < n; i++) A.set([s.nor[i * 3], s.nor[i * 3 + 1], s.nor[i * 3 + 2], s.rock[i * 4], s.rock[i * 4 + 1], s.beds[i * 3 + 1] / 18], i * W);
+  for (let i = 0; i < n; i++) A.set([s.nor[i * 3], s.nor[i * 3 + 1], s.nor[i * 3 + 2], s.rock[i * 4], s.rock[i * 4 + 1], s.beds[i] / 18], i * W);
   /* left out: what lies under the ground, and inside the hall what faces north, away from everybody who could look in */ const { heightAt } = await import('/src/world/terrain.ts'),
     { HALL } = await import('/src/world/lines.ts'),
     seen = [];
@@ -68,7 +68,7 @@ const r = await page.evaluate(async (err) => {
         }
         pos.push(0);
         nor.push(0);
-        inf.push(...[s.rock[v * 4], s.rock[v * 4 + 1], s.beds[v * 3 + 1] / 18].map((q) => Math.round(Math.min(1, Math.max(0, q)) * 65535)), 0);
+        inf.push(...[s.rock[v * 4], s.rock[v * 4 + 1], s.beds[v] / 18].map((q) => Math.round(Math.min(1, Math.max(0, q)) * 65535)), 0);
       }
       idx.push(seen.get(v));
     }

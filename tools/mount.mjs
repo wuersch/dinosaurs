@@ -1,5 +1,5 @@
 // The mountain at the six spots of run 5 (docs/MAP_PLAN.md), with the game's own camera, always the same way, to lay before and after side by side.
-// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--rock=beds: how the rock is made] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
+// usage: mount <dir under captures> [--only=front,west] [--model: from the air as well, the whole form in full colour] [--time=19] [--cmp=<other dir>: one sheet, that one on the left]
 import { existsSync } from 'node:fs';
 import { open, sheet, mkdirSync, readFileSync } from './lib.mjs';
 const [out] = process.argv.slice(2),
@@ -27,7 +27,7 @@ const [out] = process.argv.slice(2),
   want = Object.entries(SPOTS).filter(([n]) => !only || only.includes(n)),
   label = {};
 mkdirSync(dir, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip' + (opt('rock') ? `&rock=${opt('rock')}` : ''), w: 1600, h: 900 });
+const { browser, page, errors } = await open({ query: '?skip', w: 1600, h: 900 });
 await page.evaluate(() => {
   dbg.story.noSave();
   dbg.jump('stage');
