@@ -7,7 +7,7 @@ import { CAMP, HIGH, LAWN, OUTER, STEPS, SWAMP } from './lines';
 import { armDist, marshMask } from './marsh';
 import { bareAt, lawnAt, mountDist } from './stone';
 import type { Bed, Sower } from './sow';
-import { edgeAt, openness } from './terrain';
+import { edgeAt, homeOut, openness } from './terrain';
 import { trailDist } from './ways';
 import { warmMask } from './warmland';
 /** The forest between the places and out beyond the edge of the world (run 6). It is sown after everything else and takes the room that is left, so nothing that stood there before has moved. */
@@ -41,7 +41,32 @@ export function deepwood(f: Sower) {
     clump = (x: number, z: number) => smooth(0.3, 0.6, noise2(x * 0.22 + 60, z * 0.22 + 20));
   sow('trunks', ['bigtree', 'bigtree', 'treefern'], 1, 0.5, 4.6, [0.85, 1.25], (x, z) => (off(x, z, 1.6) && !rim(x, z) && !view(x, z) && !beforeHim(x, z) ? 1 : 0), TREES);
   sow('trees', ['treefern', 'youngfern', 'youngfern', 'cycad'], 2, 0.6, 3.3, [0.8, 1.2], (x, z) => (off(x, z, 1.2) && !rim(x, z) && !view(x, z) && !beforeHim(x, z) ? 0.85 : 0), TREES);
+  /* south of the nest he can walk a long way through the ferns: single trees there, none of them between the camera and the nest. No big trees: when one fades before him, its outline and the foot stay */ f.sow({
+    name: 'deep southern trees',
+    dice: 13,
+    tries: 0.8,
+    area: AREA,
+    kinds: ['treefern', 'treefern', 'youngfern'],
+    size: [0.85, 1.15],
+    apart: TREES,
+    gap: (x, z) => f.free(x, z, 5, ['bigtree', 'treefern', 'youngfern']) && f.free(x, z, 1.7, ['rock', 'cycad']),
+    ok: (x, z, s) =>
+      free(x, z, s) && z > 8 && x > -24 && x < 30 && openness(x, z) < 0.1 && trailDist(x, z) > 2.2 && homeOut(x, z) > 7 && (z > 19 || Math.abs(x) > 13) ? 0.9 : 0,
+    put: (s, x, z, k) => big(f, s, x, z, k, false),
+  });
   /* where no trunk may stand: before him, and under a view */ sow('low trees', ['cycad', 'rock'], 3, 0.3, 4, [0.55, 0.85], (x, z) => (off(x, z, 0.9) && !rim(x, z) && z > -62 && beforeHim(x, z) ? 1 : 0), TREES);
+  /* a trunk does not end on bare ground: ferns at its foot, away from the nest, whose trunks are set by hand */ f.sow({
+    name: 'deep feet',
+    dice: 14,
+    tries: 1.6,
+    area: AREA,
+    kinds: ['fern', 'fern', 'broadleaf'],
+    size: [0.45, 0.8],
+    gap: 0.8,
+    apart: ['fern', 'broadleaf'],
+    ok: (x, z, s) => (free(x, z, s) && homeOut(x, z) > 9 && openness(x, z) < 0.3 && trailDist(x, z) > 1.2 && f.free(x, z, 1, TREES) && !f.free(x, z, 1.8, ['bigtree']) ? 0.8 : 0),
+    put: (s, x, z, k) => big(f, s, x, z, k, false),
+  });
   sow('large leaves', ['fern', 'fern', 'broadleaf'], 4, 0.36, 2.2, [1.2, 1.9], (x, z) => (off(x, z, 0.8) && !rim(x, z) ? (view(x, z) ? 0.35 : 0.8) : 0), ['fern', 'broadleaf']);
   sow('ferns', ['fern', 'fern', 'fern', 'broadleaf'], 5, 0.42, 1.35, [0.55, 1.1], (x, z) => (openness(x, z) < 0.3 && trailDist(x, z) > 1.2 ? (rim(x, z) ? 0.25 : 0.35 + 0.65 * clump(x, z)) : 0), ['fern', 'broadleaf']);
   /* the wet ground does not end in a line: its rushes stand among the ferns, fewer and fewer */ for (const [s, dice, tries, gap] of [
@@ -53,7 +78,7 @@ export function deepwood(f: Sower) {
       const d = Math.min(Math.hypot(x - SWAMP.x, z - SWAMP.z) - 22, armDist(x, z) - 4);
       return openness(x, z) < 0.5 && trailDist(x, z) > 1.2 ? (1 - smooth(1, 9, d)) * clump(x + 30, z) : 0;
     });
-  sow('mushroom', ['mushroom'], 9, 0.02, 1.5, [0.7, 1.2], (x, z) => (openness(x, z) < 0.3 ? 0.5 : 0));
+  sow('mushroom', ['mushroom'], 9, 0.02, 1.5, [0.7, 1.2], (x, z) => (openness(x, z) < 0.3 && homeOut(x, z) > 16 ? 0.5 : 0));
   /* the clearing before the cave */ const lawn = (x: number, z: number) => (bareAt(x, z) < 0.4 ? lawnAt(x, z) * (1 - smooth(0.6, 0.9, openness(x, z))) : 0);
   for (const [s, dice, tries, gap, size] of [
     ['grass', 10, 1.3, 0.75, [0.7, 1.4]],

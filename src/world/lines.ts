@@ -230,7 +230,7 @@ export const NEST_TRAIL: Way = {
       ],
       trod: [0.4, 1.15],
       lane: 2.1,
-      /* over the bare rock nothing shows it yet, and between its unseen edges people got stuck. Run 6 or 7 of docs/MAP_PLAN.md opens it */ shut: true,
+      /* over the bare rock nothing shows it yet, and between its unseen edges people got stuck. Run 7 of docs/MAP_PLAN.md opens it: run 6 tried, and he was held in 46 of 112 pushes by the border, which still stands there */ shut: true,
     },
   ];
 /** half the width of the way in from the steps, and of the passage from the hall to the outlook */ export const DOORWAY = 2.7,
