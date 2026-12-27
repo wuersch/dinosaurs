@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { type Rng, clamp, smooth } from '../core/rng';
+import { type Rng, smooth } from '../core/rng';
 import { streamMaterial } from '../render/materials';
 import { marshMask } from './marsh';
-import { SPECIES, type Pen, type Species } from './plants';
+import { SPECIES, type Species } from './plants';
 import { BENDS, STEPSTONES, streamDist } from './stream';
 import { woods } from './dressing';
 import { theFall } from './mountain';
 import type { Sower } from './sow';
 import { bareAt } from './stone';
 import { edgeAt, heightAt, openness } from './terrain';
-import { FALLS, FORDS, CROSSPOST, LAWNS, MOUTH_WIDE } from './lines';
+import { FALLS, FORDS, LAWNS, MOUTH_WIDE } from './lines';
 import { trailDist } from './ways';
 const stone = (tall: number, hull = 1) => ({
   stiff: 1,
@@ -18,77 +18,7 @@ const stone = (tall: number, hull = 1) => ({
   hull,
   lean: -1,
 });
-/** a hewn plank that points: dir 1 to the right, -1 to the left; put() places a point of the picture on it */
-const pointer = (P: Pen, r: Rng, y: number, dir: 1 | -1, tilt: number, w: number, h: number) => {
-  const from = P.p.length,
-    c = Math.cos(tilt),
-    s = Math.sin(tilt),
-    X = dir * 0.3;
-  P.blob([0, 0, 0], [1, 1, 1], r, 0, 12, -9, 7);
-  for (let i = from; i < P.p.length; i += 3) {
-    const u = P.p[i]!,
-      v = P.p[i + 1]!,
-      k = Math.pow(Math.hypot(u, v) / Math.max(Math.abs(u), Math.abs(v), 1e-5), 0.85),
-      a = u * k,
-      tip = clamp((a * dir - 0.5) / 0.5),
-      A = a * w,
-      B = v * k * h * (1 + 0.22 * smooth(0, 0.15, tip) - 1.15 * tip);
-    P.p[i] = X + A * c - B * s;
-    P.p[i + 1] = y + A * s + B * c;
-    P.p[i + 2] = 0.09 + P.p[i + 2]! * 0.05;
-  }
-  return (a: number, q: number, z = 0.155): [number, number, number] => [X + a * c - q * s, y + a * s + q * c, z];
-};
 Object.assign(SPECIES, {
-  /** swamp to the right, the caves up and to the left, as one sees it from the south */ crosspost:
-    {
-      look: stone(2.6, 0.9),
-      variants: 1,
-      radius: 0.32,
-      tints: [4],
-      build: (P, r) => {
-        P.tube(
-          [
-            [0, -0.4, 0],
-            [0.03, 1.2, 0],
-            [-0.02, 2.55, 0],
-            [-0.02, 2.62, 0],
-          ],
-          [0.13, 0.115, 0.1, 0.01],
-          8,
-          4,
-          1,
-          0.3,
-          0.05,
-        );
-        for (const [x, z, k] of [
-          [-0.26, 0.1, 0.24],
-          [0.24, 0.16, 0.2],
-          [0.05, 0.3, 0.17],
-        ] as const)
-          P.blob([x, 0.06, z], [k, k * 0.75, k], r, 0.08, 20, -0.3, 5, 5);
-        /* the caves: a black hole with a fire in it */ let q = pointer(P, r, 2.2, ...CROSSPOST.arms.caves, 0.82, 0.34);
-        P.blob(q(0.02, -0.02, 0.14), [0.36, 0.26, 0.03], r, 0.02, 13, -9, 4);
-        P.blob(q(0.02, -0.07, 0.165), [0.13, 0.17, 0.03], r, 0, 5, -9, 3);
-        P.blob(q(0.02, -0.12, 0.185), [0.07, 0.09, 0.025], r, 0, 7, -9, 3);
-        /* the swamp: bulrushes over water */ q = pointer(P, r, 1.52, ...CROSSPOST.arms.swamp, 0.82, 0.34);
-        for (const [x, h] of [
-          [-0.3, 0.14],
-          [-0.14, 0.2],
-          [0.02, 0.12],
-        ] as const) {
-          P.tube([q(x, -0.14), q(x + 0.01, h)], [0.018, 0.014], 5, 18);
-          P.blob(q(x + 0.01, h - 0.02, 0.165), [0.055, 0.105, 0.03], r, 0, 16, -9, 3);
-        }
-        for (const y of [-0.1, -0.18])
-          P.tube(
-            Array.from({ length: 12 }, (_, i) => q(-0.42 + i * 0.075, y + 0.028 * Math.sin(i * 1.9), 0.175)),
-            Array.from({ length: 12 }, () => 0.032),
-            5,
-            3,
-          );
-      },
-    },
   flatstone: {
     look: stone(0.4, 0.8),
     variants: 3,
@@ -145,8 +75,6 @@ export function brook(f: Sower) {
 /** The forest on both sides of the way through the ferns. Low things where he walks and in front of whoever looks, trees only behind. */
 export function meadow(f: Sower) {
   const { solid } = f;
-  f.set('crosspost', CROSSPOST.x, CROSSPOST.z, 1.3, SPECIES.crosspost!.tints[0]!, 0);
-  solid.push({ x: CROSSPOST.x, z: CROSSPOST.z, r: 0.34, big: false, push: false });
   /* somewhere to look at in the middle of each */ for (const [x, z, k] of [
     [21.6, -41.2, 0.8],
     [41.8, -44.6, 0.9],
@@ -181,7 +109,6 @@ export function meadow(f: Sower) {
           marshMask(x, z) < 0.05 &&
           streamDist(x, z) > 0.9 &&
           openness(x, z) < 0.35 &&
-          Math.hypot(x - CROSSPOST.x, z - CROSSPOST.z - 1) > 2 &&
           ok(x, z, edgeAt(x, z, false))
             ? 1
             : 0,

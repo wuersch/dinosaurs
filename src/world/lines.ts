@@ -1,6 +1,6 @@
 /**
  * The lines of the world: places, ways, water and what stops him. Every coordinate of these is here and nowhere else; the land (terrain, marsh, stone, stream),
- * the pointer, the friend, the signpost and the tools read them. Only numbers: how the ground is shaped along a line is in the land files.
+ * the pointer, the friend and the tools read them. Only numbers: how the ground is shaped along a line is in the land files.
  * x, z in metres, the nest is at 0, 0 and north is -z. `check --only=lines` says what is wrong with them.
  */
 import type { P2 } from './ground';
@@ -43,12 +43,6 @@ export const STEPS = { x: 16, z: -75, r: 9.2 },
   INSIDE = { x: 17.4, z: -92 },
   /** where he stands to look at the volcano */ VIEW = { x: 61, z: -101 },
   /** a bowl of rock with warm steam coming through it */ BOWL = { x: 67.6, z: -97.2 };
-/** where three ways part: a post says which is which. arms: to the right or left, and how much each one points up; the caves, the swamp. None to the camp: no road leads there from here */
-export const CROSSPOST = {
-  x: 14.4,
-  z: -46.4,
-  arms: { caves: [-1, -0.2], swamp: [1, 0.06] } as Record<'caves' | 'swamp', [-1 | 1, number]>,
-};
 /** north of z and east of x he is out on the bare rock, where the camp's affairs are far away */ export const NORTH = {
     z: -58,
     x: -4,

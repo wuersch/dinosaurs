@@ -433,6 +433,7 @@ Changed or touched by the high ground and the new ways, not settled yet:
 - The final chase from the camp to the swamp, over the new forecourt.
 - The test player's route: `slice` now goes to the cave by the nest and the trail, and back.
 - The pointer of the easy game, which leads by the nest and the trail, both ways.
+- **The wig can be skipped** (user, 2026-12-27): at night all in the camp sleep but the chief, who drums, and the guard. Not decided yet.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
@@ -468,7 +469,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 3. `reserve` (corrected on 2026-12-27) at ten spots, including four in the forest: below 14 ms. Measured before and after with the same tool; older numbers do not compare.
 4. `slice` passes.
 5. The trial move of the northern bend of the caves road (`census --move`, 7, -57) is repeated and passes: no plant more than 8 m away changes. In run 2 it did not, because the bare rock was measured from that road; by now the rock belongs to the mountain.
-6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
+6. The trail along the stream (`streamtrail`) is open again, unless run 6 draws nothing there; then run 7 does it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from where the signpost stood (14.4, -46.4; removed on 2026-12-27) is not stuck there.
 7. The line check also covers water: no tree or other solid thing stands in the stream, except trees that belong in water, such as the swamp's cypresses. The check fails if one does. The exception has to go by the water (the swamp's own), not by the kind of tree. The one known case, the cypress at 26.9, -14.8 in the rill, is settled: the rill is gone since run 5.
 
 ### Run 7: open the jungle
@@ -483,7 +484,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 4. 40 chases that leave the roads: nobody stuck for more than 3 s, friend never lost; the finale from camp to swamp complete.
 5. A whole `slice` from a new save, and `reserve` (corrected on 2026-12-27) below 14 ms at the spots of run 6.
 6. The trees in the east are solid. That is done first, before the jungle is opened; since run 2 it is known that they have no body.
-7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from the signpost is not stuck behind it.
+7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from where the signpost stood (14.4, -46.4; removed on 2026-12-27) is not stuck there.
 8. **At the very end, two fresh testers** play the plain game from the gate with the bread, without the pointer and without knowing where the cave is (user, 2026-12-27). They must have seen nothing of the conversation with the user, nor this plan or CLAUDE.md: a subagent started in this project gets those by itself, so they have to be started outside it. Reported is how long each needed and what led them.
 
 After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.

@@ -73,7 +73,6 @@ export const PLACES: { name: string; x: number; z: number }[] = [
   { name: 'granny', ...GRAN },
   { name: 'wig stand', ...CORNER.stand },
   { name: 'mushroom ring', x: HOLLOW.x, z: HOLLOW.z },
-  { name: 'signpost', ...K.CROSSPOST },
   { name: 'ford', x: FORDS[0]!.x, z: FORDS[0]!.z },
   { name: 'waterfall', ...FALLS },
   { name: 'fisherman lands', ...M.GATE },

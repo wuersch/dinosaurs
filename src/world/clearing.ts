@@ -45,6 +45,7 @@ interface Batch {
   z: Float32Array;
   r: Float32Array;
   soft: boolean;
+  still: boolean;
   awake: boolean;
 }
 export class Clearing {
@@ -139,7 +140,7 @@ export class Clearing {
       build: (P: Pen, r: Rng) => void;
       radius: number;
       push?: boolean;
-      float?: boolean;
+      still?: boolean; float?: boolean;
     },
     it: Item[],
     r: Rng,
@@ -198,6 +199,7 @@ export class Clearing {
       z: Float32Array.from(it, (i) => i.z),
       r: Float32Array.from(it, (i) => sp.radius * i.k),
       soft: sp.look.stiff < 0.5 || !!sp.push,
+      still: !!sp.still,
       awake: true,
     });
   }
@@ -222,10 +224,10 @@ export class Clearing {
     // soft plants between the camera and him duck; whole trees, palms and rocks lift off the page until only a faint outline is left
     const L = Math.sqrt(L2);
     for (const b of this.batches) {
-      const solid = b.tall > 2 || (b.tall === 1 && !b.soft),
+      const solid = b.tall > 2 || !b.soft,
         crown = b.tall > 8.5 ? 3.6 : b.tall > 4 ? 2.6 : b.tall > 2 ? 1.5 : 0.7,
         trunk = b.tall > 8.5 ? 0.8 : b.tall > 2 ? 0.4 : 0.9;
-      if (b.tall > 0.95)
+      if (b.tall > 0.95 && !b.still)
         for (let i = 0; i < b.x.length; i++) {
           if (Math.abs(b.x[i]! - C.x) > 34 || Math.abs(b.z[i]! - C.z) > 34) continue;
           const dx = b.x[i]! - C.x,

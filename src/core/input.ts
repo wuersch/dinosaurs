@@ -43,6 +43,10 @@ export class Input {
     } catch {
       /* private window */
     }
+    /* macOS swallows the letting go of a key while Cmd is down, as for a screenshot, and he would run on by himself. Every event says whether Shift is really held */ const shift =
+      (e: KeyboardEvent | PointerEvent) => {
+        if (!e.shiftKey) for (const c of ['ShiftLeft', 'ShiftRight']) this.keys.delete(c);
+      };
     addEventListener('keydown', (e) => {
       if ((e.code === 'Escape' || e.code === 'Space') && !e.repeat) this.onPause?.();
       if (e.code === 'KeyV' && !e.repeat) {
@@ -53,15 +57,21 @@ export class Input {
           /* private window */
         }
       }
+      shift(e);
       this.keys.add(e.code);
       if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault();
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (e) => {
+      if (/^Meta/.test(e.code)) this.keys.clear();
+      shift(e);
+      this.keys.delete(e.code);
+    });
     addEventListener('blur', () => {
       this.keys.clear();
       this.click = this.drag = false;
     });
     const aim = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') shift(e);
       const x = (e.clientX / innerWidth) * 2 - 1,
         y = 1 - (e.clientY / innerHeight) * 2,
         mouse = e.pointerType === 'mouse';

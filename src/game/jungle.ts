@@ -1082,8 +1082,8 @@ export class Jungle implements Region {
       g.rig.snap(h);
       this.drum.p.set(dx, heightAt(dx, dz), dz);
       if (f.visible) {
-        f.w.x = dx + rx * 7;
-        f.w.z = dz + rz * 7;
+        f.w.x = NEST.x + rx * 4.5 + Math.sin(y) * 6.5;
+        f.w.z = NEST.z + rz * 4.5 + Math.cos(y) * 6.5;
         f.set('doze');
       }
     }
@@ -1096,12 +1096,8 @@ export class Jungle implements Region {
       if (t > 9 && f.visible) pg.puff('sleep', this.tv.set(f.w.x, f.w.y + 1.4, f.w.z), 1.6);
     }
     if (t > 2.6 && f.visible) {
-      /* once to the drum, a sniff at it, and then in with him */ const by = t < 6.5 ? [1.35, 1.35] : [1.75, 0.2],
-        X = t < 6.5 ? dx + rx * by[0]! : NEST.x + rx * by[0]! + Math.sin(y) * 1.1,
-        Z = t < 6.5 ? dz + rz * by[1]! : NEST.z + rz * by[0]! + Math.cos(y) * 1.1,
-        there = f.w.go(X, Z, 3.2, dt, 0.25);
-      f.act = !there ? 'run' : t < 6.5 ? 'peek' : t < 8.4 ? 'yawn' : 'doze';
-      if (there && t < 6.5) f.w.face(dx, dz, dt);
+      /* past the drum on its near side, and in with him */ const there = f.w.go(NEST.x + rx * 1.75 + Math.sin(y) * 1.1, NEST.z + rz * 1.75 + Math.cos(y) * 1.1, 3.2, dt, 0.25);
+      f.act = !there ? 'run' : t < 8.4 ? 'yawn' : 'doze';
     }
     if (at(t, 6)) {
       this.S.done = true;

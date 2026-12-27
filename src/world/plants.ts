@@ -290,6 +290,7 @@ export interface Species {
   variants: number;
   radius: number;
   /** thin enough for him to lean over and walk through */ push?: boolean;
+  /** made by somebody, and low: it neither shrinks nor fades when it stands before him. Things lie and hang on it */ still?: boolean;
   /** lies on the swamp's water instead of standing on its ground */ float?: boolean;
   build: (P: Pen, r: Rng) => void;
   tints: readonly number[];
@@ -987,6 +988,7 @@ Object.assign(SPECIES, {
 const rockLook = { stiff: 1, tall: 1, veins: 0, hull: 1 },
   made = (build: (P: Pen, r: Rng) => void, variants = 1, tall = 0.9, stiff = 0.88): Species => ({
     look: { stiff, tall, veins: 0, hull: 0.9 },
+    still: tall <= 2,
     variants,
     radius: 0,
     tints: [6],
@@ -1240,6 +1242,7 @@ Object.assign(SPECIES, {
   }),
   flame: {
     look: { stiff: 0, tall: 1.21, veins: 0, hull: 0 },
+    still: true,
     variants: 2,
     radius: 0,
     tints: [5],
