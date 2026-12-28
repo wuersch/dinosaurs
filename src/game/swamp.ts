@@ -1428,7 +1428,7 @@ export class Swamp implements Region {
       else if (this.h.carry?.kind === 'fish' && d < 15) pg.bubble('fiwant', top, ['fish', 'ask'], dt, true, 48);
       else if (f.mood === 'fish' && d < 15) pg.bubble('fimon', top, ['me', 'ask'], dt, true, 44);
     }
-    /* in the plain game he is only heard */ if (['alarm', 'hunt', 'lurk'].includes(f.mood) && !this.h.easy && !this.h.paused) {
+    /* in the plain game he is only heard */ if (['alarm', 'hunt', 'lurk'].includes(f.mood) && !this.h.hints && !this.h.paused) {
       this.shoutT -= dt;
       if (this.shoutT < 0 && d > 9) {
         this.shoutT = 2.6;
@@ -1469,7 +1469,7 @@ export class Swamp implements Region {
     if (
       f.mood === 'aim' &&
       h.sunk > 0.5 &&
-      (f.heavy ? this.h.easy && this.counts.heavy < 3 : !this.under && this.counts.dodged < 2)
+      (f.heavy ? this.h.hints && this.counts.heavy < 3 : !this.under && this.counts.dodged < 2)
     )
       pg.bubble(
         f.heavy ? 'flee' : 'duck',
@@ -1483,7 +1483,7 @@ export class Swamp implements Region {
       const q = TRAPS[i]!;
       if (this.under && this.h.teaches('trap'))
         pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true);
-      else if (!this.under && (!known || (this.h.easy && this.breath > 0.95)))
+      else if (!this.under && (!known || (this.h.hints && this.breath > 0.95)))
         pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt);
     }
     if (this.choirOn && !S.found.includes('choir') && !this.watchedClose) {
@@ -1498,7 +1498,7 @@ export class Swamp implements Region {
         false,
         56,
       );
-      if (!this.speaking && f.mood !== 'aim' && (this.h.easy || n < 2))
+      if (!this.speaking && f.mood !== 'aim' && (this.h.hints || n < 2))
         pg.bubble('sing' + next, above, [aim, next], dt, false, 58);
     }
     const td = Math.hypot(p.x - CROC.x, p.z - CROC.z),

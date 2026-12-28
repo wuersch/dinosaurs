@@ -243,6 +243,12 @@ export class Hero {
     return w;
   }
 
+  /** Somebody else decides from now on where he looks while he stands: how far to the side, -1..1, and by how much the head goes up, degrees. */
+  lookTo(side: number, up: number) {
+    this.lookAt = side;
+    this.lookV = up;
+    this.lookNext = Infinity;
+  }
   update(dt: number, it: Intent, camYaw: number) {
     this.wideS = damp(this.wideS, this.wide, 10, dt);
     this.time += dt;

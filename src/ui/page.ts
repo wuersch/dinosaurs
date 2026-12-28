@@ -353,7 +353,7 @@ export class Page {
     ring(R * (2.2 - 1.2 * k), 6, 4.1, true);
     c.restore();
   }
-  /** the margin pointer exists only in the easy game */ pointers = false;
+  /** the margin pointer is there only when the hints are shown */ pointers = false;
   /** one at a time: whoever asks first in a frame has it */ private pointed = false;
   private way: { n: Icon | null; t: number } = { n: null, t: 0 };
   /** A small picture at the margin, on the side where the thing is. Nothing when it can be seen. */

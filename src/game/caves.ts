@@ -1261,7 +1261,7 @@ export class Caves implements Region {
           me = this.shade.on && da < 14 && this.paintT > 3 ? this.outline() : null,
           off = Math.hypot(p.x - spot.x, p.z - spot.z),
           /* the outline on the wall says it all; more only for somebody who has been at it for a while */ help =
-            this.h.easy || this.lost > DEN.lost;
+            this.h.hints || this.lost > DEN.lost;
         /* so far, and still to come */ if (this.paintT < 3.4 && S.poses)
           pg.bubble(
             'artn',
@@ -1303,7 +1303,7 @@ export class Caves implements Region {
           pg.bubble(
             'ank',
             top,
-            !this.h.easy || this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'],
+            !this.h.hints || this.h.g.time % 8 < 4 ? ['anky', 'nosleep'] : ['shadow', 'arrow', 'sleep'],
             dt,
             false,
             54,
@@ -1346,7 +1346,7 @@ export class Caves implements Region {
       Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) < 4.2 &&
       this.dab < 0
     )
-      if (this.h.easy || !this.h.knows('act2')) pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), [MOUTH_KEY], dt);
+      if (this.h.hints || !this.h.knows('act2')) pg.hint('nose', V(PRINTS.x + 1.35, FLOOR + 2.0, WALL + 0.3), [MOUTH_KEY], dt);
     return false;
   }
   /** for bookmarks: everybody where he would be once all is done, or not */ stage(o: Partial<CavesState>) {

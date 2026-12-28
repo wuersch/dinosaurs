@@ -3,6 +3,7 @@ import type { Game } from '../main';
 import type { Intent } from '../core/input';
 import { DUSK, darkness, isNight } from '../core/clock';
 import { clamp, smooth } from '../core/rng';
+import { onSetting, settings } from '../core/settings';
 import { U } from '../render/glsl';
 import { reachable } from '../world/terrain';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
@@ -17,18 +18,11 @@ import type { PutLamp, Region, Taker } from './region';
 import { regions } from './regions';
 import { KEY, fresh, readSave, setAside, type State } from './save';
 import { Senses } from './senses';
-const EASY = 'sauropod.easy';
-const recall = () => {
-  try {
-    return localStorage.getItem(EASY) === '1';
-  } catch {
-    return false; /* private window */
-  }
-};
 /** What is true wherever he is: the day, the save, his mouth and what is in it, his thoughts, the sheet on top. Whatever belongs to one place is in its region. */
 export class Session {
-  /** Everything is said and shown, for small children. Without it people only show what they want, and he only what he feels. */ easy =
-    recall();
+  /** Everything is said and shown. Without it people only show what they want, and he only what he feels. */ get hints() {
+    return settings.hints;
+  }
   S = fresh();
   regions: Region[] = [];
   loot: Loot[] = [];
@@ -74,6 +68,11 @@ export class Session {
     readonly gray: boolean,
   ) {
     this.front = new Front(this, g);
+    let was = settings.hints;
+    onSetting(() => {
+      /* what he is just thinking was meant for the other way */ if (settings.hints !== was) this.thought = null;
+      was = settings.hints;
+    });
   }
   async load() {
     const { pipe, world } = this.g,
@@ -187,7 +186,7 @@ export class Session {
     }
     for (const r of this.regions) r.settle();
   }
-  /** The save is put aside, and the page begins again with a new game. How he is steered and how much is said has keys of its own and stays. */ startOver() {
+  /** The save is put aside, and the page begins again with a new game. How he is steered and the settings have keys of their own and stay. */ startOver() {
     this.save();
     setAside(localStorage.getItem(KEY));
     localStorage.removeItem(KEY);
@@ -206,10 +205,10 @@ export class Session {
   learn(k: string) {
     if (!this.knows(k)) this.S.learn.push(k);
   }
-  /** One place decides how much is said: plain is for everybody, full for the easy game. */ pick<A, B>(plain: A, full: B) {
-    return this.easy ? full : plain;
+  /** One place decides how much is said: plain is for everybody, full with the hints shown. */ pick<A, B>(plain: A, full: B) {
+    return this.hints ? full : plain;
   }
-  /** full: with what to do next, only in the easy game. plain: what he feels or what has just happened */
+  /** full: with what to do next, only with the hints shown. plain: what he feels or what has just happened */
   think(full: Icon[], t = 5, plain: Icon[] | null = null) {
     const icons = this.pick(plain, full);
     if (icons) this.thought = { icons, t };
@@ -221,18 +220,8 @@ export class Session {
   /** whether that key is still shown for it: until it has been used twice, and after that for what is new */ teaches(
     what: string,
   ) {
-    return this.easy || !this.knows('act2') || !this.knows('=' + what);
+    return this.hints || !this.knows('act2') || !this.knows('=' + what);
   }
-  private swap() {
-    this.easy = !this.easy;
-    this.thought = null;
-    try {
-      localStorage.setItem(EASY, this.easy ? '1' : '0');
-    } catch {
-      /* private window */
-    }
-  }
-  private wasH = false;
   private moodT = 20;
   /** Everybody hears this. */
   loud(x: number, z: number, r: number) {
@@ -243,12 +232,7 @@ export class Session {
   }
   // ---------------------------------------------------------------- what the player may do right now
   control(it: Intent, dt: number): Intent {
-    if (this.paused) {
-      /* until the settings are built, H is still the way to the easy game and back */ const e = this.g.input.down('KeyH');
-      if (e && !this.wasH) this.swap();
-      this.wasH = e;
-      return { ...it, moveX: 0, moveY: 0, run: false, sneak: false };
-    }
+    if (this.paused) return { ...it, moveX: 0, moveY: 0, run: false, sneak: false };
     if (this.waiting) return { ...it, moveX: 0, moveY: 0, neckX: 0, neckY: 0, camX: 0, camD: 0, run: false, sneak: false, act: false };
     const press = it.act && !this.wasAct,
       lift = !it.act && this.wasAct;
@@ -429,7 +413,7 @@ export class Session {
     if (this.thought && (this.thought.t -= dt) < 0) this.thought = null;
     this.moodT -= dt;
     if (!this.thought && this.idle > 9 && !this.chased && !timeless)
-      if (this.easy) {
+      if (this.hints) {
         this.idle = 2;
         const w = this.regions.map((r) => r.plan?.() ?? []).find((q) => q.length);
         if (w) this.think(w, 5);
@@ -579,7 +563,7 @@ export class Session {
       pg = this.page;
     if (this.paused) dt = 1 / 60;
     pg.begin(g.rig.cam, dt);
-    pg.pointers = this.easy;
+    pg.pointers = this.hints;
     this.above.copy(h.headPos);
     this.above.y += 0.62 + this.brow;
     for (const r of this.regions) r.marks?.(dt);
@@ -610,7 +594,7 @@ export class Session {
       pg.shun(h.spheres.slice(0, 7), g.rig.cam);
       if (!n.ok) this.aimed = n.l;
       if (n.ok && this.teaches(n.l.kind)) pg.hint('grab' + n.l.spot.id, p, [MOUTH_KEY], dt, 0, 0, true, true);
-      else if (!n.ok && (this.easy || !this.knows('aim')))
+      else if (!n.ok && (this.hints || !this.knows('aim')))
         pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
     if (c && !this.give && !this.grab) {
@@ -621,7 +605,7 @@ export class Session {
         pg.shun(h.spheres.slice(0, 7), g.rig.cam);
         /* the key only when it will work; before that, where his head has to go, until he has done it once */ if (t.ok) {
           if (this.teaches(t.by.to)) pg.hint('put' + t.by.to, p, [MOUTH_KEY], dt, 0, 0, true, true);
-        } else if (this.easy || !this.knows('put')) pg.hint('putaim', p, [aim, t.down ? 'down' : 'up'], dt, 0, 0, false, true);
+        } else if (this.hints || !this.knows('put')) pg.hint('putaim', p, [aim, t.down ? 'down' : 'up'], dt, 0, 0, false, true);
       } else if (isFood(c.kind) && c.kind !== 'bread' && (this.down > 0.12 || !this.knows('eat')))
         pg.hint(
           'eat',

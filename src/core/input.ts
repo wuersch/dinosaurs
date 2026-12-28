@@ -15,6 +15,26 @@ export interface Intent {
 const STEER = 'sauropod.steer';
 /** the key for the mouth; its picture is MOUTH_KEY in ui/icons.ts, and the tools have it in tools/lib.mjs */
 export const MOUTH_CODE = 'KeyF';
+/** Every key there is, by its place on the keyboard. `read` asks for them here, and the page Controls (ui/controls.ts) is made from the same table. */
+export const KEYS = {
+  ahead: ['KeyW', 'ArrowUp'],
+  back: ['KeyS', 'ArrowDown'],
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+  run: ['ShiftLeft', 'ShiftRight'],
+  sneak: ['KeyC'],
+  steer: ['KeyV'],
+  neckUp: ['KeyT'],
+  neckDown: ['KeyG'],
+  neckLeft: ['KeyZ'],
+  neckRight: ['KeyX'],
+  mouth: [MOUTH_CODE, 'Enter'],
+  camLeft: ['KeyQ'],
+  camRight: ['KeyE'],
+  menu: ['Escape', 'Space'],
+} as const satisfies Record<string, readonly string[]>;
+export type Does = keyof typeof KEYS;
+const is = (what: Does, code: string) => (KEYS[what] as readonly string[]).includes(code);
 /** rad per pixel that the right button drags */ const DRAG = 0.0045;
 /** where the neck goes when the pointer goes from a to b: the same share of what is left to that edge */
 const follow = (m: number, a: number, b: number) => {
@@ -48,8 +68,8 @@ export class Input {
         if (!e.shiftKey) for (const c of ['ShiftLeft', 'ShiftRight']) this.keys.delete(c);
       };
     addEventListener('keydown', (e) => {
-      if ((e.code === 'Escape' || e.code === 'Space') && !e.repeat) this.onPause?.();
-      if (e.code === 'KeyV' && !e.repeat) {
+      if (is('menu', e.code) && !e.repeat) this.onPause?.();
+      if (is('steer', e.code) && !e.repeat) {
         this.own = !this.own;
         try {
           localStorage.setItem(STEER, this.own ? 'own' : 'screen');
@@ -106,20 +126,20 @@ export class Input {
   }
   sneaking = false;
   read(dt: number): Intent {
-    const k = (...c: string[]) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
-    let moveX = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'),
-      moveY = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
-    const up = k('KeyT') - k('KeyG'),
-      lr = k('KeyX') - k('KeyZ');
+    const k = (what: Does) => (KEYS[what].some((x) => this.keys.has(x)) ? 1 : 0);
+    let moveX = k('right') - k('left'),
+      moveY = k('ahead') - k('back');
+    const up = k('neckUp') - k('neckDown'),
+      lr = k('neckRight') - k('neckLeft');
     this.keyNeck = up ? clamp(this.keyNeck + up * dt * 3, -1, 1) : this.keyNeck * Math.exp(-dt * 5);
     this.keyNeckX = lr ? clamp(this.keyNeckX + lr * dt * 3, -1, 1) : this.keyNeckX * Math.exp(-dt * 5);
     const dz = (v: number, d: number) => (Math.sign(v) * Math.max(0, Math.abs(v) - d)) / (1 - d);
     let neckX = clamp(dz(this.mx, 0.12) * 1.25 + this.keyNeckX, -1, 1),
       neckY = clamp(dz(this.my, 0.15) * 1.3 + this.keyNeck, -1, 1);
-    let run = !!k('ShiftLeft', 'ShiftRight'),
-      sneak = !!k('KeyC'),
-      camX = k('KeyE') - k('KeyQ'),
-      act = !!k(MOUTH_CODE, 'Enter') || this.click,
+    let run = !!k('run'),
+      sneak = !!k('sneak'),
+      camX = k('camRight') - k('camLeft'),
+      act = !!k('mouth') || this.click,
       own = this.own;
     const gp = navigator.getGamepads?.().find((g) => g?.connected);
     if (gp) {

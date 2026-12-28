@@ -5,6 +5,7 @@ import { loadModel } from './core/model';
 import { inSlices } from './core/work';
 import { Bus, NoopAudio } from './core/events';
 import { Input, type Intent } from './core/input';
+import { onSetting, settings } from './core/settings';
 import { Pipeline } from './render/pipeline';
 import { Sheet } from './render/sheet';
 import { U, makeNoise } from './render/glsl';
@@ -25,6 +26,7 @@ export class Game {
   readonly pipe: Pipeline;
   readonly rig = new Rig();
   hero!: Hero;
+  /** his model as it was loaded: the page Credits makes a second one of him */ body!: THREE.Group;
   world!: Clearing;
   critters!: Critters;
   fireflies!: Fireflies;
@@ -58,6 +60,11 @@ export class Game {
     this.fit(false);
     this.pipe = new Pipeline(this.r);
     addEventListener('resize', () => this.fit(true));
+    onSetting(() => {
+      if (this.pipe.samples === settings.aa) return;
+      this.pipe.samples = settings.aa;
+      this.pipe.resize();
+    });
     this.fit(false);
   }
   private fit(re: boolean) {
@@ -68,13 +75,9 @@ export class Game {
     this.rig.cam.updateProjectionMatrix();
     if (re) this.pipe.resize();
   }
-  async load() {
-    U.uNoise.value = makeNoise();
-    const [g] = await Promise.all([loadModel('hero'), loadMountain()]),
-      rng = new Rng(this.seed);
-    this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1));
-    const extra: THREE.SkinnedMesh[] = [];
-    g.scene.traverse((o) => {
+  /** Every part of his model gets the game's paint and line, and stands in that scene; what throws his shadow in the other. */
+  dress(model: THREE.Object3D, hero: Hero, into: THREE.Scene, shadow: THREE.Scene | null = null) {
+    model.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       let n: THREE.Object3D = m;
@@ -86,8 +89,7 @@ export class Game {
           c.bind(m.skeleton, m.bindMatrix);
           c.frustumCulled = false;
           c.matrixAutoUpdate = false;
-          extra.push(c);
-          if (wig) this.hero.wig.push(c);
+          if (wig) hero.wig.push(c);
           return c;
         };
       for (const a of ['_side', '_nrm', '_tint']) {
@@ -96,10 +98,18 @@ export class Game {
       }
       m.visible = false;
       if (wig) fromWig(m.geometry);
-      this.pipe.scene.add(dup(q.main));
-      if (q.hull) this.pipe.scene.add(dup(q.hull));
-      if (!/Ink|Pupils/.test(n.name)) this.pipe.heroShadow.add(dup(q.depth));
+      into.add(dup(q.main));
+      if (q.hull) into.add(dup(q.hull));
+      if (shadow && !/Ink|Pupils/.test(n.name)) shadow.add(dup(q.depth));
     });
+  }
+  async load() {
+    U.uNoise.value = makeNoise();
+    const [g] = await Promise.all([loadModel('hero'), loadMountain()]),
+      rng = new Rng(this.seed);
+    this.body = g.scene;
+    this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1));
+    this.dress(g.scene, this.hero, this.pipe.scene, this.pipe.heroShadow);
     this.world = new Clearing(this.pipe, this.bus);
     await inSlices(this.world.build(this.seed, this.gray), (k) => loading?.built(k * 0.95));
     /* everything painted, near and far; nothing of it is saved */ if (import.meta.env.DEV && params.has('coloured')) {
@@ -129,6 +139,7 @@ export class Game {
     if (entry === 'menu') front.show();
   }
   step(dt: number) {
+    /* over the page Credits only he on it moves */ if (this.session.front.portrait) return this.session.front.portrait.step(dt);
     const it = this.session.control({ ...this.input.read(dt), ...(this.override ?? {}) }, dt);
     if (this.session.paused) return;
     this.time += dt;
@@ -146,6 +157,12 @@ export class Game {
   }
   private drawn = 0;
   render() {
+    const { front } = this.session;
+    if (front.portrait) {
+      front.portrait.render(this, front.menu.upright);
+      this.frames++;
+      return;
+    }
     this.world.cull(this.rig.cam, this.rig.focus);
     this.pipe.render(this.rig.cam, this.rig.focus);
     this.session.draw(Math.max(0, this.time - this.drawn));

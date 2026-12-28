@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settings } from '../core/settings';
 import { U, COMMON } from './glsl';
 const QUAD = 'out vec2 vUv; void main(){vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}';
 export interface Mood {
@@ -42,7 +43,7 @@ export class Pipeline {
   private fireCam = new THREE.PerspectiveCamera(128, 1, 0.35, 60);
   /** which of the lamps are cold, 0 or 1 */ readonly cold = [0, 0, 0, 0, 0, 0];
   /** 0 anywhere else .. 1 in the swamp */ bog = 0;
-  /** anti-aliasing; resize() after a change */ samples = 2;
+  /** anti-aliasing; resize() after a change */ samples: number = settings.aa;
   readonly scene = new THREE.Scene();
   readonly shadowScene = new THREE.Scene();
   readonly sunCam = new THREE.OrthographicCamera(-23, 23, 23, -23, 1, 90);
@@ -304,11 +305,67 @@ export class Pipeline {
       r.clear();
       r.render(this.heroShadow, F);
     }
+    this.paint(this.scene, cam);
+    if (this.lights?.scene.visible) {
+      const [wash, ink] = this.g.textures;
+      this.lights.depth.value = this.g.depthTexture;
+      this.lights.wash.value = wash;
+      this.lights.ink.value = ink;
+      this.lights.words.value.copy(this.words);
+      this.lights.keep.value.set(this.sheet.x, this.margin.y);
+      r.render(this.lights.scene, cam);
+    }
+  }
+  /** One scene on plain paper by the light of that hour, whatever the world looks like just now. Nothing of it stays behind: the world's next picture is as if this had not been. */
+  portrait(scene: THREE.Scene, cam: THREE.PerspectiveCamera, hour: number) {
+    const u = this.comp.uniforms,
+      colours = ['uPaper', 'uInkC', 'uGlaze', 'uDeep'].map((n) => u[n]!.value as THREE.Color),
+      was = colours.map((c) => c.clone()),
+      amounts = [u.uGlazeAmt!, u.uDeepAmt!, U.uCave, U.uShadow, U.uPx] as THREE.IUniform[],
+      had = amounts.map((a) => a.value),
+      sun = U.uSun.value.clone(),
+      eye = U.uCam.value.clone(),
+      { bog } = this,
+      margin = this.margin.clone(),
+      crown = this.sheet.z,
+      lit = this.lamps.map((l) => l.w),
+      /* the grain lies still, as he does */ paper = [this.paperOff.clone(), this.paperScale] as const;
+    if (!this.noShade) {
+      this.noShade = new THREE.WebGLRenderTarget(4, 4, { depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+      this.r.setRenderTarget(this.noShade);
+      this.r.clear();
+    }
+    this.bog = U.uCave.value = 0;
+    this.margin.set(9, 0);
+    this.sheet.z = 9;
+    for (const l of this.lamps) l.w = 0;
+    U.uShadow.value = this.noShade.depthTexture;
+    this.setTime(hour);
+    U.uPx.value = U.uRes.value.y / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    U.uCam.value.copy(cam.position);
+    this.paperOff.set(0, 0);
+    this.paperScale = 1;
+    this.r.info.reset();
+    this.paint(scene, cam);
+    colours.forEach((c, i) => c.copy(was[i]!));
+    amounts.forEach((a, i) => (a.value = had[i]));
+    U.uSun.value.copy(sun);
+    U.uCam.value.copy(eye);
+    this.bog = bog;
+    this.margin.copy(margin);
+    this.sheet.z = crown;
+    this.lamps.forEach((l, i) => (l.w = lit[i]!));
+    this.paperOff.copy(paper[0]);
+    this.paperScale = paper[1];
+  }
+  private noShade: THREE.WebGLRenderTarget | null = null;
+  /** from the scene to the finished sheet */ private paint(scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
+    const { r } = this;
     r.setRenderTarget(this.g);
     r.setClearColor(0x000000, 0);
     r.clear();
     (r.getContext() as WebGL2RenderingContext).clearBufferfv(0x1800, 1, [1, 0.5, 0.5, 0]);
-    /* no ink, no wobble: bare sheet */ r.render(this.scene, cam);
+    /* no ink, no wobble: bare sheet */ r.render(scene, cam);
     const [wash, ink] = this.g.textures;
     const pass = (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) => {
       this.q.material = m;
@@ -335,13 +392,5 @@ export class Pipeline {
     c.tBlur!.value = this.h1.texture;
     c.uPaperT!.value.set(this.paperOff.x, this.paperOff.y, this.paperScale, 0);
     pass(this.comp, null);
-    if (this.lights?.scene.visible) {
-      this.lights.depth.value = this.g.depthTexture;
-      this.lights.wash.value = wash;
-      this.lights.ink.value = ink;
-      this.lights.words.value.copy(this.words);
-      this.lights.keep.value.set(this.sheet.x, this.margin.y);
-      r.render(this.lights.scene, cam);
-    }
   }
 }

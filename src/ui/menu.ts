@@ -1,20 +1,54 @@
 import { ICONS, Pen2 } from './icons';
-import { spread, swipe, write } from './hand';
+import { key, keyWide, ring, spread, swipe, under, write } from './hand';
+import type { KeyGroup } from './controls';
 import { clamp } from '../core/rng';
 export interface Entry {
   id: string;
   text: string;
-  /** there, but nothing behind it yet */ soon?: boolean;
 }
-/** What stands on the paper: a line on top that cannot be chosen, the entries, and the secrets below. */
+/** One setting: a word, and what it can be. */
+export interface Choice extends Entry {
+  options: string[];
+  /** which of them holds now */ at: number;
+}
+export interface Credits {
+  lines: { what: string; who: string[] }[];
+  last: string;
+}
+/** What stands on the paper: a line on top that cannot be chosen, what the page is about, the entries, and the secrets below. */
 export interface Sheet {
   head?: string;
+  /** the page Controls: to look at */ keys?: KeyGroup[];
+  /** the page Settings: groups under a word each. One more setting is one more line here */ groups?: { head: string; choices: Choice[] }[];
+  /** the page Credits: over the whole window, he stands in the left half */ credits?: Credits;
   entries: Entry[];
   stars?: { found: number; of: number };
 }
-/** the widest line there is, for the width of the paper */ const WIDEST = 'Start all over?';
+/** the widest line there is in the menu, for the width of the paper */ const WIDEST = 'Start all over?';
 const OCHRE = '#e8b04a',
-  INK = '#1b181d';
+  INK = '#1b181d',
+  /** what stands back: not grey, thinner ink */ FAINT = '#3b353a';
+/** in capitals: from one line of the page Controls to the next, over a group's word, and how far its text stands from the keys */ const LINE = 1.66,
+  OVER = 0.62,
+  /** where the choices of a setting begin */ CHOICES = 7.4;
+/** How many capitals high a page is with everything on it. A page that does not fit is written smaller. */
+const tall = (s: Sheet) =>
+  4.6 +
+  (s.keys?.reduce((n, g) => n + LINE + OVER + g.rows.length * LINE, 0) ?? 0) +
+  (s.groups?.reduce((n, g) => n + 2.5 + g.choices.length * 1.9 + 0.2, 0) ?? 0);
+const keysWide = (g: KeyGroup[]) => Math.max(...g.flatMap((q) => q.rows.map((r) => (r.hand ? spread(r.hand, 1) : r.keys.reduce((w, k) => w + keyWide(k, 1) + 0.12, 0)))));
+/** and how many wide */
+const wide = (s: Sheet) =>
+  s.keys
+    ? keysWide(s.keys) + 0.9 + Math.max(...s.keys.flatMap((g) => g.rows.map((r) => spread(r.does, 1)))) + 1.5
+    : Math.max(...(s.groups ?? []).flatMap((g) => g.choices.map((c) => CHOICES + c.options.reduce((w, o) => w + spread(o, 1) + 1.5, 0)))) + 1.2;
+interface Item {
+  id: string;
+  el: HTMLElement;
+  /** what gets the keyboard's focus */ focus: () => HTMLElement;
+  pick(): void;
+  /** left or right */ turn?(d: number): void;
+}
 /**
  * The words in the margin, the only ones in the game. They are real buttons, so that mouse, finger, keyboard and screen readers all find them; what is seen is written by hand.
  * It knows no rules: it shows what it is given and says what was chosen.
@@ -24,17 +58,18 @@ export class Menu {
   open = false;
   private sel = 0;
   private sheet: Sheet = { entries: [] };
-  private buttons: HTMLButtonElement[] = [];
+  private items: Item[] = [];
   /** keys that went down while the menu had them: until they are let go the game does not see them */ private mine = new Set<string>();
   onPick?: (id: string) => void;
   onSelect?: (id: string) => void;
+  /** a setting is to be this one of its options */ onChoose?: (id: string, at: number) => void;
   onBack?: () => void;
   constructor() {
     this.el.setAttribute('aria-label', 'Menu');
     this.el.style.cssText =
-      'position:fixed;z-index:2;display:flex;flex-direction:column;align-items:flex-start;transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;user-select:none;-webkit-user-select:none';
+      'position:fixed;z-index:2;display:flex;flex-direction:column;align-items:flex-start;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;user-select:none;-webkit-user-select:none';
     const css = document.createElement('style');
-    css.textContent = `nav button{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true] canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .soon canvas:last-child{opacity:.68}nav .no{animation:no .28s}@keyframes no{25%{transform:translateX(-.35em)}75%{transform:translateX(.35em)}}@media(prefers-reduced-motion:reduce){nav .no{animation:none}}`;
+    css.textContent = `nav button{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true]>canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .row{position:relative;cursor:pointer}nav .row button{position:absolute;top:0}`;
     document.head.append(css);
     document.body.append(this.el);
     addEventListener('resize', () => this.open && this.draw());
@@ -44,16 +79,24 @@ export class Menu {
   }
   /** How the paper is divided at this size of the window: the share of its width that belongs to the words, and how high a capital is, css px. */
   get plan() {
+    const s = this.sheet;
+    if (s.credits) return { share: 0.5, size: this.creditSize(s.credits) };
+    if (s.keys || s.groups) {
+      const need = wide(s),
+        size = Math.min(innerHeight * (s.keys ? 0.036 : 0.042), (innerHeight * 0.95) / tall(s), (innerWidth * 0.5) / need);
+      return { share: clamp((size * need) / innerWidth, 0.3, 0.5), size };
+    }
     const need = spread(WIDEST, 1) + 1.9,
       share = clamp((innerHeight * 0.0575 * need) / innerWidth, 0.3, 0.46);
     return { share, size: Math.min(innerHeight * 0.0575, (innerWidth * 0.46) / need) };
   }
   /** where the words stand, in parts of the window: middle and half size, and how high a capital is */ readonly box = { x: 0, y: 0, w: 0, h: 0, cap: 0 };
-  show(s: Sheet, sel = 0) {
+  show(s: Sheet, sel: number | string = 0) {
     this.sheet = s;
-    this.sel = sel;
     this.open = true;
     this.draw();
+    this.sel = typeof sel === 'number' ? sel : Math.max(0, this.items.findIndex((i) => i.id === sel));
+    this.mark();
     this.el.style.visibility = 'visible';
     this.el.style.opacity = '1';
   }
@@ -63,7 +106,7 @@ export class Menu {
     this.el.style.visibility = 'hidden';
   }
   get selected() {
-    return this.sheet.entries[this.sel]?.id;
+    return this.items[this.sel]?.id;
   }
   private canvas(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void, cls = '') {
     const c = document.createElement('canvas'),
@@ -77,68 +120,212 @@ export class Menu {
     paint(g);
     return c;
   }
-  private draw() {
-    const { share, size } = this.plan,
+  /** a picture of words, with the words for whoever has them read out */
+  private said(tag: string, text: string, css: string, c: HTMLCanvasElement) {
+    const p = document.createElement(tag);
+    p.style.cssText = 'margin:0;' + css;
+    p.setAttribute('role', 'img');
+    p.setAttribute('aria-label', text);
+    p.append(c);
+    return p;
+  }
+  private title(text: string, size: number, below: number, pad = size * 0.4) {
+    const row = size * 1.72,
+      h = this.said(
+        'p',
+        text,
+        `margin:0 0 ${below}px`,
+        this.canvas(spread(text, size) + pad * 2, row, (c) => write(c, text, pad, row * 0.66, size, size * 0.095, INK)),
+      );
+    h.setAttribute('role', 'heading');
+    h.setAttribute('aria-level', '1');
+    return h;
+  }
+  /** only a mouse that moves: not one that lies there while the words come to it */ private hover(el: HTMLElement, i: number) {
+    el.addEventListener('pointermove', (p) => p.pointerType === 'mouse' && (p.movementX || p.movementY) && this.select(i));
+  }
+  private entry(e: Entry, size: number, k = 0) {
+    const i = this.items.length,
+      b = document.createElement('button'),
       row = size * 1.72,
       base = row * 0.66,
-      pad = size * 0.4;
-    this.el.style.left = `${innerWidth * (1 - share) + size * (share > 0.31 ? 0.55 : 0.95)}px`;
-    this.el.style.top = '50%';
-    this.el.replaceChildren();
-    if (this.sheet.head) {
-      const h = document.createElement('p');
-      h.style.cssText = `margin:0 0 ${size * 0.5}px`;
-      h.setAttribute('role', 'heading');
-      h.setAttribute('aria-level', '1');
-      h.setAttribute('aria-label', this.sheet.head);
-      h.append(this.canvas(spread(this.sheet.head, size * 0.94) + pad * 2, row, (c) => write(c, this.sheet.head!, pad, base, size * 0.94, size * 0.09, INK)));
-      this.el.append(h);
-    }
-    this.buttons = this.sheet.entries.map((e, i) => {
+      pad = size * 0.4,
+      w = spread(e.text, size),
+      /* nobody writes in a straight column */ in_ = [0, 0.14, -0.06, 0.1, 0.02][k % 5]! * size,
+      W = w + pad * 2.4;
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.setAttribute('aria-label', e.text);
+    b.style.marginLeft = `${in_ + 0.06 * size}px`;
+    b.append(
+      this.canvas(W, row, (c) => swipe(c, pad * 0.2, base - size * 0.87, w + pad * 1.7, size * 1.06, OCHRE, 4 + k), 'wash'),
+      this.canvas(W, row, (c) => write(c, e.text, pad, base, size, size * 0.105, INK)),
+    );
+    this.hover(b, i);
+    b.onclick = () => {
+      this.select(i);
+      this.pick();
+    };
+    this.items.push({ id: e.id, el: b, focus: () => b, pick: () => this.onPick?.(e.id) });
+    return b;
+  }
+  /** One setting: its word, and beside it what it can be. A pen has gone round what holds now. */
+  private choice(q: Choice, size: number) {
+    const i = this.items.length,
+      el = document.createElement('div'),
+      row = size * 1.9,
+      base = row * 0.66,
+      pad = size * 0.4,
+      w = spread(q.text, size);
+    let x = CHOICES * size;
+    el.className = 'row';
+    el.setAttribute('role', 'radiogroup');
+    el.setAttribute('aria-label', q.text);
+    el.append(
+      this.canvas(w + pad * 2.4, row, (c) => swipe(c, pad * 0.2, base - size * 0.87, w + pad * 1.7, size * 1.06, OCHRE, 5 + i), 'wash'),
+      this.canvas(w + pad * 2.4, row, (c) => write(c, q.text, pad, base, size, size * 0.1, INK)),
+    );
+    const all = q.options.map((o, n) => {
       const b = document.createElement('button'),
-        w = spread(e.text, size),
-        /* nobody writes in a straight column */ in_ = [0, 0.14, -0.06, 0.1, 0.02][i % 5]! * size,
-        W = w + pad * 2.4;
+        ow = spread(o, size),
+        W = ow + size * 1.5,
+        on = n === q.at;
       b.type = 'button';
       b.tabIndex = -1;
-      b.setAttribute('aria-label', e.text);
-      if (e.soon) {
-        b.setAttribute('aria-disabled', 'true');
-        b.className = 'soon';
-      }
-      b.style.marginLeft = `${in_ + 0.06 * size}px`;
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(on));
+      b.setAttribute('aria-label', o);
+      b.style.left = `${x}px`;
+      x += W;
       b.append(
-        this.canvas(W, row, (c) => swipe(c, pad * 0.2, base - size * 0.87, w + pad * 1.7, size * 1.06, OCHRE, 4 + i), 'wash'),
-        this.canvas(W, row, (c) => write(c, e.text, pad, base, size, size * 0.105, INK)),
+        this.canvas(W, row, (c) => {
+          write(c, o, size * 0.62, base, size, size * (on ? 0.11 : 0.09), on ? INK : FAINT);
+          if (on) ring(c, size * 0.16, base - size * 1.12, ow + size * 0.92, size * 1.42, size * 0.075, 3 + o.length);
+        }),
       );
-      /* only a mouse that moves: not one that lies there while the words come to it */ b.onpointermove = (p) => p.pointerType === 'mouse' && (p.movementX || p.movementY) && this.select(i);
-      b.onclick = () => {
+      b.onclick = (e) => {
+        e.stopPropagation();
         this.select(i);
-        this.pick();
+        this.choose(q, n);
       };
       return b;
     });
-    this.el.append(...this.buttons);
-    if (this.sheet.stars) {
-      const { found, of } = this.sheet.stars,
+    el.style.cssText = `width:${x}px;height:${row}px`;
+    el.append(...all);
+    el.onclick = () => {
+      this.select(i);
+      this.pick();
+    };
+    this.hover(el, i);
+    this.items.push({
+      id: q.id,
+      el,
+      focus: () => all[q.at]!,
+      pick: () => this.choose(q, (q.at + 1) % all.length),
+      turn: (d) => this.choose(q, clamp(q.at + d, 0, all.length - 1)),
+    });
+    return el;
+  }
+  private choose(q: Choice, n: number) {
+    if (n !== q.at) this.onChoose?.(q.id, n);
+  }
+  /** The word over a group, with a line of the pen under it: ochre is for what is chosen, and for nothing else. */
+  private group(head: string, or: string | undefined, size: number) {
+    const s = size * 1.06,
+      w = spread(head, s),
+      pad = size * 0.4,
+      row = size * LINE,
+      base = row * 0.64;
+    return this.said(
+      'p',
+      head + (or ? `, ${or}` : ''),
+      `margin-top:${OVER * size}px`,
+      this.canvas(w + spread(or ?? '', size * 0.8) + size * 2, row, (c) => {
+        write(c, head, pad, base, s, size * 0.115, INK);
+        under(c, pad - size * 0.08, base + size * 0.3, w + size * 0.2, size * 0.07, head.length, INK);
+        if (or) write(c, or, pad + w + size * 0.75, base, size * 0.8, size * 0.085, FAINT);
+      }),
+    );
+  }
+  /** keys drawn as keys, and next to them what they do */
+  private table(groups: KeyGroup[], size: number) {
+    const col = keysWide(groups) * size,
+      pad = size * 0.4,
+      row = size * LINE,
+      base = row * 0.68;
+    return groups.flatMap((g) => [
+      this.group(g.head, g.or, size),
+      ...g.rows.map((r) =>
+        this.said(
+          'p',
+          `${r.hand ?? r.keys.join(' ')}: ${r.does}`,
+          '',
+          this.canvas(col + spread(r.does, size) + size * 1.7, row, (c) => {
+            let x = pad;
+            if (r.hand) write(c, r.hand, x + size * 0.1, base, size, size * 0.1, INK);
+            for (const k of r.keys) {
+              key(c, k, x, base, size, INK);
+              x += keyWide(k, size) + size * 0.12;
+            }
+            write(c, r.does, pad + col + size * 0.8, base, size, size * 0.095, INK);
+          }),
+        ),
+      ),
+    ]);
+  }
+  private draw() {
+    const { sheet } = this,
+      { share, size } = this.plan,
+      page = !!(sheet.keys || sheet.groups);
+    this.items = [];
+    this.el.replaceChildren();
+    Object.assign(this.el.style, {
+      left: `${innerWidth * (1 - share) + size * (page ? 0.7 : share > 0.31 ? 0.55 : 0.95)}px`,
+      right: '',
+      top: '50%',
+      bottom: '',
+      transform: 'translateY(-50%)',
+    });
+    if (sheet.credits) this.credits(sheet.credits, size);
+    else if (page) {
+      this.el.append(this.title(sheet.head!, size * 1.45, 0, size * 0.4));
+      if (sheet.keys) this.el.append(...this.table(sheet.keys, size));
+      for (const g of sheet.groups ?? []) {
+        const h = this.group(g.head, undefined, size * 0.94);
+        h.style.marginTop = `${size * 0.95}px`;
+        h.style.marginBottom = `${size * 0.25}px`;
+        this.el.append(h, ...g.choices.map((c) => this.choice(c, size)));
+      }
+      const back = document.createElement('div');
+      back.style.marginTop = `${size * 0.8}px`;
+      back.append(...sheet.entries.map((e, i) => this.entry(e, size * 1.2, i)));
+      this.el.append(back);
+    } else {
+      if (sheet.head) this.el.append(this.title(sheet.head, size * 0.94, size * 0.5));
+      this.el.append(...sheet.entries.map((e, i) => this.entry(e, size, i)));
+    }
+    if (sheet.stars) {
+      const { found, of } = sheet.stars,
         t = `Secrets ${found}/${of}`,
         s = size * 0.62,
-        p = document.createElement('p');
-      p.style.cssText = `margin:${size * 0.5}px 0 0 ${pad * 0.8}px`;
-      p.setAttribute('role', 'img');
-      p.setAttribute('aria-label', `${found} of ${of} secrets found`);
-      p.append(
-        this.canvas(s * 1.7 + spread(t, s) + pad, s * 1.6, (c) => {
-          c.save();
-          c.scale((s * 1.3) / 100, (s * 1.3) / 100);
-          c.translate(3, 3);
-          /* the very star that rises when one is found */ ICONS.star!(new Pen2(c, 15));
-          c.restore();
-          write(c, t, s * 1.62, s * 1.12, s, s * 0.11, INK);
-        }),
+        pad = size * 0.4;
+      this.el.append(
+        this.said(
+          'p',
+          `${found} of ${of} secrets found`,
+          `margin:${size * 0.5}px 0 0 ${pad * 0.8}px`,
+          this.canvas(s * 1.7 + spread(t, s) + pad, s * 1.6, (c) => {
+            c.save();
+            c.scale((s * 1.3) / 100, (s * 1.3) / 100);
+            c.translate(3, 3);
+            /* the very star that rises when one is found */ ICONS.star!(new Pen2(c, 15));
+            c.restore();
+            write(c, t, s * 1.62, s * 1.12, s, s * 0.11, INK);
+          }),
+        ),
       );
-      this.el.append(p);
     }
+    this.sel = Math.min(this.sel, this.items.length - 1);
     this.mark();
     const r = this.el.getBoundingClientRect();
     Object.assign(this.box, {
@@ -149,9 +336,50 @@ export class Menu {
       cap: size / innerHeight,
     });
   }
+  // ---------------------------------------------------------------- the credits
+  /** upright windows have no right half to speak of: there he stands above the words */ get upright() {
+    return innerWidth < innerHeight;
+  }
+  private columns(q: Credits) {
+    return [Math.max(...q.lines.map((l) => spread(l.what, 1))), Math.max(...q.lines.flatMap((l) => l.who.map((w) => spread(w, 1))))] as const;
+  }
+  private creditSize(q: Credits) {
+    const [a, b] = this.columns(q);
+    return Math.min(innerHeight * 0.03, (innerWidth * (this.upright ? 0.9 : 0.455)) / (a + b + 1.4));
+  }
+  private credits(q: Credits, size: number) {
+    const [a] = this.columns(q),
+      row = size * 1.9,
+      base = row * 0.66,
+      block = document.createElement('div'),
+      place = (el: HTMLElement, css: string) => {
+        el.style.cssText += `;position:absolute;${css}`;
+        this.el.append(el);
+      };
+    Object.assign(this.el.style, { left: '0', right: '0', top: '0', bottom: '0', transform: 'none' });
+    for (const l of q.lines)
+      block.append(
+        this.said(
+          'p',
+          `${l.what}: ${l.who.join(' ')}`,
+          `margin-bottom:${size * 0.55}px`,
+          this.canvas((a + 1.4 + Math.max(...l.who.map((w) => spread(w, 1)))) * size + size, row + (l.who.length - 1) * size * 1.6, (c) => {
+            write(c, l.what, size * 0.2, base, size, size * 0.085, FAINT);
+            l.who.forEach((w, i) => write(c, w, (a + 1.4) * size, base + i * size * 1.6, size, size * 0.105, INK));
+          }),
+        ),
+      );
+    place(block, this.upright ? `left:5%;top:47%` : `left:50%;top:46%;transform:translateY(-50%)`);
+    const s = Math.min(size, (innerWidth * 0.92) / spread(q.last, 1)),
+      last = this.said('p', q.last, '', this.canvas(spread(q.last, s) + s, s * 2, (c) => write(c, q.last, s * 0.4, s * 1.3, s, s * 0.095, INK)));
+    place(last, `left:50%;bottom:${innerHeight * 0.055}px;transform:translateX(-50%)`);
+    const back = this.entry(this.sheet.entries[0]!, innerHeight * 0.04);
+    place(back, this.upright ? `right:5%;top:3%` : `right:4%;top:5%`);
+  }
+  // ---------------------------------------------------------------- choosing
   private mark() {
-    this.buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === this.sel)));
-    this.buttons[this.sel]?.focus({ preventScroll: true });
+    this.items.forEach((b, i) => b.el.setAttribute('aria-current', String(i === this.sel)));
+    this.items[this.sel]?.focus().focus({ preventScroll: true });
   }
   private select(i: number) {
     if (i === this.sel || !this.open) return;
@@ -160,21 +388,17 @@ export class Menu {
     this.onSelect?.(this.selected!);
   }
   private pick() {
-    const e = this.sheet.entries[this.sel];
-    if (!e || !this.open) return;
-    if (!e.soon) return this.onPick?.(e.id);
-    const b = this.buttons[this.sel]!;
-    b.classList.remove('no');
-    void b.offsetWidth;
-    b.classList.add('no');
+    if (this.open) this.items[this.sel]?.pick();
   }
   private key(e: KeyboardEvent) {
     if (e.repeat && this.mine.has(e.code) && !this.open) return this.keep(e);
     if (!this.open || e.metaKey || e.ctrlKey || e.altKey) return;
-    const n = this.sheet.entries.length,
+    const n = this.items.length,
       go = (d: number) => this.select((this.sel + d + n) % n);
     if (e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey)) go(1);
     else if (e.code === 'ArrowUp' || e.code === 'Tab') go(-1);
+    else if (e.code === 'ArrowLeft') this.items[this.sel]?.turn?.(-1);
+    else if (e.code === 'ArrowRight') this.items[this.sel]?.turn?.(1);
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
       if (!e.repeat) this.pick();
     } else if (e.code === 'Escape') {

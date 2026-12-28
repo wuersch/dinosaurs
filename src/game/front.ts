@@ -2,14 +2,31 @@ import * as THREE from 'three';
 import type { Game } from '../main';
 import { clamp, damp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
-import { Menu, type Sheet } from '../ui/menu';
+import { change, onSetting, settings } from '../core/settings';
+import { controls } from '../ui/controls';
+import { Menu, type Credits, type Sheet } from '../ui/menu';
+import { Portrait } from './portrait';
 import { tally } from './secrets';
 import type { Session } from './session';
-/** what is not built yet */ const LATER = [
-  { id: 'controls', text: 'Controls', soon: true },
-  { id: 'settings', text: 'Settings', soon: true },
-  { id: 'credits', text: 'Credits', soon: true },
-];
+const PAGES = [
+    { id: 'controls', text: 'Controls' },
+    { id: 'settings', text: 'Settings' },
+    { id: 'credits', text: 'Credits' },
+  ],
+  BACK = [{ id: 'back', text: 'Back' }],
+  AA = [2, 4] as const,
+  /** word for word from the user, 2026-12-28 */ CREDITS: Credits = {
+    lines: [
+      { what: 'Game Director', who: ['Michael'] },
+      { what: 'Concept Art', who: ['Gemini'] },
+      { what: 'Development', who: ['Claude Opus'] },
+      { what: 'Planning & Review', who: ['Claude Fable, Claude Opus'] },
+      { what: 'Testers', who: ['Claudine, Emily, Sarah', 'and many Claudes who had never seen it before'] },
+      { what: 'Made with', who: ['Three.js, TypeScript, Vite'] },
+    ],
+    last: 'No dinosaurs and only a few cavemen were harmed during production.',
+  },
+  /** ms until the bare page has come over the picture, or gone from it */ TURN = 260;
 /**
  * The way into the game: the title scene, the menu over it and over the game, starting over.
  * The world runs on behind the title and stands still behind the menu; the paper in the margin is the page's own (`Pipeline.margin`), its edge moves in real time.
@@ -20,7 +37,11 @@ export class Front {
   readonly menu = new Menu();
   /** 0 no paper in the margin .. 1 all of it */ private paper = 0;
   /** 0 the world as it is .. 1 only he has colour left */ private drain = 0;
-  private asking = false;
+  /** which page of the menu is open */ private at: 'menu' | 'ask' | 'controls' | 'settings' | 'credits' = 'menu';
+  /** he on the page Credits, as long as that is open: then the world waits, and nothing of it is drawn */ portrait: Portrait | null = null;
+  private him: Portrait | null = null;
+  /** bare paper, for the moment in which one page is turned into the other */ private leaf = document.createElement('div');
+  private turning = false;
   private last = 0;
   constructor(
     private s: Session,
@@ -29,14 +50,25 @@ export class Front {
     addEventListener('resize', () => (this.still = false));
     this.menu.onPick = (id) => this.pick(id);
     this.menu.onSelect = (id) => {
-      this.wipe = this.asking && id === 'over';
+      this.wipe = this.at === 'ask' && id === 'over';
       this.still = false;
     };
-    this.menu.onBack = () => (this.asking ? this.show(1) : this.title || this.pick('go'));
+    this.menu.onChoose = (id, n) => change(id === 'aa' ? { aa: AA[n]! } : { hints: n === 0 });
+    this.menu.onBack = () => (this.at !== 'menu' ? this.back() : this.title || this.pick('go'));
+    /* it is to be seen at once, also behind the menu, and what pops up on the picture takes a moment to be there */ onSetting(() => {
+      this.still = false;
+      this.awake = performance.now() + 700;
+      if (this.at === 'settings') this.settings();
+    });
+    this.leaf.style.cssText = `position:fixed;inset:0;z-index:1;background:#fbf8f0;opacity:0;pointer-events:none;transition:opacity ${TURN}ms`;
+    document.body.append(this.leaf);
   }
+  /** until then the picture is drawn, even if nothing moves */ private awake = 0;
   private wipe = false;
   private to4 = new THREE.Vector4();
   private fit = { to: 0, s: 1 };
+  /** where that and the paper's share have got to: they differ from page to page */ private fitS = { to: 0, s: 1 };
+  private share = 0;
   private fitted = '';
   /** the way down from the title, not from the end */ private first = false;
   private size = '';
@@ -45,7 +77,8 @@ export class Front {
     this.title = true;
     this.paper = 1;
     this.g.rig.high = 1;
-    this.menu.show({ entries: [{ id: 'start', text: 'Start' }, ...LATER] });
+    this.share = this.menu.plan.share;
+    this.show();
   }
   /** the credits are over: back up, and when the camera is there the menu comes. The world runs on, as behind the title */ rest() {
     this.resting = true;
@@ -53,25 +86,71 @@ export class Front {
     this.g.rig.glide = 1;
   }
   /** over the game as it stands */ toggle() {
-    /* the way down and up is not interrupted */ if (this.title || this.resting || this.g.rig.high > 0) return;
+    /* the way down and up is not interrupted, nor is a page while it turns */ if (this.turning || this.title || this.resting || this.g.rig.high > 0) return;
     if (this.menu.open) this.close();
     else this.show();
   }
-  show(sel = 0) {
-    this.s.paused = !this.resting;
+  show(sel: number | string = 0) {
+    if (!this.title) this.s.paused = !this.resting;
+    this.go('menu');
+    this.menu.show(
+      this.title
+        ? { entries: [{ id: 'start', text: 'Start' }, ...PAGES] }
+        : { entries: [{ id: 'go', text: 'Continue' }, { id: 'ask', text: 'Start over' }, ...PAGES], stars: tally(this.s.S) },
+      sel,
+    );
+  }
+  private go(to: Front['at']) {
+    this.at = to;
+    this.wipe = false;
     this.still = false;
-    this.asking = this.wipe = false;
+  }
+  /** from a page to the menu, to the entry that led there */ private back() {
+    const from = this.at;
+    if (from === 'credits') this.turn(null, () => this.show(from));
+    else this.show(from);
+  }
+  private how = '';
+  private controls() {
+    this.go('controls');
+    const { own, touch } = this.g.input;
+    this.how = `${own} ${touch}`;
+    this.menu.show({ head: 'Controls', keys: controls({ own, touch }), entries: BACK });
+  }
+  private settings() {
+    const sel = this.at === 'settings' ? this.menu.selected : 0;
+    this.go('settings');
     this.menu.show(
       {
-        entries: [{ id: 'go', text: 'Continue' }, { id: 'ask', text: 'Start over' }, ...LATER],
-        stars: tally(this.s.S),
+        head: 'Settings',
+        groups: [
+          { head: 'Graphics', choices: [{ id: 'aa', text: 'Antialiasing', options: AA.map((n) => `${n}x`), at: AA.indexOf(settings.aa) }] },
+          { head: 'Gameplay', choices: [{ id: 'hints', text: 'Hints', options: ['Show', 'Hide'], at: settings.hints ? 0 : 1 }] },
+        ],
+        entries: BACK,
       },
       sel,
     );
   }
+  private credits() {
+    this.go('credits');
+    this.turn((this.him ??= new Portrait(this.g)), () => this.menu.show({ credits: CREDITS, entries: BACK }));
+  }
+  /** A bare page comes over the picture, and when it goes the other one is there. */
+  private turn(to: Portrait | null, then: () => void) {
+    this.turning = true;
+    this.menu.hide();
+    this.leaf.style.opacity = '1';
+    setTimeout(() => {
+      this.portrait = to;
+      this.s.page.el.style.visibility = to ? 'hidden' : '';
+      this.turning = false;
+      then();
+      this.leaf.style.opacity = '0';
+    }, TURN + 20);
+  }
   private ask() {
-    this.asking = true;
-    this.still = false;
+    this.go('ask');
     const sheet: Sheet = {
       head: 'Start all over?',
       entries: [
@@ -82,8 +161,7 @@ export class Front {
     this.menu.show(sheet);
   }
   private close() {
-    this.still = false;
-    this.asking = this.wipe = false;
+    this.go('menu');
     this.menu.hide();
     this.s.paused = false;
   }
@@ -99,7 +177,10 @@ export class Front {
       this.close();
     }
     else if (id === 'ask') this.ask();
-    else if (id === 'back') this.show(1);
+    else if (id === 'controls') this.controls();
+    else if (id === 'settings') this.settings();
+    else if (id === 'credits') this.credits();
+    else if (id === 'back') this.back();
     else if (id === 'over') this.s.startOver();
   }
   /** Once for every picture, whether the game runs or not. */
@@ -108,16 +189,20 @@ export class Front {
       dt = clamp((now - this.last) / 1000, 0, 0.05),
       { menu, g } = this;
     this.last = now;
-    if (this.resting && !menu.open && g.rig.high === 1) this.show();
-    const to = menu.open ? 1 : 0;
+    if (this.resting && !menu.open && !this.turning && g.rig.high === 1) this.show();
+    /* V steers the other way here too, and the page is to stay true */ if (menu.open && this.at === 'controls' && this.how !== `${g.input.own} ${g.input.touch}`) this.controls();
+    const to = menu.open || this.turning ? 1 : 0,
+      ease = (from: number, to: number, by: number) => (Math.abs(from - to) < by ? to : damp(from, to, 7, dt));
     this.paper = Math.abs(this.paper - to) < 0.002 ? to : damp(this.paper, to, 6, dt);
     const gone = this.wipe ? 1 : 0,
       size = `${innerWidth} ${innerHeight} ${g.pipe.scale}`;
     this.drain = Math.abs(this.drain - gone) < 0.002 ? gone : damp(this.drain, gone, gone ? 2.6 : 5, dt);
-    this.still = this.s.paused && menu.open && this.paper === to && this.drain === gone && size === this.size;
+    const aim = menu.plan.share;
+    /* with no paper there it is simply where it will come */ this.share = menu.open && this.paper > 0.05 && size === this.size ? ease(this.share, aim, 0.0005) : menu.open ? aim : this.share;
+    this.still = this.s.paused && menu.open && this.paper === to && this.drain === gone && size === this.size && this.share === aim && this.fitS.to === this.fit.to && this.fitS.s === this.fit.s && now > this.awake;
     this.size = size;
-    const { share } = menu.plan;
-    g.rig.paper = share;
+    const { share } = this;
+    g.rig.paper = aim;
     const edge = 1 - share * this.paper - (1 - share + 0.45) * this.drain + 0.3 * (1 - this.paper),
       { margin, words, sheet, lamps } = g.pipe,
       b = menu.box,
@@ -130,21 +215,27 @@ export class Front {
           return sum + (1 - lit) / 4;
         }, 0) * U.uCave.value,
       crown = this.title || (this.first && g.rig.high > 0) ? g.rig.crown : 9,
-      ease = this.paper < 0.1 ? 1 : 1 - Math.exp(-9 * dt),
+      soon = this.paper < 0.1 ? 1 : 1 - Math.exp(-9 * dt),
       to4 = this.to4.set(b.x, b.y, b.w, b.h);
     /* the way down begins with the paper gone, but the crown is not to flash up */ margin.set(this.paper ? edge : crown < 2 ? 1.6 : 9, this.paper);
     if (this.still && words.clone().sub(to4).length() > 0.001) this.still = false;
-    words.lerp(to4, ease);
+    words.lerp(to4, soon);
     sheet.set(b.cap, smooth(0.12, 0.45, dark), crown);
     /* what people say and want ends where the paper begins */ const cut = this.paper ? clamp(1 - edge, 0, 1) : 0;
     this.s.page.el.style.clipPath = cut ? `inset(0 ${(cut * 100).toFixed(2)}% 0 0)` : '';
     /* in a narrow window the paper would lie over him: the picture moves aside until he stands whole beside it */ if (this.title || g.rig.high || !this.paper) g.rig.shift(0, 1);
     else {
-      if (menu.open && this.fitted !== size) {
-        this.fitted = size;
-        this.fit = share > 0.31 ? g.rig.standsBeside(g.hero) : { to: 0, s: 1 };
+      const fresh = !this.fitted,
+        now = `${size} ${aim}`;
+      if (menu.open && this.fitted !== now) {
+        this.fitted = now;
+        this.fit = aim > 0.31 ? g.rig.standsBeside(g.hero) : { to: 0, s: 1 };
+        this.still = false;
       }
-      g.rig.shift(this.fit.to * this.paper, 1 + (this.fit.s - 1) * this.paper);
+      if (fresh) this.fitS = { ...this.fit };
+      this.fitS.to = ease(this.fitS.to, this.fit.to, 0.0005);
+      this.fitS.s = ease(this.fitS.s, this.fit.s, 0.0005);
+      g.rig.shift(this.fitS.to * this.paper, 1 + (this.fitS.s - 1) * this.paper);
     }
     if (!menu.open) this.fitted = '';
   }

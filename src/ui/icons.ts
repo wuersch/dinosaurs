@@ -512,7 +512,6 @@ export const ICONS = {
   keyE: cap('E'),
   keyF: cap('F'),
   keyC: cap('C'),
-  keyH: cap('H'),
   keyW: cap('W'),
   keyA: cap('A'),
   keyS: cap('S'),
@@ -603,7 +602,6 @@ export type Icon =
   | 'guide'
   | 'keyE'
   | 'keyC'
-  | 'keyH'
   | 'keyW'
   | 'keyA'
   | 'keyS'

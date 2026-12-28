@@ -1358,7 +1358,7 @@ export class Jungle implements Region {
         /* what he does not let in, and what he cannot resist */ if (this.aside) return;
         else if (m.mode === 'charmed' && (!S.frog || g.time % 9 < 3))
           pg.bubble(id + 'f', top, [S.frog ? 'frog' : this.s.night() > 0.5 ? 'glowcap' : 'boom', 'heart'], dt, true, 44);
-        else if (m.mode === 'routine' && this.s.easy && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
+        else if (m.mode === 'routine' && this.s.hints && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
         else if (m.mode === 'routine') pg.bubble(id + 'fr', top, ['frog', 'heart'], dt, true, 46);
       }
       if (m.mode === 'after' && d < 30 && m.t > 0.4) pg.mark(id, top, m.trail!.length > 1 ? 'bang' : 'ask', dt, 1, 46);
@@ -1394,7 +1394,7 @@ export class Jungle implements Region {
       const e = this.s.senses.exposed(h, Math.hypot(h.vel.x, h.vel.z)),
         hidden = e.body < 0.05 && e.head < 0.05;
       if (S.hat === 'worn' && !hidden)
-        if (this.s.easy) pg.bubble('disguised', above, ['hat', 'tick'], dt, false, 38);
+        if (this.s.hints) pg.bubble('disguised', above, ['hat', 'tick'], dt, false, 38);
         else pg.mark('eye', above, 'man', dt, 1, 40);
       else pg.mark('eye', above, hidden ? 'eyeShut' : e.body < 0.05 ? 'eyeHalf' : 'eyeOpen', dt, 1, 44);
     }
@@ -1424,7 +1424,7 @@ export class Jungle implements Region {
           52,
         );
       else if (S.hat === 'rug') pg.bubble('granny2', st, this.s.pick(['hat', 'heart'], ['hat', 'arrow', 'me']), dt, false, 56);
-      /* what it is good for, and who is waiting for that */ else if (this.s.easy && !this.s.S.caves.fed)
+      /* what it is good for, and who is waiting for that */ else if (this.s.hints && !this.s.S.caves.fed)
         pg.bubble('granny3', st, ['hat', 'arrow', 'bread', 'arrow', 'print'], dt, false, 52);
     }
     const f = this.friend,
@@ -1529,7 +1529,7 @@ export class Jungle implements Region {
       return true;
     }
     /* the way is free: now */ if (
-      this.s.easy &&
+      this.s.hints &&
       this.bar.x < -400 &&
       S.hat !== 'stall' &&
       !S.empty &&
@@ -1569,7 +1569,7 @@ export class Jungle implements Region {
       const t = this.bonkTarget();
       if (t && this.s.teaches(this.target(t)) && (!this.s.knows('bonk') || this.target(t) !== 'bonk')) {
         pg.hint('bonk', ft.clone().add(V(0, 0.1, 0)), [MOUTH_KEY, 'bonk'], dt);
-        if (this.s.easy) pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
+        if (this.s.hints) pg.mark('bonkat', V(t.x, heightAt(t.x, t.z) + 2, t.z), 'down', dt, 1, 44);
       }
     }
     if (

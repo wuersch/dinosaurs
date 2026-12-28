@@ -79,6 +79,24 @@ export class Rig {
     return y(-1) + 0.6 * (y(-1) - y(1)) + (1 - this.high) * 3;
   }
   private view = { of: '', from: new THREE.Vector3(), at: new THREE.Vector3(), lens: LENS };
+  /** where that has got to: a page of the menu that needs more of the paper moves it, slowly. In a window of another shape it is there at once */ private seen = { of: 0, from: new THREE.Vector3(), at: new THREE.Vector3(), lens: LENS };
+  private ease(dt: number) {
+    const v = this.title(),
+      s = this.seen,
+      { aspect } = this.cam;
+    if (s.of !== aspect) {
+      s.of = aspect;
+      s.from.copy(v.from);
+      s.at.copy(v.at);
+      s.lens = v.lens;
+    } else {
+      const k = 1 - Math.exp(-5 * dt);
+      s.from.lerp(v.from, k);
+      s.at.lerp(v.at, k);
+      s.lens = lerp(s.lens, v.lens, k);
+    }
+    return s;
+  }
   /** From where the title scene is seen in a window of this shape: further back and wider the less room the menu leaves, so that the patch is never cut off. */
   private title() {
     const c = this.cam,
@@ -125,7 +143,7 @@ export class Rig {
       cam.fov = LENS;
     } else {
       const from = this.look.copy(cam.position).clone(),
-        v = this.title();
+        v = this.ease(dt);
       cam.fov = lerp(LENS, v.lens, k);
       cam.position.copy(from).lerp(v.from, k);
       this.focus.lerp(this.look.copy(v.at), k);
