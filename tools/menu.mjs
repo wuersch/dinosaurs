@@ -1,4 +1,4 @@
-// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, and a world that is untouched after Credits. About a minute, no window. usage: menu [--only=title|game]
+// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, a world that is untouched after Credits, and the way from the end of the game through Credits to the menu and on. About a minute, no window. usage: menu [--only=title|game|end]
 import { open, readFileSync } from './lib.mjs';
 process.env.HEADLESS ??= '1';
 let bad = 0;
@@ -150,8 +150,64 @@ const game = async () => {
   check('H does nothing any more', !(await now()).hints);
   await browser.close();
 };
+const end = async () => {
+  const { browser, page, k, names, click } = await start('?new', true, [
+    (s) => {
+      dbg.story.noSave();
+      localStorage.setItem('sauropod.save', s);
+    },
+    readFileSync('tools/old-save.json', 'utf8'),
+  ]);
+  const see = () =>
+      page.evaluate(() => {
+        const { front, paused } = dbg.game.session,
+          { high, glide } = dbg.game.rig;
+        return { page: !!front.portrait, open: front.menu.open, resting: front.resting, high, glide, paused, fin: dbg.game.session.regions.find((r) => 'fin' in r).fin, clock: dbg.game.clock };
+      }),
+    shot = (n) => page.screenshot({ path: `captures/end_${n}.png` });
+  await click('Continue');
+  /* the end from its beginning, with the game's own steps but not in real time, up to the last picture */ await page.evaluate(() => {
+    dbg.story.noSave();
+    dbg.game.adapt = () => {};
+    const j = dbg.game.session.regions.find((r) => 'fin' in r);
+    j.fin = 0;
+    for (let i = 0; i < 9000 && !dbg.game.session.page.blank | (j.fin < 15); i++) dbg.game.step(1 / 60);
+  });
+  await page.waitForTimeout(1200);
+  await shot('1_picture');
+  /* somebody who holds a key down does not skip it */ await page.keyboard.down('f');
+  await page.waitForFunction(() => dbg.game.session.front.portrait, null, { timeout: 90000 });
+  await page.keyboard.down('f');
+  await page.waitForTimeout(1500);
+  let s = await see();
+  check('after the pictures of the end comes Credits', s.page && s.open && s.resting && s.high === 0 && (await names()).includes('Back'), [s, await names()]);
+  await page.keyboard.up('f');
+  await shot('2_credits');
+  await page.waitForTimeout(2500);
+  const w = await see();
+  check('it waits, and the night with it', w.page && w.fin === s.fin && w.clock === s.clock, [s, w]);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => dbg.game.rig.high > 0.1, null, { timeout: 15000 });
+  s = await see();
+  check('Esc: the camera goes up, no menu yet', !s.page && !s.open && s.resting && s.glide === 1, s);
+  await shot('3_up');
+  await page.waitForFunction(() => dbg.game.session.front.menu.open, null, { timeout: 40000 });
+  s = await see();
+  check('up there is the menu', s.high === 1 && s.resting && !s.paused && (await names()).includes('Continue'), [s, await names()]);
+  await page.waitForTimeout(1500);
+  await shot('4_menu');
+  await click('Credits');
+  await k('Escape');
+  check('Credits from there goes back to the menu', (await names()).includes('Continue') && (await see()).high === 1, await see());
+  await click('Continue');
+  await page.waitForFunction(() => dbg.game.session.regions.find((r) => 'fin' in r).fin < 0 && dbg.game.rig.high === 0, null, { timeout: 60000 });
+  s = await see();
+  check('Continue: it is morning and the game goes on', !s.resting && !s.paused && !s.open && Math.abs(s.clock - 7.5) < 1, s);
+  await browser.close();
+};
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
-await Promise.all([only === 'game' || title(), only === 'title' || game()]);
+/* two windows at most */ await Promise.all([(!only || only === 'title') && title(), (!only || only === 'game') && game()]);
+if (!only || only === 'end') await end();
 check('no errors', !errs.flat().length, errs.flat().slice(0, 3));
 console.log(bad ? `${bad} FAILED` : 'all good');
 process.exit(bad ? 1 : 0);

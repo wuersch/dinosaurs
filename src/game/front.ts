@@ -80,9 +80,15 @@ export class Front {
     this.share = this.menu.plan.share;
     this.show();
   }
-  /** the credits are over: back up, and when the camera is there the menu comes. The world runs on, as behind the title */ rest() {
+  /** The pictures of everybody he met are over: the page Credits follows by itself and waits for the player. */
+  rest() {
     this.resting = true;
     this.first = false;
+    this.credits();
+  }
+  /** from there back up, and when the camera is there the menu comes. The world runs on, as behind the title */ private rise() {
+    this.go('menu');
+    this.paper = 0;
     this.g.rig.glide = 1;
   }
   /** over the game as it stands */ toggle() {
@@ -107,7 +113,7 @@ export class Front {
   }
   /** from a page to the menu, to the entry that led there */ private back() {
     const from = this.at;
-    if (from === 'credits') this.turn(null, () => this.show(from));
+    if (from === 'credits') this.turn(null, () => (this.resting && this.g.rig.high < 1 ? this.rise() : this.show(from)));
     else this.show(from);
   }
   private how = '';
