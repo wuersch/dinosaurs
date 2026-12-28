@@ -106,6 +106,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 - An edit in `src` reloads every page on the dev server, also a running test. To compare with another version, give it a server of its own: `git worktree`, `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 - Two `shots` of the same code are not the same to the pixel, `exact` is.
 - The bot sometimes prints STUCK and goes on. How often it is caught varies from run to run on the same code.
+- The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line, or he looks different there. `captures/loader.png` shows him with the whole neck.
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
 - Models: the build stores them packed as `.glb.gz` (`vite.config.js`), `src/core/model.ts` unpacks them.
 - Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `clearing.ts` therefore only changes how they are drawn.

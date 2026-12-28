@@ -4,15 +4,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fbf6e7}
 canvas{display:block}
 body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
 #loading{position:fixed;inset:0;z-index:3;background:#fbf6e7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='.5' diffuseConstant='1.092' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='50' elevation='66'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23p)'/%3E%3C/svg%3E");background-blend-mode:multiply;transition:opacity .6s}
-#loading canvas{position:absolute;inset:0;width:100%;height:100%}
+#loading canvas{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
 #loading p{position:absolute;left:8%;right:8%;top:70%;margin:0;text-align:center;font:clamp(20px,3.4vh,36px)/1.5 Georgia,serif;color:#1b181d}
 </style></head><body><canvas></canvas>
 <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><canvas></canvas><noscript><p>The game needs JavaScript. Please switch it on in your browser and reload the page.</p></noscript></div>
 <script>
 /* The loading picture. It is here and not in the game's code, because it has to be there before that has arrived. It fetches the files, so it knows how far they are; the game takes them from it (src/core/loading.ts) and says how far the world is built.
-   His neck is as long as what is done: it never runs ahead and never moves by itself. */
+   His neck is as long as what is done: it never runs ahead and never moves by itself.
+   The game has painted him beforehand (tools/loader.mjs): his body with the whole neck, his head, the fruit. The neck is uncovered as far as it goes and the head put on its end, so nothing is ever drawn out. */
 (() => {
-  const FILES = /*FILES*/ {} /*END*/,
+  const FILES = /*FILES*/ {} /*END*/, PICTURES = /*PICTURES*/ {} /*END*/,
     /* what each part weighs: the files, the code, building the world */ NET = 0.56, CODE = 0.06, BUILD = 0.38,
     el = document.getElementById('loading'), cv = el.querySelector('canvas'), c = cv.getContext('2d'),
     all = Object.values(FILES).reduce((a, b) => a + b, 0) || 1, got = {};
@@ -37,17 +38,28 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
     const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, k = Math.min(W / 1500, H / 760, 1.25);
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     c.setTransform(d * k, 0, 0, d * k, d * (W / 2 - 950 * k), d * (H / 2 - 560 * k)); c.clearRect(-9e3, -9e3, 2e4, 2e4);
-    const x = 520, y = 610, L = 130 + 690 * p, h = x + 150 + L, fx = x + 1062, fy = y - 82, up = 560 - H / 2 / k - 30,
-      top = `M${x-190} ${y-6}C${x-130} ${y-14} ${x-100} ${y-60} ${x-30} ${y-84}C${x+40} ${y-106} ${x+90} ${y-84} ${x+140} ${y-82}C${x+140+L*.35} ${y-74} ${h-L*.3} ${y-96} ${h} ${y-98}C${h+14} ${y-122} ${h+48} ${y-118} ${h+58} ${y-98}C${h+76} ${y-94} ${h+76} ${y-72} ${h+56} ${y-70}C${h+34} ${y-66} ${h+14} ${y-66} ${h-6} ${y-66}`,
-      low = `C${h-L*.3} ${y-62} ${x+140+L*.3} ${y-40} ${x+118} ${y-30}C${x+112} ${y} ${x+112} ${y+30} ${x+114} ${y+46}C${x+100} ${y+52} ${x+76} ${y+52} ${x+66} ${y+46}C${x+66} ${y+28} ${x+64} ${y+14} ${x+56} ${y+6}C${x+30} ${y+14} ${x} ${y+14} ${x-22} ${y+6}C${x-26} ${y+20} ${x-26} ${y+34} ${x-24} ${y+46}C${x-40} ${y+52} ${x-62} ${y+52} ${x-72} ${y+46}C${x-74} ${y+20} ${x-78} ${y} ${x-84} ${y-18}C${x-120} ${y-8} ${x-160} ${y-2} ${x-190} ${y-6}`,
-      him = new Path2D(top + low);
+    const { at } = PICTURES; if (!at?.bite) return;
+    const q = 1 / at.k, x = 288, y = 664 - at.ground * q, fx = x + at.mouth[0] * q + 14, fy = y + at.mouth[1] * q + 9, up = 560 - H / 2 / k - 30;
     /* the liana with the fruit; once he has it, it springs back */
-    line(p >= 1 ? `M${fx+4} ${up}C${fx+2} ${up+120} ${fx+12} 240 ${fx+40} 330` : `M${fx+4} ${up}C${fx+2} 200 ${fx+10} 380 ${fx+8} ${fy-48}`, 4);
-    c.save(); c.globalAlpha = .85; c.fillStyle = '#e0a24a'; c.beginPath(); c.ellipse(fx + 3, fy + 2, 30, 25, 0, 0, 7); c.fill(); c.restore();
-    line(`M${fx} ${fy-27}C${fx+44} ${fy-30} ${fx+42} ${fy+28} ${fx} ${fy+26}C${fx-42} ${fy+26} ${fx-40} ${fy-28} ${fx+2} ${fy-27}`, 6); line(`M${fx} ${fy-27}C${fx-2} ${fy-36} ${fx+3} ${fy-44} ${fx+8} ${fy-50}`, 5);
-    c.save(); c.fillStyle = '#fbf6e7'; c.fill(him); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#c98a97'; c.translate(5, 4); c.globalAlpha = .8; c.fill(him); c.translate(-9, 7); c.globalAlpha = .3; c.fill(him); c.restore();
-    line(top, 8); line(`M${h-6} ${y-66}${low}`, 7); line(`M${h+24} ${y-94}C${h+30} ${y-90} ${h+38} ${y-90} ${h+44} ${y-93}`, 5);
-    line(`M${x-270} ${y+54}C${x+100} ${y+48} ${x+500} ${y+62} ${x+1130} ${y+54}`, 3, '#8d877e');
+    line(p >= 1 ? `M${fx+4} ${up}C${fx+2} ${up+120} ${fx+12} 240 ${fx+40} 330` : `M${fx+4} ${up}C${fx+2} 200 ${fx+10} 340 ${fx+3} ${fy-31}`, 4);
+    line(`M${x-60} 664C${x+300} 658 ${x+700} 672 ${x+1390} 664`, 3, '#8d877e');
+    if (fruit.ok && !(p >= 1 && bite.ok)) c.drawImage(fruit, fx - fruit.width * q / 2, fy - fruit.height * q / 2, fruit.width * q, fruit.height * q);
+    if (body.ok && head.ok) c.drawImage(him(at, p), x, y, sc.width * q, sc.height * q);
+  };
+  const pic = (n) => { const i = new Image(); i.onload = () => { i.ok = true; drawn = -1; }; if (PICTURES[n]) i.src = PICTURES[n]; return i; },
+    body = pic('body'), head = pic('head'), /* his head with the fruit in it, eyes shut */ bite = pic('bite'), fruit = pic('fruit'), sc = document.createElement('canvas'), s = sc.getContext('2d');
+  /* him with his neck so far out, in the pictures' own pixels */
+  const him = (at, p) => {
+    const [hd, hp] = p >= 1 && bite.ok ? [bite, at.bite] : [head, at.head], edge = (x, e) => { const i = Math.min(at.edges.length - 1.001, Math.max(0, (x - at.from) / at.step)), a = i | 0; return at.edges[a][e] + (at.edges[a + 1][e] - at.edges[a][e]) * (i - a); },
+      /* middle, thickness and slope of the neck there */ neck = (x) => { const m = (u) => (edge(u, 0) + edge(u, 1)) / 2; return [m(x), edge(x, 1) - edge(x, 0), Math.atan((m(x + 24) - m(x - 24)) / 48)]; },
+      cut = at.from + at.soft + (at.to - at.from - at.soft) * p, half = at.soft / 2, [y1, w1, r1] = neck(cut - half), [y0, w0, r0] = neck(at.to - half), z = w1 / w0;
+    sc.width = hp[0] + Math.max(head.width, hd.width) + 4; sc.height = body.height + 4; /* setting the size also clears it */
+    s.drawImage(body, 0, 0, cut, body.height, 0, 0, cut, body.height);
+    /* neck and head pass into each other: what the one loses the other gains */
+    const f = s.createLinearGradient(cut - at.soft, 0, cut, 0); f.addColorStop(0, '#0000'); f.addColorStop(1, '#000');
+    s.globalCompositeOperation = 'destination-out'; s.fillStyle = f; s.fillRect(cut - at.soft, 0, at.soft + 2, sc.height);
+    s.globalCompositeOperation = 'lighter'; s.translate(cut - half, y1); s.rotate(r1 - r0); s.scale(z, z); s.drawImage(hd, hp[0] - at.to + half, hp[1] - y0); s.setTransform(1, 0, 0, 1, 0, 0);
+    return sc;
   };
   const say = (why) => { if (dead) return; dead = true; el.removeAttribute('role'); el.setAttribute('aria-label', why); const p = document.createElement('p'); p.textContent = why; el.append(p); };
   const loop = (t) => {
