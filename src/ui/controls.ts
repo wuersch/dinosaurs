@@ -42,7 +42,7 @@ export function controls(q: { /** steered from his point of view, not by the scr
             ]),
         { keys: k('run'), does: 'run' },
         { keys: k('sneak'), does: 'sneak' },
-        { keys: k('steer'), does: q.own ? 'steer by the screen' : 'steer the way he faces' },
+        { keys: k('steer'), does: 'toggle control scheme' },
       ],
     },
     {
