@@ -2,7 +2,7 @@ import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 import { atWindow, CAVES, CORNER, COVERS, FURNITURE, WILD, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
 import { tendedEdge, openness, noise2, pondDist } from './terrain';
-import { RIDGES, CRAGS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
+import { RIDGES, CRAGS, CHINKS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { bareAt, rockEdge } from './stone';
@@ -132,6 +132,10 @@ export function furnish(f: Sower, gray: boolean) {
     put('crag', x, z, w, (((deg + n[0]) / 2) * Math.PI) / 180 + Math.PI);
     block(x, z, w * 0.8, w * 1.4);
   });
+  for (const [x, z, w] of CHINKS) {
+    put('crag', x, z, w, Math.atan2(x - CAMP.x, z - CAMP.z) + Math.PI);
+    block(x, z, w * 0.8, w * 1.4);
+  }
   for (const [a, b] of RIDGES) {
     const L = Math.hypot(b.x - a.x, b.z - a.z),
       n = Math.max(1, Math.round(L / 1.45)),

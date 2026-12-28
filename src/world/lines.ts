@@ -396,6 +396,8 @@ export const CRAGS: [number, number, number][] = [
   /* and beside them the two that close the ring to the south ridge */ [308.5, 17.6, 1.8],
   [315.2, 16.3, 1.6],
 ];
+/** Two more openings in the ring's east that he does not fit through and that go nowhere: a stone stands in each. x, z, size */
+export const CHINKS: [number, number, number][] = [[-8.4, -34.5, 1.5], [-9.8, -45.5, 1.7]];
 /** The camp's high ground: by how many metres all of it lies higher, the foot of its rock face from the gate's right-hand stone round under the ring and on into the mountain, and the rest of its edge */
 export const HIGH = {
   up: 3,
@@ -504,6 +506,7 @@ export const RIDGES: [P2, P2][] = [
   [C(-6.0, 13.0), C(1.5, 14.4)],
   [C(1.5, 14.4), C(6.0, 13.6)],
   [C(-10.0, 11.2), C(-7.4, 12.5)],
+  /* the joint between two of them looked like a way in */ [C(-7.4, 12.5), C(-6.0, 13.0)],
   [C(14.4, 1.6), C(15.0, -4.6)],
   [C(14.0, 7.4), C(14.4, 4.0)],
 ];
