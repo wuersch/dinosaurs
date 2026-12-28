@@ -34,7 +34,7 @@ export class Menu {
     this.el.style.cssText =
       'position:fixed;z-index:2;display:flex;flex-direction:column;align-items:flex-start;transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;user-select:none;-webkit-user-select:none';
     const css = document.createElement('style');
-    css.textContent = `nav button{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true] canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .soon canvas:last-child{opacity:.58}nav .no{animation:no .28s}@keyframes no{25%{transform:translateX(-.35em)}75%{transform:translateX(.35em)}}@media(prefers-reduced-motion:reduce){nav .no{animation:none}}`;
+    css.textContent = `nav button{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true] canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .soon canvas:last-child{opacity:.68}nav .no{animation:no .28s}@keyframes no{25%{transform:translateX(-.35em)}75%{transform:translateX(.35em)}}@media(prefers-reduced-motion:reduce){nav .no{animation:none}}`;
     document.head.append(css);
     document.body.append(this.el);
     addEventListener('resize', () => this.open && this.draw());
