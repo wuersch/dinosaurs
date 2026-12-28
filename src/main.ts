@@ -197,6 +197,6 @@ export class Game {
     loading?.done(game.session.entry === 'game');
     game.start();
   } catch (e) {
-    loading?.fail('Sauropod could not be loaded. Please try again in a moment.');
+    loading?.fail('The game couldn’t be loaded. Please check your internet connection and reload the page.');
     throw e;
   }
