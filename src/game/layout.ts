@@ -287,15 +287,15 @@ export const CORNER = {
 /** her stove */ export const STOVE = atWindow(2, 0.65, -0.55);
 /** "Keep out", four times over, by the way into the camp. h = where the post is hit; side = where the man with the club stands */
 export const SIGNS = [
-  /* on open ground to the right of the way to the gate, all four seen at once from where he lands */ {
-    x: -9.5,
-    z: -23.5,
+  /* on the trodden earth of the forecourt, to the right of the way to the gate, all four seen at once from where he lands */ {
+    x: -10.6,
+    z: -24.3,
     yaw: 0.25,
     lean: 0.03,
     h: 0.95,
     side: 1,
   },
-  { x: -8.7, z: -25.1, yaw: 0.0, lean: -0.05, h: 1.75, side: 1 },
-  { x: -7.5, z: -23.2, yaw: -0.15, lean: 0.1, h: 1.3, side: 1 },
-  { x: -6.5, z: -24.8, yaw: -0.2, lean: -0.03, h: 2.4, side: 1 },
+  { x: -9.9, z: -26.1, yaw: 0.0, lean: -0.05, h: 1.75, side: 1 },
+  { x: -9.1, z: -23.9, yaw: -0.15, lean: 0.1, h: 1.3, side: 1 },
+  { x: -8.3, z: -25.6, yaw: -0.2, lean: -0.03, h: 2.4, side: 1 },
 ];
