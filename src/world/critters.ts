@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { Rng, clamp, damp } from '../core/rng';
+import { Rng, clamp, damp, wrapAngle } from '../core/rng';
 import type { Bus } from '../core/events';
 import { Pen } from './plants';
 import { heightAt, openness, pondDist } from './terrain';
 import { U, mat } from '../render/glsl';
-/** Small birds that peck about, and butterflies. Birds judge him by speed: sneaking really works on them. */
+/** Small birds that peck about, and butterflies. Birds judge him by speed: sneaking really works on them.
+ * They belong to the day: at dusk one after the other flies off to the forest, and in the morning they come back the same way. */
 interface C {
   x: number;
   y: number;
@@ -17,7 +18,15 @@ interface C {
   ph: number;
   vy: number;
   hop: number;
+  /** here, on its way out, or gone for the night */ day: 'here' | 'leaving' | 'gone';
+  /** the hours at which it leaves and returns, and which way it flies */ out: number;
+  back: number;
+  way: number;
 }
+/** so far from him nobody sees one come or go; and from here the nest is out of sight altogether */
+const UNSEEN = 30,
+  FAR = 60;
+/** the birds sleep in the forest west of the nest */ const ROOST = -1.9;
 const VERT = /* glsl */ `in vec4 aLeaf,aInfo,iPos,iRot; out vec4 vL,vI; out vec3 vW,vN; void main(){ vL=aLeaf;vI=aInfo; vec3 p=position; float side=sign(p.x); if(aInfo.y>.5){ float a=iRot.y*side; float x=abs(p.x); p.x=side*x*cos(iRot.y); p.y+=x*sin(iRot.y); } if(aInfo.y<-.5){ float a=iRot.z; vec3 q=p-vec3(0.,.16,.05); p=vec3(q.x,q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a))+vec3(0.,.16,.05); }
  p*=iPos.w; float c=cos(iRot.x),s=sin(iRot.x); p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c); vW=p+iPos.xyz; vN=normal; vN.xz=vec2(normal.x*c+normal.z*s,-normal.x*s+normal.z*c); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
 const FR = /* glsl */ `in vec4 vL,vI; in vec3 vW,vN; void main(){ float K=uRes.y/1080.; vec4 m=nz(vW*.7); float hw=1./max(fwidth(vL.x),1e-4); float e=(1.-abs(vL.x))*hw; float w=min(1.25*K,.35*hw); float ink=1.-smoothstep(w-.5,w+.5,e); if(vI.w>.5) ink=1.-smoothstep(.22,.42,abs(dot(normalize(vN),normalize(uCam-vW)))); vec3 c=vI.z<.5?vec3(.95,.88,.66):vI.z<1.5?vec3(.62,.72,.74):vI.z<2.5?vec3(.36,.52,.60):vec3(.2); float rv=.35+.65*sat(washIn(revealAt(vW.xz),.5)); put(c,(.45+.4*step(vL.y,.45))*rv*washFade(vW,.5),(vI.z>2.5?1.:ink)*inkFade(vW,.5),m,0.); }`;
@@ -30,6 +39,7 @@ export class Critters {
     scene: THREE.Scene,
     private bus: Bus,
     private r: Rng,
+    /** a die of its own, so that the evening changes nothing by day */ eve: Rng,
   ) {
     const b = new Pen(),
       sx: [number, number, number] = [1, 0, 0]; // bird: body, head, beak, legs, tail, wings
@@ -168,11 +178,15 @@ export class Critters {
         ph: r.range(0, 9),
         vy: 0,
         hop: 0,
+        day: 'here',
+        /* in twos and threes */ out: 18.75 + Math.floor(i / 2) * 0.24 + eve.range(0, 0.07),
+        back: 5.7 + Math.floor(i / 2) * 0.28 + eve.range(0, 0.07),
+        way: ROOST + eve.range(-0.3, 0.3),
       });
     }
     for (let i = 0; i < 6; i++) {
       const [x, z] = this.spot(2, 16);
-      this.flies.push({ x, y: 1, z, yaw: 0, t: 0, mode: 0, hx: x, hz: z, ph: r.range(0, 60), vy: 0, hop: 0 });
+      this.flies.push({ x, y: 1, z, yaw: 0, t: 0, mode: 0, hx: x, hz: z, ph: r.range(0, 60), vy: 0, hop: 0, day: 'here', out: eve.range(18.5, 19.2), back: eve.range(6.1, 6.9), way: eve.range(0, 6.283) });
     }
     this.bg = mk(b, 6);
     this.fg = mk(f, 6);
@@ -187,7 +201,46 @@ export class Critters {
     }
     return [5, 0];
   }
-  update(dt: number, time: number, hx: number, hz: number, sp: number, sneaking: boolean) {
+  /** where each of them lives */ get homes() {
+    return [...this.birds, ...this.flies].map(({ hx, hz }) => ({ hx, hz }));
+  }
+  private clock = -99;
+  /** Who belongs here at this hour. After a jump of the clock, or when he is far away, nobody has to be seen flying */
+  private evening(clock: number, hx: number, hz: number) {
+    const jump = Math.min(Math.abs(clock - this.clock), 24 - Math.abs(clock - this.clock)) > 0.2,
+      far = jump || Math.hypot(hx, hz) > FAR;
+    this.clock = clock;
+    for (const [all, high] of [[this.birds, 7], [this.flies, 2.5]] as const)
+      for (const c of all) {
+        const home = clock >= c.back && clock < c.out,
+          sx = Math.sin(c.way),
+          sz = Math.cos(c.way);
+        if (home && c.day !== 'here') {
+          if (c.day === 'gone' && !far) {
+            /* from outside the picture */ let d = 18;
+            while (Math.hypot(c.hx + sx * d - hx, c.hz + sz * d - hz) < UNSEEN) d += 1;
+            c.x = c.hx + sx * d;
+            c.z = c.hz + sz * d;
+            c.y = heightAt(c.x, c.z) + high;
+          } else if (far) {
+            c.x = c.hx;
+            c.z = c.hz;
+            c.y = heightAt(c.x, c.z);
+          }
+          c.day = 'here';
+          if (all === this.birds) {
+            c.mode = far ? 0 : 1;
+            c.t = far ? 1 : 0;
+          }
+        } else if (!home && c.day === 'here') {
+          c.day = 'leaving';
+          c.vy = all === this.birds ? 2.6 : 0.5;
+        }
+        if (c.day === 'leaving' && (far || Math.hypot(c.x - hx, c.z - hz) > UNSEEN)) c.day = 'gone';
+      }
+  }
+  update(dt: number, time: number, hx: number, hz: number, sp: number, sneaking: boolean, clock: number) {
+    this.evening(clock, hx, hz);
     const eye = U.uCam.value as THREE.Vector3,
       P = this.bg.attributes.iPos as THREE.InstancedBufferAttribute,
       R = this.bg.attributes.iRot as THREE.InstancedBufferAttribute;
@@ -197,7 +250,16 @@ export class Critters {
       let flap = -1.25,
         head = 0;
       c.t -= dt;
-      if (c.mode === 0) {
+      if (c.day === 'gone') {
+        /* asleep in the forest */
+      } else if (c.day === 'leaving') {
+        c.yaw += wrapAngle(c.way - c.yaw) * Math.min(1, dt * 3);
+        flap = Math.sin(time * 30 + c.ph * 6) * 0.9 + 0.15;
+        c.x += Math.sin(c.yaw) * dt * 5;
+        c.z += Math.cos(c.yaw) * dt * 5;
+        c.vy = damp(c.vy, c.y - heightAt(c.x, c.z) > 6.5 ? 0 : 1.5, 1.5, dt);
+        c.y += c.vy * dt;
+      } else if (c.mode === 0) {
         if (d < fear) {
           c.mode = 1;
           c.t = 2.4;
@@ -269,7 +331,7 @@ export class Critters {
         c.x,
         c.y,
         c.z,
-        1.25 * clamp((Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - 3.5) / 2) /* never a giant in front of the lens */,
+        (c.day === 'gone' ? 0 : 1.25) * clamp((Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - 3.5) / 2) /* never a giant in front of the lens */,
       );
       R.setXYZW(i, c.yaw, flap, head, 0);
     });
@@ -277,6 +339,16 @@ export class Critters {
     const p = this.fg.attributes.iPos as THREE.InstancedBufferAttribute,
       q = this.fg.attributes.iRot as THREE.InstancedBufferAttribute;
     this.flies.forEach((c, i) => {
+      if (c.day === 'gone') return void p.setW(i, 0);
+      if (c.day === 'leaving') {
+        /* a butterfly never flies straight */ c.yaw += wrapAngle(c.way + Math.sin(time * 1.3 + c.ph) * 0.9 - c.yaw) * Math.min(1, dt * 3);
+        c.x += Math.sin(c.yaw) * dt * 2.1;
+        c.z += Math.cos(c.yaw) * dt * 2.1;
+        c.y = damp(c.y, heightAt(c.x, c.z) + 3.4 + 0.5 * Math.sin(time * 1.9 + c.ph), 0.35, dt);
+        p.setXYZW(i, c.x, c.y, c.z, 1.5);
+        q.setXYZW(i, c.yaw, Math.sin(time * 17 + c.ph) * 1.1, 0, 0);
+        return;
+      }
       const t = time * 0.35 + c.ph,
         tx = c.hx + Math.sin(t) * 2 + Math.sin(t * 2.7) * 0.8,
         tz = c.hz + Math.cos(t * 1.2) * 1.8,
@@ -284,8 +356,10 @@ export class Critters {
         dz = c.z - hz,
         d = Math.hypot(dx, dz),
         push = Math.max(0, 1.9 - d) * (1 + sp);
-      const nx = damp(c.x, tx, 1.2, dt) + (dx / (d + 0.01)) * push * dt * 2,
-        nz = damp(c.z, tz, 1.2, dt) + (dz / (d + 0.01)) * push * dt * 2;
+      /* back from the forest it flutters, it does not dash */ const way = Math.hypot(tx - c.x, tz - c.z),
+        k = Math.min(1, 3 / (way + 1e-4));
+      const nx = damp(c.x, c.x + (tx - c.x) * k, 1.2, dt) + (dx / (d + 0.01)) * push * dt * 2,
+        nz = damp(c.z, c.z + (tz - c.z) * k, 1.2, dt) + (dz / (d + 0.01)) * push * dt * 2;
       if (dt > 0) c.yaw = Math.atan2(nx - c.x, nz - c.z);
       c.x = nx;
       c.z = nz;

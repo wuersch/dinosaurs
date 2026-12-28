@@ -11,6 +11,7 @@ import { fromWig } from './game/props';
 import { loadMountain } from './world/mountain';
 import { Clearing } from './world/clearing';
 import { Critters } from './world/critters';
+import { Fireflies } from './world/fireflies';
 import { Hero } from './hero/hero';
 import { Rig } from './camera';
 import { Session } from './game/session';
@@ -24,6 +25,7 @@ export class Game {
   hero!: Hero;
   world!: Clearing;
   critters!: Critters;
+  fireflies!: Fireflies;
   session!: Session;
   input: Input;
   readonly gray = params.has('gray');
@@ -101,7 +103,8 @@ export class Game {
       U.uRevealAll.value = 1;
       this.world.far.brush = this.world.far.all = 60;
     }
-    this.critters = new Critters(this.pipe.scene, this.bus, rng);
+    this.critters = new Critters(this.pipe.scene, this.bus, rng, new Rng(this.seed + 31));
+    this.pipe.lights = this.fireflies = new Fireflies(this.seed, this.critters.homes);
     this.hero.obstacles = this.world.obstacles;
     this.hero.onStep = (x, z, y, w, landing) => this.world.print(x, z, y, w, landing);
     this.hero.teleport(0, 0.5, 1.25);
@@ -122,7 +125,8 @@ export class Game {
     h.spheres.forEach((s, i) => U.uSph.value[i]!.copy(s));
     const sp = Math.hypot(h.vel.x, h.vel.z);
     this.world.update(dt, h.spheres, h.vel.x, h.vel.z, this.time);
-    this.critters.update(dt, this.time, h.pos.x, h.pos.z, sp, it.sneak);
+    this.critters.update(dt, this.time, h.pos.x, h.pos.z, sp, it.sneak, this.clock);
+    this.fireflies.update(this.time, this.clock, h.pos.x, h.pos.z);
     this.session.update(dt, it);
     this.rig.update(dt, h, it.camX, it.camD);
   }

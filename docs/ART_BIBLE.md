@@ -19,6 +19,7 @@ Chosen after a spike of two approaches:
 ## Rules
 - Foliage in three sizes with rests between groups. Ink a few focal fronds along their real edges; the rest stay wash.
 - Orange belongs to flowers. Birds and butterflies are blue-grey and straw.
+- Fireflies are light, not paint: a small warm dot, few big and many tiny, and round it the night wash is lifted off the leaves with a wandering edge. They lie over the finished picture and are hidden by what stands before them. The only soft light besides fire.
 - Plants stand in masses of one hue. The middle distance is quiet, and what is right behind him is paler still.
 - Weary, not cross: the lid is level or drops outwards, never towards the snout. His eyes cheat towards the viewer in profile. Lids close only in a blink.
 - His legs are pillars: they squash, they do not fold.

@@ -68,6 +68,7 @@ export class Pipeline {
   private lastDist = 0;
   /** fires in the dark: x, y in pixels, radius in pixels, strength */
   readonly lamps = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0));
+  /** light that lies over the finished picture, hidden by what stands before it */ lights: { scene: THREE.Scene; depth: THREE.IUniform; wash: THREE.IUniform; ink: THREE.IUniform } | null = null;
   scale = 1;
   stats = { calls: 0, tris: 0 };
   constructor(readonly r: THREE.WebGLRenderer) {
@@ -152,12 +153,14 @@ export class Pipeline {
   resize() {
     const w = Math.round(innerWidth * this.r.getPixelRatio() * this.scale),
       h = Math.round(innerHeight * this.r.getPixelRatio() * this.scale);
+    this.g?.depthTexture?.dispose();
     for (const x of [this.g, this.h1, this.h2]) x?.dispose();
     this.g = new THREE.WebGLRenderTarget(w, h, {
       count: 2,
       samples: this.samples,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
+      depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType),
     });
     const half = () => new THREE.WebGLRenderTarget(w >> 1, h >> 1, { type: THREE.HalfFloatType, depthBuffer: false });
     this.h1 = half();
@@ -317,5 +320,11 @@ export class Pipeline {
     c.tBlur!.value = this.h1.texture;
     c.uPaperT!.value.set(this.paperOff.x, this.paperOff.y, this.paperScale, 0);
     pass(this.comp, null);
+    if (this.lights?.scene.visible) {
+      this.lights.depth.value = this.g.depthTexture;
+      this.lights.wash.value = wash;
+      this.lights.ink.value = ink;
+      r.render(this.lights.scene, cam);
+    }
   }
 }

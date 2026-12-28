@@ -6,6 +6,7 @@
 - **Nothing hides him:** a tree in the way dissolves completely, only its shadow stays on the ground. The liana that the high fruit hangs on never fades.
 - **He never emotes.** Slow blinks, sighs, a bored tail.
 - **Birds judge speed.** Sneaking gets you much closer. First hint of stealth, no UI needed.
+- **Day and night in the air** (user, 2026-12-28): the birds and butterflies round the nest belong to the day. At dusk (18.5 to 19.6) they fly off one after the other, the birds west to the forest; nobody vanishes within 30 m of him. Then for a while the air is empty. From 20 on the fireflies (`src/world/fireflies.ts`) climb out of the green, scattered in loose handfuls along its edges, never where a butterfly lives, and not in the camp, the swamp (its wisps mean something) or on the rock. Before dawn they sink back, and the birds return the way they left. None is solid and nothing depends on them; saves do not know them.
 - **Exploring is painting:** colour washes in around body and head; plants plump up as it arrives.
 
 Controls: W/S walk ahead and back up, A/D turn him (from his point of view, whatever the camera does), Shift run, C sneak, mouse (or a finger, or T/G and Z/X) neck, F mouth, Q/E or dragging with the right button camera, Space or Esc menu. V switches the keys to directions on the screen, where up means away from the camera; the gamepad stick always works that way. The choice is remembered. H in the menu switches between the plain and the easy game.
