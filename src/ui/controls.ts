@@ -23,7 +23,7 @@ export interface KeyGroup {
   /** another way to do the same */ or?: string;
   rows: KeyRow[];
 }
-/** Everything the player can press, as it is right now. What only the secrets need is not told here: the page says nothing about the warm pool and the wall of hands. */
+/** Everything the player can press, as it is right now. What gives away the story or a secret is not told here: nothing about the wig, the friend, the warm pool and the wall of hands. */
 export function controls(q: { /** steered from his point of view, not by the screen */ own: boolean; touch: boolean }): KeyGroup[] {
   const k = (...what: Does[]) => what.map((w) => cap(KEYS[w][0]));
   return [
@@ -60,8 +60,7 @@ export function controls(q: { /** steered from his point of view, not by the scr
         { keys: k('mouth'), does: 'take, put down, give' },
         { keys: [], does: 'hold the key: eat' },
         { keys: [], does: 'in the nest: lie down' },
-        { keys: [], does: 'at the wig: put it on' },
-        { keys: [], does: 'with the friend: ram' },
+        /* the wig and the friend are for the player to find (user, 2026-12-28); the game shows the key when it is time */ { keys: [], does: 'and more, as you will see' },
       ],
     },
     {
