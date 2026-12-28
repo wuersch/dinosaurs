@@ -1,5 +1,7 @@
-// Plays the whole chain from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--night] [--from=caves|swamp|volcano|camp]
+// Plays the whole chain from a new save with real keys and mouse, and prints its counts. usage: slice [--rate=2] [--shots] [--night] [--bare] [--stop] [--from=caves|swamp|volcano|camp]
 // --from starts in the middle, from a save as the game writes it, for working on one part; only the run without it counts as the proof. --night waits for the dark before the last visit and lures the guard with a light.
+// --bare fetches the bread without ever seeing the old woman. --stop reloads the page in the camp and before the swamp and goes on from the menu.
+// The whole game ends where the player's does: through the page Credits, back up to the menu, and on with Continue. Every alarm and every chase is written down as it happens.
 import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
@@ -12,17 +14,47 @@ const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
 mkdirSync('captures/slice', { recursive: true });
 const FROM = arg('from'),
   LATE = process.argv.includes('--night'),
+  BARE = process.argv.includes('--bare'),
+  STOP = process.argv.includes('--stop'),
   /* the whole game begins where the player begins: at the title, with Start */ b = await player(`?new${FROM ? '' : '=title'}&rate=${RATE}`, { w: 1280, h: 720, title: !FROM }),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
   tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
   C = (x, z) => [CAMP.x + x, CAMP.z + z],
   t0 = Date.now();
+/** only listens: who raised the alarm how often in one chase, how far beyond the gate they came, where they gave up */ const listen = () =>
+  page.evaluate(() => {
+    if (globalThis.log_) return;
+    const L = (globalThis.log_ = { chases: [], now: null }),
+      g = dbg.game,
+      J = g.session.regions.find((r) => r.name === 'jungle');
+    let gate = null;
+    import('/src/world/lines.ts').then((q) => (gate = q.GATE));
+    g.bus.on('caveman.alarm', (e) => {
+      L.now ??= { at: +g.clock.toFixed(1), wig: g.session.S.jungle.hat === 'worn', x: +g.hero.pos.x.toFixed(0), z: +g.hero.pos.z.toFixed(0), carry: g.session.carry?.spot.id ?? null, alarms: {}, beyond: 0, gaveUp: [], end: null };
+      L.now.alarms[e.id] = (L.now.alarms[e.id] ?? 0) + 1;
+    });
+    g.bus.on('hero.caught', (e) => L.now && (L.now.end = 'caught by ' + e.by));
+    setInterval(() => {
+      const n = L.now;
+      if (!n || !gate) return;
+      for (const m of J.men) {
+        if (m.hunting && !J.isIn(m.w.x, m.w.z)) n.beyond = Math.max(n.beyond, +Math.hypot(m.w.x - gate.x, m.w.z - gate.z).toFixed(1));
+        if (m.mode === 'puff' && m.t < 0.3 && n.gaveUp.at(-1)?.[0] !== m.p.id) n.gaveUp.push([m.p.id, +Math.hypot(m.w.x - gate.x, m.w.z - gate.z).toFixed(1), J.isIn(m.w.x, m.w.z) ? 'inside' : 'outside']);
+      }
+      if (n.end || (!g.session.chased && !J.men.some((m) => m.hunting))) {
+        n.end ??= 'got away';
+        L.chases.push(n);
+        L.now = null;
+      }
+    }, 40);
+  });
 if (!FROM) {
   await page.waitForSelector('nav button');
   await page.waitForSelector('#loading', { state: 'detached' });
   await page.keyboard.press('Enter');
 }
+await listen();
 let lastPos = null,
   shot = 0,
   done = false;
@@ -139,10 +171,31 @@ const quiet = async (x, z, r, secs = 40) =>
     secs,
     'a quiet moment',
   );
+let chases = [];
+const kept = async () => (chases = [...chases, ...(await page.evaluate(() => globalThis.log_?.chases ?? []))]);
+/** the window is closed in the middle and opened again: the menu, and Continue */ const stopAndGo = async (where) => {
+  await b.stop();
+  await say(`stops ${where}`);
+  old = await steps();
+  await kept();
+  const c0 = await S();
+  await page.goto(page.url().replace(/[?&]new(=title)?/, '').replace('&play', ''));
+  await page.waitForFunction(() => globalThis.dbg?.game?.frames > 2, null, { timeout: 20000 });
+  await page.waitForSelector('#loading', { state: 'detached' });
+  await page.waitForSelector('nav button');
+  if (SHOTS) await page.screenshot({ path: `captures/slice/${String(shot++).padStart(2, '0')}_menu.png` });
+  await page.keyboard.press('Enter');
+  await b.wait(700);
+  await listen();
+  const c1 = await S();
+  await say(`goes on ${where}; changed: ${JSON.stringify(Object.keys(c0).filter((q) => !["seconds", "hero", "loot", "clock"].includes(q) && JSON.stringify(c0[q]) !== JSON.stringify(c1[q])).map((q) => [q, c0[q], c1[q]]))}, carries ${await carrying()}`);
+};
 const finish = async (why) => {
   if (done) return;
   done = true;
   await b.stop();
+  await kept();
+  for (const c of chases) console.log('chase', JSON.stringify(c));
   await say(why);
   if (!SHOTS) await page.screenshot({ path: 'captures/slice/end.png' });
   console.log(
@@ -247,6 +300,7 @@ const HOME = [0, 0.5],
     until: async (f, secs, what) => (what === null ? quietly(f, secs) : until(f, secs, what)),
   };
 /** a frog (or a light) beside the gate, round to the other side, and in while the guard is busy with it */
+let stopped = false;
 const pastTheGuard = async (id = 'frog3') => {
   for (let i = 0; i < 5; i++) {
     if ((await S()).frog) {
@@ -284,6 +338,11 @@ const pastTheGuard = async (id = 'frog3') => {
       continue;
     if ((await go(...INSIDE, { near: 0.9, max: 12 })) !== 'there') continue;
     await say('past the guard');
+    if (STOP && !stopped) {
+      stopped = true;
+      await stopAndGo('in the camp');
+      continue;
+    }
     return true;
   }
   return false;
@@ -303,6 +362,7 @@ if (!FROM) {
   await until(() => has('turned away'), 6, 'the guard to say no');
   await say('turned away');
   // two foods for the old woman
+  if (!BARE) {
   const foods = {
     wild: async () => {
       const l = await thing('wild');
@@ -340,8 +400,9 @@ if (!FROM) {
   }
   await say((await has('disguise')) ? 'disguised' : 'NO disguise');
   await way([[-20, 9], HOME]);
+  }
   // past the guard, to the window, and out again by the open gate
-  for (let i = 0; i < 6 && (await carrying()) !== 'loaf'; i++) {
+  for (let i = 0; i < (BARE ? 14 : 6) && (await carrying()) !== 'loaf'; i++) {
     const at = (await S()).hatAt;
     if ((await S()).hat === 'ground') {
       await go(...at, { near: 1.6 });
@@ -366,6 +427,7 @@ if (does('caves')) {
   await caves(k);
 }
 if (does('swamp')) {
+  if (STOP) await stopAndGo('before the swamp');
   await k.go(INN.x, INN.z);
   await way([[16, -77], ...[...NORTH].reverse(), ...[...FERN].reverse()], { max: 40 });
   const wet = dodger(neck),
@@ -468,4 +530,25 @@ await say((await has('drum home')) ? 'drum home' : 'NO drum');
 await wait(9000);
 await say('he sleeps');
 await until(() => has('done'), 45, 'the end');
+if (!FROM && (await has('done'))) {
+  /* the page Credits waits for the player; then the camera goes up, the menu comes, and Continue leads on */ const front = () =>
+    page.evaluate(() => {
+      const f = dbg.game.session.front;
+      return { credits: !!f.portrait, open: f.menu.open, resting: f.resting, high: dbg.game.rig.high };
+    });
+  await until(async () => (await front()).credits, 10, 'the page Credits');
+  await b.wait(1500);
+  if (SHOTS) await page.screenshot({ path: 'captures/slice/z1_credits.png' });
+  await page.keyboard.press('Escape');
+  await until(async () => (await front()).open && !(await front()).credits, 60, 'the menu after the end');
+  await b.wait(1200);
+  if (SHOTS) await page.screenshot({ path: 'captures/slice/z2_menu.png' });
+  await say(`the menu: ${(await page.locator('nav button').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')))).join(', ')}`);
+  await page.keyboard.press('Enter');
+  await until(async () => !(await front()).resting && !(await see()).busy, 40, 'the morning after');
+  const p = await see();
+  await b.goto(p.x + 5, p.z + 5, { near: 1, max: 6 });
+  const q = await see();
+  await say(`the morning after he walks ${Math.hypot(q.x - p.x, q.z - p.z).toFixed(1)} m`);
+}
 await finish((await has('done')) ? 'COMPLETE' : 'INCOMPLETE');
