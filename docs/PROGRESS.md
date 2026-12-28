@@ -81,6 +81,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `pages` | The menu's pages from the title, by day, at night, in the hall |
 | `exact` | 31 pictures to the pixel, before and after a change, then `--cmp` |
 | `spot`, `one`, `look` | Any place; one frame; any staged view |
+| `trailer` | The shots of the trailer: `look <dir>` four pictures of each, `stills <dir>` one of each on a sheet |
 | `shots`, `strips`, `compare`, `pics` | Bookmarks on one sheet; motion strips; two tags side by side; any pictures side by side |
 | `cases` | Staged problem spots, old build above new |
 | `nest`, `high`, `mount`, `places` | The nest, the camp's high ground, the mountain, the places the user photographed |
