@@ -409,6 +409,7 @@ const all = {
               away: 0,
               beyond: () => false,
               robbed: false,
+              shut: false,
             },
             run(sec, until) {
               const from = this.t;

@@ -73,6 +73,7 @@ export interface Ctx {
   /** metres from him to the gate */ away: number;
   /** a place out there, beyond the same line */ beyond: (x: number, z: number) => boolean;
   /** the bread is gone from the window */ robbed: boolean;
+  /** the kitchen is shut for the night */ shut: boolean;
 }
 export class Caveman extends Watcher {
   readonly w: Walker;
@@ -403,6 +404,12 @@ export class Caveman extends Watcher {
       out = s > 7.8,
       away = Math.atan2(h.x - w.x, h.z - w.z),
       there = !c.safe && w.dist(h.x, h.z) < 9 && Math.cos(away - win) > 0.4;
+    /* bedtime: down she goes and takes the bread with her, and in the morning she comes up again */ if (c.shut) {
+      this.hid = 0;
+      this.act = 'stir';
+      this.duck = damp(this.duck, 1.05, 5, dt);
+      return;
+    }
     if (this.hid > 0) {
       this.hid -= dt;
       this.act = 'alarm';

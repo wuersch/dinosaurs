@@ -86,6 +86,7 @@ export const U = {
   uBeamR: { value: new THREE.Vector2(13, 0) },
   /** where his neck breaks the surface: x, z, how much, speed */ uNeck: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** how dark it is where the camera looks: 1 in the hall */ uCave: { value: 0 },
+  /** the stove in the kitchen: 1 it burns, 0 out for the night */ uStove: { value: 1 },
   /** 1 while the camera stands far back before the mountain: nothing may stand near the lens */ uAwe: { value: 0 },
   /** 1 once he is behind the cliff: whatever stands in front of him there lifts off the page */ uGone: { value: 0 },
   /** the flame that throws his shadow: x, y, z, how strongly; what it sees of him */ uFire: {
@@ -99,7 +100,7 @@ export const U = {
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uStove,uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}

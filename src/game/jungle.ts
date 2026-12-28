@@ -32,6 +32,7 @@ import {
 } from './layout';
 import { FOOD, isFood, type Loot } from './loot';
 import type { HintFor, PutLamp, Region, Taker } from './region';
+import { U } from '../render/glsl';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
 import { highDist } from '../world/high';
@@ -282,7 +283,7 @@ export class Jungle implements Region {
     return this.watch && !!this.slipWhy;
   }
   get room() {
-    return this.s.hunted ? 4 : this.far < 19 ? 2.6 : this.hatching ? 8 : 0;
+    /* they stand at the line and wave: all of them belong in the picture */ return this.s.hunted || this.men.some((m) => m.mode === 'shoo') ? 4 : this.far < 19 ? 2.6 : this.hatching ? 8 : 0;
   }
   steer(it: Intent): Intent {
     return this.busy ? { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: it.neckX * 0.3, neckY: 0 } : it;
@@ -634,6 +635,7 @@ export class Jungle implements Region {
       away: Math.hypot(p.x - GATE.x, p.z - GATE.z),
       beyond: (x, z) => this.beyond(x, z),
       robbed: this.s.thing('loaf').at !== 'place',
+      shut: this.shut,
       caught: (m) => this.caught(m),
       missing: (m) => {
         const l = this.s.loot.find(
@@ -797,6 +799,12 @@ export class Jungle implements Region {
         m.reset();
         if (m === this.guard && this.S.frog) this.seatGuard();
       }
+  }
+  /** From dusk till dawn there is no bread in the window, and no light in it: the wig is for the day */ private get shut() {
+    return this.s.night() > 0.6;
+  }
+  hides(l: Loot) {
+    return this.shut && l.kind === 'bread' && l.at === 'place';
   }
   /** nobody carries him off again */ guards(l: Loot) {
     return l === this.swamp.moved;
@@ -1186,7 +1194,7 @@ export class Jungle implements Region {
         b = this.bodies[i]!,
         d = w.dist(p.x, p.z),
         on = d < 38;
-      b.show(on && !(m.p.kind === 'girl' && this.s.night() > 0.6), d < 7);
+      b.show(on && !(m.p.kind === 'girl' && this.shut && m.duck > 0.95), d < 7);
       if (on)
         b.puppet.man(
           dt,
@@ -1211,7 +1219,9 @@ export class Jungle implements Region {
       const near = Math.hypot(STOVE.x - p.x, STOVE.z - p.z) < 38,
         k = Math.floor(this.s.g.time * 9),
         q = 1 + 0.16 * Math.sin(k * 2.4) + 0.1 * Math.sin(k * 5.1 + 1);
-      this.hearth.visible = this.blaze.visible = near;
+      U.uStove.value = this.shut ? 0 : 1;
+      this.hearth.visible = near;
+      this.blaze.visible = near && !this.shut;
       if (near) {
         this.hearth.place(STOVE.x, this.floor + 0.9, STOVE.z);
         this.blaze.place(STOVE.x, this.floor + 1.12, STOVE.z, k * 1.3, 0, 1.35 * q);
@@ -1242,7 +1252,7 @@ export class Jungle implements Region {
           !m.asleep &&
           m.mode !== 'post' &&
           m.w.dist(p.x, p.z) < 38 &&
-          !(m.p.kind === 'girl' && (this.s.night() > 0.6 || m.act !== 'stir')) &&
+          !(m.p.kind === 'girl' && (this.shut || m.act !== 'stir')) &&
           !(m.p.id === 'cook' && !['stir', 'walk', 'run'].includes(m.act));
       t.p.visible = use;
       if (use)
@@ -1330,7 +1340,7 @@ export class Jungle implements Region {
     put(1, guard.w.x, guard.w.y + 1, guard.w.z, 3.6, guard.asleep ? 0 : n);
     put(2, CORNER.fire.x, heightAt(GRAN.x, GRAN.z) + 0.9, CORNER.fire.z + 0.3, 5.2, n);
     PITS.forEach((q, i) => put(3 + i, q.x, heightAt(q.x, q.z) + 0.4, q.z, 4.4, n));
-    put(5, STOVE.x, this.floor + 1.8, STOVE.z, 2.6, n);
+    put(5, STOVE.x, this.floor + 1.8, STOVE.z, 2.6, this.shut ? 0 : n);
   }
   // ---------------------------------------------------------------- the sheet on top
   marks(dt: number) {
@@ -1442,7 +1452,7 @@ export class Jungle implements Region {
       const girl = this.men.find((m) => m.p.kind === 'girl')!,
         gd = girl.w.dist(h.pos.x, h.pos.z),
         top = V(girl.w.x, this.floor + 3.8, girl.w.z);
-      if (gd < 12 && !busy && this.s.night() < 0.6) {
+      if (gd < 12 && !busy && !this.shut) {
         if (girl.act === 'stir' || girl.act === 'sniff')
           pg.bubble('girl', top, ['bread', this.s.thing('loaf').at === 'place' ? 'heart' : 'ask'], dt, true, 48);
         else if (girl.duck > 0.02 || girl.act === 'alarm') pg.mark('girl!', top, 'bang', dt, 1, 54);
@@ -1514,6 +1524,7 @@ export class Jungle implements Region {
     if (S.hat === 'ground') return [{ x: S.hatAt[0], z: S.hatAt[1] }, 'hat'];
     if (S.hat === 'worn' && this.swamp.inside < 0.5) {
       const l = this.s.thing('loaf');
+      /* at night there is none, and nowhere to go */ if (this.hides(l)) return null;
       if (this.inCamp) return [l.p, 'bread'];
       if (S.turned && !S.frog && this.bar.x > -400) return [this.s.thing('frog3').p, 'frog'];
       return this.toGate('bread');

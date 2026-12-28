@@ -263,7 +263,7 @@ export class Session {
   }
   private reachable(l: Loot) {
     if (l.at !== 'place' && l.at !== 'ground') return 0;
-    if (l === this.carry || this.regions.some((r) => r.guards?.(l))) return 0;
+    if (l === this.carry || this.regions.some((r) => r.guards?.(l) || r.hides?.(l))) return 0;
     const s = this.g.hero.spheres,
       b = s[2]!,
       h = s[5]!,
@@ -504,7 +504,7 @@ export class Session {
         continue;
       }
       if (l.at === 'dome') continue;
-      l.prop.visible = l.at !== 'gone' && Math.hypot(l.p.x - p.x, l.p.z - p.z) < 36;
+      l.prop.visible = l.at !== 'gone' && Math.hypot(l.p.x - p.x, l.p.z - p.z) < 36 && !this.regions.some((r) => r.hides?.(l));
       if (!l.prop.visible) continue;
       if (l.at === 'ground') {
         const y = floorAt(l.p.x, l.p.z) + l.rest;

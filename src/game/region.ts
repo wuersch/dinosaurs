@@ -40,6 +40,7 @@ export interface Region {
   /** he is about to take this. True when it goes differently */ takes?(l: Loot): boolean;
   /** the action key, and nothing within reach */ pressIdle?(): boolean;
   /** not to be had yet, whatever he does */ guards?(l: Loot): boolean;
+  /** it is not there at this hour */ hides?(l: Loot): boolean;
   /** who would take it here, if his head were in the right place. Asked every frame */ wants?(l: Loot): Taker | null;
   /** not wanted, or his head is not where it can be taken */ refuse?(l: Loot): void;
   /** he put it on the ground */ dropped?(l: Loot): void;

@@ -88,7 +88,7 @@ export class Page {
     const q = this.at(p);
     if (!q) return;
     const s = size * this.u * this.pop(id + n, dt),
-      y = q.y - s * 0.6;
+      /* whoever stands at the top of the picture keeps his mark in it */ y = q.y > 0 ? Math.max(q.y - s * 0.6, s * 0.55) : q.y - s * 0.6;
     if (fill >= 1) return this.icon(n, q.x, y, s, 1, n === 'bang' ? 0.06 * Math.sin(this.time * 40) : 0);
     this.icon(n, q.x, y, s, 0.22);
     const c = this.c;
