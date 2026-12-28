@@ -160,11 +160,8 @@ export function key(c: CanvasRenderingContext2D, s: string, x: number, y: number
     u = size * 0.2,
     face = `M${l + k + j()} ${t + j()} L${R - k} ${t + j()} Q${R + j()} ${t} ${R + j()} ${t + k} L${R + j()} ${b - k} Q${R} ${b + j()} ${R - k} ${b + j()} L${l + k} ${b + j()} Q${l + j()} ${b} ${l + j()} ${b - k} L${l + j()} ${t + k} Q${l} ${t + j()} ${l + k + size * 0.12} ${t + j()}`;
   c.save();
-  c.fillStyle = '#fffdf6';
-  c.fill(new Path2D(face + 'Z'));
-  c.globalCompositeOperation = 'multiply';
-  c.globalAlpha = 0.75;
-  c.fillStyle = '#efe0b8';
+  /* its face is the paper itself, so that at night it is as dark as that; the front edge is only a shade on it */ c.globalAlpha = 0.24;
+  c.fillStyle = '#5a4020';
   c.fill(new Path2D(`M${l} ${b - k} Q${l} ${b} ${l + k} ${b} L${R - k} ${b} Q${R} ${b} ${R} ${b - k} L${R} ${b + u - k} Q${R} ${b + u} ${R - k} ${b + u} L${l + k} ${b + u} Q${l} ${b + u} ${l} ${b + u - k}Z`));
   c.restore();
   c.fillStyle = ink;

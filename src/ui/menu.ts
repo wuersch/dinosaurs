@@ -40,7 +40,10 @@ const keysWide = (g: KeyGroup[]) => Math.max(...g.flatMap((q) => q.rows.map((r) 
 /** and how many wide */
 const wide = (s: Sheet) =>
   s.keys
-    ? keysWide(s.keys) + 0.9 + Math.max(...s.keys.flatMap((g) => g.rows.map((r) => spread(r.does, 1)))) + 2.4
+    ? Math.max(
+        keysWide(s.keys) + 0.9 + Math.max(...s.keys.flatMap((g) => g.rows.map((r) => spread(r.does, 1)))),
+        ...s.keys.map((g) => spread(g.head, 1.06) + 0.75 + spread(g.or ?? '', 0.84)),
+      ) + 2.4
     : Math.max(...(s.groups ?? []).flatMap((g) => g.choices.map((c) => CHOICES + c.options.reduce((w, o) => w + spread(o, 1) + 1.5, 0)))) + 1.5;
 interface Item {
   id: string;
