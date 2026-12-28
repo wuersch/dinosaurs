@@ -563,7 +563,7 @@ export class Jungle implements Region {
     this.s.g.world.lair = this.s.senses.cover(h.spheres[1]!, 0.25) ?? null;
     const ex = this.s.senses.exposed(h, sp),
       c = this.s.carry,
-      busy = !!c && c.spot.camp,
+      /* food is what people carry about: in the wig it is no giveaway */ busy = !!c && c.spot.camp && !(S.hat === 'worn' && isFood(c.kind)),
       odd =
         S.hat === 'worn'
           ? (it.run && sp > 2.6 ? 0.7 : 0) + (h.neckY > 0.55 ? 0.6 : 0) + (busy ? 0.55 : 0) + (this.s.grab ? 0.4 : 0)
