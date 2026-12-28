@@ -60,5 +60,5 @@ When a test, a script or a shortcut into the middle of the game fails, suspect t
 | `node tools/spot.mjs <name> "x,z,yaw"` | A quick picture of any place |
 | `node tools/slice.mjs` | The whole game with real keys. `--from=caves` and the like for a part; only the whole counts as proof |
 | `node tools/cheat.mjs` | Whether the shortcuts stay shut |
-| `node tools/reserve.mjs` | What a frame costs at eleven spots |
+| `node tools/reserve.mjs` | What a frame costs at 19 spots |
 | `npm run map`, `npm run walk` | The world from above; every path on foot with pictures |

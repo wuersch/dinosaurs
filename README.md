@@ -4,20 +4,21 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 
 **[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and mouse, or a gamepad)
 
-![The hero standing in a jungle clearing](docs/stage.png)
+![The hero standing in his nest in the jungle](docs/stage.png)
 
-**Status:** in development. There is a jungle clearing, a caveman camp to rob, a swamp and a cave full of paintings, tied together by one story from beginning to end. There is no sound yet.
+**Status:** in development. There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. There is no sound yet.
 
 ## What works today
 
 - **The neck is the toy.** You steer it separately from the body: stretch up to see further, duck down into the ferns.
 - **Exploring is painting.** Unvisited places are bare ink on paper, and colour washes in as he walks through.
-- **The clearing reacts.** Plants bend and rustle, footprints stay, and birds flee, though sneaking gets you closer.
+- **The jungle reacts.** Plants bend and rustle, footprints stay, and birds flee, though sneaking gets you closer. At dusk they leave, and later the fireflies come.
+- **You can walk anywhere.** Water, rock and trees are what they look like, and where the world ends, the drawing simply runs out.
 - **Cavemen watch, listen and chase.** Tall reeds hide his body, his neck is his own problem. A wig may help.
 - **The game explains itself in pictures.** There is no text to read.
 - **He never emotes.** Slow blinks, the odd sigh, a bored tail.
 
-The plan is a small open-world stealth comedy: pilfer food from cavemen, wear terrible disguises, and open up a jungle, swamp, caves and a volcano. The full idea is in the [brief](docs/BRIEF.md).
+It is meant as a small open-world stealth comedy: pilfer food from cavemen, wear terrible disguises, and find out how to get some sleep. The original idea is in the [brief](docs/BRIEF.md).
 
 ## Run it
 
@@ -50,12 +51,13 @@ Only in the dev version (`npm run dev`):
 |---|---|
 | 2 | Edge smoothing (anti-aliasing) 2x, the default |
 | 4 | Edge smoothing 4x: slightly smoother, about 1.6 ms more per frame |
+| M | Marks where he stands, numbers the plants round him and copies the list |
 
-The choice lasts until the page is reloaded.
+The edge smoothing lasts until the page is reloaded.
 
 ## How it is made
 
-TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants and terrain are generated in code. The characters are modelled and rigged by Blender scripts, `blender/build_*.py`.
+TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants, rock and terrain are generated in code. The characters and the inside of the caves are modelled and rigged by Blender scripts, `blender/build_*.py`.
 
 The ink is drawn inside each surface rather than added by an edge filter, and paint is treated as pigment density, so overlapping washes darken like real watercolour. The [art bible](docs/ART_BIBLE.md) explains how a frame is painted.
 
@@ -63,10 +65,10 @@ The ink is drawn inside each surface rather than added by an edge filter, and pa
 |---|---|
 | `src/` | The game: hero, world, people, story, camera and rendering |
 | `tools/` | Scripts that capture, playtest and measure the game in Chrome |
-| `blender/` | Source of the character models |
+| `blender/` | Source of the models |
 | `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
 
-The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with known problems and next steps.
+The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with what is still open.
 
 ## Licence
 

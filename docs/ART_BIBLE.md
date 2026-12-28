@@ -12,16 +12,16 @@ Chosen after a spike of two approaches:
 3. **Composite:** the brush misses the line by a few pixels, granulation settles in the paper's valleys, ink goes on last.
 
 4. **His ink strokes are MIN-blended,** so ink only ever adds and never erases the paint under it.
-5. **Shadows:** plants in one 2048 map refreshed every 4th frame, him in a 1024 map every frame. His body reads only the plant map; self-shadowing showed as blocky patches.
+5. **Shadows:** plants in one 2048 map refreshed every 5th frame (at once when the view or the sun has moved), him in a 1024 map every frame, and in the hall a 1536 map thrown from the fire. His body reads only the plant map; self-shadowing showed as blocky patches.
 
 **Renderer: WebGL2.** Needs only two render targets and instancing, runs everywhere, and meets the budget on the test machine. WebGPU was not spiked, so this is a judgement, not a measured comparison.
 
 ## Rules
 - Foliage in three sizes with rests between groups. Ink a few focal fronds along their real edges; the rest stay wash.
-- Orange belongs to flowers. Birds and butterflies are blue-grey and straw.
-- Fireflies are light, not paint: a small warm dot, few big and many tiny, and round it the night wash is lifted off the leaves with a wandering edge. They lie over the finished picture and are hidden by what stands before them. The only soft light besides fire.
+- In the jungle orange belongs to flowers. Birds and butterflies are blue-grey and straw.
+- Fireflies are light, not paint: a small warm dot, few big and many tiny, and round it the night wash is lifted off the leaves with a wandering edge. They lie over the finished picture and are hidden by what stands before them. The only soft light besides the glowcaps.
 - Plants stand in masses of one hue. The middle distance is quiet, and what is right behind him is paler still.
-- Weary, not cross: the lid is level or drops outwards, never towards the snout. His eyes cheat towards the viewer in profile. Lids close only in a blink.
+- Weary, not cross: the lid is level or drops outwards, never towards the snout. His eyes cheat towards the viewer in profile. Lids close only in a blink, asleep and in the bath.
 - His legs are pillars: they squash, they do not fold.
 - **Mauve is his alone.** No plant, prop or time-of-day glaze may approach it.
 - Detail is spent near him. Veins, hatching and bark fade by pixel size; distance keeps outline, then paper.
@@ -46,7 +46,8 @@ Laid over the hour by `Pipeline.bog`, following the place the camera looks at, s
 |---|---|---|
 | Day | greenish cream | sulphur, 24%, darks pulled to bottle green |
 | Dawn | same | most mist |
-| Dusk, night | the jungle's own | fades out; lantern, fire and wisps are the only warm spots |
+| Dusk | warm straw | gold |
+| Night | the jungle's own | slate blue, a little darker than the jungle's; lantern, fire and wisps are the only warm spots |
 
 Plants: sulphur, beard moss, bottle green, peat, a little rust, wool white for the accents. Orange stays with mushrooms and the floats. Silhouette: flared cypress feet, bare boles, flat ragged tiers, hanging moss; reeds as upright blocks; everything else lies flat. Water is dark with long strokes of bare paper, duckweed with crumbling edges, trunks and his neck mirrored as strokes that never hold still.
 - Nothing tall stands on the viewer's side of deep water (`fore` in `bog.ts`).
@@ -77,6 +78,6 @@ In the west, the south and the east between swamp and warm ground (user, 2026-12
 Behind the tunnel. The same beds, but every one with a wash of its own: sand, ochre, rose, the thin ones rust. Ground ochre and rose, without blue: at the gate the last blue patches close, then comes plain ochre, then the first rose. No patch changes its colour half way.
 - **Hot water is the loudest colour in the game's rock:** blue-green, then straw at the rim, orange, rust down the wall. The one geyser lies flat in the ground with rings of blue, green, straw, orange and rust. The basins are calm.
 - Plants are few: rust and orange tufts at rocks and basins, one bare tree against the sky.
-- White is only steam, and only over the water and the warm stones, never across a slab. The far end of the lake and the land behind it run out into the paper as mist, without an edge. Horizon: blue-grey volcano, one line of orange.
+- White is only steam, and only over the water and the warm stones, never across a slab; the burnt stump smokes thin and grey. The far end of the lake and the land behind it run out into the paper as mist, without an edge. Horizon: blue-grey volcano, one line of orange.
 - At night the gate is lit from within, and its light falls out over the ground: that is the way home.
 - **Beside the camp** (fresh reviewer, 2026-12-27, see MAP_PLAN, run "rock"): the camp's rock is grey with moss, brown patches and slanting hatching, this one is cream and hatched along its beds. Decided by the user: both stay as they are. A ridge that blended the two was tried in run 5b and taken out again.

@@ -191,8 +191,8 @@ Times are mine, a rough guess from the size of the change and how long the check
 | Rock | Form and look of all rock, and the volcanic ground | Large | done on 2026-12-27 |
 | 5b Ridge and camp | Rock and height at the camp | Small | stopped on 2026-12-27, only the gaps are closed |
 | 5b, second try | The camp on high ground, and the ways round its gate | Large | done on 2026-12-27 |
-| 6 Deep forest | Plants only | Medium | about 30 min |
-| 7 Open the jungle | Border and rules | Medium | about 35 min |
+| 6 Deep forest | Plants only | Medium | done on 2026-12-27 |
+| 7 Open the jungle | Border and rules | Medium | done on 2026-12-28 |
 
 ### Run 1: one file for the lines
 **Could go wrong:** a small difference in a number moves every plant, since the dice ask the land. That is also why the proof is sharp.
