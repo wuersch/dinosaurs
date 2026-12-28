@@ -522,7 +522,7 @@ What they thought was at the edge of the world, asked openly: the part of the dr
 **After the first review (user, 2026-12-28)**
 - **The ledge at the foot of the warm ground** is one bed higher, about 0.7 m, and the forest floor slopes down to its foot. Before, it dropped by almost a metre in one step, so his feet were out of sight and the ledge looked like flat sand.
 - **The cave and the way there stay as they are.** The user puts the testers' failure down to how they play and has his children try it. From now on fresh testers get one hint at the start: look for things to do off the trodden paths. Each report says that they had it.
-- **On trial behind `?peer`:** at the page's end he stops, looks out and turns his head back, once each time he comes there.
+- **His look at the edge** (tried behind a switch, kept as it is, user, 2026-12-28): at the page's end he stops, looks out and turns his head back, once each time he comes there.
 - **Bare border, looked at again:** about 22 m. Lying at the outer edge of the world: the rocks east of the flat spring (72.8, -89.6), the rock on the lake's shore (63.6, -103.6) and those behind the warm stones (68.8, -100.8 and 70.4, -96), together about 7 m. The rest lies inside: tunnel, hall, cave mouth, rock gate, the ledge towards the forest. Only in the tunnel (42.4, -95.2) and at two spots in the hall (31.2, -90.4 and 10, -90.4) is there really nothing to see, since the wall towards the viewer is cut away. Another eight single points of 0.3 m: four in the camp, one each at the nest, the foot of the mountain, the swamp's shore and the lake. No change yet.
 
 

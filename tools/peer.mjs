@@ -4,7 +4,7 @@ import { open, writeFileSync } from './lib.mjs';
 import { mkdirSync } from 'node:fs';
 const out = process.argv[2] ?? 'captures/peer';
 mkdirSync(out, { recursive: true });
-const { browser, page, errors } = await open({ query: '?skip&peer&coloured', w: 960, h: 540 });
+const { browser, page, errors } = await open({ query: '?skip&coloured', w: 960, h: 540 });
 await page.mouse.move(480, 270);
 /* the tools steer by the screen; here he goes where he faces, as in the game */ await page.keyboard.press('v');
 const at = await page.evaluate(async () => {

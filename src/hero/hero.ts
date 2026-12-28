@@ -9,9 +9,8 @@ import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain
 import { PLAIN } from '../world/high';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** On trial (user, 2026-12-28): where the page ends he stops, looks out and turns his head back. ?peer */
-const PEER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('peer'),
-  /** seconds: looks out until, has turned back at, is done at */ LOOK = { out: 1.5, back: 2.0, done: 3.3 };
+/** Where the page ends he stops, looks out and turns his head back (user, 2026-12-28). Seconds: looks out until, has turned back at, is done at */
+const LOOK = { out: 1.5, back: 2.0, done: 3.3 };
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
 const NECK = ['neck1', 'neck2', 'neck3', 'neck4', 'neck5', 'neck6', 'head'] as const;
 const TAIL = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'] as const;
@@ -282,7 +281,7 @@ export class Hero {
         if (c > 0.05) sp = Math.sign(sp) * Math.min(Math.abs(sp), Math.max(0, e - 0.15) / 1.1 / c);
       }
     }
-    if (PEER) sp = this.peer(it, sp, m > 0.05 ? wish : null, camYaw, dt);
+    sp = this.peer(it, sp, m > 0.05 ? wish : null, camYaw, dt);
     if (TIRES) {
       /* uphill he gets slow: at 25 degrees a little more than half as fast */ const sx = Math.sin(this.yaw),
         sz = Math.cos(this.yaw),
@@ -857,7 +856,7 @@ export class Hero {
     const out = e < 3 ? edgeOut(this.pos.x, this.pos.z) : 0,
       at = wish !== null && Math.cos(wish - out) > 0.6;
     if (this.peerT < 0) {
-      if (this.peerArmed && e < 1.1 && at && Math.cos(this.yaw - out) > 0.6 && this.lieS < 0.1 && !it.act) {
+      /* only when he pushes nearly straight outward: at a slant he slides along */ if (this.peerArmed && e < 1.1 && at && Math.cos(wish! - out) > 0.92 && Math.cos(this.yaw - out) > 0.6 && this.lieS < 0.1 && !it.act) {
         this.peerArmed = false;
         this.peerT = 0;
         this.peerFrom = it.neckX;
