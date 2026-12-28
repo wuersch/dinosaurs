@@ -32,7 +32,8 @@ export const SWAMP = { x: 46.5, z: -15.4, r: 21, level: 0 },
   /** where the way from the nest arrives and the fisherman lands */ LANDING = S(-17.6, 5.6),
   /** where the friend waits, who cannot swim */ SHORE = S(-18.4, 4.6),
   /** the fisherman's place, and the slab there with his fish */ MOOR = S(17.4, 1.2),
-  SLAB: P2 = { x: MOOR.x + 0.9, z: MOOR.z + 1.4 };
+  SLAB: P2 = { x: MOOR.x + 0.9, z: MOOR.z + 1.4 },
+  /** and his fire, on the open sand: behind his seat it burned unseen under the leaves (user, 2026-12-28) */ EMBERS: P2 = { x: MOOR.x - 1.3, z: MOOR.z + 2.4 };
 /** The caves: a wide place of bare rock, the way in, a hall (everything within r of a line), a passage, and a terrace from which the volcano is seen. */
 export const STEPS = { x: 16, z: -75, r: 9.2 },
   INN: P2 = { x: 20, z: -91 },
@@ -68,7 +69,6 @@ export interface Way {
   /** between these two z it gets narrower, to this share of its width */ thin?: { from: number; to: number; k: number };
   /** half the width of the ground he can walk on */ lane: number;
   /** it begins as a faint line and gets clearer and wider between these two z, until it is as wide as this and the people's trodden earth */ grows?: { from: number; to: number; trod: [number, number] };
-  /** the line is there and nothing solid is put on it, but he cannot walk it yet */ shut?: true;
 }
 /** The two straight strips of ground he can walk on under the ways to the camp and to granny. */
 export const LANES = { camp: { to: CAMP, r: 3.6 }, glade: { to: GLADE, r: 3.4 } };
@@ -224,7 +224,6 @@ export const NEST_TRAIL: Way = {
       ],
       trod: [0.4, 1.15],
       lane: 2.1,
-      /* over the bare rock nothing shows it yet, and between its unseen edges people got stuck. Run 7 of docs/MAP_PLAN.md opens it: run 6 tried, and he was held in 46 of 112 pushes by the border, which still stands there */ shut: true,
     },
   ];
 /** half the width of the way in from the steps, and of the passage from the hall to the outlook */ export const DOORWAY = 2.7,
@@ -586,8 +585,9 @@ export const OUTER = {
   deep: 13,
   thin: 14,
 };
-/** between these two corners of it nothing real ends the land, and the page runs out: the west and the south. The rest is the swamp's far shore, the east and the mountain */
-export const PAGE = { from: 0, to: 11 };
+/** between these corners of it nothing real ends the land, and the page runs out: the west and the south, and the east from the swamp to the warm ground */
+export const PAGES: [number, number][] = [[0, 11], [15, 17]];
+/** and between these the swamp's far shore. The rest is the mountain and the ledges of the warm ground */ export const SHORE_SIDE = [11, 15] as const;
 /** The clearing before the cave: grass, with bare rock only at the mouth (metres round the last bit of the way) and at the foot of the mountain */
 export const LAWN = { r: 8.6, mouth: 4.2 };
 /** Where the land takes the shape of rock: metres from each line at which it is all rock. The rock that shows is less, see `bareAt`. */

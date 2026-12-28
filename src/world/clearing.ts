@@ -12,12 +12,11 @@ import { TRACKS, plantAll } from './homewood';
 import { Sower, spot, type Item } from './sow';
 import { caveRock } from './cavern';
 import { LAKE_STEAM, rimNear } from './warmland';
-import { MOOR } from './marsh';
 import { addSmoke } from './smoke';
 import { buildStream } from './brook';
 import { FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
-import { POND, WORLD, SWAMP, BOWL, STUMP, VENT } from './lines';
+import { POND, WORLD, SWAMP, BOWL, STUMP, VENT, EMBERS } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -86,7 +85,7 @@ export class Clearing {
       ...PITS.map((p) => ({ ...p, size: 0.62, rise: 5, n: 7 })),
       { ...CORNER.fire, size: 0.5, rise: 3.6, n: 7 },
       { ...BOWL, size: 0.6, rise: 2.6, n: 8, brood: true },
-      { x: MOOR.x + 2.9, z: MOOR.z + 0.3, size: 0.42, rise: 3.4, n: 6 },
+      { ...EMBERS, size: 0.42, rise: 3.4, n: 6 },
       { ...DEN_FIRE, size: 0.28, rise: 2.6, n: 5 },
       /* it still smoulders */ { x: STUMP.x, z: STUMP.z, size: 0.34, rise: 4.6, n: 6 },
       { ...HEARTH, size: 0.42, rise: 3.4, n: 6 },

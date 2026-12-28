@@ -1,4 +1,4 @@
-// The obvious shortcuts, tried with real keys: into the camp other than through the gate, the drum without the friend, and past everybody else who lies in the way. Exits with 1 if one works. usage: cheat [--rate=2] [--part=camp|drum|caves]
+// The obvious shortcuts, tried with real keys: into the camp other than through the gate, the drum without the friend, and past everybody else who lies in the way. Exits with 1 if one works. usage: cheat [--rate=2] [--part=camp|ring|drum|caves]
 // Every try starts from a save as the game writes it, at the place in question.
 import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
@@ -92,6 +92,42 @@ for (const [n, from, to] of on('camp')
   await start([...from, 3]);
   const p = await push(to);
   ok(n, !(await inside(p)), p);
+}
+// 1b. from outside, now that he can go anywhere: against the ring from every side, and with his neck over it for everything that lies in the camp
+if (on('ring')) {
+  const at = await page.evaluate(async () => {
+    const T = await import('/src/world/terrain.ts'), O = await import('/src/world/outer.ts'), { CAMP, GATE } = await import('/src/world/lines.ts'),
+      solid = dbg.game.hero.obstacles.filter((o) => !o.push && !o.his && Math.hypot(o.x - CAMP.x, o.z - CAMP.z) < 45),
+      ST = 0.3, ok = (x, z) => T.walkEdge(x, z) < 0 && O.outerDist(x, z) < 0 && Math.hypot(x - CAMP.x, z - CAMP.z) < 34 && Math.hypot(x - GATE.x, z - GATE.z) > GATE.r + 0.88 && solid.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.88),
+      seen = new Map(), q = [[0, 0]], X = (i) => GATE.x + 3 + i * ST, Z = (j) => GATE.z + 5 + j * ST;
+    seen.set('0,0', 1);
+    while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (!seen.has(k) && ok(X(i + a), Z(j + b))) { seen.set(k, 1); q.push([i + a, j + b]); } } }
+    const pts = [...seen.keys()].map((k) => k.split(',').map(Number)).map(([i, j]) => [X(i), Z(j)]);
+    return {
+      loot: dbg.story.loot.filter((l) => l.spot.camp && l.at === 'place').map((l) => { const p = pts.reduce((m, p) => { const d = Math.hypot(p[0] - l.p.x, p[1] - l.p.z); return d < m[0] ? [d, p] : m; }, [99, null]); return { id: l.spot.id, x: l.p.x, z: l.p.z, d: p[0], from: p[1] }; }),
+      sides: Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * 6.283; return pts.filter((p) => Math.abs(((Math.atan2(p[0] - CAMP.x, p[1] - CAMP.z) - a + 9.4248) % 6.2832) - 3.1416) < 0.12).reduce((m, p) => { const d = Math.abs(Math.hypot(p[0] - CAMP.x, p[1] - CAMP.z) - 22); return d < m[0] ? [d, p, k * 30] : m; }, [99, null, k * 30]); }).filter((s) => s[1]).map((s) => [s[2], s[1]]),
+    };
+  });
+  for (const [deg, p] of at.sides) {
+    await start([...p, Math.atan2(CAMP.x - p[0], CAMP.z - p[1])]);
+    const r = (deg * Math.PI) / 180, side = (o, d) => [CAMP.x + Math.sin(r + o) * d, CAMP.z + Math.cos(r + o) * d];
+    const e = await push([side(0, 14), side(0.25, 14), side(-0.25, 14)]);
+    ok(`over the ring from ${deg} degrees`, !(await inside(e)), e);
+  }
+  for (const l of at.loot) {
+    await start([...l.from, Math.atan2(l.x - l.from[0], l.z - l.from[1])], { jungle: { hat: 'stall' } });
+    await b.goto(l.x, l.z, { near: 0.5, max: 2.4 / RATE });
+    await b.stop();
+    for (const n of [-0.7, -0.2, 0.3]) {
+      await neck(0, n);
+      await wait(500);
+      await b.tap(MOUTH, 70);
+      await wait(500);
+    }
+    const s = await see();
+    const now = await page.evaluate((id) => dbg.story.loot.find((q) => q.spot.id === id).at, l.id);
+    ok(`${l.id} from outside, ${l.d.toFixed(1)} m away`, now === 'place' || (await inside([s.x, s.z])), now);
+  }
 }
 // 2. the drum, once he is in, with nobody to help: by day and by night
 for (const [n, clock] of on('drum')

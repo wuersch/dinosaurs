@@ -1,4 +1,5 @@
 /** The world as a map, for tools only: paths, regions, places with names, where he can walk and what stops him. Nothing in the game reads this. */
+import { pageEnd } from '../world/outer';
 import type { Game } from '../main';
 import { BOG } from '../game/swamp';
 import { RULES } from '../game/caveman';
@@ -130,8 +131,8 @@ export function flood(solid: Solid[]): Floor {
   }
   return { cells, solid };
 }
-/** what stops him: something with a body, the edge of the land with green in front of it or with rock, or the edge with nothing there to see */
-export type Why = 'thing' | 'green' | 'cliff' | 'story' | 'nothing';
+/** what stops him: something with a body, the edge of the land with green in front of it or with rock, the end of the page where the drawing runs out, or the edge with nothing there to see */
+export type Why = 'thing' | 'green' | 'cliff' | 'page' | 'story' | 'nothing';
 export interface Stop {
   x: number;
   z: number;
@@ -197,8 +198,10 @@ export function stops(g: Game, f: Floor, rock: P2[], story: { o: Solid; name: st
     /* the edge of the land: is there anything a player would take for a border, within a step and a half? */ const px =
         x + nx * 1.3,
       pz = z + nz * 1.3,
-      v = items_(px, pz).find((q) => Math.hypot(q.x - px, q.z - pz) < 0.7 + Math.max(SPECIES[q.s]!.radius, 0.6) * q.k);
-    if (rock_(px, pz).some((q) => Math.hypot(q.x - px, q.z - pz) < 1.9)) out.push({ x, z, nx, nz, why: 'cliff', what: 'cliff' });
+      by = items_(px, pz).filter((q) => Math.hypot(q.x - px, q.z - pz) < 0.7 + Math.max(SPECIES[q.s]!.radius, 0.6) * q.k),
+      /* low plants and a single fern are nothing one stops at: something as high as his back, or a thicket */ v = by.find((q) => SPECIES[q.s]!.look.tall * q.k > 1.6) ?? (by.length > 3 ? by[0] : undefined);
+    if (pageEnd(x, z) < 1.2) out.push({ x, z, nx, nz, why: 'page', what: 'the drawing runs out' });
+    else if (rock_(px, pz).some((q) => Math.hypot(q.x - px, q.z - pz) < 1.9)) out.push({ x, z, nx, nz, why: 'cliff', what: 'cliff' });
     else if (v) out.push({ x, z, nx, nz, why: 'green', what: v.s });
     else out.push({ x, z, nx, nz, why: 'nothing', what: 'edge of the land' });
   }

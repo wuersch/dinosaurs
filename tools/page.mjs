@@ -1,12 +1,12 @@
-// Where the drawing runs out: he runs and walks at the end of the page in the west and in the south, straight and at a slant. Does he slow down, come to a halt, and go along it? usage: page [--all: every 6 m]
+// Where the drawing runs out: he runs and walks at the end of the page in the west, the south and the east, straight and at a slant. Does he slow down, come to a halt, and go along it? usage: page [--all: every 6 m]
 import { open } from './lib.mjs';
-const { browser, page, errors } = await open({ query: '?skip&page', w: 640, h: 360 });
+const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
 const r = await page.evaluate(async (gap) => {
   const O = await import('/src/world/outer.ts'), T = await import('/src/world/terrain.ts'), K = await import('/src/world/lines.ts'),
     g = dbg.game, h = g.hero, out = [];
   dbg.story.noSave();
   const free = (x, z) => T.edgeAt(x, z) < -1 && h.obstacles.every((o) => o.push || Math.hypot(o.x - x, o.z - z) > o.r + 1);
-  for (let i = K.PAGE.from; i < K.PAGE.to; i++) {
+  for (const [from, to] of K.PAGES) for (let i = from; i < to; i++) {
     const a = K.OUTER.line[i], b = K.OUTER.line[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
     for (let t = gap / 2; t < L; t += gap) {
       const x0 = a.x + ((b.x - a.x) * t) / L, z0 = a.z + ((b.z - a.z) * t) / L, way = T.edgeOut(x0 - 0, z0), d = 9,
@@ -21,7 +21,7 @@ const r = await page.evaluate(async (gap) => {
           const X = h.pos.x, Z = h.pos.z;
           dbg.force({ moveX: Math.sin(yaw), moveY: -Math.cos(yaw), neckX: 0, neckY: 0, run, sneak: false, camX: 0, own: false });
           g.step(1 / 60);
-          const e = O.pageDist(h.pos.x, h.pos.z), s = Math.hypot(h.pos.x - X, h.pos.z - Z) * 60, near = Math.round(e);
+          const e = O.pageEnd(h.pos.x, h.pos.z), s = Math.hypot(h.pos.x - X, h.pos.z - Z) * 60, near = Math.round(e);
           far = Math.min(far, e);
           (v[near] ??= []).push(s);
           if (e < 3) along += s / 60;
@@ -31,7 +31,7 @@ const r = await page.evaluate(async (gap) => {
         off?.();
         /* how far off straight on he is pushing where he ends: the edge bends, and then he faces it after all */ const face = Math.abs(((yaw - T.edgeOut(h.pos.x, h.pos.z) + 9.42477) % 6.28318) - 3.14159),
           thing = Math.min(...h.obstacles.filter((o) => !o.push).map((o) => Math.hypot(o.x - h.pos.x, o.z - h.pos.z) - o.r - 0.88));
-        out.push({ face: +face.toFixed(2), thing: +thing.toFixed(1), at: [+h.pos.x.toFixed(1), +h.pos.z.toFixed(1)], x: +x0.toFixed(0), z: +z0.toFixed(0), turn, run, ends: +O.pageDist(h.pos.x, h.pos.z).toFixed(1), closest: +far.toFixed(2), along: +along.toFixed(1), held: +held.toFixed(1), bumps,
+        out.push({ face: +face.toFixed(2), thing: +thing.toFixed(1), at: [+h.pos.x.toFixed(1), +h.pos.z.toFixed(1)], x: +x0.toFixed(0), z: +z0.toFixed(0), turn, run, ends: +O.pageEnd(h.pos.x, h.pos.z).toFixed(1), closest: +far.toFixed(2), along: +along.toFixed(1), held: +held.toFixed(1), bumps,
           v: Object.fromEntries([6, 5, 4, 3, 2, 1].map((n) => [n, v[n] ? +(v[n].reduce((p, q) => p + q) / v[n].length).toFixed(1) : null])) });
       }
     }

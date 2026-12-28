@@ -8,7 +8,7 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
-import { BONES, EGG, GALLERY, GATE, MOOR, PADS, PERCH_TOP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import { BONES, EGG, GALLERY, GATE, PADS, PERCH_TOP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
 import type { Person } from './layout';
 import { Prop } from './props';
@@ -17,7 +17,7 @@ import type { PutLamp, Region } from './region';
 import type { Session } from './session';
 import { ThrownOut } from './thrownout';
 import { Watcher, drawSignal, fanStrength, type Signal } from './watch';
-import { SWAMP } from '../world/lines';
+import { EMBERS, SWAMP } from '../world/lines';
 /** Every number that decides how the swamp plays. */
 export const BOG = {
   breath: 11,
@@ -1363,7 +1363,7 @@ export class Swamp implements Region {
     const f = this.man,
       T = this.h.g.time;
     put(0, f.x, 1.9, f.z, 3.8, f.mood === 'dunked' ? 0 : n);
-    put(1, MOOR.x + 2.9, 0.8, MOOR.z + 0.3, 3.4, n);
+    put(1, EMBERS.x, 0.8, EMBERS.z, 3.4, n);
     for (let i = 2; i < 6; i++) {
       const c = this.wisp([0, 2, 4, 5][i - 2]!, T);
       put(i, c.x, c.y, c.z, 0.9, n * 0.85);

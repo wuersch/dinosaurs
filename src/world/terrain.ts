@@ -4,7 +4,7 @@ import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
-import { OPEN, outerDist } from './outer';
+import { outerDist } from './outer';
 import { laneEdge, trodden, wayDist } from './ways';
 import { earthAt, high, highDist, vergeEdge } from './high';
 import { ROCK, bareAt, darkAt } from './stone';
@@ -112,8 +112,7 @@ export function tendedEdge(x: number, z: number, trails = true) {
 }
 /** Where he can walk: the whole jungle up to its outer edge, and through the mountain and behind it. What is solid in there has a body. Water does not stop him, but for the lake of the warm ground and the arm behind the jam. */
 export function edgeAt(x: number, z: number) {
-  const d = tendedEdge(x, z);
-  return OPEN ? Math.min(d, outerDist(x, z)) : d;
+  return Math.min(tendedEdge(x, z), outerDist(x, z));
 }
 /** and up to the face of the camp's high ground */
 export const walkEdge = (x: number, z: number) => Math.min(edgeAt(x, z), vergeEdge(x, z));

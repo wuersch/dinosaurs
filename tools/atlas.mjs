@@ -194,7 +194,7 @@ const data = await page.evaluate(
         q.stroke();
       }
     }
-    const HUE = { thing: '#5b4636', green: '#1f9a4c', cliff: '#777', nothing: '#ff0030' };
+    const HUE = { thing: '#5b4636', green: '#1f9a4c', cliff: '#777', page: '#e8a23a', nothing: '#ff0030' };
     for (const s of ends) {
       q.fillStyle = HUE[s.why];
       const w = (s.why === 'nothing' ? 10 : 5) * u;
@@ -307,6 +307,7 @@ const data = await page.evaluate(
       [HUE.thing, 'stops: a solid thing'],
       [HUE.green, 'stops: edge of the land, plants there'],
       [HUE.cliff, 'stops: cliff'],
+      [HUE.page, 'stops: the drawing runs out'],
       [HUE.nothing, 'stops: NOTHING to be seen (numbered)'],
       ['#9a1fd0', 'stops: somebody or something of the story'],
       ['rgba(255,150,0,.6)', 'what a person sees, at every stop of the day'],

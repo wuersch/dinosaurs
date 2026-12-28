@@ -7,6 +7,7 @@ import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { bareAt, rockEdge } from './stone';
 import { streamDist } from './stream';
+import { shoreDist } from './outer';
 import { trailDist } from './ways';
 import { SMALL, type Sower } from './sow';
 /** kinds that need room round them */ export const TREES = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
@@ -38,6 +39,7 @@ export const woods = (s: string, x: number, z: number) =>
     (SMALL.includes(s) ? -1.5 : LOW.includes(s) ? -1.1 : 0.4) &&
   /* a trail winds between the trees */ !(TREES.includes(s) && trailDist(x, z) < 2) &&
   dry(x, z) &&
+  /* room for the dead trees of the far shore */ !(TREES.includes(s) && shoreDist(x, z) < 1.8) &&
   !hers(x, z) &&
   CLEARED.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 0.5) &&
   /* the friend walks straight from one of his points to the next */ !(
@@ -114,6 +116,22 @@ export function furnish(f: Sower, gray: boolean) {
     put('crag', x, z, k, a + Math.PI);
     block(x, z, k * 0.8, k * 1.4);
   }
+  /* between two of them there may be a slit he does not fit through, and it looked like a way in (user, 2026-12-28): a smaller one stands in it */ CRAGS.forEach(([deg, d, k], i) => {
+    const n = CRAGS[i + 1];
+    if (!n) return;
+    const at = (q: readonly [number, number, number]) => ({ x: CAMP.x + Math.sin((q[0] * Math.PI) / 180) * q[1], z: CAMP.z + Math.cos((q[0] * Math.PI) / 180) * q[1] }),
+      a = at([deg, d, k]),
+      b = at(n),
+      L = Math.hypot(b.x - a.x, b.z - a.z),
+      gap = L - (k + n[2]) * 0.8;
+    if (gap < 0.4) return;
+    const t = (k * 0.8 + gap / 2) / L,
+      x = a.x + (b.x - a.x) * t,
+      z = a.z + (b.z - a.z) * t,
+      w = 1.15 + gap * 0.45;
+    put('crag', x, z, w, (((deg + n[0]) / 2) * Math.PI) / 180 + Math.PI);
+    block(x, z, w * 0.8, w * 1.4);
+  });
   for (const [a, b] of RIDGES) {
     const L = Math.hypot(b.x - a.x, b.z - a.z),
       n = Math.max(1, Math.round(L / 1.45)),

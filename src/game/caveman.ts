@@ -6,6 +6,7 @@ import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 import { Watcher, type Signal } from './watch';
 import { SHORE, CAMP } from '../world/lines';
+import { pageEnd } from '../world/outer';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
 export const RULES = {
   range: 14,
@@ -23,6 +24,7 @@ export const RULES = {
   lungeAt: 2.1,
   lungeSpeed: 5.9,
   grab: 1.15,
+  /** nobody of the camp follows him to where the drawing runs out: so many metres before its end they give up. He is slow there, and they would stand over him */ paper: 6,
 };
 /** the wig does not stand a look from nearer than this */
 export const CLOSE = 2.7;
@@ -330,11 +332,12 @@ export class Caveman extends Watcher {
               ? 0.5
               : 0,
           ),
-      sees = v * odd > 0.04;
+/* on the bare paper he is out of their world: they lose sight of him and go home, or whoever has just given up would shout again and again */ paper = c.out && pageEnd(h.pos.x, h.pos.z) < RULES.paper,
+      sees = !paper && v * odd > 0.04;
     this.unseen = sees ? 0 : this.unseen + dt;
     if (this.prey === 'hero' && !this.hunting) {
       const gain =
-        v *
+        (paper ? 0 : v) *
         odd *
         (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) *
         (c.busy ? 1.4 : 1) *
@@ -470,7 +473,7 @@ export class Caveman extends Watcher {
   private investigate(dt: number, c: Ctx) {
     this.act = 'stalk';
     const w = this.w,
-      far = Math.hypot(this.last.x - CAMP.x, this.last.z - CAMP.z) > RULES.leash;
+      far = Math.hypot(this.last.x - CAMP.x, this.last.z - CAMP.z) > RULES.leash || pageEnd(this.last.x, this.last.z) < RULES.paper;
     if (far || w.go(this.last.x, this.last.z, RULES.hurry, dt, 1.4) || this.t > 9) {
       this.act = 'look';
       w.stop(dt);
@@ -528,7 +531,7 @@ export class Caveman extends Watcher {
         dt,
         0.8,
       ); /* they start hot and run out of puff */
-    if (Math.hypot(w.x - CAMP.x, w.z - CAMP.z) > RULES.leash || this.chaseT > RULES.breath) return this.set('puff');
+    if (Math.hypot(w.x - CAMP.x, w.z - CAMP.z) > RULES.leash || this.chaseT > RULES.breath || pageEnd(w.x, w.z) < RULES.paper) return this.set('puff');
     if (this.unseen > RULES.lose || (arrived && this.unseen > 0.4)) {
       this.pokes = c.senses.covers
         .filter((q) => Math.hypot(q.x - this.last.x, q.z - this.last.z) < 7)
@@ -569,7 +572,7 @@ export class Caveman extends Watcher {
       this.sus = 1;
       return this.set('chase');
     }
-    if (this.t > RULES.search || c.safe) {
+    if (this.t > RULES.search || c.safe || pageEnd(w.x, w.z) < RULES.paper) {
       this.sus = 0;
       this.wary = 40;
       return this.set('shrug');

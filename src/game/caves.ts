@@ -301,7 +301,7 @@ export class Caves implements Region {
       z < SHELF.z &&
       z > INDOORS.z - 4 &&
       x > SHELF.x &&
-      edgeAt(x, z) > 0.2
+      /* one may walk nearly everywhere there now, so ask whether he stands in something */ (edgeAt(x, z) > 0.2 || this.h.g.world.obstacles.some((o) => !o.push && Math.hypot(o.x - x, o.z - z) < o.r + 0.5))
     )
       return [POOLSIDE.x, POOLSIDE.z];
     const S = this.S,
