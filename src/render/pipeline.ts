@@ -68,10 +68,11 @@ export class Pipeline {
   private lastDist = 0;
   /** fires in the dark: x, y in pixels, radius in pixels, strength */
   readonly lamps = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0));
-  /** light that lies over the finished picture, hidden by what stands before it */ lights: { scene: THREE.Scene; depth: THREE.IUniform; wash: THREE.IUniform; ink: THREE.IUniform } | null = null;
+  /** light that lies over the finished picture, hidden by what stands before it */ lights: { scene: THREE.Scene; depth: THREE.IUniform; wash: THREE.IUniform; ink: THREE.IUniform; words: THREE.IUniform<THREE.Vector4>; keep: THREE.IUniform<THREE.Vector2> } | null = null;
   scale = 1;
   /** the menu's paper: where it begins, in parts of the width from the left, and how much of it there is. 9: none */ readonly margin = new THREE.Vector2(9, 0);
-  /** where its words stand: middle and half size, in parts of the picture. The drawing is fainter there */ readonly words = new THREE.Vector4(0, 0, 1, 1);
+  /** where its words stand: middle and half size, in parts of the picture. The drawing keeps clear of them */ readonly words = new THREE.Vector4(0, 0, 1, 1);
+  /** how high a capital is, in parts of the height; how dark it is beside the paper, 0..1; and above which height nothing has colour (9: nowhere) */ readonly sheet = new THREE.Vector3(0.05, 0, 9);
   stats = { calls: 0, tris: 0 };
   constructor(readonly r: THREE.WebGLRenderer) {
     r.autoClear = false;
@@ -127,8 +128,9 @@ export class Pipeline {
       uGrain: { value: 1 },
       uMargin: { value: this.margin },
       uWords: { value: this.words },
+      uSheet: { value: this.sheet },
     };
-    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6]; uniform float uCold[6]; uniform vec2 uMargin; uniform vec4 uWords; float bare=0.;
+    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6]; uniform float uCold[6]; uniform vec2 uMargin; uniform vec4 uWords; uniform vec3 uSheet; float bare=0.;
       /* the sheet travels with the ground under the focus point; zoom crossfades octaves of the same grain */
       float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
@@ -138,7 +140,7 @@ export class Pipeline {
         float night=uCave*(1.-lit)*(1.-.42*hero)*(1.-bare); hot*=1.-cold; lamp*=1.-.8*cold; /* no light falls on the menu's paper */ hot*=1.-bare; lamp*=1.-bare; cold*=1.-bare;
         float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*mix(.30,.75,smoothstep(.6,1.,lamp))*(1.-.6*hero)-log(vec3(1.,.74,.42))*hot*.55*(1.-.8*hero);
         od+=-log(vec3(.115,.140,.200))*night*(.82+.36*g)-log(vec3(.52,.90,.84))*cold*.62*(1.-.5*hero); /* the page turned over: ink all over, and lines scratched out of it */ vec3 inkc=mix(uInkC,vec3(.44,.50,.58),smoothstep(.45,.85,night)*(1.-hero));
-        vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,inkc,ink*mix(.80,1.,dry)*.97);}`;
+        vec3 c=mix(mix(uPaper,vec3(.50,.57,.68),uSheet.y*bare),vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,inkc,ink*mix(.80,1.,dry)*.97);}`;
     this.comp = m(
       paper +
         /* glsl */ `
@@ -152,11 +154,12 @@ export class Pipeline {
         if(uMargin.x<2.){ /* the menu's paper: the colour draws back from it in three washes, the drawing stays. He keeps his colour, and nobody else (they have less than 1 there) */
           float his=smoothstep(.70,.94,I.a);
           vec4 n1=texture(uNoise,vec3(vUv.y*1.15*vec2(.31,1.),.23+uMargin.x*.12)), n2=texture(uNoise,vec3(px/k/520.,.61)), n3=texture(uNoise,vec3(px/k/90.,.17));
-          float e=(vUv.x-uMargin.x)*uRes.x/uRes.y+(n1.b-.5)*.16+(n2.b-.5)*.10+(n3.a-.5)*.012;
+          /* narrow windows have no room for a wide wander */ float e=(vUv.x-uMargin.x)*uRes.x/uRes.y+((n1.b-.5)*.16+(n2.b-.5)*.10)*clamp(uRes.x/uRes.y*.7,.3,1.)+(n3.a-.5)*.012;
           bare=(.30*smoothstep(-.050,-.045,e)+.32*smoothstep(-.026,-.022,e)+.38*smoothstep(-.003,.002,e))*(1.-his);
           od*=(1.+.30*smoothstep(-.11,-.052,e)*(1.-smoothstep(-.052,-.046,e))*(1.-his))*(1.-bare);
-          vec2 w=abs(vUv-uWords.xy)/uWords.zw; float q=pow(pow(w.x,4.)+pow(w.y,4.),.25);
-          I.r*=mix(1.,.82*mix(.20,1.,smoothstep(.95,1.5,q)),bare); }
+          if(uSheet.z<2.){ float up=smoothstep(-.01,.01,vUv.y-uSheet.z+(n2.b-.5)*.05)*(1.-his); od*=1.-up; }
+          /* no line comes nearer to the words than most of a capital */ vec2 w=(abs(vUv-uWords.xy)-uWords.zw)*vec2(uRes.x/uRes.y,1.)/uSheet.x; float q=length(max(w,0.))+(n2.b-.5)*.5;
+          I.r*=mix(1.,.82*smoothstep(.75,1.7,q),bare); }
         o=vec4(finish(od,I.r,px,hero),1.); if(uView>.5&&uView<1.5)o=texture(tWash,vUv); if(uView>1.5)o=vec4(vec3(I.r),1.);}`,
       cu,
     );
@@ -336,6 +339,8 @@ export class Pipeline {
       this.lights.depth.value = this.g.depthTexture;
       this.lights.wash.value = wash;
       this.lights.ink.value = ink;
+      this.lights.words.value.copy(this.words);
+      this.lights.keep.value.set(this.sheet.x, this.margin.y);
       r.render(this.lights.scene, cam);
     }
   }

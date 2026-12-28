@@ -37,17 +37,46 @@ export class Rig {
   /** degrees by which it then looks up past him, so that he stands low in the picture: for something high */ rise = 0;
   private riseS = 0;
   /** 1 the title scene .. 0 the game */ high = 0;
-  /** on the way down */ gliding = false;
+  /** on the way down (-1) or up (1) */ glide = 0;
   /** the share of the picture on the right that the menu's paper takes */ paper = 0.3;
-  private aside = 0;
-  /** the whole picture moved to the left, by a share of its width, and seen from a little further off, so that he fits beside the menu */ shift(to: number) {
-    if (to === this.aside && !to) return;
-    this.aside = to;
-    const s = 1 + to * 3.4,
-      W = innerWidth,
-      H = innerHeight;
-    if (to) this.cam.setViewOffset(W, H, W * (to * s - (s - 1) / 2), (-H * (s - 1)) / 2, W * s, H * s);
+  private aside = '';
+  private bare = new THREE.PerspectiveCamera();
+  /** the whole picture moved to the left by a share of its width, and seen from so many times further off */ shift(to: number, s: number) {
+    const W = innerWidth,
+      H = innerHeight,
+      now = to || s > 1 ? `${to} ${s} ${W} ${H}` : '';
+    if (now === this.aside) return;
+    this.aside = now;
+    if (now) this.cam.setViewOffset(W, H, W * (to * s - (s - 1) / 2), (-H * (s - 1)) / 2, W * s, H * s);
     else this.cam.clearViewOffset();
+  }
+  /** How far that has to be, so that he stands whole beside the menu's paper, whichever way he is turned. */
+  standsBeside(h: Hero) {
+    const c = this.bare.copy(this.cam),
+      q = new THREE.Vector3(),
+      right = 1 - this.paper - 0.035;
+    c.clearViewOffset();
+    c.updateMatrixWorld();
+    let a = 1,
+      b = 0;
+    for (const { x, y, z, w } of h.spheres) {
+      if (y < -50) continue;
+      q.set(x, y, z).project(c);
+      const r = (w / Math.hypot(x - c.position.x, y - c.position.y, z - c.position.z) / Math.tan((c.fov * Math.PI) / 360) / c.aspect) * 0.5;
+      a = Math.min(a, q.x / 2 + 0.5 - r);
+      b = Math.max(b, q.x / 2 + 0.5 + r);
+    }
+    for (let s = 1; ; s += 0.05) {
+      const to = Math.max(0, 0.5 + (b - 0.5) / s - right);
+      if (s > 2.4 || 0.5 + (a - 0.5) / s - to > 0.03) return { to, s };
+    }
+  }
+  /** Above this height of the picture, 0..1, the title scene shows no colour: a crown beside the nest is painted too, and hangs alone in a tall window. */ get crown() {
+    if (!this.high) return 9;
+    const q = new THREE.Vector3(),
+      { x, z, r } = TITLE.patch,
+      y = (k: number) => q.set(x, 0, z + k * r).project(this.cam).y / 2 + 0.5;
+    return y(-1) + 0.6 * (y(-1) - y(1)) + (1 - this.high) * 3;
   }
   private view = { of: '', from: new THREE.Vector3(), at: new THREE.Vector3(), lens: LENS };
   /** From where the title scene is seen in a window of this shape: further back and wider the less room the menu leaves, so that the patch is never cut off. */
@@ -87,11 +116,12 @@ export class Rig {
   private look = new THREE.Vector3();
   /** The way between the title scene and the game: one movement, slow at both ends. */
   private descend(dt: number) {
-    if (this.gliding) this.high = Math.max(0, this.high - dt / GLIDE);
+    this.high = clamp(this.high + (this.glide * dt) / GLIDE);
+    if (this.high === 1) this.glide = 0;
     const { cam } = this,
       k = this.high * this.high * this.high * (this.high * (this.high * 6 - 15) + 10);
     if (!this.high) {
-      this.gliding = false;
+      this.glide = 0;
       cam.fov = LENS;
     } else {
       const from = this.look.copy(cam.position).clone(),
@@ -169,6 +199,6 @@ export class Rig {
     this.cam.position.set(...from(held));
     this.cam.lookAt(this.focus);
     if (this.riseS > 0.01) this.cam.rotateX(this.riseS * (Math.PI / 180));
-    if (this.high > 0) this.descend(dt);
+    if (this.high > 0 || this.glide > 0) this.descend(dt);
   }
 }

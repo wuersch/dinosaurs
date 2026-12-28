@@ -1,5 +1,7 @@
+import * as THREE from 'three';
 import type { Game } from '../main';
-import { clamp, damp } from '../core/rng';
+import { clamp, damp, smooth } from '../core/rng';
+import { U } from '../render/glsl';
 import { Menu, type Sheet } from '../ui/menu';
 import { tally } from './secrets';
 import type { Session } from './session';
@@ -14,6 +16,7 @@ import type { Session } from './session';
  */
 export class Front {
   /** he sleeps and waits for the player */ title = false;
+  /** after the credits he sleeps, the friend beside him, and the camera has gone up again */ resting = false;
   readonly menu = new Menu();
   /** 0 no paper in the margin .. 1 all of it */ private paper = 0;
   /** 0 the world as it is .. 1 only he has colour left */ private drain = 0;
@@ -29,9 +32,13 @@ export class Front {
       this.wipe = this.asking && id === 'over';
       this.still = false;
     };
-    this.menu.onBack = () => (this.asking ? this.show(1) : this.title || this.close());
+    this.menu.onBack = () => (this.asking ? this.show(1) : this.title || this.pick('go'));
   }
   private wipe = false;
+  private to4 = new THREE.Vector4();
+  private fit = { to: 0, s: 1 };
+  private fitted = '';
+  /** the way down from the title, not from the end */ private first = false;
   private size = '';
   /** the world stands still behind the menu and the paper has arrived: the picture that is there stays, and the machine has a rest */ still = false;
   /** the loading is over, and there is no game yet */ begin() {
@@ -40,13 +47,18 @@ export class Front {
     this.g.rig.high = 1;
     this.menu.show({ entries: [{ id: 'start', text: 'Start' }, ...LATER] });
   }
+  /** the credits are over: back up, and when the camera is there the menu comes. The world runs on, as behind the title */ rest() {
+    this.resting = true;
+    this.first = false;
+    this.g.rig.glide = 1;
+  }
   /** over the game as it stands */ toggle() {
-    /* the way down is not interrupted */ if (this.title || this.g.rig.high > 0) return;
+    /* the way down and up is not interrupted */ if (this.title || this.resting || this.g.rig.high > 0) return;
     if (this.menu.open) this.close();
     else this.show();
   }
   show(sel = 0) {
-    this.s.paused = true;
+    this.s.paused = !this.resting;
     this.still = false;
     this.asking = this.wipe = false;
     this.menu.show(
@@ -78,9 +90,14 @@ export class Front {
   private pick(id: string) {
     if (id === 'start') {
       this.title = false;
-      this.g.rig.gliding = true;
+      this.first = true;
+      this.g.rig.glide = -1;
       this.menu.hide();
-    } else if (id === 'go') this.close();
+    } else if (id === 'go') {
+      if (this.resting) this.g.rig.glide = -1;
+      this.resting = false;
+      this.close();
+    }
     else if (id === 'ask') this.ask();
     else if (id === 'back') this.show(1);
     else if (id === 'over') this.s.startOver();
@@ -91,6 +108,7 @@ export class Front {
       dt = clamp((now - this.last) / 1000, 0, 0.05),
       { menu, g } = this;
     this.last = now;
+    if (this.resting && !menu.open && g.rig.high === 1) this.show();
     const to = menu.open ? 1 : 0;
     this.paper = Math.abs(this.paper - to) < 0.002 ? to : damp(this.paper, to, 6, dt);
     const gone = this.wipe ? 1 : 0,
@@ -101,14 +119,33 @@ export class Front {
     const { share } = menu.plan;
     g.rig.paper = share;
     const edge = 1 - share * this.paper - (1 - share + 0.45) * this.drain + 0.3 * (1 - this.paper),
-      { margin, words } = g.pipe,
-      b = menu.box;
-    margin.set(this.paper ? edge : 9, this.paper);
-    words.set(b.x, b.y, b.w * 1.05 + 0.02, b.h + 0.04);
+      { margin, words, sheet, lamps } = g.pipe,
+      b = menu.box,
+      /* the paper is as dark as what lies beside it: in the hall it depends on the fires */ dark =
+        U.uCave.value &&
+        [0.15, 0.4, 0.65, 0.9].reduce((sum, y) => {
+          const { x: W, y: H } = U.uRes.value;
+          let lit = 0;
+          for (const l of lamps) if (l.w > 0) lit = Math.max(lit, l.w * (1 - smooth(0.65, 1.3, Math.hypot((1 - share - 0.06) * W - l.x, 1.5 * (y * H - l.y)) / l.z)));
+          return sum + (1 - lit) / 4;
+        }, 0) * U.uCave.value,
+      crown = this.title || (this.first && g.rig.high > 0) ? g.rig.crown : 9,
+      ease = this.paper < 0.1 ? 1 : 1 - Math.exp(-9 * dt),
+      to4 = this.to4.set(b.x, b.y, b.w, b.h);
+    /* the way down begins with the paper gone, but the crown is not to flash up */ margin.set(this.paper ? edge : crown < 2 ? 1.6 : 9, this.paper);
+    if (this.still && words.clone().sub(to4).length() > 0.001) this.still = false;
+    words.lerp(to4, ease);
+    sheet.set(b.cap, smooth(0.12, 0.45, dark), crown);
     /* what people say and want ends where the paper begins */ const cut = this.paper ? clamp(1 - edge, 0, 1) : 0;
     this.s.page.el.style.clipPath = cut ? `inset(0 ${(cut * 100).toFixed(2)}% 0 0)` : '';
-    /* in a narrow window the paper would lie over him: the picture moves aside */ g.rig.shift(
-      this.title || g.rig.high ? 0 : Math.max(0, share - 0.31) * this.paper,
-    );
+    /* in a narrow window the paper would lie over him: the picture moves aside until he stands whole beside it */ if (this.title || g.rig.high || !this.paper) g.rig.shift(0, 1);
+    else {
+      if (menu.open && this.fitted !== size) {
+        this.fitted = size;
+        this.fit = share > 0.31 ? g.rig.standsBeside(g.hero) : { to: 0, s: 1 };
+      }
+      g.rig.shift(this.fit.to * this.paper, 1 + (this.fit.s - 1) * this.paper);
+    }
+    if (!menu.open) this.fitted = '';
   }
 }
