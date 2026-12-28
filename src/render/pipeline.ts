@@ -149,13 +149,14 @@ export class Pipeline {
         float rim=clamp((L-Lb)*2.6,-.35,1.); od*=1.+rim*.85;                                /* pigment pools where a wash ends */
         od+=max(B.rgb-od,0.)*(mix(.13,.05,hero)+.30*smoothstep(.10,.5,B.a)*(1.-hero)*smoothstep(.42,.6,I.b))*(.4+1.2*I.g);                                  /* and bleeds a little past it */
         float halo=smoothstep(.02,.42,B.a)*(1.-smoothstep(.2,.6,hero)); od*=1.-.62*halo;      /* the hero is always given some bare paper */
-        if(uMargin.x<2.){ /* the menu's paper: the colour draws back from it in three washes, the drawing stays. He keeps his colour */
+        if(uMargin.x<2.){ /* the menu's paper: the colour draws back from it in three washes, the drawing stays. He keeps his colour, and nobody else (they have less than 1 there) */
+          float his=smoothstep(.70,.94,I.a);
           vec4 n1=texture(uNoise,vec3(vUv.y*1.15*vec2(.31,1.),.23+uMargin.x*.12)), n2=texture(uNoise,vec3(px/k/520.,.61)), n3=texture(uNoise,vec3(px/k/90.,.17));
           float e=(vUv.x-uMargin.x)*uRes.x/uRes.y+(n1.b-.5)*.16+(n2.b-.5)*.10+(n3.a-.5)*.012;
-          bare=(.30*smoothstep(-.050,-.045,e)+.32*smoothstep(-.026,-.022,e)+.38*smoothstep(-.003,.002,e))*(1.-hero);
-          od*=(1.+.30*smoothstep(-.11,-.052,e)*(1.-smoothstep(-.052,-.046,e))*(1.-hero))*(1.-bare);
+          bare=(.30*smoothstep(-.050,-.045,e)+.32*smoothstep(-.026,-.022,e)+.38*smoothstep(-.003,.002,e))*(1.-his);
+          od*=(1.+.30*smoothstep(-.11,-.052,e)*(1.-smoothstep(-.052,-.046,e))*(1.-his))*(1.-bare);
           vec2 w=abs(vUv-uWords.xy)/uWords.zw; float q=pow(pow(w.x,4.)+pow(w.y,4.),.25);
-          I.r*=mix(1.,.82*mix(.20,1.,smoothstep(.85,1.35,q)),bare); }
+          I.r*=mix(1.,.82*mix(.20,1.,smoothstep(.95,1.5,q)),bare); }
         o=vec4(finish(od,I.r,px,hero),1.); if(uView>.5&&uView<1.5)o=texture(tWash,vUv); if(uView>1.5)o=vec4(vec3(I.r),1.);}`,
       cu,
     );

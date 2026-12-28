@@ -13,7 +13,7 @@ export interface Sheet {
   stars?: { found: number; of: number };
 }
 /** the widest line there is, for the width of the paper */ const WIDEST = 'Start all over?';
-const OCHRE = '#f0c766',
+const OCHRE = '#e8b04a',
   INK = '#1b181d';
 /**
  * The words in the margin, the only ones in the game. They are real buttons, so that mouse, finger, keyboard and screen readers all find them; what is seen is written by hand.

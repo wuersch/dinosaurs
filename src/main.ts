@@ -175,8 +175,10 @@ export class Game {
           i++
         )
           this.step(dt / n);
-        this.render();
-        this.adapt(ms);
+        if (!this.session.front.still) {
+          this.render();
+          this.adapt(ms);
+        }
       }
       this.onFrame?.(ms);
     };

@@ -23,11 +23,17 @@ export class Front {
     private s: Session,
     private g: Game,
   ) {
+    addEventListener('resize', () => (this.still = false));
     this.menu.onPick = (id) => this.pick(id);
-    this.menu.onSelect = (id) => (this.wipe = this.asking && id === 'over');
+    this.menu.onSelect = (id) => {
+      this.wipe = this.asking && id === 'over';
+      this.still = false;
+    };
     this.menu.onBack = () => (this.asking ? this.show(1) : this.title || this.close());
   }
   private wipe = false;
+  private size = '';
+  /** the world stands still behind the menu and the paper has arrived: the picture that is there stays, and the machine has a rest */ still = false;
   /** the loading is over, and there is no game yet */ begin() {
     this.title = true;
     this.paper = 1;
@@ -41,6 +47,7 @@ export class Front {
   }
   show(sel = 0) {
     this.s.paused = true;
+    this.still = false;
     this.asking = this.wipe = false;
     this.menu.show(
       {
@@ -52,6 +59,7 @@ export class Front {
   }
   private ask() {
     this.asking = true;
+    this.still = false;
     const sheet: Sheet = {
       head: 'Start all over?',
       entries: [
@@ -62,6 +70,7 @@ export class Front {
     this.menu.show(sheet);
   }
   private close() {
+    this.still = false;
     this.asking = this.wipe = false;
     this.menu.hide();
     this.s.paused = false;
@@ -84,8 +93,11 @@ export class Front {
     this.last = now;
     const to = menu.open ? 1 : 0;
     this.paper = Math.abs(this.paper - to) < 0.002 ? to : damp(this.paper, to, 6, dt);
-    this.drain = damp(this.drain, this.wipe ? 1 : 0, this.wipe ? 2.6 : 5, dt);
-    if (this.drain < 0.002 && !this.wipe) this.drain = 0;
+    const gone = this.wipe ? 1 : 0,
+      size = `${innerWidth} ${innerHeight} ${g.pipe.scale}`;
+    this.drain = Math.abs(this.drain - gone) < 0.002 ? gone : damp(this.drain, gone, gone ? 2.6 : 5, dt);
+    this.still = this.s.paused && menu.open && this.paper === to && this.drain === gone && size === this.size;
+    this.size = size;
     const { share } = menu.plan;
     g.rig.paper = share;
     const edge = 1 - share * this.paper - (1 - share + 0.45) * this.drain + 0.3 * (1 - this.paper),
