@@ -46,6 +46,14 @@ const rows = await page.evaluate(
         'cave outlook': [T.VIEW.x, T.VIEW.z],
       },
       out = [];
+    /* two metres before the page's end, he and the camera turned out as far as they go: the camera turns 37 degrees at most, so in the south it is he who looks out */ const O = await import('/src/world/outer.ts'),
+      edge = (i, cam) => {
+        const a = T.OUTER.line[i], b = T.OUTER.line[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+        let n = [(b.z - a.z) / l, -(b.x - a.x) / l];
+        if (O.pageEnd(x + n[0] * 3, z + n[1] * 3) > O.pageEnd(x - n[0] * 3, z - n[1] * 3)) n = n.map((v) => -v);
+        return [x - n[0] * 2, z - n[1] * 2, Math.atan2(n[0], n[1]), cam];
+      };
+    Object.assign(S, { 'edge west': edge(4, 'out'), 'edge south, left': edge(7, 1), 'edge south, right': edge(7, -1), 'edge east': edge(15, 'out') });
     const at_ = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)],
       P = g.pipe,
       sheet = {};
@@ -72,12 +80,21 @@ const rows = await page.evaluate(
         sync();
         return (performance.now() - t) / 10;
       }; // ten: the plants' shadows are redrawn every fifth frame
-    for (const [spot, [x, z]] of Object.entries(S)) {
+    for (const [spot, [x, z, yaw = 1.2, cam = 0]] of Object.entries(S)) {
       if (!at.some((a) => spot.startsWith(a))) continue;
       if (spot.startsWith('cave'))
         dbg.story.caves.stage({ met: true, fed: true, entered: true, open: true, told: true, poses: 3, seen: true });
-      dbg.teleport(x, z, 1.2);
-      for (let i = 0; i < 240; i++) g.step(1 / 60);
+      dbg.teleport(x, z, yaw);
+      const turn = (s) => {
+        g.override = { ...g.override, camX: s };
+        for (let i = 0; i < 240; i++) g.step(1 / 60);
+        g.override = { ...g.override, camX: 0 };
+        for (let i = 0; i < 60; i++) g.step(1 / 60);
+        const e = g.rig.cam.matrixWorld.elements;
+        return -(e[8] * Math.sin(yaw) + e[10] * Math.cos(yaw));
+      };
+      if (cam === 'out') { if (turn(1) < turn(-1)) turn(-1); else turn(1); } else turn(cam);
+      const view = +(-(g.rig.cam.matrixWorld.elements[8] * Math.sin(yaw) + g.rig.cam.matrixWorld.elements[10] * Math.cos(yaw))).toFixed(2);
       for (const k of names) for (let i = 0; i < 4; i++) ten(k);
       const m = names.map(() => []);
       for (let r = 0; r < 24; r++)
@@ -89,6 +106,7 @@ const rows = await page.evaluate(
         const c = at_(m[n], 0.5);
         out.push({
           spot,
+          place: spot.startsWith('edge') ? `${x.toFixed(0)},${z.toFixed(0)} page ends in ${O.pageEnd(x, z).toFixed(1)} m, camera looks out ${view} (1 = straight)` : '',
           variant: k,
           ms: +c.toFixed(1),
           slow: +at_(m[n], 0.9).toFixed(1),
@@ -116,6 +134,7 @@ for (const r of rows)
     String(r.slow).padStart(5),
     'ms, saved',
     String(r.saved).padStart(4),
+    r.place,
   );
 console.log('console errors', errors.length, errors.join(' ').slice(0, 300));
 await browser.close();

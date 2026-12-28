@@ -201,7 +201,18 @@ if (on('caves')) {
     [60, -88],
     [46, -90],
   ]);
-  ok('up to the outlook from below', p[0] < 40, p);
+  /* since the jungle is open he may walk along the foot of the mountain; what he may not is get up on the warm ground or into the hall */ const up = (p) =>
+    page.evaluate(async ([x, z]) => {
+      const { warmEdge } = await import('/src/world/warmland.ts'), { INDOORS } = await import('/src/world/lines.ts');
+      return warmEdge(x, z) < 0 || (z < INDOORS.z && x < INDOORS.x1);
+    }, p);
+  console.log('     the measure itself: outlook', await up([61, -101]), '| hall', await up([20, -100]), '| forest', await up([43.2, -80]));
+  ok('up to the outlook from below', !(await up(p)), p);
+  for (const from of [[43, -80], [50, -79], [57, -77], [63, -75], [67, -73]]) {
+    await start([...from, 3.1], { caves: { met: true, fed: true, entered: true } });
+    p = await push([[from[0], -90], [from[0] + 4, -92], [from[0] - 4, -92], [61, -98]]);
+    ok(`up to the outlook from ${from}`, !(await up(p)), p);
+  }
 }
 console.log(bad ? `${bad} OPEN` : 'all shut', '| console errors', b.errors.length, b.errors.join('\n').slice(0, 1500));
 await b.browser.close();

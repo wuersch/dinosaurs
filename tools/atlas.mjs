@@ -140,11 +140,25 @@ const data = await page.evaluate(
     cav.stage({ fed: true, open: true, told: true });
     g.step(1e-5);
     const later = A.flood(all.filter((o) => !o.push && !o.his).map((o) => ({ ...o })));
-    /* the cliffs are meshes and not in the list of plants */ const rock = [];
+    /* the cliffs are meshes and not in the list of plants */ const T_ = await import('/src/world/terrain.ts'), W_ = await import('/src/world/warmland.ts');
+    const rock = [];
     g.pipe.scene.traverse((o) => {
       const p = o.geometry?.attributes?.aRock && o.geometry.attributes.position;
-      if (p) for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.2 && p.getY(i) < 3) rock.push({ x: p.getX(i), z: p.getZ(i) });
+      if (!p) return;
+      /* rock that stands out of the ground he is on, or falls away from it: the warm ground lies 2.5 m up. Large faces count along their sides too, not only at their corners */ const ix = o.geometry.index,
+        n = ix ? ix.count : p.count,
+        at = (i) => { const k = ix ? ix.getX(i) : i; return [p.getX(k), p.getY(k), p.getZ(k)]; },
+        put = (x, y, z) => { const d = y - T_.heightAt(x, z); if ((y > 0.2 && y < 3) || (x > 48 && z < -72 && d > 0.3 && d < 3)) rock.push({ x, z }); };
+      for (let i = 0; i < n; i += 3) {
+        const t = [at(i), at(i + 1), at(i + 2)];
+        for (let e = 0; e < 3; e++) {
+          const a = t[e], b = t[(e + 1) % 3], m = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2])));
+          for (let j = 0; j < m; j++) put(...a.map((v, q) => v + ((b[q] - v) * j) / m));
+        }
+      }
     });
+    /* and the raised rims of the pools and the shore of the lake */ for (let x = W_.WARM_BOX.x0; x < W_.WARM_BOX.x1; x += 0.4)
+      for (let z = W_.WARM_BOX.z0; z < W_.WARM_BOX.z1; z += 0.4) if (Math.abs(W_.rimNear(x, z)) < 0.3 || W_.warmWater(x, z) > 0.3) rock.push({ x, z });
     /* solid, but nothing drawn there: he would bump into air */ const drawn = g.world.items,
       air = all
         .filter((o) => !o.push && !o.his && o.x > -400 && drawn.every((i) => Math.hypot(i.x - o.x, i.z - o.z) > o.r + 0.9))

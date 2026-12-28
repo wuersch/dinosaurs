@@ -434,6 +434,7 @@ Changed or touched by the high ground and the new ways, not settled yet:
 - The test player's route: `slice` now goes to the cave by the nest and the trail, and back.
 - The pointer of the easy game, which leads by the nest and the trail, both ways.
 - **Bread only by day** (decided by the user, 2026-12-28), so that the wig is needed: at night all in the camp sleep but the chief, who drums, and the guard. Condition: at night the kitchen window is empty and looks closed or dark, so that it is clear that there is nothing to get.
+- **Repeated alarms in the open jungle** (from run 7): whoever chases him outside gives up at the end of his 25 m leash, still sees him and raises the alarm again, up to 5 times in one chase. Only at the page's end is this settled: there they lose sight of him.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.

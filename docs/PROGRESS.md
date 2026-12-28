@@ -78,7 +78,11 @@ Added with the deep forest (run 6):
 
 Added with the open jungle (run 7):
 - `water`: walks him into every water and says how far he got. Only the warm lake and the swamp's arm behind the jam may stop him. About two minutes.
-- `?page` opens the old border and lets the drawing run out in the west and south, until the user has seen it. `page`: he runs and walks at that edge, straight and at a slant: does he slow down, halt, slide, and is he ever stuck? `atlas <dir> --only --box=x0,x1,z0,z1`: a piece of the map from above.
+- `page`: he runs and walks at the page's end in the west, south and east, straight and at a slant: does he slow down, halt, slide, and is he ever stuck? `atlas <dir> --only --box=x0,x1,z0,z1`: a piece of the map from above.
+- `gaps`: pushes him from a grid in eight directions and names what holds him: the page's end, a thing, a face, a slit between two things, or something UNSEEN. `--trail` does it along the stream trail, `--grid=4` and `--box=x0,x1,z0,z1` set how fine and where.
+- `chases`: 40 chases on fixed steps, 28 through the forest and 12 at the page's end, with the friend, and the whole camp's flight to the swamp. `--trace` prints each.
+- `cheat --part=ring`: against the camp's ring from twelve sides, and from outside at everything that lies in the camp.
+- A laptop that falls asleep makes long tools look as if they hang: put `caffeinate -ims` before them.
 
 Added after the user's playtest:
 - **To try the kitten:** <http://localhost:5173/?skip&kitten> starts in the hall with the three pictures done. Nothing is saved.
