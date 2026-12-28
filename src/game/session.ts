@@ -36,7 +36,7 @@ export class Session {
   gaze!: Gaze;
   readonly page = new Page();
   readonly front: Front;
-  /** the title scene: he sleeps until the player starts */ get waiting() {
+  /** the title scene: he sleeps until the player starts, and it stays morning */ get waiting() {
     return this.front.title;
   }
   carry: Loot | null = null;
@@ -414,7 +414,7 @@ export class Session {
     this.shown = true;
     // the day goes round in about nine minutes, the night faster
     this.dark = isNight(g.clock, DUSK.camp);
-    /* behind the title the day goes on, though he is not awake yet */ const timeless = !this.waiting && this.regions.some((r) => r.timeless);
+    const timeless = this.regions.some((r) => r.timeless);
     if (!timeless) {
       const was = g.clock;
       g.clock = (g.clock + dt * (this.dark ? 0.062 : 0.038)) % 24;
@@ -428,7 +428,7 @@ export class Session {
     for (const r of this.regions) r.update(dt, it);
     if (this.thought && (this.thought.t -= dt) < 0) this.thought = null;
     this.moodT -= dt;
-    if (!this.thought && this.idle > 9 && !this.chased && !timeless && !this.waiting)
+    if (!this.thought && this.idle > 9 && !this.chased && !timeless)
       if (this.easy) {
         this.idle = 2;
         const w = this.regions.map((r) => r.plan?.() ?? []).find((q) => q.length);
