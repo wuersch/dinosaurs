@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { smooth } from '../core/rng';
 import { inside, seg, type P2 } from './ground';
-import { JAM, MOUNTAIN, OUTER, PAGES, SHORE_SIDE, WARM_EDGE, WARM_ROCKS } from './lines';
+import { JAM, MOUNTAIN, OUTER, PAGES, SHORE_SIDE, WARM_EDGE, WARM_ROCKS, SLAB } from './lines';
 import type { Sower } from './sow';
 import { SPECIES } from './plants';
 /** Where the world ends without a thing that ends it, the drawing runs out (user, 2026-12-28): fewer plants, only their outlines, no colour, then bare paper. He slows down, and goes along it. */
@@ -66,9 +66,11 @@ export function farShore(f: Sower) {
         r = f.at(p.x, p.z, 'edge');
       if (Math.hypot(p.x - JAM.x, p.z - JAM.z) < 3.6) continue;
       const put = (s: string, q: P2, k: number, yaw = r.range(0, 6.28)) => f.set(s, q.x, q.z, k, r.pick(SPECIES[s]!.tints), yaw);
-      if (n % 3 === 0) put('log', at(t, 0), r.range(1.5, 1.8), along + r.range(-0.25, 0.25));
-      else put(n % 3 === 1 ? 'snag' : 'cypress', at(t, r.range(-0.7, 0)), r.range(0.7, 1));
-      put('knees', at(t + 1.2, r.range(-0.3, 0.4)), r.range(1.1, 1.6));
+      /* beside the fisherman's slab there is no room for a trunk that lies, nor for a knee */ const near = (q: P2, d: number) => Math.hypot(q.x - SLAB.x, q.z - SLAB.z) < d,
+        knee = at(t + 1.2, r.range(-0.3, 0.4));
+      if (n % 3 === 0 && !near(p, 4)) put('log', p, r.range(1.5, 1.8), along + r.range(-0.25, 0.25));
+      else put(n % 3 === 2 ? 'cypress' : 'snag', at(t, r.range(-0.7, 0)), r.range(0.7, 1));
+      if (!near(knee, 2)) put('knees', knee, r.range(1.1, 1.6));
     }
     /* one closed row of bodies under all of it */ for (let t = 0; t < len; t += 0.9) {
       const p = at(t, 0);
