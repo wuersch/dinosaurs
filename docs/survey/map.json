@@ -1,12 +1,12 @@
 {
  "walkable": {
-  "now": 8753,
-  "later": 10215
+  "now": 8746,
+  "later": 10212
  },
  "stopsMetres": {
-  "thing": 1467.6,
+  "thing": 1464.6,
   "page": 177,
-  "cliff": 48,
+  "cliff": 49.2,
   "nothing": 22.5,
   "green": 3.3
  },
@@ -14,7 +14,7 @@
   "bigtree": 896,
   "treefern": 925,
   "rock": 483,
-  "solid without a plant or rock of its own": 538,
+  "solid without a plant or rock of its own": 522,
   "fern": 273,
   "broadleaf": 23,
   "juniper": 17,
@@ -22,7 +22,7 @@
   "horsetail": 10,
   "waymark": 25,
   "pit": 104,
-  "spike": 88,
+  "spike": 94,
   "column": 5,
   "dome": 50,
   "cypress": 245,
@@ -781,29 +781,29 @@
    "r": 3.3
   },
   {
-   "x": 47.5,
-   "z": -85.2,
-   "r": 1.7
-  },
-  {
-   "x": 49.7,
+   "x": 47.2,
    "z": -86,
-   "r": 1.7
+   "r": 2.3
   },
   {
-   "x": 51.1,
-   "z": -81.9,
-   "r": 1.3
+   "x": 48.4,
+   "z": -85.2,
+   "r": 2.3
   },
   {
-   "x": 52,
-   "z": -82.4,
-   "r": 1.3
+   "x": 49.6,
+   "z": -84.4,
+   "r": 2.3
   },
   {
-   "x": 52.9,
-   "z": -82.9,
-   "r": 1.3
+   "x": 50.8,
+   "z": -82.8,
+   "r": 2
+  },
+  {
+   "x": 52.2,
+   "z": -82.1,
+   "r": 2
   },
   {
    "x": 58.1,
