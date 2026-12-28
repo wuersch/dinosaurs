@@ -1000,7 +1000,7 @@ export class Caves implements Region {
     } else this.runT = 0;
     if (Math.hypot(p.x - bath.x, p.z - bath.z) < bath.r && sp < 0.15) {
       this.soak += dt;
-      if (this.soak > 4 && !this.S.found.includes('bath')) {
+      /* found either way: standing still in it, or as soon as he lies in it */ if ((this.soak > 4 || h.bathS > 0.9) && !this.S.found.includes('bath')) {
         this.find('bath');
         h.sighNow();
         this.h.page.puff('heart', V(p.x, p.y + 3, p.z), 1.8);
