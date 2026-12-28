@@ -46,12 +46,6 @@ export async function caves(k, { secrets = true } = {}) {
     await k.wait(300);
     await k.tap();
     await k.until(async () => (await den()).found.includes('prints'), 4, 'the print of his nose');
-    // under the bats, slowly, head up, and still
-    await k.go(10.3, -98.6, { sneak: true, near: 0.35 });
-    await k.neck(0, 0.75);
-    await k.until(async () => (await den()).found.includes('bats'), 14, 'a bat');
-    await k.say('bat');
-    await k.neck(0, 0);
   }
   // play: walk up and down before the fire until the kitten has forgotten its toy
   for (let i = 0; i < 8 && !(await den()).cat; i++) {

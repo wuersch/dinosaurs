@@ -62,9 +62,6 @@ export class Cast {
   kitten(pipe: Pipeline) {
     return new Body(this, 'Kitten', ['Kitten_Body', 'Kitten_Head', 'Kitten_Face'], pipe, 1.55, 9, {});
   }
-  bat(pipe: Pipeline, i: number) {
-    return new Body(this, 'Bat', ['Bat_Body'], pipe, 0.95 + 0.06 * (i % 3), 10 + i, {});
-  }
   friend(pipe: Pipeline) {
     return new Body(this, 'Pal', ['Pal_Body', 'Pal_Dome', 'Pal_Face'], pipe, 1.02, 7, {});
   }

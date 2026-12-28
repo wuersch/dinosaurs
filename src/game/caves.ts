@@ -17,7 +17,7 @@ import {
   SEAT,
   HERD,
   PRINTS,
-  ROOST,
+  TOADSTOOLS,
   TOY,
   blowing,
   darkAt,
@@ -46,7 +46,7 @@ export const DEN = {
   /** a head this high on the wall is a monster */ monster: 7.6,
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
-  secrets: 5,
+  secrets: 4,
   /** seconds in the light of the fire without getting a picture right until he is told how */ lost: 20,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
@@ -89,7 +89,7 @@ export const CAVES_PART: Part<CavesState> = {
     warm: num(s.warm, 0),
     cat: flag(s.cat, false),
     seen: flag(s.seen, false),
-    found: words(s.found),
+    /* a bat on his head was one of them, until the bats went: older saves still have it, and it would count as a star */ found: words(s.found).filter((q) => q !== 'bats'),
   }),
 };
 const POSES = poses as Shape[],
@@ -161,8 +161,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   /** where the kitten sits: behind its toy, not in it */ LAIR = {
     x: TOY.x + 0.15,
     z: TOY.z - 1.15,
-  },
-  BATS = 7;
+  };
 type CatMode = 'sit' | 'stalk' | 'pounce' | 'back' | 'nap';
 export class Caves implements Region {
   readonly name = 'caves';
@@ -170,7 +169,6 @@ export class Caves implements Region {
   private man!: Body;
   private ank!: Body;
   private kit!: Body;
-  private bats: { b: Body; x: number; y: number; z: number; yaw: number }[] = [];
   private specs!: Prop;
   private brush!: Prop;
   private wall!: Mural;
@@ -234,7 +232,6 @@ export class Caves implements Region {
     { x: PLUG.x + 0.3, z: PLUG.z + 2.9, r: 1.5, big: true, push: false },
     { x: PLUG.x + 0.3, z: PLUG.z - 2.9, r: 1.5, big: true, push: false },
   ];
-  private roost = { t: 9, awake: 0, on: 0, still: 0 };
   private soak = 0;
   /** seconds the bread has lain there */ private lay = 0;
   private runT = 0;
@@ -259,7 +256,6 @@ export class Caves implements Region {
     this.man = cast.person(HUNGRY, p, 34);
     this.ank = cast.anky(p);
     this.kit = cast.kitten(p);
-    for (let i = 0; i < BATS; i++) this.bats.push({ b: cast.bat(p, i), ...this.perch(i), yaw: 0 });
     this.specs = new Prop(p, 'specs');
     this.brush = new Prop(p, 'brush');
     this.wall = new Mural();
@@ -284,14 +280,6 @@ export class Caves implements Region {
       big: true,
       push: false,
     });
-  }
-  private perch(i: number) {
-    const u = (i - (BATS - 1) / 2) * 0.46;
-    return {
-      x: ROOST.x + 0.3 + u * 1.15,
-      y: ROOST.y - 0.04 * u * u,
-      z: ROOST.z + 0.12 * Math.sin(i * 2.3),
-    };
   }
   /** a game saved where rock is now, or where somebody lies: back to the mouth of the hall */ shelter(
     x: number,
@@ -374,14 +362,7 @@ export class Caves implements Region {
     return !this.S.cat && Math.hypot(this.cat.x - TOY.x, this.cat.z - TOY.z) < DEN.mine;
   }
   press() {
-    const p = this.h.g.hero.pos,
-      e = this.h.g.hero.headPos,
-      b = this.roost;
-    if (!this.h.carry && !b.on && b.awake <= 0 && Math.hypot(e.x - ROOST.x, e.z - ROOST.z) < 3.4) {
-      b.awake = 6;
-      this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
-      return true;
-    }
+    const p = this.h.g.hero.pos;
     if (this.S.found.includes('prints') || Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) > 4.2 || this.h.carry) return false;
     this.dab = 0;
     this.h.did('nose');
@@ -480,7 +461,6 @@ export class Caves implements Region {
     this.hungry(dt);
     this.kitten(dt);
     this.gate(dt);
-    this.hang(dt, sp);
     this.quiet(dt, sp);
     this.draw_(dt);
   }
@@ -977,28 +957,6 @@ export class Caves implements Region {
       if (q.k === 1) this.h.step('way on');
     }
   }
-  /** Seven bats and a neck that looks like a good place. */
-  private hang(dt: number, sp: number) {
-    const r = this.roost,
-      h = this.h.g.hero,
-      e = h.headPos,
-      d = Math.hypot(e.x - ROOST.x, e.z - ROOST.z);
-    r.t += dt;
-    if (d < 8 && sp > 3 && r.awake <= 0) {
-      r.awake = 7;
-      r.on = 0;
-      this.h.g.bus.emit('bats.fly', { x: ROOST.x, z: ROOST.z });
-    }
-    r.awake = Math.max(0, r.awake - dt);
-    const ok = d < 2.9 && e.y > ROOST.y - 2.1 && sp < 0.3 && r.awake <= 0;
-    r.still = ok ? r.still + dt : 0;
-    if (r.still > 2.4 && !r.on) {
-      r.on = 1;
-      r.t = 0;
-      this.find('bats');
-    }
-    if (r.on && (this.dark < 0.25 || sp > 3.4)) r.on = 0;
-  }
   /** Things nobody tells him about: his nose among the hands, a herd that runs by the light in his mouth, a bath that is just right, the mountain. */
   private quiet(dt: number, sp: number) {
     const h = this.h.g.hero,
@@ -1096,7 +1054,7 @@ export class Caves implements Region {
   private hide() {
     if (!this.shown) return;
     this.shown = false;
-    for (const b of [this.body, this.man, this.ank, this.kit, ...this.bats.map((q) => q.b), ...this.kids.map((q) => q.b)])
+    for (const b of [this.body, this.man, this.ank, this.kit, ...this.kids.map((q) => q.b)])
       b.show(false, false);
     this.bowl.visible = this.shell.visible = this.stump.visible = this.stub.visible = false;
     this.specs.visible = this.brush.visible = false;
@@ -1213,46 +1171,6 @@ export class Caves implements Region {
         c.mode === 'stalk' ? 4 : c.mode === 'back' ? 2.6 : 0,
         clamp(wrapAngle(Math.atan2(this.h.g.hero.headPos.x - c.x, this.h.g.hero.headPos.z - c.z) - c.yaw), -0.9, 0.9),
       );
-    this.bats.forEach((b, i) => {
-      const db = d(b) < 32,
-        home = this.perch(i),
-        mine = i === 3 && this.roost.on > 0,
-        fly = this.roost.awake > 0.01;
-      b.b.show(db, db && d(b) < 12);
-      if (!db) return;
-      let to = home,
-        act = 'hang';
-      if (fly) {
-        const u = T * (1.7 + 0.13 * i) + i * 0.9,
-          R = 3.4 + 1.5 * Math.sin(i * 1.7 + T * 0.4);
-        to = {
-          x: ROOST.x + 3.2 + Math.cos(u) * R,
-          y: 4 + 1.1 * Math.sin(u * 1.7 + i),
-          z: ROOST.z + Math.sin(u) * R,
-        };
-        act = 'fly';
-      } else if (mine) {
-        const m = V().setFromMatrixPosition(this.h.g.hero.mouth);
-        to = { x: m.x, y: m.y - 0.02, z: m.z };
-      }
-      const D = Math.hypot(to.x - b.x, to.y - b.y, to.z - b.z);
-      if (D > 0.35 && !(mine && this.roost.t > 1.4)) {
-        act = 'fly';
-        const v = Math.min(1, (6.5 * dt) / D);
-        b.yaw = Math.atan2(to.x - b.x, to.z - b.z);
-        b.x += (to.x - b.x) * v;
-        b.y += (to.y - b.y) * v;
-        b.z += (to.z - b.z) * v;
-      } else {
-        b.x = to.x;
-        b.y = to.y;
-        b.z = to.z;
-        b.yaw = mine ? this.h.g.hero.yaw : 0.2 + 0.4 * Math.sin(i * 2.1);
-      }
-      const stir =
-        !fly && Math.hypot(this.h.g.hero.headPos.x - b.x, this.h.g.hero.headPos.z - b.z) < 3.2 && this.h.g.hero.neckY > 0.2;
-      b.b.puppet.bat(dt, b.x, b.y, b.z, b.yaw, act, stir || (mine && this.roost.t < 4) ? 1 : 0);
-    });
   }
   /** fires, and whatever glows */
   lamps(put: PutLamp, n: number) {
@@ -1263,8 +1181,8 @@ export class Caves implements Region {
       put(11, FIRE.x, FLOOR + 4.4, WALL + 1.2, 10 * flare, 0.7 * k);
       /* and as far as whoever lies in the way */ put(15, PLUG.x - 2.6, FLOOR + 2, PLUG.z - 0.6, 6.2, 0.75 * k);
     }
-    /* what grows under the roost gives it a little light of its own */ if (k > 0.02)
-      put(15, ROOST.x + 0.9, ROOST.y - 1.6, ROOST.z + 0.6, 3.7, 0.8 * k, true);
+    /* what grows in the dark end gives it a little light of its own */ if (k > 0.02)
+      put(15, TOADSTOOLS.x, FLOOR + 0.8, TOADSTOOLS.z, 3.7, 0.8 * k, true);
     /* some light falls on the three of them and on whom they will not leave alone */ if (k > 0.02 && this.S.poses < 3)
       put(16, PLUG.x - 2.4, FLOOR + 1.4, PLUG.z + 0.6, 6.4, 0.85 * k);
     /* the way back from the warm ground: the gate is lit from within, and the light falls out over the ground */ if (n > 0.02)
@@ -1424,7 +1342,6 @@ export class Caves implements Region {
     this.won = 0;
     this.fin = this.dab = -1;
     this.hold = 0;
-    this.roost.on = this.roost.awake = 0;
     Object.assign(this.cat, {
       x: LAIR.x,
       z: LAIR.z,
@@ -1455,7 +1372,6 @@ export class Caves implements Region {
         n: this.cat.n,
       },
       plug: +this.plug.k.toFixed(2),
-      bat: this.roost.on,
       seen: this.S.seen,
       look: +this.look.toFixed(2),
     };

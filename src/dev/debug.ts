@@ -46,7 +46,7 @@ export const BOOKMARKS: Record<string, Mark> = {
   den_giant: { hero: [28.6, -99.6, -1.4], reveal: 1, act: { neckY: 0.55 }, run: 1.8 },
   den_kitten: { hero: [23.2, -100, 1.2], reveal: 1, run: 1.4 },
   den_plug: { hero: [31.8, -98.2, 1.5], reveal: 1, run: 1.6 },
-  den_bats: { hero: [9.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
+  den_dark: { hero: [9.6, -98.4, -1.5], reveal: 1, act: { neckY: 0.7 }, run: 2.0 },
   den_view: { hero: [61, -100.6, 2.6], reveal: 1, run: 9, den: { open: true, told: true, poses: 3 } },
   den_gate: { hero: [18.6, -80.4, 2.6], reveal: 1, run: 2.6 },
   den_hearth: { hero: [12.8, -79.4, -2.4], reveal: 1, run: 1.6, den: { fed: true } },

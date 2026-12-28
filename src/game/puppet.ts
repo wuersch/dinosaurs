@@ -668,31 +668,6 @@ export class Puppet {
     }
     this.apply(dt, x, y, z, yaw, o, P, {}, rate);
   }
-  /** (x, y, z) is where its feet hold on, or its middle in the air. */
-  bat(dt: number, x: number, y: number, z: number, yaw: number, act: string, awake: number) {
-    const { c } = this.timing(act, dt, 0, 1),
-      S = Math.sin,
-      fly = act === 'fly',
-      f = S(c * 21);
-    this.apply(
-      dt,
-      x,
-      fly ? y - 0.25 : y,
-      z,
-      yaw,
-      { roll: fly ? 0 : Math.PI + 0.05 * S(c * 1.3), y: fly ? 0.06 * f : 0 },
-      {
-        /* folded: round itself like a blanket */ wing_L: fly ? [0, 0, -0.75 * f] : [0, -1.25, -0.9],
-        wing_R: fly ? [0, 0, 0.75 * f] : [0, 1.25, 0.9],
-        tip_L: fly ? [0, 0, -0.5 * S(c * 21 - 0.9)] : [0, -1.3, 0],
-        tip_R: fly ? [0, 0, 0.5 * S(c * 21 - 0.9)] : [0, 1.3, 0],
-        head: [awake ? 0.25 : 0.05, awake ? 0.4 * S(c * 1.7) : 0, 0],
-        lids: [fly || awake ? 0 : 0.95, 0, 0],
-      },
-      {},
-      fly ? 30 : 9,
-    );
-  }
   /** The friend: bounces, leads with his head, never stands still for long. */
   pal(dt: number, x: number, y: number, z: number, yaw: number, act: string, speed: number, look: number) {
     const { t, c, w } = this.timing(act, dt, speed, 1.15),

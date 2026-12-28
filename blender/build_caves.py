@@ -117,26 +117,6 @@ for s in(1,-1):
     l=cut(ell((.612,.705,s*.135),(.092,.104,.092),16,11),(0,0,.725),(0,0,-1)); tint(l,TAWNY); bind(l,kit,'lids'); f.append(l)
 join(f,'Kitten_Face')
 
-# ================================================================= a bat, the right way up; the game hangs it
-FUR=(.44,.36,.32); WING=(.62,.50,.42)
-VB={'root':((0,0,0),(.1,0,0),None),'body':((0,.10,0),(0,.25,0),'root'),'head':((0,.34,0),(.1,.34,0),'body'),'lids':((.10,.41,0),(.2,.41,0),'head')}
-for s,n in((1,'L'),(-1,'R')): VB['wing_'+n]=((0,.26,s*.07),(0,.26,s*.3),'body'); VB['tip_'+n]=((0,.30,s*.34),(0,.26,s*.6),'wing_'+n)
-bat=rig('Bat',VB)
-b=fuse([ell((0,.20,0),(.095,.14,.10),16,11),ell((.02,.38,0),(.115,.105,.12),16,11),ell((.115,.35,0),(.045,.036,.05))],'bb',.012,4,.7); tint(b,lambda f,u,s:mix(FUR,CREAM,.5*ss(.02,.09,f)*ss(.32,.2,u))); bind(b,bat,lambda f,u,s:{'head':ss(.27,.31,u),'body':1-ss(.27,.31,u)}); vp=[b]
-for s,n in((1,'L'),(-1,'R')):
-    e=tint(tube([(.01,.44,s*.07,.055,.028),(.0,.56,s*.125,.050,.022),(-.01,.68,s*.15,.006)],3,9),WING); bind(e,bat,'head'); vp.append(e)
-    e=tint(ell((.105,.405,s*.055),(.030,.036,.032),12,8),PALE); bind(e,bat,'head'); vp.append(e); p=tint(ell((.130,.403,s*.058),(.012,.020,.017),8,6),DARK); bind(p,bat,'head'); vp.append(p)
-    l=cut(ell((.104,.407,s*.055),(.035,.041,.037),12,8),(0,0,.415),(0,0,-1)); tint(l,FUR); bind(l,bat,'lids'); vp.append(l)
-    w=tint(tube([(.135,.33,s*.018,.007),(.140,.300,s*.018,.002)],2,5),PALE); bind(w,bat,'head'); vp.append(w)
-    w=tint(tube([(0,.08,s*.04,.018),(0,-.01,s*.04,.012)],2,6),DARK); bind(w,bat,'body'); vp.append(w)
-    rows=[(.06,.30,.10),(.20,.35,.16),(.34,.37,.10),(.48,.33,.17),(.62,.26,.13),(.74,.17,.16)]; vs=[];fs=[]
-    for z,t,d in rows: vs+=[B(-.01,t,s*z),B(-.02,(t+d)/2,s*z),B(-.01,d,s*z)]
-    for i in range(5):
-        for j in range(2): a=i*3+j; fs.append((a,a+1,a+4,a+3))
-    w=obj('w',vs,fs); m=w.modifiers.new('s','SOLIDIFY'); m.thickness=.014; bpy.context.view_layer.objects.active=w; bpy.ops.object.modifier_apply(modifier='s'); tint(w,WING); bind(w,bat,lambda f,u,s_,n=n:{'wing_'+n:1-ss(.30,.38,abs(s_)),'tip_'+n:ss(.30,.38,abs(s_))}); vp.append(w)
-    w=tint(tube([(0,.28,s*.05,.016),(0,.38,s*.34,.012),(0,.18,s*.74,.004)],4,6),FUR); bind(w,bat,lambda f,u,s_,n=n:{'wing_'+n:1-ss(.30,.38,abs(s_)),'tip_'+n:ss(.30,.38,abs(s_))}); vp.append(w)
-join(vp,'Bat_Body')
-
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=ROOT+'/public/assets/caves.glb',export_format='GLB',use_selection=True,export_attributes=True,export_yup=True,export_animations=False,export_skins=True,export_materials='NONE',export_texcoords=False,export_influence_nb=4)
 bpy.ops.wm.save_as_mainfile(filepath=ROOT+'/blender/caves.blend',compress=True)

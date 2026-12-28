@@ -6,7 +6,7 @@ import { seg } from './ground';
 import { tendedEdge, heightAt, noise2 } from './terrain';
 import { dry } from './dressing';
 import { SMALL, type Sower } from './sow';
-import { BED, FIRE, FLOOR, GEYSERS, HEARTH, SEAT, ROOST, TOY, bareAt, bywayEdge, mountDist } from './stone';
+import { BED, FIRE, GEYSERS, HEARTH, SEAT, TOADSTOOLS, TOY, bareAt, bywayEdge, mountDist } from './stone';
 import { wayDist, trailDist } from './ways';
 import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
@@ -133,34 +133,6 @@ const KIND: Record<string, Species> = {
           0.12,
         );
       }
-    },
-  },
-  // a rib of rock across the dark end, with room for seven to hang
-  roost: {
-    look: stone(5.6, 1.2),
-    variants: 1,
-    radius: 0,
-    tints: [B],
-    build: (P, r) => {
-      const y = ROOST.y - FLOOR + 0.36;
-      P.tube(
-        [
-          [-2.59, -0.4, 0.6],
-          [-2.38, 1.4, 0.5],
-          [-2.02, 3.4, 0.3],
-          [-1.15, y - 0.1, 0],
-          [0, y + 0.12, 0.05],
-          [1.5, y, 0],
-          [2.1, y - 0.12, 0.1],
-          [2.4, y - 0.3, 0.15],
-        ],
-        [1.1, 0.8, 0.6, 0.45, 0.4, 0.38, 0.24, 0.04],
-        12,
-        B,
-        1,
-        r.next(),
-        0.12,
-      );
     },
   },
   glowcaps: {
@@ -414,8 +386,6 @@ export function cavern(f: Sower) {
   put('flame', HEARTH.x, HEARTH.z, 0.7, 2, 5, 0);
   put('stool', SEAT.x, SEAT.z, 1, 0, undefined, 0);
   solid.push({ x: HEARTH.x, z: HEARTH.z, r: 0.9, big: false, push: false });
-  put('roost', ROOST.x, ROOST.z, 1, 0);
-  solid.push({ x: ROOST.x - 2.5, z: ROOST.z + 0.5, r: 1.1, big: true, push: false });
   // the roof hangs down round the edges; over the pictures it keeps its distance
   for (const [x, z, k, y] of [
     [7.2, -104.8, 1.0, 0.3],
@@ -428,8 +398,8 @@ export function cavern(f: Sower) {
     [35.8, -103.8, 0.98, 1.1],
   ] as const)
     put('dripstone', x, z, k, y);
-  put('glowcaps', ROOST.x + 0.7, ROOST.z - 1.7, 1.3);
-  put('glowcaps', ROOST.x - 1.4, ROOST.z + 1.2, 1.0);
+  put('glowcaps', TOADSTOOLS.x + 1, TOADSTOOLS.z - 1.4, 1.3);
+  put('glowcaps', TOADSTOOLS.x - 1.1, TOADSTOOLS.z + 1.5, 1.0);
   put('column', 5.8, -103.4, 1.0, 0.4);
   put('column', 36.6, -103.8, 1.08, 2.0);
   for (const [x, z, k] of [

@@ -224,6 +224,8 @@ const all = {
       out['playable with nonsense in every field'] = whole(
         read(Object.fromEntries(Object.keys(f).map((k) => [k, k === 'v' ? f.v : '?']))),
       );
+      out['the star of the bats, who are gone, no longer counts, the others do'] =
+        read({ ...full, caves: { ...full.caves, found: ['bats', 'prints'] } }).state.caves.found.join() === 'prints';
       out['playable with too few pups'] = whole(read({ ...f, swamp: { ...f.swamp, pups: [2] } }));
       out['loot in an unknown place is dropped'] =
         read({

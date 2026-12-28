@@ -40,7 +40,6 @@ export interface GameEvents {
   'belly.rumble': { x: number; z: number };
   'mural.pose': { n: number };
   'kitten.pounce': { n: number };
-  'bats.fly': { x: number; z: number };
   'region.enter': { region: string };
   'secret.found': { id: string };
   'quest.step': { step: string };

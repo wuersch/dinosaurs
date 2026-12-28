@@ -140,7 +140,7 @@ export const /** one, in the middle, and everything in the hall is lit by it */ 
   /** height of a flame over the floor */ FLAME = 1.75,
   /** where the armoured one sleeps later */ BED = { x: 32.8, z: -103.4 },
   TOY = { x: 25.4, z: -101.6 },
-  ROOST = { x: 7.6, z: -98.6, y: 4.75 },
+  /** two clumps of them at the dark end of the hall */ TOADSTOOLS = { x: 7.3, z: -98.9 },
   PRINTS = { x: 10.2, z: WALL + 0.2 },
   HERD = { x0: 9.0, x1: 15.5, y0: 4.2, y1: 6.8 },
   /** a fire outside the mouth, and the place beside it */ HEARTH = { x: 10.4, z: -81.4 },
