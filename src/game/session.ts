@@ -295,7 +295,7 @@ export class Session {
         ? 1
         : 0;
   }
-  private nearest() {
+  /** what his mouth would take, or could if his head were elsewhere */ nearest() {
     let best: { l: Loot; ok: boolean } | null = null,
       d = 99;
     const h = this.g.hero.spheres[5]!,

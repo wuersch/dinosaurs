@@ -1,4 +1,4 @@
-// The warm ground behind the tunnel: does what stops him show, do the geysers throw the egg out, does the bath count. usage: warm
+// The warm ground behind the tunnel: does what stops him show, do the geysers throw the egg out, does the bath count, does he lie down in it and get up again. usage: warm
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip', w: 640, h: 360 });
 const r = await page.evaluate(async () => {
@@ -45,6 +45,19 @@ const r = await page.evaluate(async () => {
   dbg.teleport(BATH.x, BATH.z, 1);
   run(7);
   out.bath = st.S.caves.found.includes('bath');
+  /* F: he lies down, no other key moves him, F: he stands and can walk off */ {
+    const F = () => (run(0.05, { act: true }), run(0.05, { act: false }));
+    F();
+    run(7, { act: false });
+    const at = h.pos.clone();
+    run(1, { act: false, moveX: 1 });
+    const lay = h.bathS === 1 && h.pos.distanceTo(at) < 0.01;
+    F();
+    run(3, { act: false });
+    const up = h.bathS === 0;
+    run(4, { act: false, moveX: 1 });
+    out.soak = lay && up && h.pos.distanceTo(at) > 2;
+  }
   /* once round, outwards from six places: where he ends there has to be rock, or deep water, within reach of his nose */ for (const [cx, cz] of [
     [61, -97],
     [55.5, -98],

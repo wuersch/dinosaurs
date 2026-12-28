@@ -19,6 +19,20 @@ const deg = Math.PI / 180;
 const POSE_REST = [64, 74, 78, 72, 58, 41, -13],
   POSE_UP = [82, 90, 93, 91, 86, 66, -6],
   POSE_DOWN = [6, -26, -47, -50, -36, -14, -22];
+/** On his back in warm water, leaning on the rim, his head up: laid back on the rim he looked dead (user, 2026-12-28). Degrees by which each part is turned back from standing, all round the same axis, so that he can lean into it and come up again the same way. The neck and the head: which way they point, 0 = ahead, 90 = up, 180 = behind him */
+export const BATHE = {
+  /** seconds to lie down and to get up */ down: 3.0,
+  up: 2.4,
+  body: 135,
+  /** the belly turns a little to whoever looks at the page, and the face more */ roll: 0.32,
+  face: 0.32,
+  /** how deep his pelvis lies under the water, m */ deep: 0.29,
+  neck: [150, 135, 116, 100, 86, 66],
+  head: 12,
+  tail: [165, 185, 215, 240, 250],
+  /** thigh, shin, foot; and how far apart */ hind: [118, 122, 118],
+  fore: [128, 112, 104],
+};
 interface Bone {
   bone: THREE.Bone;
   rest: THREE.Matrix4;
@@ -142,6 +156,9 @@ export class Hero {
   /** 1 = lies there with his eyes wide open */ wide = 0;
   private wideS = 0;
   lie = 0;
+  /** he lies in warm water, on his back: where, and which way he faces when he gets up again */ bath: { x: number; z: number; yaw: number; level: number } | null = null;
+  /** how far he is with that, 0..1 */ bathS = 0;
+  /** height of the water he lies in */ private level = 0;
   /** how far down he is; set both to skip the lying down */ lieS = 0;
   shut = 0;
   readonly reach = V();
@@ -199,6 +216,8 @@ export class Hero {
   /** where the player meant him to go. What he goes round must not turn him for good. */ private aim = 0;
   teleport(x: number, z: number, yaw = this.yaw) {
     this.aim = yaw;
+    this.bath = null;
+    this.bathS = 0;
     this.pos.set(x, heightAt(x, z), z);
     this.vel.set(0, 0, 0);
     this.yaw = yaw;
@@ -237,6 +256,16 @@ export class Hero {
         moveX: 0,
         moveY: 0,
       };
+    if (this.bath) {
+      /* he turns his back to the rim first */ const q = this.bath,
+        left = wrapAngle(q.yaw - this.yaw);
+      this.level = q.level;
+      this.yaw = wrapAngle(this.yaw + clamp(left * 3, -1.5, 1.5) * dt);
+      this.pos.x = damp(this.pos.x, q.x, 1.8, dt);
+      this.pos.z = damp(this.pos.z, q.z, 1.8, dt);
+      if (Math.abs(left) < 0.25 && Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < 0.3) this.bathS = Math.min(1, this.bathS + dt / BATHE.down);
+    } else this.bathS = Math.max(0, this.bathS - dt / BATHE.up);
+    if (this.bath || this.bathS > 0) it = { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: -0.6 * smooth(0, 0.5, this.bathS) };
     // ---- intent -> velocity. He is heavy: turning and stopping take a moment, but input answers at once.
     // own: ahead is where he faces, the side keys turn him, back is a few careful steps backwards. Otherwise the keys are directions on the screen.
     const own = it.own,
@@ -699,6 +728,7 @@ export class Hero {
       th.s = 1;
       sh.s = clamp(1 / Math.sqrt(ext), 0.94, 1.12);
     });
+    if (this.bathS > 0) this.recline();
     // ---- face: slow, reluctant blinks. Nothing else moves; that is the joke.
     if (this.time > this.blink + 0.42) {
       if (this.time > this.blinkT) {
@@ -712,7 +742,8 @@ export class Hero {
       this.sighT = this.time + this.rng.range(6, 11);
       if (idle > 0.5) this.bus.emit('hero.sigh', {});
     }
-    const bt = clamp((this.time - this.blink) / 0.36),
+    const bathed = smooth(0.5, 0.95, this.bathS),
+      bt = clamp((this.time - this.blink) / 0.36),
       shut = Math.sin(Math.PI * Math.pow(bt, 0.7)),
       lid = clamp(
         0.03 * (1 - shut) +
@@ -721,13 +752,14 @@ export class Hero {
           sigh * 0.05 * (1 - shut) +
           this.shut +
           0.9 * smooth(0.55, 0.95, this.lieS) * (this.lie ? 1 : 0) * (1 - this.wideS) -
-          0.55 * this.wideS * (1 - shut),
+          0.55 * this.wideS * (1 - shut) +
+          0.9 * bathed,
         -0.2 - 0.35 * this.wideS,
         0.82,
       );
     // lids and pupils stay level when the head tips forward. Tipping with it is what made a tired eye look angry.
     const hd = this.b.head!,
-      tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6);
+      tip = clamp((POSE_REST[6]! - this.headE) * deg, -0.12, 0.6) * (1 - bathed);
     // cheated towards the page like a drawn face: eyes turn a little to the viewer, and in profile the inner corner of the lid is lifted, or the raised camera would make it a frown
     const view = V().copy(this.eyeTo).sub(this.headPos).applyQuaternion(Y(-this.yaw)).applyQuaternion(hd.q.clone().invert());
     for (const sd of [1, -1])
@@ -747,11 +779,70 @@ export class Hero {
           .copy(hd.q)
           .multiply(Y(sd * v * (kind === 'eye' ? 0.66 : 0.3)))
           .multiply(Rx(-tip * (kind === 'lid' ? 0.85 : kind === 'eye' ? 0.5 : 0.3)));
-        if (kind === 'lid') b.q.multiply(tilt(droop)).multiply(nod(lid - 0.34 * high * (1 - shut)));
+        if (kind === 'lid') b.q.multiply(tilt(droop)).multiply(nod(lid - 0.34 * high * (1 - shut) * (1 - bathed)));
         else if (kind === 'bag') b.q.multiply(tilt(droop * 0.6)).multiply(nod(-shut * 0.16));
         else b.q.multiply(Y(clamp(look * 0.22 + this.yawRate * 0.08, -0.2, 0.2))).multiply(nod(-0.5 * high));
       }
     this.flush();
+  }
+  /** He leans back into the water until he lies on his back: everything is turned back from however he stands just now, so he breathes on. */
+  private recline() {
+    const t = this.bathS,
+      /* the belly first, the neck after it, the feet come up last */ k = smooth(0, 0.8, t),
+      kN = smooth(0.12, 0.95, t),
+      kF = smooth(0.3, 1, t),
+      T = this.time,
+      b = (n: string) => this.b[n]!,
+      back = (a: number) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -a * deg),
+      about = (x: number, y: number, z: number, a: number) => new THREE.Quaternion().setFromAxisAngle(V(x, y, z), a),
+      was: Record<string, THREE.Vector3> = {};
+    for (const n in this.b) was[n] = b(n).p.clone();
+    /** hangs on another bone as it did, at its new place */ const on = (n: string, par: string, q0: THREE.Quaternion) => {
+        const d = was[n]!.clone().sub(was[par]!).applyQuaternion(q0.clone().invert()).applyQuaternion(b(par).q);
+        b(n).p.copy(d.add(b(par).p));
+      },
+      q0: Record<string, THREE.Quaternion> = {};
+    for (const n in this.b) q0[n] = b(n).q.clone();
+    /* afloat: he rises and sinks a little with every breath */ const float = 0.025 * Math.sin(T * 0.9) * k,
+      turn = back(BATHE.body * k).multiply(about(0, 0, 1, BATHE.roll * k)),
+      hip = was.pelvis!,
+      to = V(0, this.level - this.pos.y - BATHE.deep + float, b('pelvis').p0.z + 0.1),
+      /* down before back, or he would tip over */ at = V(lerp(hip.x, to.x, k), lerp(hip.y, to.y, smooth(0, 0.6, t)), lerp(hip.z, to.z, k));
+    for (const n of ['pelvis', 'spine', 'chest']) {
+      b(n).p.copy(was[n]!).sub(hip).applyQuaternion(turn).add(at);
+      b(n).q.premultiply(turn);
+    }
+    NECK.forEach((n, i) => {
+      const par = i ? NECK[i - 1]! : 'chest';
+      on(n, par, q0[par]!);
+      const head = i === 6,
+        E = head ? BATHE.head + 4 * Math.sin(T * 0.45) : BATHE.neck[i]!,
+        q = back(E - POSE_REST[i]!);
+      /* the face turns to the page, and the last of the neck with it */ q.premultiply(about(0, 1, 0, BATHE.face * smooth(3, 6, i)));
+      b(n).q.slerp(q, kN);
+    });
+    TAIL.forEach((n, i) => {
+      const par = i ? TAIL[i - 1]! : 'pelvis';
+      on(n, par, q0[par]!);
+      b(n).q.premultiply(back((BATHE.tail[i]! + 5 * Math.sin(T * 0.8 - i * 0.7)) * k));
+    });
+    LEGS.forEach((l, i) => {
+      const fore = i < 2,
+        s = i % 2 ? -1 : 1,
+        A = fore ? BATHE.fore : BATHE.hind,
+        par = fore ? 'chest' : 'pelvis',
+        q = (a: number, out: number) => about(0, 0, 1, s * out).multiply(back(a));
+      on('thigh_' + l, par, q0[par]!);
+      /* one foot, then the other, to a tune of his own */ const beat = fore ? 0 : 9 * Math.sin(T * 1.5 + (i % 2) * 2.6) * Math.max(0, Math.sin(T * 0.37 + 1));
+      ['thigh_', 'shin_', 'foot_'].forEach((n, j) => {
+        const c = b(n + l);
+        if (j) {
+          const up = b(['thigh_', 'shin_'][j - 1]! + l);
+          /* lifted off the ground the leg has its own length again */ c.p.copy(c.p0).sub(up.p0).applyQuaternion(up.q).add(up.p).lerp(was[n + l]!, 1 - smooth(0, 0.35, t));
+        }
+        c.q.slerp(q(A[j]! + (i % 2 ? 7 : 0) + (j === 2 ? beat : 0), fore ? 0.3 : 0.16), fore ? k : kF);
+      });
+    });
   }
   /** The neck bends towards a point, joint by joint from the head back, and stretches if it has to. */
   private snatch() {

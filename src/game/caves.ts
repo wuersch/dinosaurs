@@ -24,6 +24,7 @@ import {
   tunnelAt,
 } from '../world/stone';
 import { edgeAt, heightAt } from '../world/terrain';
+import { warmWater } from '../world/warmland';
 import type { Body, Cast } from './cast';
 import type { Jungle } from './jungle';
 import type { Person } from './layout';
@@ -161,7 +162,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   /** where the kitten sits: behind its toy, not in it */ LAIR = {
     x: TOY.x + 0.15,
     z: TOY.z - 1.15,
-  };
+  },
+  /** where he stands before he lies back in the bath: his back comes to lie against its steep side */ SOAK = { x: BATH.x - 0.05, z: BATH.z };
 type CatMode = 'sit' | 'stalk' | 'pounce' | 'back' | 'nap';
 export class Caves implements Region {
   readonly name = 'caves';
@@ -349,7 +351,7 @@ export class Caves implements Region {
     return 8.2 * this.awe;
   }
   get speaking() {
-    return this.won > 0;
+    /* and in the bath he has nothing on his mind */ return this.won > 0 || !!this.h.g.hero.bath;
   }
   steer(it: Intent) {
     return this.dab >= 0 ? { ...it, moveX: 0, moveY: 0 } : it;
@@ -363,9 +365,23 @@ export class Caves implements Region {
   }
   press() {
     const p = this.h.g.hero.pos;
+    if (this.bathe()) return true;
     if (this.S.found.includes('prints') || Math.hypot(p.x - PRINTS.x - 1.2, p.z - PRINTS.z) > 4.2 || this.h.carry) return false;
     this.dab = 0;
     this.h.did('nose');
+    return true;
+  }
+  /** In the warm water he lies down on his back, and gets up again. Nobody tells him, and it is good for nothing. */
+  private bathe() {
+    const h = this.h.g.hero;
+    if (h.bath) {
+      h.bath = null;
+      return true;
+    }
+    if (h.bathS > 0) return true;
+    /* whatever lies in the water comes first, or he could never get it out again */ if (Math.hypot(h.pos.x - BATH.x, h.pos.z - BATH.z) > BATH.r - 0.3 || h.pace > 0.6 || this.h.nearest()?.ok) return false;
+    h.bath = { ...SOAK, yaw: -Math.PI / 2, level: warmWater(SOAK.x, SOAK.z) };
+    h.sighNow();
     return true;
   }
   /** melon? he has had melon for three weeks */ refuse(l: Loot) {
