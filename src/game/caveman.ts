@@ -6,7 +6,6 @@ import { Senses, type Sight } from './senses';
 import { Walker } from './walker';
 import { Watcher, type Signal } from './watch';
 import { SHORE, CAMP } from '../world/lines';
-import { pageEnd } from '../world/outer';
 /** Every number that decides how hard it is to be sneaky. Tuned in the gray room (tools/room.mjs). */
 export const RULES = {
   range: 14,
@@ -17,14 +16,15 @@ export const RULES = {
   run: 4.1,
   walk: 1.35,
   hurry: 2.4,
-  leash: 25,
+  /** he can be caught in the camp and as far as this beyond the gate, m. There whoever is after him stops, waves his arms */ line: 8,
+  /** and sees to it that he leaves: only when he is so far from the gate they shrug and go home */ gone: 14,
+  /** whoever gave up inside the camp leaves him alone for so long, s; outside until he comes in again */ enough: 15,
   breath: 9.5,
   lose: 1.9,
   search: 9,
   lungeAt: 2.1,
   lungeSpeed: 5.9,
   grab: 1.15,
-  /** nobody of the camp follows him to where the drawing runs out: so many metres before its end they give up. He is slow there, and they would stand over him */ paper: 6,
 };
 /** the wig does not stand a look from nearer than this */
 export const CLOSE = 2.7;
@@ -43,6 +43,7 @@ export type Mode =
   | 'down'
   | 'search'
   | 'puff'
+  | 'shoo'
   | 'shrug'
   | 'puzzled'
   | 'adore'
@@ -67,7 +68,10 @@ export interface Ctx {
   missing: (m: Caveman) => boolean;
   caught: (m: Caveman) => void;
   safe: boolean;
-  /** he is outside the camp: there they run after him, but nobody lays a hand on him */ out: boolean;
+  /** he is beyond the line before the gate: nobody follows him there, and nobody minds him */ out: boolean;
+  /** he is past the gate */ inside: boolean;
+  /** metres from him to the gate */ away: number;
+  /** a place out there, beyond the same line */ beyond: (x: number, z: number) => boolean;
   /** the bread is gone from the window */ robbed: boolean;
 }
 export class Caveman extends Watcher {
@@ -87,7 +91,9 @@ export class Caveman extends Watcher {
   private pokes: { x: number; z: number }[] = [];
   private cool = 0;
   private friendly = 0;
+  /** he has given up: he may see him as well as he likes. Seconds left of it, while the hero is in the camp */ private enough = 0;
   range = 0;
+  private wasIn = true;
   private n = 0;
   beat = 0;
   frozen = false;
@@ -128,7 +134,7 @@ export class Caveman extends Watcher {
   }
   get signal(): Signal {
     if (this.mode === 'alarm') return 'alarm';
-    if (this.hunting) return 'hunt';
+    if (this.hunting || this.mode === 'shoo') return 'hunt';
     if (this.mode === 'search' || this.mode === 'curious' || this.mode === 'investigate') return 'doubt';
     return this.mode === 'shrug' ? 'giveup' : 'calm';
   }
@@ -141,6 +147,8 @@ export class Caveman extends Watcher {
     if (m === 'alarm') this.bus.emit('caveman.alarm', { id: this.p.id, x: this.w.x, z: this.w.z });
     if (m === 'shrug' && was !== 'routine') this.bus.emit('caveman.giveup', { id: this.p.id });
     if (m === 'chase') this.chaseT = 0;
+    if ((m === 'puff' || (m === 'shrug' && was === 'shoo')) && this.prey === 'hero') this.enough = RULES.enough;
+    /* or he would shout once more on the spot */ if (m === 'puff' || m === 'shoo') this.sus = 0;
     if (m === 'shrug') this.sus = Math.min(this.sus, 0.1); // or he raises the alarm once more
     if (m === 'routine') {
       this.prey = 'hero';
@@ -194,6 +202,7 @@ export class Caveman extends Watcher {
     this.sus = 0;
     this.wary = 6;
     this.unseen = 9;
+    this.enough = 0;
     this.t = 0;
     this.prey = 'hero';
     const s = this.plan[this.stop]!;
@@ -203,7 +212,7 @@ export class Caveman extends Watcher {
   }
   /** Somebody made a noise. r is how far it carries. */
   hear(x: number, z: number, r: number, loud: boolean) {
-    if (this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'down' || this.mode === 'after')
+    if (this.enough > 0 || this.aside || this.p.kind === 'kid' || this.hunting || this.posting || this.mode === 'shoo' || this.mode === 'down' || this.mode === 'after')
       return;
     /* with wool over his ears */ if (this.asleep) return;
     const d = this.w.dist(x, z);
@@ -254,6 +263,8 @@ export class Caveman extends Watcher {
     this.wary = Math.max(0, this.wary - dt);
     this.cool -= dt;
     this.friendly -= dt;
+    /* outside it does not run out; coming in again is asking for it */ if (c.inside) this.enough = this.wasIn ? Math.max(0, this.enough - dt) : 0;
+    this.wasIn = c.inside;
     if (plan !== this.plan) {
       this.plan = plan;
       this.stop = 0;
@@ -332,12 +343,12 @@ export class Caveman extends Watcher {
               ? 0.5
               : 0,
           ),
-/* on the bare paper he is out of their world: they lose sight of him and go home, or whoever has just given up would shout again and again */ paper = c.out && pageEnd(h.pos.x, h.pos.z) < RULES.paper,
-      sees = !paper && v * odd > 0.04;
+/* beyond the line he is nobody's business any more, and whoever has given up has had enough of him. Whoever is still after him runs on to the line */ past = (c.out && !this.hunting) || this.mode === 'shoo' || this.enough > 0,
+      sees = !past && v * odd > 0.04;
     this.unseen = sees ? 0 : this.unseen + dt;
     if (this.prey === 'hero' && !this.hunting) {
       const gain =
-        (paper ? 0 : v) *
+        (past ? 0 : v) *
         odd *
         (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) *
         (c.busy ? 1.4 : 1) *
@@ -358,7 +369,7 @@ export class Caveman extends Watcher {
       }
       this.sus = Math.min(this.sus, 0.8);
     } else if (this.sus >= 1 && !this.hunting && this.mode !== 'down') {
-      this.set('alarm');
+      /* he was after him already: no second shout */ this.set(this.mode === 'search' ? 'chase' : 'alarm');
     } else if (this.sus > R.curious && (this.mode === 'routine' || this.mode === 'greet')) this.set('curious');
     else if (c.decoy && this.mode === 'investigate' && w.dist(c.decoy.x, c.decoy.z) < 8) {
       this.prey = 'friend';
@@ -417,7 +428,7 @@ export class Caveman extends Watcher {
         to(this.last.x, this.last.z) * (this.mode === 'curious' ? 1 : 0.5) +
         (this.mode === 'investigate' ? 0.5 * Math.sin(this.t * 2) : 0)
       );
-    if (this.hunting || this.mode === 'greet' || this.mode === 'adore') return to(c.hero.pos.x, c.hero.pos.z);
+    if (this.hunting || this.mode === 'shoo' || this.mode === 'greet' || this.mode === 'adore') return to(c.hero.pos.x, c.hero.pos.z);
     if (this.act === 'look' || this.mode === 'search') return 0.85 * Math.sin(c.time * 1.1 + this.n * 0);
     if (this.sus > 0.12) return to(this.last.x, this.last.z) * 0.6;
     return 0;
@@ -473,7 +484,7 @@ export class Caveman extends Watcher {
   private investigate(dt: number, c: Ctx) {
     this.act = 'stalk';
     const w = this.w,
-      far = Math.hypot(this.last.x - CAMP.x, this.last.z - CAMP.z) > RULES.leash || pageEnd(this.last.x, this.last.z) < RULES.paper;
+      far = c.beyond(this.last.x, this.last.z);
     if (far || w.go(this.last.x, this.last.z, RULES.hurry, dt, 1.4) || this.t > 9) {
       this.act = 'look';
       w.stop(dt);
@@ -493,7 +504,7 @@ export class Caveman extends Watcher {
     this.w.face(q.x, q.z, dt, 12);
     if (this.t > 1.25) {
       for (const m of c.men)
-        /* whoever has just given up outside the gate has had enough for now */ if (c.out && m.mode === 'puff') continue;
+        /* whoever has given up has had enough */ if (m.enough > 0 || m.mode === 'shoo') continue;
         else if (m !== this && !m.hunting && !m.aside && m.p.kind !== 'kid' && m.w.dist(this.w.x, this.w.z) < 9) {
           m.prey = this.prey;
           m.noted(q);
@@ -521,7 +532,7 @@ export class Caveman extends Watcher {
     }
     const d = w.dist(p.x, p.z);
     if (c.safe) return this.set('shrug');
-    /* he has seen him off, and that is all he wanted */ if (c.out && d < RULES.lungeAt) return this.set('puff');
+    /* he has seen him off, and that is all he wanted */ if (c.beyond(w.x, w.z) || (c.out && d < RULES.lungeAt)) return this.set('shoo');
     if (d < RULES.lungeAt && this.unseen < 0.4 && Math.abs(wrapAngle(Math.atan2(p.x - w.x, p.z - w.z) - w.yaw)) < 0.7)
       return this.set('lunge');
     const arrived = w.go(
@@ -531,7 +542,8 @@ export class Caveman extends Watcher {
         dt,
         0.8,
       ); /* they start hot and run out of puff */
-    if (Math.hypot(w.x - CAMP.x, w.z - CAMP.z) > RULES.leash || this.chaseT > RULES.breath || pageEnd(w.x, w.z) < RULES.paper) return this.set('puff');
+    if (this.chaseT > RULES.breath) return this.set(c.out ? 'shoo' : 'puff');
+    /* he is out of reach, and the last anybody saw of him was beyond the line */ if (c.out && (arrived || this.unseen > RULES.lose)) return this.set('shoo');
     if (this.unseen > RULES.lose || (arrived && this.unseen > 0.4)) {
       this.pokes = c.senses.covers
         .filter((q) => Math.hypot(q.x - this.last.x, q.z - this.last.z) < 7)
@@ -572,7 +584,8 @@ export class Caveman extends Watcher {
       this.sus = 1;
       return this.set('chase');
     }
-    if (this.t > RULES.search || c.safe || pageEnd(w.x, w.z) < RULES.paper) {
+    if (c.out || c.beyond(w.x, w.z)) return this.set('shoo');
+    if (this.t > RULES.search || c.safe) {
       this.sus = 0;
       this.wary = 40;
       return this.set('shrug');
@@ -589,6 +602,18 @@ export class Caveman extends Watcher {
     } else {
       this.act = 'stalk';
       this.chaseT = 0;
+    }
+  }
+  /** At the line he stops and waves his arms, for as long as it takes until the big one has really gone. */
+  private shoo(dt: number, c: Ctx) {
+    this.act = 'alarm';
+    this.w.stop(dt);
+    this.w.face(c.hero.pos.x, c.hero.pos.z, dt, 6);
+    if (c.safe || (c.out && c.away > RULES.gone)) return this.set('shrug');
+    /* he dares to come back: after him, without another word */ if (c.inside || c.away < RULES.line - 0.5) {
+      this.noted(c.hero.pos);
+      this.unseen = 0;
+      this.set('chase');
     }
   }
   private puff(dt: number) {

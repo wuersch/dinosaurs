@@ -404,6 +404,10 @@ const all = {
                 m.set('shrug');
               },
               safe: false,
+              out: false,
+              inside: true,
+              away: 0,
+              beyond: () => false,
               robbed: false,
             },
             run(sec, until) {
@@ -448,6 +452,27 @@ const all = {
         s.ctx.safe = true;
         s.run(0.2);
         out['no chase where he is safe'] = [s.m.mode === 'shrug', s.modes];
+      }
+      {
+        const s = scene('sweeper', 6);
+        s.run(9, () => s.m.mode === 'chase');
+        s.ctx.out = true;
+        s.ctx.inside = false;
+        s.ctx.hero.pos.z += 12;
+        s.ctx.beyond = (x, z) => z > Z + 9;
+        s.ctx.away = 11;
+        out['at the line he waves his arms for as long as the big one stands there'] = [s.run(12, () => s.m.mode === 'shoo') && !s.run(20, () => s.m.mode !== 'shoo'), s.modes];
+        s.ctx.away = 15;
+        s.run(12, () => s.m.mode === 'routine');
+        const n = s.modes.length;
+        s.run(30);
+        out['then he shrugs, goes home and is quiet as long as he stays out'] = [s.modes.includes('shoo') && s.m.mode === 'routine' && s.modes.length === n && !s.caught, s.modes];
+        s.ctx.out = false;
+        s.ctx.away = 0;
+        s.ctx.inside = true;
+        s.ctx.beyond = () => false;
+        s.ctx.hero.pos.z -= 14;
+        out['when he comes in again it begins again'] = [s.run(12, () => s.m.mode === 'alarm'), s.modes];
       }
       {
         const s = scene('kid', 5);

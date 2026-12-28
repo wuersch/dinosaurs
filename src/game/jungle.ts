@@ -5,7 +5,7 @@ import { Rng, clamp, damp, smooth } from '../core/rng';
 import { heightAt, edgeAt, waterAt } from '../world/terrain';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import type { Body, Cast } from './cast';
-import { BEAT, STRIKES, WONDER, Caveman, type Ctx } from './caveman';
+import { BEAT, RULES, STRIKES, WONDER, Caveman, type Ctx } from './caveman';
 import { Friend } from './friend';
 import { Prop, type PropKind } from './props';
 import { ThrownOut } from './thrownout';
@@ -629,7 +629,10 @@ export class Jungle implements Region {
       men: this.men,
       decoy,
       safe,
-      out: !this.inCamp,
+      out: this.beyond(p.x, p.z),
+      inside: this.inCamp,
+      away: Math.hypot(p.x - GATE.x, p.z - GATE.z),
+      beyond: (x, z) => this.beyond(x, z),
       robbed: this.s.thing('loaf').at !== 'place',
       caught: (m) => this.caught(m),
       missing: (m) => {
@@ -1055,6 +1058,9 @@ export class Jungle implements Region {
     const p = this.s.g.hero.pos;
     return this.isIn(p.x, p.z);
   }
+  /** outside, and further from the gate than anybody follows him */ private beyond(x: number, z: number) {
+    return !this.isIn(x, z) && Math.hypot(x - GATE.x, z - GATE.z) > RULES.line;
+  }
   isIn(x: number, z: number) {
     return (
       Math.hypot(x - CAMP.x, z - CAMP.z) < 17.5 &&
@@ -1449,12 +1455,15 @@ export class Jungle implements Region {
       if (w) pg.point(V(w[0].x, h.pos.y, w[0].z), w[1], h.pos);
     }
   }
+  private offTrail = false;
   /** There is one way in, and the pointer knows it: from the west round by the clearing. */
   private toGate(i: Icon): [{ x: number; z: number }, Icon] | null {
     const p = this.s.g.hero.pos,
       front = { x: GATE.x + 2.6, z: GATE.z + 4.4 };
-    /* from the road to the cave there is only the trail back to the nest */ const back = homeward(p, GATE);
-    if (back) return [back, i];
+    /* from the road to the cave there is only the trail back to the nest. Once he has come out of it, it is behind him, although he still walks close beside it */ const back = homeward(p, GATE);
+    if (!back) this.offTrail = true;
+    else if (p.z < -26 && p.x > -4) this.offTrail = false;
+    if (back && !this.offTrail) return [back, i];
     if (p.x < WESTWARD.x) return [WESTWARD.by, i];
     return Math.hypot(p.x - front.x, p.z - front.z) > 5 ? [front, i] : [GATE, i];
   }
@@ -1483,7 +1492,7 @@ export class Jungle implements Region {
     if (c?.kind === 'stone') return den.told ? up(BOWL, 'volcano') : null;
     if (den.bowl !== 'none') return den.bowl === 'hatched' || !north ? up(BOWL, 'stone') : null;
     if (c?.kind === 'bread') return up(MOUTH, 'print');
-    if (den.fed && !den.told) return north ? null : up(MOUTH, 'print');
+    /* as far as where he sees the mouth */ if (den.fed && !den.told) return p.z < MOUTH.z + 9 && north ? null : up(MOUTH, 'print');
     if (den.told) {
       /* in the swamp: the next one that is missing, or home with those behind him */ if (
         this.swamp.inside > 0.5 &&

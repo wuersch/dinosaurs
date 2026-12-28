@@ -1,4 +1,4 @@
-// Chases out of the gate with real keys: he is seen in the camp, runs out, and then lets them come. Outside nobody may lay a hand on him. Exits with 1 if one does. usage: outside [--n=10] [--rate=2]
+// Chases out of the gate with real keys: he is seen in the camp, runs out, and then lets them come. Beyond the line before the gate (RULES.line, 8 m) nobody may lay a hand on him. Exits with 1 if one does. usage: outside [--n=10] [--rate=2]
 import { player } from './bot.mjs';
 import { CAMP, GATE, NODE, STALL } from '../src/world/lines.ts';
 const arg = (k, d) => +(process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d),
@@ -8,10 +8,10 @@ const arg = (k, d) => +(process.argv.find((a) => a.startsWith(`--${k}=`))?.split
   { page, see } = b,
   C = (x, z) => [CAMP.x + x, CAMP.z + z],
   xz = (p) => [p.x, p.z],
-  /* where he waits for them: right behind the gate, on the way to it, beside the signs */ WAIT = [
-    [GATE.x + 1.6, GATE.z + 2.8],
-    xz(NODE.gate),
-    [GATE.x + 4.4, GATE.z + 5.2],
+  /* where he waits for them: just beyond the line */ WAIT = [
+    [GATE.x + 5.6, GATE.z + 8.2],
+    [GATE.x - 2, GATE.z + 11],
+    [GATE.x + 8.4, GATE.z + 6.2],
     [STALL.x - 2, STALL.z - 1],
   ];
 let caught = 0,
@@ -45,7 +45,7 @@ let caught = 0,
     dist = 99,
     after = 0;
   const watch = async (s) => {
-    const now = await inCamp(s);
+    const now = (await inCamp(s)) || Math.hypot(s.x - GATE.x, s.z - GATE.z) < 9;
     if (!now && !out) from = s.s.caught;
     out ||= !now;
     const hunters = s.s.men.filter((m) => ['alarm', 'chase', 'lunge'].includes(m.mode));

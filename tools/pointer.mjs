@@ -15,7 +15,7 @@ const run = async (half) => {
         ['the frog, to the gate', [6, 0], xz(K.GATE), 13, wig, {}, {}, 'frog3'],
         ['the guard has moved, to the bread', [0, 0.5], xz(L.atWindow(2, 1.75, -0.7)), 5, { ...wig, frog: true }],
         ['the bread, out and to the cave', C(-13, 4), xz(K.MOUTH), 7, { ...wig, frog: true }, {}, {}, 'loaf'],
-        ['fed, from the nest to the cave', [0, 0.5], xz(K.MOUTH), 7, { ...wig, frog: true }, fed],
+        /* it falls silent where he sees the cave */ ['fed, from the nest to the cave', [0, 0.5], xz(K.MOUTH), 10, { ...wig, frog: true }, fed],
         ['the story, to the crocodile', [16, -84], xz(M.CROC), 9, { ...wig, frog: true }, told],
         ['the egg, to the warm ground', [44, -22], xz(K.BOWL), 6, { ...wig, frog: true }, { ...told, open: true }, pups, 'stone'],
         ['the friend, back to the drum', [60, -98], xz(L.DRUM), 6, { ...wig, frog: true, pal: 'ally' }, { ...told, open: true, bowl: 'hatched' }, pups],
