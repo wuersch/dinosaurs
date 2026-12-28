@@ -7,7 +7,7 @@ Chosen after a spike of two approaches:
 - **A, post:** ink from depth/normal/ID edges, Kuwahara washes. Rejected: foliage clogs to black, every edge weighs the same.
 - **B, authored (used):** ink is drawn *inside* each surface. Leaves carry their own across/along coordinates; solids get a hull of varying width; his drawn strokes are ribbons modelled in Blender.
 
-1. **G-buffer (MRT, 2x MSAA):** wash colour + density; ink, two wobble values, hero mask.
+1. **G-buffer (MRT, 2x MSAA, 4x if the player wants it):** wash colour + density; ink, two wobble values, hero mask.
 2. **Pigment is optical density,** never light. Overlaps multiply. Half-resolution blur drives pooling at edges, bleeding, and the halo of bare paper round the hero.
 3. **Composite:** the brush misses the line by a few pixels, granulation settles in the paper's valleys, ink goes on last.
 
@@ -27,7 +27,7 @@ Chosen after a spike of two approaches:
 - Detail is spent near him. Veins, hatching and bark fade by pixel size; distance keeps outline, then paper.
 - All noise is sampled in world or rest space through a rotated lattice. The paper sheet moves with the ground under the focus point. Nothing is fixed to the screen, except the edge of the menu's paper.
 - **The menu's paper** (`Pipeline.margin`): the colour draws back from the right in three washes with a wet rim; the drawing stays, but keeps clear of the words, and so do the fireflies. He keeps his colour. No lamp falls on it; at night and in the dark of the hall it is as dark as a night sheet.
-- **The handwriting** (`src/ui/hand.ts`) is no font: a few pen strokes for each letter, drawn for this game. What is chosen gets one pull of ochre.
+- **The handwriting** (`src/ui/hand.ts`) is no font: a few pen strokes for each letter, drawn for this game. What is chosen gets one pull of ochre, and nothing else does: the word over a group has a line of the pen under it, and a pen has gone round the setting that holds. What stands back is written with a thinner pen, not in grey. A key is drawn as a key, seen a little from above, its front edge ochre.
 - Moss, shade and blots have wandering hard edges. Smooth gradients look like 3D.
 - Hatching only where it is dark, with spacing in blended octaves so lines never crawl.
 - Unexplored = ink on paper. The wet front is darker than the dried wash behind it.

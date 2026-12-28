@@ -30,7 +30,7 @@ const LETTERS: Record<string, [number, ...string[]]> = {
   b: [50, 'M12 -104 C9 -66 8 -32 8 -2', 'M9 -28 C16 -56 45 -54 44 -25 C43 6 14 8 8 -14'],
   f: [36, 'M38 -96 C26 -110 14 -98 15 -76 C16 -46 14 -20 14 3', 'M2 -52 C12 -54 22 -54 34 -53'],
   h: [50, 'M12 -104 C9 -66 8 -32 7 2 C9 -27 18 -54 33 -50 C43 -46 38 -16 50 -2'],
-  j: [22, 'M14 -49 C13 -20 18 14 8 32 C3 41 -7 38 -11 31', 'M16 -72 L17 -69'],
+  j: [22, 'M14 -49 C13 -20 18 14 8 32 C3 41 -7 38 -11 31', 'M15 -73 C18 -77 21 -72 18 -68 C15 -67 14 -71 17 -73'],
   k: [48, 'M12 -104 C9 -66 8 -32 7 3', 'M41 -50 C31 -38 21 -30 10 -24 C22 -20 34 -10 47 2'],
   m: [76, 'M7 -50 C10 -30 9 -12 8 2 C9 -27 16 -54 29 -50 C39 -46 36 -18 36 1 C37 -27 45 -54 58 -50 C68 -46 64 -16 75 -2'],
   q: [50, 'M41 -42 C31 -56 5 -50 5 -23 C6 5 34 5 41 -26 C43 -34 42 -42 43 -50 C41 -20 40 10 41 42'],
@@ -46,7 +46,7 @@ const LETTERS: Record<string, [number, ...string[]]> = {
   d: [52, 'M41 -40 C31 -56 5 -50 5 -21 C6 8 34 5 41 -23', 'M44 -106 C41 -60 40 -18 52 -1'],
   e: [42, 'M6 -24 C20 -22 39 -28 36 -41 C31 -56 5 -52 5 -22 C6 7 31 5 42 -10'],
   g: [50, 'M41 -42 C31 -56 5 -50 5 -23 C6 5 34 5 41 -26 C43 -34 42 -42 43 -50 C42 -20 45 14 36 30 C28 47 8 41 3 28'],
-  i: [20, 'M9 -49 C8 -30 6 -4 18 -3', 'M11 -72 L12 -69'],
+  i: [20, 'M9 -49 C8 -30 6 -4 18 -3', 'M10 -73 C13 -77 16 -72 13 -68 C10 -67 9 -71 12 -73'],
   l: [21, 'M11 -104 C8 -60 5 -14 10 -3 C13 3 18 0 22 -4'],
   n: [50, 'M7 -50 C10 -30 9 -12 8 2 C9 -27 18 -54 33 -50 C43 -46 38 -16 50 -2'],
   o: [48, 'M28 -50 C8 -52 3 -30 5 -17 C8 7 41 5 42 -23 C43 -43 32 -52 20 -47'],
@@ -83,6 +83,21 @@ function dice(seed: number) {
   };
 }
 const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+/** Points along a path, about so far apart. Asking the browser for them is slow, a page of words took a second; so every letter is asked for once. */
+const walked = new Map<string, [number, number][]>();
+function walk(d: string, step: number, keep = false) {
+  const had = walked.get(d);
+  if (had) return had;
+  path.setAttribute('d', d);
+  const l = path.getTotalLength(),
+    n = Math.max(2, Math.ceil(l / step)),
+    p = Array.from({ length: n + 1 }, (_, i): [number, number] => {
+      const q = path.getPointAtLength((l * i) / n);
+      return [q.x, q.y];
+    });
+  if (keep) walked.set(d, p);
+  return p;
+}
 /** One stroke: it swells on the way down and is thin where the pen is set down and lifted. */
 function stroke(c: CanvasRenderingContext2D, p: [number, number][], w: number, r: () => number) {
   const f = r() * 9,
@@ -120,15 +135,9 @@ export function write(c: CanvasRenderingContext2D, s: string, x: number, y: numb
       up = (r() - 0.5) * 4,
       a = (r() - 0.5) * 0.035;
     for (const d of ds) {
-      path.setAttribute('d', d);
-      const l = path.getTotalLength(),
-        n = Math.max(2, Math.ceil(l / 2.5));
       stroke(
         c,
-        Array.from({ length: n + 1 }, (_, i) => {
-          const q = path.getPointAtLength((l * i) / n);
-          return [x + (X + q.x * Math.cos(a) - q.y * Math.sin(a)) * k, y + (q.y * Math.cos(a) + q.x * Math.sin(a) + up) * k];
-        }),
+        walk(d, 2.5, true).map(([u, v]) => [x + (X + u * Math.cos(a) - v * Math.sin(a)) * k, y + (v * Math.cos(a) + u * Math.sin(a) + up) * k]),
         w,
         r,
       );
@@ -138,18 +147,7 @@ export function write(c: CanvasRenderingContext2D, s: string, x: number, y: numb
 }
 /** Along a path on the page, in the same pen. */
 function line(c: CanvasRenderingContext2D, d: string, w: number, r: () => number) {
-  path.setAttribute('d', d);
-  const l = path.getTotalLength(),
-    n = Math.max(2, Math.ceil(l / 3));
-  stroke(
-    c,
-    Array.from({ length: n + 1 }, (_, i) => {
-      const q = path.getPointAtLength((l * i) / n);
-      return [q.x, q.y];
-    }),
-    w,
-    r,
-  );
+  stroke(c, walk(d, 3), w, r);
 }
 /** how wide a key gets when the capital on it is `size` high */ export const keyWide = (s: string, size: number) => Math.max(1.62 * size, spread(s, size * 0.86) + size * 0.9);
 /** A key, seen from a little above, with its letter on it. y is the line the letter stands on. */

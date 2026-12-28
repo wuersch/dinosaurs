@@ -354,15 +354,17 @@ export class Page {
     c.restore();
   }
   /** the margin pointer is there only when the hints are shown */ pointers = false;
+  /** the share of the width, from the left, that the menu's paper leaves free */ clear = 1;
   /** one at a time: whoever asks first in a frame has it */ private pointed = false;
   private way: { n: Icon | null; t: number } = { n: null, t: 0 };
   /** A small picture at the margin, on the side where the thing is. Nothing when it can be seen. */
   point(p: THREE.Vector3, n: Icon, hero: THREE.Vector3) {
     if (!this.pointers || this.pointed) return;
     this.pointed = true;
-    const q = this.at(p),
+    const W = this.W * this.clear,
+      q = this.at(p),
       m = 66 * this.u;
-    if (q && q.x > m && q.x < this.W - m && q.y > m && q.y < this.H - m) return;
+    if (q && q.x > m && q.x < W - m && q.y > m && q.y < this.H - m) return;
     const h = this.at(hero);
     if (!h) return;
     const e = this.at(p.clone().sub(hero).setY(0).normalize().multiplyScalar(3).add(hero));
@@ -371,7 +373,7 @@ export class Page {
       dx = Math.cos(a),
       dy = Math.sin(a),
       t = Math.min(
-        dx > 0 ? (this.W - m - h.x) / dx : dx < 0 ? (m - h.x) / dx : 1e9,
+        dx > 0 ? (W - m - h.x) / dx : dx < 0 ? (m - h.x) / dx : 1e9,
         dy > 0 ? (this.H - m - h.y) / dy : dy < 0 ? (m - h.y) / dy : 1e9,
       ),
       b = 5 * this.u * Math.sin(this.time * 3),

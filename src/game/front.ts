@@ -222,6 +222,7 @@ export class Front {
     words.lerp(to4, soon);
     sheet.set(b.cap, smooth(0.12, 0.45, dark), crown);
     /* what people say and want ends where the paper begins */ const cut = this.paper ? clamp(1 - edge, 0, 1) : 0;
+    this.s.page.clear = 1 - cut;
     this.s.page.el.style.clipPath = cut ? `inset(0 ${(cut * 100).toFixed(2)}% 0 0)` : '';
     /* in a narrow window the paper would lie over him: the picture moves aside until he stands whole beside it */ if (this.title || g.rig.high || !this.paper) g.rig.shift(0, 1);
     else {

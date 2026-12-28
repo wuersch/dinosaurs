@@ -1,19 +1,20 @@
-// How many ms a frame really costs, and how much of the 16.7 is left. Ten pictures are drawn back to back before the GPU is waited for, so the display's rhythm hides nothing and the GPU has no pause in which it would clock down (until 2026-12-27 it was waited for after every picture, which made the numbers up to three times too high); the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--at=stall,camp] (--compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
+// How many ms a frame really costs, and how much of the 16.7 is left. Ten pictures are drawn back to back before the GPU is waited for, so the display's rhythm hides nothing and the GPU has no pause in which it would clock down (until 2026-12-27 it was waited for after every picture, which made the numbers up to three times too high); the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--aa=4] [--at=stall,camp] (--aa=4: with the setting on 4x; --compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip&new' }),
   all = process.argv.includes('--compare'),
+  aa = Number(process.argv.find((a) => a.startsWith('--aa='))?.slice(5) ?? 0),
   at = process.argv
     .find((a) => a.startsWith('--at='))
     ?.slice(5)
     .split(',') ?? [''];
 const rows = await page.evaluate(
-  async ([all, at]) => {
+  async ([all, at, aa]) => {
     const T = await import('/src/world/lines.ts'),
       g = dbg.game,
       gl = g.r.getContext(),
       px = new Uint8Array(4),
       far = g.world.far,
-      now = [far.brush, g.pipe.samples, far.all];
+      now = [far.brush, aa || g.pipe.samples, far.all];
     dbg.freeze(true);
     dbg.story.mute();
     dbg.story.noSave();
@@ -54,6 +55,7 @@ const rows = await page.evaluate(
         return [x - n[0] * 2, z - n[1] * 2, Math.atan2(n[0], n[1]), cam];
       };
     Object.assign(S, { 'edge west': edge(4, 'out'), 'edge south, left': edge(7, 1), 'edge south, right': edge(7, -1), 'edge east': edge(15, 'out') });
+    /* the title scene, and the page Credits */ Object.assign(S, { title: [0, 0.5], credits: [0, 0.5] });
     const at_ = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)],
       P = g.pipe,
       sheet = {};
@@ -85,6 +87,12 @@ const rows = await page.evaluate(
       if (spot.startsWith('cave'))
         dbg.story.caves.stage({ met: true, fed: true, entered: true, open: true, told: true, poses: 3, seen: true });
       dbg.teleport(x, z, yaw);
+      const { front } = g.session;
+      if (spot === 'title') front.begin();
+      if (spot === 'credits') {
+        front.pick('credits');
+        await new Promise((r) => setTimeout(r, 900));
+      }
       const turn = (s) => {
         g.override = { ...g.override, camX: s };
         for (let i = 0; i < 240; i++) g.step(1 / 60);
@@ -121,7 +129,7 @@ const rows = await page.evaluate(
     }
     return out;
   },
-  [all, at],
+  [all, at, aa],
 );
 for (const r of rows)
   console.log(

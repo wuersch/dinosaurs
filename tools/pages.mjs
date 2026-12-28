@@ -8,7 +8,7 @@ process.env.HEADLESS ??= '1';
 mkdirSync(dir, { recursive: true });
 for (const at of arg('at', 'title,day,night').split(',')) {
   const title = at === 'title',
-    { browser, page, errors } = await open({ w: +arg('w', 1280), h: +arg('h', 720), query: title ? '?new=title' : '?new&skip', title });
+    { browser, page, errors } = await open({ w: +arg('w', 1280), h: +arg('h', 720), query: title ? '?new=title&steer=own' : '?new&skip&steer=own', title });
   await page.waitForSelector('#loading', { state: 'detached' });
   if (!title) {
     await page.evaluate((at) => {

@@ -13,7 +13,7 @@ Status: 28 December 2026. Ideas and open work, collected from the chats. Prompts
 
 1. *(done)* Fireflies.
 2. **Controls.** The current approach feels a bit clunky, which fits a sauropod. He is thinking of a World of Warcraft style all the same: mouse-look and mouse-steering, so the character can be aimed in a direction with the mouse.
-3. **A game screen.** Start and restart instead of save-game management (keep it simple), settings (anti-aliasing 2x or 4x, difficulty and hints), the controls shown for viewing only, credits. With it, a loading bar at the beginning.
+3. *(done)* **A game screen.** Start and restart instead of save-game management (keep it simple), settings (anti-aliasing 2x or 4x, difficulty and hints), the controls shown for viewing only, credits. With it, a loading bar at the beginning.
 4. **Sound,** maybe.
 5. **A Monet or impressionism shader.** Only as an addition; the current look stays the default. Michael runs a test on a separate branch.
 6. *(settled)* The cat stays as it is.

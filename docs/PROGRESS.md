@@ -20,7 +20,7 @@ Branches: `dev` is where the work happens, `main` is live. `main` still holds th
 | `/?skip&kitten` | in the hall with the three pictures done; nothing is saved (dev only) |
 | `/gray.html` | mountain, land and rock face in plain gray, to work on their form: move, turn and scale stones, copy the changes as text |
 
-Dev keys: 2 and 4 switch the anti-aliasing until the next reload. M marks where he stands and numbers the plants round him; the list is copied.
+Dev keys: 2 and 4 switch the anti-aliasing until the next reload, past the setting. M marks where he stands and numbers the plants round him; the list is copied.
 
 ## Where the user plays
 - MacBook Air M4, with the touchpad and with a mouse, in Chrome. All frame times in these files were measured there.
@@ -45,6 +45,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `slice` | The whole chain from a new save with real keys. `--from=caves`, `swamp`, `volcano` or `camp` for a part; only the whole counts as proof |
 | `cheat` | The shortcuts that must not work. `--part=camp`, `ring`, `drum` or `caves` |
 | `smoke` | Starts the game, prints console and state |
+| `menu` | The menu and its three pages with keys and mouse: ways back, settings kept, old saves, the world untouched after Credits |
 | `prod` | Plays `dist/` as plain files, after `npm run build` |
 
 **Playing, by region and rule**
@@ -77,6 +78,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Pictures**
 | Tool | What it does |
 |---|---|
+| `pages` | The menu's pages from the title, by day, at night, in the hall |
 | `exact` | 31 pictures to the pixel, before and after a change, then `--cmp` |
 | `spot`, `one`, `look` | Any place; one frame; any staged view |
 | `shots`, `strips`, `compare`, `pics` | Bookmarks on one sheet; motion strips; two tags side by side; any pictures side by side |

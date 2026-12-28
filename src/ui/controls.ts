@@ -42,7 +42,7 @@ export function controls(q: { /** steered from his point of view, not by the scr
             ]),
         { keys: k('run'), does: 'run' },
         { keys: k('sneak'), does: 'sneak' },
-        { keys: k('steer'), does: q.own ? 'steer by the screen instead' : 'steer from his side instead' },
+        { keys: k('steer'), does: q.own ? 'steer by the screen' : 'steer the way he faces' },
       ],
     },
     {
@@ -58,7 +58,7 @@ export function controls(q: { /** steered from his point of view, not by the scr
       or: q.touch ? 'or Enter' : 'or click, or Enter',
       rows: [
         { keys: k('mouth'), does: 'take, put down, give' },
-        { keys: [], does: 'hold it: eat' },
+        { keys: [], does: 'hold the key: eat' },
         { keys: [], does: 'in the nest: lie down' },
         { keys: [], does: 'at the wig: put it on' },
         { keys: [], does: 'with the friend: ram' },
@@ -66,9 +66,9 @@ export function controls(q: { /** steered from his point of view, not by the scr
     },
     {
       head: 'Looking round',
-      or: q.touch ? undefined : 'or drag, right button',
+      or: q.touch ? undefined : 'or the right mouse button',
       rows: [{ keys: k('camLeft', 'camRight'), does: 'turn the view' }],
     },
-    { head: 'Menu', or: 'or Space', rows: [{ keys: [cap('Escape')], does: 'this menu, and back' }] },
+    { head: 'Menu', or: 'or Space, to open it', rows: [{ keys: [cap('Escape')], does: 'open the menu, go back' }] },
   ];
 }

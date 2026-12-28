@@ -27,21 +27,21 @@ export interface Sheet {
 /** the widest line there is in the menu, for the width of the paper */ const WIDEST = 'Start all over?';
 const OCHRE = '#e8b04a',
   INK = '#1b181d',
-  /** what stands back: not grey, thinner ink */ FAINT = '#3b353a';
+  /** what stands back: not grey, thinner ink */ FAINT = '#2b262b';
 /** in capitals: from one line of the page Controls to the next, over a group's word, and how far its text stands from the keys */ const LINE = 1.66,
   OVER = 0.62,
   /** where the choices of a setting begin */ CHOICES = 7.4;
 /** How many capitals high a page is with everything on it. A page that does not fit is written smaller. */
 const tall = (s: Sheet) =>
-  4.6 +
+  5.2 +
   (s.keys?.reduce((n, g) => n + LINE + OVER + g.rows.length * LINE, 0) ?? 0) +
   (s.groups?.reduce((n, g) => n + 2.5 + g.choices.length * 1.9 + 0.2, 0) ?? 0);
 const keysWide = (g: KeyGroup[]) => Math.max(...g.flatMap((q) => q.rows.map((r) => (r.hand ? spread(r.hand, 1) : r.keys.reduce((w, k) => w + keyWide(k, 1) + 0.12, 0)))));
 /** and how many wide */
 const wide = (s: Sheet) =>
   s.keys
-    ? keysWide(s.keys) + 0.9 + Math.max(...s.keys.flatMap((g) => g.rows.map((r) => spread(r.does, 1)))) + 1.5
-    : Math.max(...(s.groups ?? []).flatMap((g) => g.choices.map((c) => CHOICES + c.options.reduce((w, o) => w + spread(o, 1) + 1.5, 0)))) + 1.2;
+    ? keysWide(s.keys) + 0.9 + Math.max(...s.keys.flatMap((g) => g.rows.map((r) => spread(r.does, 1)))) + 2.4
+    : Math.max(...(s.groups ?? []).flatMap((g) => g.choices.map((c) => CHOICES + c.options.reduce((w, o) => w + spread(o, 1) + 1.5, 0)))) + 1.5;
 interface Item {
   id: string;
   el: HTMLElement;
@@ -240,10 +240,10 @@ export class Menu {
       'p',
       head + (or ? `, ${or}` : ''),
       `margin-top:${OVER * size}px`,
-      this.canvas(w + spread(or ?? '', size * 0.8) + size * 2, row, (c) => {
+      this.canvas(w + spread(or ?? '', size * 0.84) + size * 2, row, (c) => {
         write(c, head, pad, base, s, size * 0.115, INK);
         under(c, pad - size * 0.08, base + size * 0.3, w + size * 0.2, size * 0.07, head.length, INK);
-        if (or) write(c, or, pad + w + size * 0.75, base, size * 0.8, size * 0.085, FAINT);
+        if (or) write(c, or, pad + w + size * 0.75, base, size * 0.84, size * 0.095, FAINT);
       }),
     );
   }
@@ -280,7 +280,7 @@ export class Menu {
     this.items = [];
     this.el.replaceChildren();
     Object.assign(this.el.style, {
-      left: `${innerWidth * (1 - share) + size * (page ? 0.7 : share > 0.31 ? 0.55 : 0.95)}px`,
+      left: `${innerWidth * (1 - share) + size * (page ? Math.max(0.8, (innerHeight * 0.03) / size) : share > 0.31 ? 0.55 : 0.95)}px`,
       right: '',
       top: '50%',
       bottom: '',
@@ -288,7 +288,7 @@ export class Menu {
     });
     if (sheet.credits) this.credits(sheet.credits, size);
     else if (page) {
-      this.el.append(this.title(sheet.head!, size * 1.45, 0, size * 0.4));
+      this.el.append(this.title(sheet.head!, Math.min(innerHeight * 0.048, size * 1.95), 0, size * 0.4));
       if (sheet.keys) this.el.append(...this.table(sheet.keys, size));
       for (const g of sheet.groups ?? []) {
         const h = this.group(g.head, undefined, size * 0.94);
