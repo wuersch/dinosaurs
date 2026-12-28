@@ -405,6 +405,9 @@ export class Page {
     this.icon(n, ix, iy, 52 * s);
     this.icon('arrow', x + dx * 20 * s, y + dy * 20 * s, 40 * s, 1, a);
   }
+  /** what is still rising goes at once */ hush(icon: Icon) {
+    for (const p of this.puffs) if (p.icon === icon) p.life = Math.min(p.life, p.t + 0.12);
+  }
   puff(icon: Icon, p: THREE.Vector3, life = 1.4) {
     this.puffs.push({ icon, p: p.clone(), t: 0, vx: (this.puffs.length % 3) - 1, life });
   }

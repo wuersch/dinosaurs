@@ -26,7 +26,7 @@ Chosen after a spike of two approaches:
 - **Mauve is his alone.** No plant, prop or time-of-day glaze may approach it.
 - Detail is spent near him. Veins, hatching and bark fade by pixel size; distance keeps outline, then paper.
 - All noise is sampled in world or rest space through a rotated lattice. The paper sheet moves with the ground under the focus point. Nothing is fixed to the screen, except the edge of the menu's paper.
-- **The menu's paper** (`Pipeline.margin`): the colour draws back from the right in three washes with a wet rim; the drawing stays, fainter behind the words. He keeps his colour. Lamps and the dark of the caves do not reach it.
+- **The menu's paper** (`Pipeline.margin`): the colour draws back from the right in three washes with a wet rim; the drawing stays, but keeps clear of the words, and so do the fireflies. He keeps his colour. No lamp falls on it; at night and in the dark of the hall it is as dark as a night sheet.
 - **The handwriting** (`src/ui/hand.ts`) is no font: a few pen strokes for each letter, drawn for this game. What is chosen gets one pull of ochre.
 - Moss, shade and blots have wandering hard edges. Smooth gradients look like 3D.
 - Hatching only where it is dark, with spacing in blended octaves so lines never crawl.

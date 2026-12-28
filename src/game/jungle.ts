@@ -944,6 +944,7 @@ export class Jungle implements Region {
         pg.puff('sleep', this.tv.copy(h.headPos).add(new THREE.Vector3(0, 0.4, 0)), 1.7);
       }
       if (at(t, 2.6) || at(t, 3.3) || at(t, 4.0) || at(t, 4.7)) this.boom();
+      if (at(t, 2.5)) pg.hush('sleep');
       if (t > 2.65) h.wide = 1;
       if (t > 5.1) {
         h.lie = h.wide = 0;
@@ -1009,7 +1010,7 @@ export class Jungle implements Region {
       }
     }
     this.trip.update(dt);
-    if (this.fin >= 0) this.finale(dt, it, at);
+    if (this.fin >= 0) this.finale(dt, at);
     if (this.work) {
       this.s.idle = 0;
       this.s.thought = null;
@@ -1060,7 +1061,9 @@ export class Jungle implements Region {
       (x - GATE.x) * Math.sin(GATE.yaw) + (z - GATE.z) * Math.cos(GATE.yaw) < 0
     );
   }
-  private finale(dt: number, it: Intent, at: (T: number, t: number) => boolean) {
+  /** seconds since the player said go on, and what time it was then */ private dawn = 0;
+  private nightfall = 0;
+  private finale(dt: number, at: (T: number, t: number) => boolean) {
     this.fin += dt;
     const t = this.fin,
       g = this.s.g,
@@ -1090,7 +1093,7 @@ export class Jungle implements Region {
     if (t > 1.5) h.lie = 1;
     if (t > 2 && t < 13) g.clock += dt * Math.min(1.2, Math.max(0, (g.clock < 6 ? 0 : 22.4) - g.clock));
     this.zz -= dt;
-    if (t > 3.4 && this.zz < 0 && pg.blank === 0) {
+    if (t > 3.4 && this.zz < 0 && pg.blank === 0 && !this.dawn) {
       this.zz = 1.1;
       pg.puff('sleep', this.tv.copy(h.headPos).add(new THREE.Vector3(0, 0.4, 0)), 1.8);
       if (t > 9 && f.visible) pg.puff('sleep', this.tv.set(f.w.x, f.w.y + 1.4, f.w.z), 1.6);
@@ -1104,9 +1107,20 @@ export class Jungle implements Region {
       this.s.step('asleep');
       this.s.save();
     }
-    if (at(t, over)) this.s.step('done');
-    /* he sleeps for as long as he is let */ if (t > over + 2 && (it.act || Math.hypot(it.moveX, it.moveY) > 0.3)) {
+    if (at(t, over)) {
+      this.s.step('done');
+      /* and there he is again as in the beginning, only not alone */ this.s.front.rest();
+    }
+    /* he sleeps for as long as he is let. Then the rest of the night goes by while the camera comes down */ if (t > over && !this.s.front.resting) {
+      if (!this.dawn) this.nightfall = g.clock;
+      this.dawn += dt;
+      const from = this.nightfall;
+      g.clock = (from + ((from > 7.5 ? 31.5 : 7.5) - from) * smooth(0, 3.2, this.dawn)) % 24;
+    }
+    if (this.dawn > 3.4) {
+      pg.hush('sleep');
       this.fin = -1;
+      this.dawn = 0;
       h.lie = 0;
       g.clock = 7.5;
       this.s.morning();
@@ -1579,6 +1593,7 @@ export class Jungle implements Region {
   }
   mute() {
     this.intro = this.nap = this.fin = -1;
+    this.dawn = 0;
     this.trip.stop();
     this.ringT = 99;
     this.S.naps = 1;
