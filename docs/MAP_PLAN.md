@@ -435,6 +435,7 @@ Changed or touched by the high ground and the new ways, not settled yet:
 - The pointer of the easy game, which leads by the nest and the trail, both ways.
 - **Bread only by day** (decided by the user, 2026-12-28), so that the wig is needed: at night all in the camp sleep but the chief, who drums, and the guard. Condition: at night the kitchen window is empty and looks closed or dark, so that it is clear that there is nothing to get.
 - **Repeated alarms in the open jungle** (from run 7): whoever chases him outside gives up at the end of his 25 m leash, still sees him and raises the alarm again, up to 5 times in one chase. Only at the page's end is this settled: there they lose sight of him.
+- **The edge of the world ends every chase** (user, 2026-12-28): villagers give up 6 m before the page's end, and nobody was caught in 40 chases.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.
@@ -499,7 +500,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 
 | Done when | Result |
 |---|---|
-| 1. Border with nothing to see | 0 m in the jungle. 22 m are left in the hall, at the cave mouth and on the warm ground, untouched by this run |
+| 1. Border with nothing to see | No stretch in the jungle, only eight single points of 0.3 m. The rest of about 22 m is in the hall, at the cave mouth and on the warm ground, untouched by this run |
 | 2. `reach` | Passes |
 | 3. `cheat`, new cases | All shut: the ring from 12 sides, eight things in the camp from outside, the mountain's foot from six places |
 | 4. 40 chases | Nobody stuck for more than 3 s: he at most 2.1, a chaser 0. The friend is at most 3.8 m away, and waits at the shore when it goes into the swamp. The whole camp reaches the swamp |
@@ -518,10 +519,15 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 **The testers.** Four sessions outside the project, the bread in his mouth, no pointer. Nobody reached the hungry one in 150 to 194 s of play. Two went back into the camp, whose fires show in the first picture, and lost the bread there. Two followed the worn way past the nest into the swamp and were netted. On 2026-12-27 two testers still found the cave after 40 and 90 s, but at least one of them knew parts of the conversation. The drum at the picture's edge was taken for a cup or for the village.
 What they thought was at the edge of the world, asked openly: the part of the drawing that nobody has finished yet; quiet, a little lonely, rather beautiful. Three of them ran on against it for 6 to 12 s and missed a sign that it ends there.
 
-**Open:** at the foot of the warm ground (about 53 to 69, -80) the forest runs against a ledge that looks like flat sand from there. He stops for no visible reason and his feet sink in.
+**After the first review (user, 2026-12-28)**
+- **The ledge at the foot of the warm ground** is one bed higher, about 0.7 m, and the forest floor slopes down to its foot. Before, it dropped by almost a metre in one step, so his feet were out of sight and the ledge looked like flat sand.
+- **The cave and the way there stay as they are.** The user puts the testers' failure down to how they play and has his children try it. From now on fresh testers get one hint at the start: look for things to do off the trodden paths. Each report says that they had it.
+- **On trial behind `?peer`:** at the page's end he stops, looks out and turns his head back, once each time he comes there.
+- **Bare border, looked at again:** about 22 m. Lying at the outer edge of the world: the rocks east of the flat spring (72.8, -89.6), the rock on the lake's shore (63.6, -103.6) and those behind the warm stones (68.8, -100.8 and 70.4, -96), together about 7 m. The rest lies inside: tunnel, hall, cave mouth, rock gate, the ledge towards the forest. Only in the tunnel (42.4, -95.2) and at two spots in the hall (31.2, -90.4 and 10, -90.4) is there really nothing to see, since the wall towards the viewer is cut away. Another eight single points of 0.3 m lie in the camp, the forest and at the swamp. No change yet.
 
 
 ### Later, not in these runs
+- **The warm ground gives away a lot from the forest** (user, 2026-12-28): the nest of warm stones and the pools can be seen before he has been through the hall.
 - **The bushes in the camp** (user, 2026-12-28): the hiding places (`COVERS`) look unnatural, since nearly all of them are the same round wreath standing alone on bare sand. Show variants first.
 - **Warm pool** near the outlook, its trail and the run-off of the bath, if they still make sense after the run "rock".
 

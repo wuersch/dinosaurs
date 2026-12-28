@@ -1,10 +1,10 @@
 {
  "walkable": {
   "now": 8753,
-  "later": 10217
+  "later": 10215
  },
  "stopsMetres": {
-  "thing": 1468.8,
+  "thing": 1467.6,
   "page": 177,
   "cliff": 48,
   "nothing": 22.5,
@@ -13,9 +13,9 @@
  "stoppedBy": {
   "bigtree": 896,
   "treefern": 925,
-  "rock": 482,
+  "rock": 483,
   "solid without a plant or rock of its own": 538,
-  "fern": 274,
+  "fern": 273,
   "broadleaf": 23,
   "juniper": 17,
   "block": 184,
@@ -25,11 +25,11 @@
   "spike": 88,
   "column": 5,
   "dome": 50,
-  "cypress": 249,
+  "cypress": 245,
   "snag": 101,
-  "knees": 42,
-  "sedge": 30,
-  "log": 15,
+  "knees": 46,
+  "sedge": 33,
+  "log": 13,
   "cotton": 8,
   "umbrella": 1,
   "relative": 28,
@@ -38,8 +38,8 @@
   "ember": 20,
   "boulder": 57,
   "rack": 22,
-  "cave2": 68,
-  "crag": 331,
+  "cave2": 64,
+  "crag": 330,
   "stool": 29,
   "ridge": 65,
   "fire": 17,

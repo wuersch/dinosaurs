@@ -80,6 +80,7 @@ Added with the open jungle (run 7):
 - `water`: walks him into every water and says how far he got. Only the warm lake and the swamp's arm behind the jam may stop him. About two minutes.
 - `page`: he runs and walks at the page's end in the west, south and east, straight and at a slant: does he slow down, halt, slide, and is he ever stuck? `atlas <dir> --only --box=x0,x1,z0,z1`: a piece of the map from above.
 - `gaps`: pushes him from a grid in eight directions and names what holds him: the page's end, a thing, a face, a slit between two things, or something UNSEEN. `--trail` does it along the stream trail, `--grid=4` and `--box=x0,x1,z0,z1` set how fine and where.
+- `peer [out]`: his look at the page's end (`?peer`, on trial) with real keys, in the west, south and east: how long it lasts, and how soon it breaks off when the player turns away.
 - `slits`: every two solid things in the world that he almost fits between, and whether there is a way round. Five seconds.
 - `chases`: 40 chases on fixed steps, 28 through the forest and 12 at the page's end, with the friend, and the whole camp's flight to the swamp. `--trace` prints each.
 - `cheat --part=ring`: against the camp's ring from twelve sides, and from outside at everything that lies in the camp.

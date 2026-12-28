@@ -113,6 +113,15 @@ export const warmMask = (x: number, z: number) =>
         1 - smooth(0.8, 2, rimNear(x, z)),
       )
     : 0;
+/** The forest floor before the ledges in the south: it slopes down to their foot over some metres. Without that it dropped within one step, he stood in a trench, and the ledges lay lower than the grass */
+export const warmFoot = (x: number, z: number, h: number) => {
+  if (x < 50 || x > 76 || z > -68 || z < -90) return h;
+  const k = (1 - smooth(3, 10.5, warmEdge(x, z))) * smooth(51, 56, x) * (1 - smooth(70, 75, x)) * smooth(-86, -83, z);
+  return lerp(h, Math.min(h, 0.4), k);
+};
+/** How much of the height there is the warm ground's. Before the ledges in the south it must not follow the colour, whose edge runs in tongues: each was a hollow he sank into */
+export const warmLie = (x: number, z: number, mask: number) =>
+  x < 51 || x > 76 || z < -86 ? mask : lerp(mask, Math.min(mask, 1 - smooth(2.6, 5.5, warmEdge(x, z))), smooth(51, 54, x) * (1 - smooth(73, 76, x)) * smooth(-86, -83.5, z));
 /** height of the water there, -Infinity where there is none */
 export const warmWater = (x: number, z: number) => {
   if (!boxed(x, z)) return -Infinity;

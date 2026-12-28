@@ -9,6 +9,9 @@ import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain
 import { PLAIN } from '../world/high';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** On trial (user, 2026-12-28): where the page ends he stops, looks out and turns his head back. ?peer */
+const PEER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('peer'),
+  /** seconds: looks out until, has turned back at, is done at */ LOOK = { out: 1.5, back: 2.0, done: 3.3 };
 const LEGS = ['FL', 'FR', 'HL', 'HR'] as const;
 const NECK = ['neck1', 'neck2', 'neck3', 'neck4', 'neck5', 'neck6', 'head'] as const;
 const TAIL = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'] as const;
@@ -120,6 +123,12 @@ export class Hero {
   private headE = -13;
   away = 0;
   private glance = 0;
+  /** looking out over the end of the page: seconds since it began, -1 = not */ private peerT = -1;
+  private peerFrom = 0;
+  /** once each time he comes there */ private peerArmed = true;
+  private peerK = 0;
+  private peerYaw = 0;
+  private peerSide = 1;
   private awayS = 1;
   private breath = 0;
   private ranFor = 0;
@@ -273,6 +282,7 @@ export class Hero {
         if (c > 0.05) sp = Math.sign(sp) * Math.min(Math.abs(sp), Math.max(0, e - 0.15) / 1.1 / c);
       }
     }
+    if (PEER) sp = this.peer(it, sp, m > 0.05 ? wish : null, camYaw, dt);
     if (TIRES) {
       /* uphill he gets slow: at 25 degrees a little more than half as fast */ const sx = Math.sin(this.yaw),
         sz = Math.cos(this.yaw),
@@ -519,7 +529,7 @@ export class Hero {
     );
     che.s = 1 + 0.01 * breathe + 0.035 * sigh;
     // ---- neck: one spring per joint, softer towards the head, so motion travels up it like a whip
-    this.neckY = damp(this.neckY, clamp(it.neckY + (it.neckY > 0.3 ? 0 : g.neck), -1, 1), 9, dt);
+    this.neckY = damp(this.neckY, clamp(it.neckY + (it.neckY > 0.3 ? 0 : g.neck) + this.peerK * (this.peerT >= 0 && this.peerT < LOOK.out ? 0.42 : 0.12), -1, 1), 9, dt);
     this.neckX = damp(this.neckX, it.neckX, 9, dt);
     if (this.time > this.lookNext) {
       this.lookNext = this.time + this.rng.range(1.6, 3.8);
@@ -568,7 +578,7 @@ export class Hero {
             (runPose(this.phase - 0.012 * i, this.rn),
             i < 6 ? this.rn.neck * (1 - i * 0.05) + this.rn.curl * (i / 5) : this.rn.head + this.rn.neck * 0.4)),
         y = this.nY[i]!.step(
-          (this.neckX * this.flip * 1.75 + look * 0.9 * (1 - 0.6 * this.away) + this.glance) * smooth(-0.6, 6, i + 1) +
+          (this.neckX * this.flip * 1.75 + (look * 0.9 * (1 - 0.6 * this.away) + this.glance) * (1 - this.peerK) + this.peerYaw) * smooth(-0.6, 6, i + 1) +
             this.yawRate * 0.1 * (i / 6),
           dt,
         ),
@@ -839,6 +849,33 @@ export class Hero {
       }
     }
     return { room, big, off };
+  }
+  /** Where the page ends: he stops, looks out, turns his head back, and that is all. Whatever else the player does breaks it off at once. */
+  private peer(it: Intent, sp: number, wish: number | null, camYaw: number, dt: number) {
+    const e = pageEnd(this.pos.x, this.pos.z);
+    if (e > 4.5) this.peerArmed = true;
+    const out = e < 3 ? edgeOut(this.pos.x, this.pos.z) : 0,
+      at = wish !== null && Math.cos(wish - out) > 0.6;
+    if (this.peerT < 0) {
+      if (this.peerArmed && e < 1.1 && at && Math.cos(this.yaw - out) > 0.6 && this.lieS < 0.1 && !it.act) {
+        this.peerArmed = false;
+        this.peerT = 0;
+        this.peerFrom = it.neckX;
+        /* over the shoulder on the side of whoever looks at the page */ const c = wrapAngle(camYaw - this.yaw);
+        this.peerSide = Math.abs(c) > 0.2 && Math.abs(c) < 2.9 ? Math.sign(c) : this.awayS || 1;
+      }
+    } else {
+      this.peerT += dt;
+      if (this.peerT > LOOK.done || (wish !== null && !at) || (it.own && Math.abs(it.moveX) > 0.05) || it.act || Math.abs(it.neckX - this.peerFrom) > 0.15) this.peerT = -1;
+    }
+    const on = this.peerT >= 0;
+    this.peerK = damp(this.peerK, on ? 1 : 0, on ? 6 : 5, dt);
+    if (on) {
+      const back = this.peerT > LOOK.out;
+      if (back && this.peerT - dt <= LOOK.out) this.blink = this.time;
+      this.peerYaw = damp(this.peerYaw, back ? this.peerSide * 2.05 : clamp(wrapAngle(out - this.yaw), -0.9, 0.9), 7, dt);
+    } else this.peerYaw = damp(this.peerYaw, 0, 5, dt);
+    return on && sp > 0 ? 0 : sp;
   }
   /** Finds the way: small things are walked around, a large thing met head-on stops him, and he never presses on without getting anywhere. */
   private steer(wish: number, on: boolean, dt: number) {

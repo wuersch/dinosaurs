@@ -8,7 +8,7 @@ import { outerDist } from './outer';
 import { laneEdge, trodden, wayDist } from './ways';
 import { earthAt, high, highDist, vergeEdge } from './high';
 import { ROCK, bareAt, darkAt } from './stone';
-import { WARM_BOX, glowAt, hotAt, under } from './warmland';
+import { WARM_BOX, glowAt, hotAt, under, warmFoot, warmLie } from './warmland';
 export { noise2 };
 /** Every region with land of its own. A new one is added here, and only here, to be walked on. */
 const GROUNDS: (Ground & { surface?: (x: number, z: number) => number })[] = [MARSH, ROCK, STREAM];
@@ -35,8 +35,9 @@ export function land(x: number, z: number, side?: 0 | 1) {
   }
   const p = pondDist(x, z);
   h = h * smooth(0.2, 3.5, p) - 0.5 * smooth(0.9, -1.6, p);
+  h = warmFoot(x, z, h);
   for (const g of GROUNDS) {
-    const k = g.mask(x, z);
+    const k = g === ROCK ? warmLie(x, z, g.mask(x, z)) : g.mask(x, z);
     if (k <= 0) continue;
     const to = lerp(h, g.height(x, z) + (g === ROCK ? HIGH.up * up.lift : 0), k);
     /* where running water meets the swamp, the deeper ground wins: it must not fill them up */ h = g.surface
