@@ -1,1 +1,91 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sauropod</title><link rel="icon" href="data:,"><style>html,body{margin:0;height:100%;overflow:hidden;background:#fbf8f0}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style></head><body><canvas></canvas><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sauropod</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf6e7}
+canvas{display:block}
+body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
+#loading{position:fixed;inset:0;z-index:3;background:#fbf6e7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='.5' diffuseConstant='1.092' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='50' elevation='66'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23p)'/%3E%3C/svg%3E");background-blend-mode:multiply;transition:opacity .6s}
+#loading canvas{position:absolute;inset:0;width:100%;height:100%}
+#loading p{position:absolute;left:8%;right:8%;top:62%;margin:0;text-align:center;font:clamp(17px,2.4vh,26px)/1.5 Georgia,serif;color:#1b181d}
+</style></head><body><canvas></canvas>
+<div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><canvas></canvas><noscript><p>Sauropod needs JavaScript, and it is switched off in this browser.</p></noscript></div>
+<script>
+/* The loading picture. It is here and not in the game's code, because it has to be there before that has arrived. It fetches the files, so it knows how far they are; the game takes them from it (src/core/loading.ts) and says how far the world is built.
+   His neck is as long as what is done: it never runs ahead and never moves by itself. */
+(() => {
+  const FILES = /*FILES*/ {} /*END*/,
+    /* what each part weighs: the files, the code, building the world */ NET = 0.56, CODE = 0.06, BUILD = 0.38,
+    el = document.getElementById('loading'), cv = el.querySelector('canvas'), c = cv.getContext('2d'),
+    all = Object.values(FILES).reduce((a, b) => a + b, 0) || 1, got = {};
+  let code = 0, built = 0, seen = 0, drawn = -1, end = null, dead = false, last = 0;
+  const share = () => Math.min(1, NET * Object.values(got).reduce((a, b) => a + b, 0) / all + CODE * code + BUILD * built);
+  const line = (d, w, col = '#1b181d') => {
+    /* worked out here: asking the browser for points on a path is so slow that it held up the loading it shows */
+    const v = d.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), P = [], a = [], b = [];
+    for (let i = 0; i + 7 < v.length; i += 6) {
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = v.slice(i, i + 8), m = Math.max(3, Math.ceil((Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2)) / 7));
+      for (let q = i ? 1 : 0; q <= m; q++) { const t = q / m, u = 1 - t, A = u * u * u, B = 3 * u * u * t, C = 3 * u * t * t, D = t * t * t; P.push([A * x0 + B * x1 + C * x2 + D * x3, A * y0 + B * y1 + C * y2 + D * y3]); }
+    }
+    const n = P.length - 1;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, p = P[i], q = P[Math.min(n, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1,
+        k = w / 2 * (0.8 + 0.28 * dy / l + 0.1 * Math.sin(t * 7 + w)) * Math.min(1, 0.45 + t * 9) * Math.min(1, 0.3 + (1 - t) * 6);
+      a.push([p[0] - dy / l * k, p[1] + dx / l * k]); b.unshift([p[0] + dy / l * k, p[1] - dx / l * k]);
+    }
+    c.fillStyle = col; c.beginPath(); for (const p of a.concat(b)) c.lineTo(p[0], p[1]); c.closePath(); c.fill();
+  };
+  const draw = (p) => {
+    const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, k = Math.min(W / 1500, H / 760, 1.25);
+    if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    c.setTransform(d * k, 0, 0, d * k, d * (W / 2 - 950 * k), d * (H / 2 - 560 * k)); c.clearRect(-9e3, -9e3, 2e4, 2e4);
+    const x = 520, y = 610, L = 130 + 690 * p, h = x + 150 + L, fx = x + 1062, fy = y - 82, up = 560 - H / 2 / k - 30,
+      top = `M${x-190} ${y-6}C${x-130} ${y-14} ${x-100} ${y-60} ${x-30} ${y-84}C${x+40} ${y-106} ${x+90} ${y-84} ${x+140} ${y-82}C${x+140+L*.35} ${y-74} ${h-L*.3} ${y-96} ${h} ${y-98}C${h+14} ${y-122} ${h+48} ${y-118} ${h+58} ${y-98}C${h+76} ${y-94} ${h+76} ${y-72} ${h+56} ${y-70}C${h+34} ${y-66} ${h+14} ${y-66} ${h-6} ${y-66}`,
+      low = `C${h-L*.3} ${y-62} ${x+140+L*.3} ${y-40} ${x+118} ${y-30}C${x+112} ${y} ${x+112} ${y+30} ${x+114} ${y+46}C${x+100} ${y+52} ${x+76} ${y+52} ${x+66} ${y+46}C${x+66} ${y+28} ${x+64} ${y+14} ${x+56} ${y+6}C${x+30} ${y+14} ${x} ${y+14} ${x-22} ${y+6}C${x-26} ${y+20} ${x-26} ${y+34} ${x-24} ${y+46}C${x-40} ${y+52} ${x-62} ${y+52} ${x-72} ${y+46}C${x-74} ${y+20} ${x-78} ${y} ${x-84} ${y-18}C${x-120} ${y-8} ${x-160} ${y-2} ${x-190} ${y-6}`,
+      him = new Path2D(top + low);
+    /* the liana with the fruit; once he has it, it springs back */
+    line(p >= 1 ? `M${fx+4} ${up}C${fx+2} ${up+120} ${fx+12} 240 ${fx+40} 330` : `M${fx+4} ${up}C${fx+2} 200 ${fx+10} 380 ${fx+8} ${fy-48}`, 4);
+    c.save(); c.globalAlpha = .85; c.fillStyle = '#e0a24a'; c.beginPath(); c.ellipse(fx + 3, fy + 2, 30, 25, 0, 0, 7); c.fill(); c.restore();
+    line(`M${fx} ${fy-27}C${fx+44} ${fy-30} ${fx+42} ${fy+28} ${fx} ${fy+26}C${fx-42} ${fy+26} ${fx-40} ${fy-28} ${fx+2} ${fy-27}`, 6); line(`M${fx} ${fy-27}C${fx-2} ${fy-36} ${fx+3} ${fy-44} ${fx+8} ${fy-50}`, 5);
+    c.save(); c.fillStyle = '#fbf6e7'; c.fill(him); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#c98a97'; c.translate(5, 4); c.globalAlpha = .8; c.fill(him); c.translate(-9, 7); c.globalAlpha = .3; c.fill(him); c.restore();
+    line(top, 8); line(`M${h-6} ${y-66}${low}`, 7); line(`M${h+24} ${y-94}C${h+30} ${y-90} ${h+38} ${y-90} ${h+44} ${y-93}`, 5);
+    line(`M${x-270} ${y+54}C${x+100} ${y+48} ${x+500} ${y+62} ${x+1130} ${y+54}`, 3, '#8d877e');
+  };
+  const say = (why) => { if (dead) return; dead = true; el.removeAttribute('role'); el.setAttribute('aria-label', why); const p = document.createElement('p'); p.textContent = why; el.append(p); };
+  const loop = (t) => {
+    if (!el.isConnected) return;
+    requestAnimationFrame(loop);
+    const to = dead ? seen : share(), dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
+    /* it follows quickly, but in one movement */ seen += (to - seen) * (1 - Math.exp(-dt * 12)); if (to - seen < 0.004) seen = to;
+    if (seen !== drawn) { draw(drawn = seen); el.setAttribute('aria-valuenow', Math.round(seen * 100)); }
+    /* he has it: a moment to look at, then the page opens */ if (end === null && built >= 1 && seen === 1 && go) end = t + 420;
+    if (end && t > end) { el.style.opacity = 0; el.style.pointerEvents = 'none'; end = Infinity; setTimeout(() => el.remove(), 650); }
+  };
+  let go = false;
+  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  const L = window.loading = {
+    ok: gl, files: {},
+    get share() { return share(); }, get seen() { return seen; },
+    built(k) { code = 1; built = Math.max(built, k); },
+    done(now) { go = true; if (now) el.remove(); },
+    fail: say,
+  };
+  draw(0);
+  addEventListener('resize', () => { drawn = -1; });
+  requestAnimationFrame(loop);
+  if (!gl) return say('Sauropod needs WebGL 2, and this browser does not offer it.');
+  /* the script itself did not arrive */ addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) say('Sauropod could not be loaded. Please try again in a moment.'); }, true);
+  for (const [name, size] of Object.entries(FILES)) {
+    got[name] = 0;
+    L.files[name] = (async () => {
+      const r = await fetch('/assets/' + name);
+      if (!r.ok) throw new Error(name + ': ' + r.status);
+      const parts = []; let n = 0;
+      for (const q = r.body.getReader(); ; ) { const { done, value } = await q.read(); if (done) break; parts.push(value); n += value.length; got[name] = Math.min(size, n); }
+      got[name] = size;
+      const out = new Uint8Array(n); n = 0; for (const p of parts) { out.set(p, n); n += p.length; }
+      return out.buffer;
+    })();
+    /* whoever asks for it hears of it */ L.files[name].catch(() => {});
+  }
+})();
+</script>
+<script type="module" src="/src/main.ts"></script></body></html>

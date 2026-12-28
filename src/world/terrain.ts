@@ -1,5 +1,6 @@
 import { STREAM } from './stream';
 import * as THREE from 'three';
+import type { Work } from '../core/work';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
 import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
@@ -138,7 +139,7 @@ export function edgeOut(x: number, z: number) {
 /** how wet the ground is on the way to the swamp, before the swamp begins: more and more over the last twelve metres */
 export const dampAt = (x: number, z: number) =>
   smooth(DAMP[0], DAMP[1], Math.hypot(x - SWAMP.x, z - SWAMP.z)) * smooth(4.2, 1.2, wayDist(TO_SWAMP, x, z));
-export function buildTerrain() {
+export function* buildTerrain(): Work<THREE.PlaneGeometry> {
   // same lattice as the first clearing (92 m, 150 cells), grown to the west and north, and to the east for the swamp
   const cell = 92 / 150,
     W = 74,
@@ -186,6 +187,7 @@ export function buildTerrain() {
     warm = new Float32Array(p.count * 2),
     /* under a basin of rock the sheet lies lower, out of sight */ sheet = (x: number, z: number) => under(x, z, heightAt(x, z));
   for (let i = 0; i < p.count; i++) {
+    if (i % 256 === 0) yield (0.8 * i) / p.count;
     const x = p.getX(i),
       z = p.getZ(i);
     p.setY(i, i < n0 ? heightAt(x, z) : sheet(x, z));
@@ -216,6 +218,7 @@ export function buildTerrain() {
   /* the small squares have their slope from the land itself, so that no seam shows */ const N = g.attributes.normal as THREE.BufferAttribute,
     v = new THREE.Vector3();
   for (let i = n0; i < p.count; i++) {
+    if (i % 256 === 0) yield 0.8 + (0.2 * (i - n0)) / (p.count - n0);
     const x = p.getX(i),
       z = p.getZ(i),
       e = cell / 2;

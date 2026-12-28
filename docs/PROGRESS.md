@@ -9,8 +9,10 @@ Branches: `dev` is where the work happens, `main` is live. `main` still holds th
 
 | Address | What it does |
 |---|---|
-| `/?new` | fresh save |
-| `/?skip` | no intro |
+| `/?new` | fresh save, straight into the game |
+| `/?new=title` | fresh save, from the title on; this is where Start over leads |
+| `/?skip` | no intro and no menu |
+| `/?play` | no menu; the tools use it |
 | `/?gray` | gray room |
 | `/?seed=` | another planting |
 | `/?rate=2` | double speed (dev only) |

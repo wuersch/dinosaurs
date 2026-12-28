@@ -12,12 +12,17 @@ const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
 mkdirSync('captures/slice', { recursive: true });
 const FROM = arg('from'),
   LATE = process.argv.includes('--night'),
-  b = await player(`?new&rate=${RATE}`, { w: 1280, h: 720 }),
+  /* the whole game begins where the player begins: at the title, with Start */ b = await player(`?new${FROM ? '' : '=title'}&rate=${RATE}`, { w: 1280, h: 720, title: !FROM }),
   { page, see, neck } = b,
   wait = (ms) => b.wait(ms / RATE),
   tap = (ms = 90) => b.tap(MOUTH, Math.max(50, ms / RATE)),
   C = (x, z) => [CAMP.x + x, CAMP.z + z],
   t0 = Date.now();
+if (!FROM) {
+  await page.waitForSelector('nav button');
+  await page.waitForSelector('#loading', { state: 'detached' });
+  await page.keyboard.press('Enter');
+}
 let lastPos = null,
   shot = 0,
   done = false;

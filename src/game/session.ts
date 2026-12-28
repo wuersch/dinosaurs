@@ -8,6 +8,7 @@ import { reachable } from '../world/terrain';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { Page } from '../ui/page';
 import { Cast } from './cast';
+import { Front } from './front';
 import { Gaze } from './gaze';
 import { CAVES, COVERS, LOOT } from './layout';
 import { Loot, floorAt, isFood } from './loot';
@@ -16,8 +17,6 @@ import type { PutLamp, Region, Taker } from './region';
 import { regions } from './regions';
 import { KEY, fresh, readSave, setAside, type State } from './save';
 import { Senses } from './senses';
-/** seconds N must be held on the pause page */
-const START_OVER = 3;
 const EASY = 'sauropod.easy';
 const recall = () => {
   try {
@@ -36,6 +35,10 @@ export class Session {
   senses!: Senses;
   gaze!: Gaze;
   readonly page = new Page();
+  readonly front: Front;
+  /** the title scene: he sleeps until the player starts */ get waiting() {
+    return this.front.title;
+  }
   carry: Loot | null = null;
   paused = false;
   /** by: whoever has a hold on the thing moves it instead, as long as it says true */ grab: {
@@ -63,14 +66,15 @@ export class Session {
   private pep = 0;
   private chewT = 0;
   private saveT = 0;
-  private restart = 0;
   private shown = false;
   private tm = new THREE.Matrix4();
   private tv = new THREE.Vector3();
   constructor(
     readonly g: Game,
     readonly gray: boolean,
-  ) {}
+  ) {
+    this.front = new Front(this, g);
+  }
   async load() {
     const { pipe, world } = this.g,
       cast = new Cast();
@@ -81,22 +85,26 @@ export class Session {
     );
     this.gaze = new Gaze(pipe.scene);
     this.loot = LOOT.map((s) => new Loot(s, new Prop(pipe, s.kind)));
-    this.g.input.onPause = () => {
-      this.paused = !this.paused;
-    };
+    this.g.input.onPause = () => this.front.toggle();
     this.regions = regions(this);
     for (const r of this.regions) r.load(cast);
     const q = new URLSearchParams(location.search),
       old = localStorage.getItem(KEY),
       raw = q.has('new') ? null : old,
       s = readSave(raw),
-      begin = () => this.begin(!this.gray && !q.has('skip'));
+      /* the tools go straight into the game: ?skip without the waking either, ?new with a new game, ?play with whatever there is. ?new=title is a new game from the title on */ direct =
+        this.gray || q.has('skip') || q.has('play') || (q.has('new') && q.get('new') !== 'title'),
+      begin = () => {
+        this.begin(!this.gray && !q.has('skip'));
+        this.entry = direct ? 'game' : 'title';
+      };
     if (!s) {
       setAside(old);
       begin();
     } else
       try {
         this.restore(s.state, s.map);
+        this.entry = direct ? 'game' : 'menu';
       } catch (e) {
         console.warn('save not usable', e);
         setAside(raw);
@@ -112,6 +120,7 @@ export class Session {
       if (document.hidden) this.save();
     });
   }
+  /** what the player sees first */ entry: 'game' | 'title' | 'menu' = 'game';
   /** the first thing of a kind, or the one with that id */ thing(k: string) {
     const l = this.loot.find((q) => q.spot.id === k || q.kind === k);
     if (!l) throw new Error(`there is no "${k}" in LOOT`);
@@ -132,7 +141,7 @@ export class Session {
     }
   }
   save() {
-    if (this.gray || !this.shown || this.regions.some((r) => r.midway)) return;
+    if (this.gray || !this.shown || this.waiting || this.regions.some((r) => r.midway)) return;
     const h = this.g.hero;
     this.S.hero = [h.pos.x, h.pos.z, h.yaw];
     this.S.clock = this.g.clock;
@@ -178,13 +187,13 @@ export class Session {
     }
     for (const r of this.regions) r.settle();
   }
-  private wipeSave() {
+  /** The save is put aside, and the page begins again with a new game. How he is steered and how much is said has keys of its own and stays. */ startOver() {
     this.save();
     setAside(localStorage.getItem(KEY));
     localStorage.removeItem(KEY);
     this.shown = false;
     const u = new URL(location.href);
-    u.searchParams.set('new', '1');
+    u.searchParams.set('new', 'title');
     location.href = u.href;
   }
   step(name: string) {
@@ -235,14 +244,12 @@ export class Session {
   // ---------------------------------------------------------------- what the player may do right now
   control(it: Intent, dt: number): Intent {
     if (this.paused) {
-      const n = this.g.input.down('KeyN');
-      this.restart = n ? this.restart + dt : 0;
-      if (this.restart > START_OVER) this.wipeSave();
-      const e = this.g.input.down('KeyH');
+      /* until the settings are built, H is still the way to the easy game and back */ const e = this.g.input.down('KeyH');
       if (e && !this.wasH) this.swap();
       this.wasH = e;
       return { ...it, moveX: 0, moveY: 0, run: false, sneak: false };
     }
+    if (this.waiting) return { ...it, moveX: 0, moveY: 0, neckX: 0, neckY: 0, camX: 0, camD: 0, run: false, sneak: false, act: false };
     const press = it.act && !this.wasAct,
       lift = !it.act && this.wasAct;
     this.wasAct = it.act;
@@ -400,14 +407,14 @@ export class Session {
     const g = this.g,
       h = g.hero,
       sp = Math.hypot(h.vel.x, h.vel.z);
-    this.S.seconds += dt;
+    /* the time before Start is not playing */ if (!this.waiting) this.S.seconds += dt;
     this.walked += sp * dt;
     this.idle = sp > 0.3 ? 0 : this.idle + dt;
     this.pep = Math.max(0, this.pep - dt);
     this.shown = true;
     // the day goes round in about nine minutes, the night faster
     this.dark = isNight(g.clock, DUSK.camp);
-    const timeless = this.regions.some((r) => r.timeless);
+    /* behind the title the day goes on, though he is not awake yet */ const timeless = !this.waiting && this.regions.some((r) => r.timeless);
     if (!timeless) {
       const was = g.clock;
       g.clock = (g.clock + dt * (this.dark ? 0.062 : 0.038)) % 24;
@@ -421,7 +428,7 @@ export class Session {
     for (const r of this.regions) r.update(dt, it);
     if (this.thought && (this.thought.t -= dt) < 0) this.thought = null;
     this.moodT -= dt;
-    if (!this.thought && this.idle > 9 && !this.chased && !timeless)
+    if (!this.thought && this.idle > 9 && !this.chased && !timeless && !this.waiting)
       if (this.easy) {
         this.idle = 2;
         const w = this.regions.map((r) => r.plan?.() ?? []).find((q) => q.length);
@@ -584,7 +591,7 @@ export class Session {
     if (!busy && !this.paused) this.teach(dt);
     pg.end(dt, h.pos);
     for (const r of this.regions) r.plate?.();
-    if (this.paused) pg.help(g.input.touch, this.restart / START_OVER, g.input.own, this.easy);
+    this.front.draw();
   }
   /** the last thing for which he had to be told where to put his head */ private aimed: Loot | null = null;
   /** A key cap next to the thing it works on, as long as it is new. */

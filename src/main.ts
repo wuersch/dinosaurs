@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Rng } from './core/rng';
+import { loading } from './core/loading';
 import { loadModel } from './core/model';
+import { inSlices } from './core/work';
 import { Bus, NoopAudio } from './core/events';
 import { Input, type Intent } from './core/input';
 import { Pipeline } from './render/pipeline';
@@ -98,7 +100,8 @@ export class Game {
       if (q.hull) this.pipe.scene.add(dup(q.hull));
       if (!/Ink|Pupils/.test(n.name)) this.pipe.heroShadow.add(dup(q.depth));
     });
-    this.world = new Clearing(this.pipe, this.bus, this.seed, this.gray);
+    this.world = new Clearing(this.pipe, this.bus);
+    await inSlices(this.world.build(this.seed, this.gray), (k) => loading?.built(k * 0.95));
     /* everything painted, near and far; nothing of it is saved */ if (import.meta.env.DEV && params.has('coloured')) {
       U.uRevealAll.value = 1;
       this.world.far.brush = this.world.far.all = 60;
@@ -113,6 +116,17 @@ export class Game {
     this.session = new Session(this, this.gray);
     await this.session.load();
     this.pipe.setTime(this.clock);
+    loading?.built(0.97);
+  }
+  /** What the player sees first. Behind the menu the world stands still, so it takes a few steps before: he stands, and everybody is where he belongs. */
+  enter() {
+    const { entry, front } = this.session;
+    if (entry === 'game') return;
+    if (entry === 'title') front.begin();
+    this.rig.paper = front.menu.plan.share;
+    this.rig.snap(this.hero);
+    for (let i = 0; i < 40; i++) this.step(1 / 60);
+    if (entry === 'menu') front.show();
   }
   step(dt: number) {
     const it = this.session.control({ ...this.input.read(dt), ...(this.override ?? {}) }, dt);
@@ -169,7 +183,18 @@ export class Game {
     requestAnimationFrame(loop);
   }
 }
-const game = new Game(document.querySelector('canvas')!, Number(params.get('seed') ?? 11));
-await game.load();
-if (import.meta.env.DEV) (await import('./dev/debug')).install(game);
-game.start();
+/* what cannot run says so on the loading page */ if (loading?.ok !== false)
+  try {
+    /* the code is there */ loading?.built(0);
+    const game = new Game(document.querySelector('canvas')!, Number(params.get('seed') ?? 11));
+    await game.load();
+    game.enter();
+    if (import.meta.env.DEV) (await import('./dev/debug')).install(game);
+    /* the first picture is the slowest, its shaders are made for it: it still belongs to the loading. Not for the tools: the grain of the paper is laid from the first picture on, and theirs are compared to the pixel */ if (game.session.entry !== 'game') game.render();
+    loading?.built(1);
+    loading?.done(game.session.entry === 'game');
+    game.start();
+  } catch (e) {
+    loading?.fail('Sauropod could not be loaded. Please try again in a moment.');
+    throw e;
+  }

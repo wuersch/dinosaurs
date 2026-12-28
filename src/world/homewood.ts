@@ -1,5 +1,6 @@
 import type { Obstacle } from '../hero/hero';
 import { smooth } from '../core/rng';
+import { atOnce, type Work } from '../core/work';
 import { swampland } from './bog';
 import { brook, meadow } from './brook';
 import { cavern } from './cavern';
@@ -13,25 +14,38 @@ import { SPECIES } from './plants';
 import { seg } from './ground';
 import { farShore, pageDist, stays } from './outer';
 import { lineOf, trailDist, wayDist } from './ways';
-import { Sower, type Bed } from './sow';
+import { Sower, type Bed, type Item } from './sow';
 import { homeOut, openness, pondDist } from './terrain';
 const LOW = ['grass', 'flower', 'pebble', 'litter', 'clover'];
 const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
 /** Everything that stands and grows in the world. What is set by hand comes first, then every region is sown, large things before small ones. */
-export function plantAll(seed: number, solid: Obstacle[]) {
+/** in one go, for the tools */ export const plantAll = (seed: number, solid: Obstacle[]) => atOnce(planting(seed, solid));
+export function* planting(seed: number, solid: Obstacle[]): Work<Item[]> {
   const f = new Sower(seed, solid);
   stage(f);
+  yield 0.03;
   furnish(f, false);
+  yield 0.07;
   landmarks(f);
+  yield 0.1;
   farShore(f);
+  yield 0.13;
   homewood(f);
+  yield 0.17;
   wilds(f);
+  yield 0.2;
   swampland(f);
+  yield 0.23;
   cavern(f);
+  yield 0.27;
   brook(f);
+  yield 0.3;
   meadow(f);
+  yield 0.33;
   stones(f);
+  yield 0.37;
   deepwood(f);
+  yield 0.95;
   for (const [x, z, k, yaw] of HIGH.stones) {
     f.set('crag', x, z, k, SPECIES.crag!.tints[0]!, yaw);
     solid.push({ x, z, r: k * 0.8, h: k * 1.4, big: false, push: false });

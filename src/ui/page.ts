@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/rng';
-import { ICONS, MOUTH_KEY, Pen2, type Icon } from './icons';
+import { ICONS, Pen2, type Icon } from './icons';
 /** The sheet on top of the picture: marks over heads, thought bubbles, key caps, sound rings, the white of a fresh page. Drawn anew every frame from what the game asks for; nothing here knows any rules. */
 export class Page {
   readonly el = document.createElement('canvas');
@@ -533,56 +533,5 @@ export class Page {
     const s = size * this.u,
       w = icons.length * s * 1.1;
     icons.forEach((n, i) => this.icon(n, this.W / 2 - w / 2 + s * 0.55 + i * s * 1.1, this.H * y, s));
-  }
-  /** Paused: everything he can do, as a page of pictures. */
-  help(touch: boolean, holdN: number, own: boolean, easy: boolean) {
-    const c = this.c,
-      u = this.u,
-      W = this.W,
-      H = this.H;
-    this.dirty = true;
-    c.save();
-    c.globalAlpha = 0.93;
-    c.fillStyle = '#fbf8f0';
-    c.fillRect(0, 0, W, H);
-    c.restore();
-    const rows: Icon[][] = [
-        ['keyW', 'keyA', 'keyS', 'keyD', 'arrow', 'me'],
-        [touch ? 'hand' : 'mouse', 'up', 'down', 'arrow', 'eyeOpen'],
-        ['keyQ', 'keyE', 'arrow', 'camera'],
-        ['keyC', 'arrow', 'eyeShut'],
-        ['keyShift', 'arrow', 'gallop'],
-        [MOUTH_KEY, 'arrow', 'melon'],
-        ['keyN', 'arrow', 'nome', 'sheet'],
-        ['keyV', 'arrow', own ? 'me' : 'up'],
-        ['keyH', 'arrow', 'roam', 'guide'],
-      ],
-      s = 74 * u;
-    rows.forEach((r, i) => {
-      const x = W / 2 + (i % 2 ? 0.6 : -6.2) * s * 1.12,
-        y = H / 2 + (Math.floor(i / 2) - 2) * s * 1.6;
-      /* left as he likes, or shown the way: the one that holds is framed */ const mode = r[0] === 'keyH' ? (easy ? 3 : 2) : -1;
-      r.forEach((n, j) =>
-        this.icon(n, x + j * s * 1.05 + (mode > 0 && j === 3 ? s * 0.35 : 0), y, s, mode > 0 && j > 1 && j !== mode ? 0.35 : 1),
-      );
-      if (mode > 0) {
-        c.save();
-        c.strokeStyle = '#1b181d';
-        c.lineWidth = 4 * u;
-        c.beginPath();
-        c.ellipse(x + mode * s * 1.05 + (easy ? s * 0.35 : 0), y, s * 0.72, s * 0.68, 0.1, 0, 7);
-        c.stroke();
-        c.restore();
-      }
-      if (r[0] === 'keyN' && holdN > 0) {
-        c.save();
-        c.strokeStyle = '#d9482b';
-        c.lineWidth = 6 * u;
-        c.beginPath();
-        c.arc(x, y, s * 0.68, -1.57, -1.57 + 6.283 * holdN);
-        c.stroke();
-        c.restore();
-      }
-    });
   }
 }

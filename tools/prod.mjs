@@ -27,7 +27,10 @@ p.on('console', (m) => ['error', 'warning'].includes(m.type()) && bad.push(m.tex
 p.on('pageerror', (e) => bad.push(e.message));
 p.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && bad.push(r.status() + ' ' + r.url()));
 await p.goto(`http://127.0.0.1:${srv.address().port}/`);
-await p.waitForTimeout(2000);
+/* from the title: Start, down to him, awake */ await p.waitForSelector('nav button', { timeout: 30000 });
+await p.waitForSelector('#loading', { state: 'detached', timeout: 30000 });
+await p.keyboard.press('Enter');
+await p.waitForTimeout(6500);
 const a = await p.screenshot();
 for (const keys of [['d', 'Shift'], ['w'], ['a', 'Shift'], ['s']]) {
   for (const k of keys) await p.keyboard.down(k);

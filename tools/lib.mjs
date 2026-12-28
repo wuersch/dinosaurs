@@ -5,7 +5,7 @@ export const MOUTH = 'f',
   SNEAK = 'c';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
 /** more for the address, for every tool that opens the game: MORE='&coloured' node tools/ring.mjs */ export const MORE = process.env.MORE ?? '';
-export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false } = {}) {
+export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false, /* the title scene or the menu first, as a player gets them; else straight into the game */ title = false } = {}) {
   const browser = await chromium.launch({
     channel: 'chrome',
     /* HEADLESS=1: no window, for when the screen is locked or asleep; macOS draws none then and the game would stand still */ headless: !!process.env.HEADLESS,
@@ -36,6 +36,7 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady 
     });
   /* the bots think in directions on the screen */ if (!/steer=/.test(query))
     query += (query.includes('?') ? '&' : '?') + 'steer=screen';
+  if (!title) query += '&play';
   await page.goto(url + query + MORE);
   await page
     .waitForFunction((n) => window.dbg?.game.frames > n, steady ? 3 : 2, { timeout: 20000 })

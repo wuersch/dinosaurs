@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Rng, clamp, smooth } from '../core/rng';
+import { part, type Work } from '../core/work';
 import type { Bus } from '../core/events';
 import type { Obstacle } from '../hero/hero';
 import { SPECIES, Pen } from './plants';
@@ -8,7 +9,7 @@ import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMateri
 import type { Pipeline } from '../render/pipeline';
 import { U } from '../render/glsl';
 import { furnish } from './dressing';
-import { TRACKS, plantAll } from './homewood';
+import { TRACKS, planting } from './homewood';
 import { Sower, spot, type Item } from './sow';
 import { caveRock } from './cavern';
 import { LAKE_STEAM, rimNear } from './warmland';
@@ -52,8 +53,8 @@ export class Clearing {
   readonly obstacles: Obstacle[] = [];
   /** everything that was planted, for tools */ items: Item[] = [];
   private batches: Batch[] = [];
-  private pPos: THREE.InstancedBufferAttribute;
-  private pRot: THREE.InstancedBufferAttribute;
+  private pPos!: THREE.InstancedBufferAttribute;
+  private pRot!: THREE.InstancedBufferAttribute;
   private pI = 0;
   /** the first so many are not his own, and stay */ private old = 0;
   private rip = 0;
@@ -62,15 +63,15 @@ export class Clearing {
   constructor(
     private pipe: Pipeline,
     private bus: Bus,
-    seed: number,
-    /** bare shapes on bare ground: the room where the sneaking is tuned */ gray = false,
-  ) {
+  ) {}
+  /** gray: bare shapes on bare ground, the room where the sneaking is tuned */ *build(seed: number, gray = false): Work<void> {
+    const { pipe } = this;
     const add = (m: THREE.Object3D) => {
       m.frustumCulled = false;
       pipe.scene.add(m);
       return m;
     };
-    const terr = buildTerrain();
+    const terr = yield* part(buildTerrain(), 0, 0.6);
     add(new THREE.Mesh(terr, groundMaterial())).renderOrder = 5;
     U.uReveal.value = this.reveal.tex;
     const wm = waterMaterial();
@@ -109,18 +110,22 @@ export class Clearing {
       const f = new Sower(seed, this.obstacles);
       furnish(f, true);
       this.items = f.items;
-      this.plant(seed);
+      yield* this.plant(seed);
       return;
     }
     for (const q of TRACKS) this.mark(this.old++, q.x, q.z, q.yaw, 1);
-    this.items = plantAll(seed, this.obstacles);
+    this.items = yield* part(planting(seed, this.obstacles), 0.62, 0.82);
     buildStream(pipe.scene);
+    yield 0.84;
     caveRock(pipe.scene, pipe.shadowScene);
-    this.plant(seed);
+    yield 0.88;
+    yield* part(this.plant(seed), 0.88, 1);
   }
-  private plant(seed: number) {
-    const { items } = this;
-    for (const [name, sp] of Object.entries(SPECIES)) {
+  private *plant(seed: number): Work<void> {
+    const { items } = this,
+      kinds = Object.entries(SPECIES);
+    for (const [n, [name, sp]] of kinds.entries()) {
+      yield n / kinds.length;
       const all = items.filter((i) => i.s === name);
       for (let v = 0; v < sp.variants; v++)
         this.batch(

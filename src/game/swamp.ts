@@ -1,7 +1,8 @@
+import { readFound, row, type Secret } from './secrets';
 import * as THREE from 'three';
 import type { Game } from '../main';
 import type { Intent } from '../core/input';
-import { flag, num, words, type Part } from '../core/read';
+import { flag, num, type Part } from '../core/read';
 import { DUSK, isNight } from '../core/clock';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/rng';
 import { U } from '../render/glsl';
@@ -41,14 +42,13 @@ export const BOG = {
   tries: 3,
   still: 2.4,
   heronBears: 1.45,
-  secrets: 4,
 };
 /** What is worth remembering between visits. pups: 0 in its trap, 1 swimming behind him, 2 home */
 export interface SwampState {
   entered: boolean;
   pups: number[];
   asked: boolean;
-  found: string[];
+  found: Secret<'swamp'>[];
   nets: number;
   dunks: number;
 }
@@ -67,7 +67,7 @@ export const SWAMP_PART: Part<SwampState> = {
       entered: flag(s.entered, false),
       pups: TRAPS.map((_, i) => (pups[i] === 1 || pups[i] === 2 ? pups[i] : 0)),
       asked: flag(s.asked, false),
-      found: words(s.found),
+      found: readFound('swamp', s.found),
       nets: num(s.nets, 0),
       dunks: num(s.dunks, 0),
     };
@@ -572,7 +572,7 @@ export class Swamp implements Region {
   get watched() {
     return this.inside > 0.5 && !this.man.blind && this.man.dist(this.h.g.hero.pos.x, this.h.g.hero.pos.z) < 17;
   }
-  private find(id: string) {
+  private find(id: Secret<'swamp'>) {
     const S = this.h.S.swamp;
     if (S.found.includes(id)) return;
     S.found.push(id);
@@ -1445,7 +1445,7 @@ export class Swamp implements Region {
       pg.bubble(
         'found',
         this.crowned ? above.clone().add(V(0, 1.75, 0)) : above,
-        Array.from({ length: BOG.secrets }, (_, q) => (q < S.found.length ? 'star' : 'slot') as Icon),
+        row('swamp', S.found),
         dt,
         true,
         40,

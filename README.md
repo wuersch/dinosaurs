@@ -43,7 +43,7 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | A |
 | Turn camera | Q/E, or hold the right mouse button and drag | Shoulder buttons |
 | Switch to directions on the screen and back | V | |
-| Menu | Space or Esc (then H for the easy game with more hints, or hold N to start over) | |
+| Menu | Space or Esc; in it the arrows and Enter, or the mouse. H for the easy game with more hints | |
 
 Only in the dev version (`npm run dev`):
 

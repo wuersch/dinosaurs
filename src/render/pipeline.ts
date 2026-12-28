@@ -70,6 +70,8 @@ export class Pipeline {
   readonly lamps = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0));
   /** light that lies over the finished picture, hidden by what stands before it */ lights: { scene: THREE.Scene; depth: THREE.IUniform; wash: THREE.IUniform; ink: THREE.IUniform } | null = null;
   scale = 1;
+  /** the menu's paper: where it begins, in parts of the width from the left, and how much of it there is. 9: none */ readonly margin = new THREE.Vector2(9, 0);
+  /** where its words stand: middle and half size, in parts of the picture. The drawing is fainter there */ readonly words = new THREE.Vector4(0, 0, 1, 1);
   stats = { calls: 0, tris: 0 };
   constructor(readonly r: THREE.WebGLRenderer) {
     r.autoClear = false;
@@ -123,15 +125,17 @@ export class Pipeline {
       uCold: { value: this.cold },
       uView: { value: 0 },
       uGrain: { value: 1 },
+      uMargin: { value: this.margin },
+      uWords: { value: this.words },
     };
-    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6]; uniform float uCold[6];
+    const paper = /* glsl */ `uniform sampler2D tWash,tInk,tBlur; uniform vec4 uPaperT; uniform vec3 uPaper,uInkC,uGlaze,uDeep; uniform float uGlazeAmt,uDeepAmt,uView,uGrain; uniform vec4 uLamp[6]; uniform float uCold[6]; uniform vec2 uMargin; uniform vec4 uWords; float bare=0.;
       /* the sheet travels with the ground under the focus point; zoom crossfades octaves of the same grain */
       float grain(vec2 px){float a=0.; float lz=log2(uPaperT.z), f=fract(lz); for(int i=0;i<2;i++){float s=exp2(-lz+floor(lz)+float(i)); vec2 u=(px*s+uPaperT.xy*exp2(floor(lz)+float(i))); vec4 q=texture(uNoise,vec3(u/ 210.,.37)); vec4 q2=texture(uNoise,vec3(u.yx/ 97.,.81)); a+=(q.g*.62+q2.g*.38+(q.a-.5)*.35)*(i==0?1.-f:f);} return a;}
       vec3 finish(vec3 od,float ink,vec2 px,float hero){float k=1080./uRes.y; float g=mix(.5,grain(px*k),uGrain), gx=mix(.5,grain((px+vec2(1.2,1.2)/k)*k),uGrain); float rel=(gx-g);
         float D=dot(od,vec3(.333)); od*=1.+(.5-g)*1.05*smoothstep(.02,.35,D)*(1.-.35*smoothstep(.8,1.6,D)); /* granulation: pigment settles in the valleys */
         /* firelight is where the night wash was lifted off again, in three hard-edged steps: ember orange at the flame, then ochre, then barely warm */
         float lamp=0., hot=0., cold=0., lit=0.; vec4 bl=texture(uNoise,vec3(px*k/900.,.6)); for(int i=0;i<6;i++) if(uLamp[i].w>0.){ float q=length((px-uLamp[i].xy)*vec2(1.,1.5))/uLamp[i].z+(bl.b-.5)*.5+(g-.5)*.16; lamp=max(lamp,uLamp[i].w*(.55*smoothstep(1.04,.92,q)+.45*smoothstep(.62,.50,q))); hot=max(hot,uLamp[i].w*smoothstep(.25,.17,q)); cold=max(cold,uCold[i]*uLamp[i].w*smoothstep(1.15,.10,q+(bl.r-.5)*.9+(bl.a-.5)*.5)*1.1); lit=max(lit,uLamp[i].w*(.34*smoothstep(1.30,1.16,q)+.34*smoothstep(1.02,.90,q)+.32*smoothstep(.76,.64,q))); }
-        float night=uCave*(1.-lit)*(1.-.42*hero); hot*=1.-cold; lamp*=1.-.8*cold;
+        float night=uCave*(1.-lit)*(1.-.42*hero)*(1.-bare); hot*=1.-cold; lamp*=1.-.8*cold; /* no light falls on the menu's paper */ hot*=1.-bare; lamp*=1.-bare; cold*=1.-bare;
         float dk=smoothstep(.18,.75,D); od+=(-log(max(uGlaze,.02))*uGlazeAmt*(1.-.55*dk)*(1.-.92*lamp)-log(max(uDeep,.02))*uDeepAmt*dk*(1.-.75*hero)*(1.-.7*lamp))*(.8+.4*g)-log(vec3(1.,.86,.58))*lamp*mix(.30,.75,smoothstep(.6,1.,lamp))*(1.-.6*hero)-log(vec3(1.,.74,.42))*hot*.55*(1.-.8*hero);
         od+=-log(vec3(.115,.140,.200))*night*(.82+.36*g)-log(vec3(.52,.90,.84))*cold*.62*(1.-.5*hero); /* the page turned over: ink all over, and lines scratched out of it */ vec3 inkc=mix(uInkC,vec3(.44,.50,.58),smoothstep(.45,.85,night)*(1.-hero));
         vec3 c=mix(uPaper,vec3(1.,.97,.90),lamp*.8)*exp(-od)*(1.+rel*.27); float dry=smoothstep(.30,.46,g+ink*.62); return mix(c,inkc,ink*mix(.80,1.,dry)*.97);}`;
@@ -145,6 +149,13 @@ export class Pipeline {
         float rim=clamp((L-Lb)*2.6,-.35,1.); od*=1.+rim*.85;                                /* pigment pools where a wash ends */
         od+=max(B.rgb-od,0.)*(mix(.13,.05,hero)+.30*smoothstep(.10,.5,B.a)*(1.-hero)*smoothstep(.42,.6,I.b))*(.4+1.2*I.g);                                  /* and bleeds a little past it */
         float halo=smoothstep(.02,.42,B.a)*(1.-smoothstep(.2,.6,hero)); od*=1.-.62*halo;      /* the hero is always given some bare paper */
+        if(uMargin.x<2.){ /* the menu's paper: the colour draws back from it in three washes, the drawing stays. He keeps his colour */
+          vec4 n1=texture(uNoise,vec3(vUv.y*1.15*vec2(.31,1.),.23+uMargin.x*.12)), n2=texture(uNoise,vec3(px/k/520.,.61)), n3=texture(uNoise,vec3(px/k/90.,.17));
+          float e=(vUv.x-uMargin.x)*uRes.x/uRes.y+(n1.b-.5)*.16+(n2.b-.5)*.10+(n3.a-.5)*.012;
+          bare=(.30*smoothstep(-.050,-.045,e)+.32*smoothstep(-.026,-.022,e)+.38*smoothstep(-.003,.002,e))*(1.-hero);
+          od*=(1.+.30*smoothstep(-.11,-.052,e)*(1.-smoothstep(-.052,-.046,e))*(1.-hero))*(1.-bare);
+          vec2 w=abs(vUv-uWords.xy)/uWords.zw; float q=pow(pow(w.x,4.)+pow(w.y,4.),.25);
+          I.r*=mix(1.,.82*mix(.20,1.,smoothstep(.85,1.35,q)),bare); }
         o=vec4(finish(od,I.r,px,hero),1.); if(uView>.5&&uView<1.5)o=texture(tWash,vUv); if(uView>1.5)o=vec4(vec3(I.r),1.);}`,
       cu,
     );

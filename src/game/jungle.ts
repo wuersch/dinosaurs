@@ -936,7 +936,7 @@ export class Jungle implements Region {
       pg = this.s.page,
       at = (T: number, t: number) => T - dt < t && T >= t;
     if (this.intro >= 0) {
-      this.intro += dt;
+      /* behind the title he sleeps for as long as nobody calls him */ if (!this.s.waiting) this.intro += dt;
       const t = this.intro;
       this.zz -= dt;
       if (t < 2.4 && this.zz < 0) {

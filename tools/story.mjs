@@ -95,7 +95,7 @@ const loads = async () => {
       dbg.story.noSave();
       localStorage.setItem('sauropod.save', s);
     }, JSON.stringify(s));
-    await page.goto(page.url().replace(/\?.*/, '?steer=screen'));
+    await page.goto(page.url().replace(/\?.*/, '?play&steer=screen'));
     await page.waitForFunction(() => window.dbg?.game.frames > 2);
     const r = await page.evaluate((N) => {
       const g = dbg.game,

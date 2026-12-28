@@ -16,7 +16,7 @@ const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, ca
       dbg.story.noSave();
       localStorage.setItem('sauropod.save', s);
     }, s);
-    await page.goto(page.url().replace(/\?.*/, '?steer=screen'));
+    await page.goto(page.url().replace(/\?.*/, '?play&steer=screen'));
     await page.waitForFunction(() => window.dbg?.game.frames > 2);
   },
   look = () =>

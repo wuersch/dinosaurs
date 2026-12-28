@@ -1,6 +1,7 @@
+import { readFound, row, type Secret } from './secrets';
 import * as THREE from 'three';
 import type { Intent } from '../core/input';
-import { flag, num, one, words, type Part } from '../core/read';
+import { flag, num, one, type Part } from '../core/read';
 import { clamp, damp, smooth, wrapAngle } from '../core/rng';
 import { PICTURES, U_SEEN } from '../render/materials';
 import { U } from '../render/glsl';
@@ -47,7 +48,6 @@ export const DEN = {
   /** a head this high on the wall is a monster */ monster: 7.6,
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
-  secrets: 4,
   /** seconds in the light of the fire without getting a picture right until he is told how */ lost: 20,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
@@ -63,7 +63,7 @@ export interface CavesState {
   /** hours the egg has lain there */ warm: number;
   /** the kitten likes him */ cat: boolean;
   seen: boolean;
-  found: string[];
+  found: Secret<'caves'>[];
 }
 export const CAVES_PART: Part<CavesState> = {
   fresh: () => ({
@@ -90,7 +90,7 @@ export const CAVES_PART: Part<CavesState> = {
     warm: num(s.warm, 0),
     cat: flag(s.cat, false),
     seen: flag(s.seen, false),
-    /* a bat on his head was one of them, until the bats went: older saves still have it, and it would count as a star */ found: words(s.found).filter((q) => q !== 'bats'),
+    found: readFound('caves', s.found),
   }),
 };
 const POSES = poses as Shape[],
@@ -425,7 +425,7 @@ export class Caves implements Region {
       },
     };
   }
-  private find(id: string) {
+  private find(id: Secret<'caves'>) {
     if (this.S.found.includes(id)) return;
     this.S.found.push(id);
     this.counts.secrets++;
@@ -1225,7 +1225,7 @@ export class Caves implements Region {
       pg.bubble(
         'found-c',
         this.h.above,
-        Array.from({ length: DEN.secrets }, (_, q) => (q < S.found.length ? 'star' : 'slot') as Icon),
+        row('caves', S.found),
         dt,
         true,
         40,

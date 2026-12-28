@@ -5,9 +5,17 @@ import { openness } from './world/terrain';
 import { seesHim } from './world/stone';
 import { beside } from './world/face';
 /** how far the picture can be turned */ const TURN = 0.65;
+/** degrees, up and down */ const LENS = 27,
+  /** the title scene: from the south, 10 m up. The painted patch round the nest is left of the middle and whole */ TITLE = {
+    from: new THREE.Vector3(3.6, 10.4, 20),
+    at: new THREE.Vector3(4.2, 0, -1.4),
+    lens: 32,
+    patch: { x: 0.4, z: 0.7, r: 6.9 },
+  },
+  /** seconds from there down to him */ GLIDE = 3.8;
 /** Composes like an illustrator: hero low in frame, room where he is heading, back and up when he scouts. */
 export class Rig {
-  readonly cam = new THREE.PerspectiveCamera(27, 16 / 9, 0.4, 120);
+  readonly cam = new THREE.PerspectiveCamera(LENS, 16 / 9, 0.4, 120);
   readonly focus = new THREE.Vector3();
   yaw = 0;
   private yawT = 0;
@@ -28,6 +36,73 @@ export class Rig {
   private tiltS = 0;
   /** degrees by which it then looks up past him, so that he stands low in the picture: for something high */ rise = 0;
   private riseS = 0;
+  /** 1 the title scene .. 0 the game */ high = 0;
+  /** on the way down */ gliding = false;
+  /** the share of the picture on the right that the menu's paper takes */ paper = 0.3;
+  private aside = 0;
+  /** the whole picture moved to the left, by a share of its width, and seen from a little further off, so that he fits beside the menu */ shift(to: number) {
+    if (to === this.aside && !to) return;
+    this.aside = to;
+    const s = 1 + to * 3.4,
+      W = innerWidth,
+      H = innerHeight;
+    if (to) this.cam.setViewOffset(W, H, W * (to * s - (s - 1) / 2), (-H * (s - 1)) / 2, W * s, H * s);
+    else this.cam.clearViewOffset();
+  }
+  private view = { of: '', from: new THREE.Vector3(), at: new THREE.Vector3(), lens: LENS };
+  /** From where the title scene is seen in a window of this shape: further back and wider the less room the menu leaves, so that the patch is never cut off. */
+  private title() {
+    const c = this.cam,
+      v = this.view,
+      of = `${c.aspect.toFixed(3)} ${this.paper.toFixed(3)}`;
+    if (v.of === of) return v;
+    v.of = of;
+    const { x, z, r } = TITLE.patch,
+      q = new THREE.Vector3(),
+      left = -0.96,
+      right = 1 - 2 * this.paper - 0.05;
+    for (let k = 0; k <= 1; k += 0.04) {
+      v.lens = c.fov = TITLE.lens + 20 * k;
+      v.at.copy(TITLE.at);
+      v.from.copy(TITLE.from).sub(TITLE.at).multiplyScalar(1 + 0.8 * k).add(TITLE.at);
+      c.position.copy(v.from);
+      c.lookAt(v.at);
+      c.updateProjectionMatrix();
+      c.updateMatrixWorld();
+      let a = 9,
+        b = -9;
+      for (let i = 0; i < 24; i++) {
+        q.set(x + r * Math.cos(i * 0.2618), 0, z + r * Math.sin(i * 0.2618)).project(c);
+        a = Math.min(a, q.x);
+        b = Math.max(b, q.x);
+      }
+      if (b - a > right - left && k < 0.98) continue;
+      const over = Math.max(b - right, Math.min(0, a - left));
+      v.from.x += (over * 2 * r) / (b - a);
+      v.at.x += (over * 2 * r) / (b - a);
+      break;
+    }
+    return v;
+  }
+  private look = new THREE.Vector3();
+  /** The way between the title scene and the game: one movement, slow at both ends. */
+  private descend(dt: number) {
+    if (this.gliding) this.high = Math.max(0, this.high - dt / GLIDE);
+    const { cam } = this,
+      k = this.high * this.high * this.high * (this.high * (this.high * 6 - 15) + 10);
+    if (!this.high) {
+      this.gliding = false;
+      cam.fov = LENS;
+    } else {
+      const from = this.look.copy(cam.position).clone(),
+        v = this.title();
+      cam.fov = lerp(LENS, v.lens, k);
+      cam.position.copy(from).lerp(v.from, k);
+      this.focus.lerp(this.look.copy(v.at), k);
+      cam.lookAt(this.focus);
+    }
+    cam.updateProjectionMatrix();
+  }
   snap(h: Hero) {
     this.fx.x = h.pos.x;
     this.fz.x = h.pos.z;
@@ -94,5 +169,6 @@ export class Rig {
     this.cam.position.set(...from(held));
     this.cam.lookAt(this.focus);
     if (this.riseS > 0.01) this.cam.rotateX(this.riseS * (Math.PI / 180));
+    if (this.high > 0) this.descend(dt);
   }
 }
