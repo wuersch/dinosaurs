@@ -48,7 +48,7 @@ export class Menu {
       share = clamp((innerHeight * 0.0575 * need) / innerWidth, 0.3, 0.46);
     return { share, size: Math.min(innerHeight * 0.0575, (innerWidth * 0.46) / need) };
   }
-  /** where the words stand, in parts of the window: middle and half size */ readonly box = { x: 0, y: 0, w: 0, h: 0 };
+  /** where the words stand, in parts of the window: middle and half size, and how high a capital is */ readonly box = { x: 0, y: 0, w: 0, h: 0, cap: 0 };
   show(s: Sheet, sel = 0) {
     this.sheet = s;
     this.sel = sel;
@@ -121,7 +121,7 @@ export class Menu {
     this.el.append(...this.buttons);
     if (this.sheet.stars) {
       const { found, of } = this.sheet.stars,
-        t = `${found}/${of}`,
+        t = `Secrets ${found}/${of}`,
         s = size * 0.62,
         p = document.createElement('p');
       p.style.cssText = `margin:${size * 0.5}px 0 0 ${pad * 0.8}px`;
@@ -146,6 +146,7 @@ export class Menu {
       y: 1 - (r.top + r.bottom) / 2 / innerHeight,
       w: r.width / 2 / innerWidth,
       h: r.height / 2 / innerHeight,
+      cap: size / innerHeight,
     });
   }
   private mark() {
