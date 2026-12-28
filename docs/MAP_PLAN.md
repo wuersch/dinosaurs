@@ -488,7 +488,38 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from where the signpost stood (14.4, -46.4; removed on 2026-12-27) is not stuck there.
 8. **At the very end, two fresh testers** play the plain game from the gate with the bread, without the pointer and without knowing where the cave is (user, 2026-12-27). They must have seen nothing of the conversation with the user, nor this plan or CLAUDE.md: a subagent started in this project gets those by itself, so they have to be started outside it. Reported is how long each needed and what led them.
 
-After run 7, DESIGN needs its paragraphs on the gap of 26 m, the short way down, the forager and the boulder rewritten; each run changes the lines that it makes untrue.
+**Built on 2026-12-28, waiting for the user's review.**
+
+**As it was done**
+- **The jungle is open** from the nest to the outer line, the stream trail with it. The old lanes only steer the planting.
+- **Where the world ends, the drawing runs out** (user), in the west, the south and the east between swamp and warm ground. He gets slower, halts and slides along. Villagers give up 6 m before it and lose sight of him there.
+- **The ring:** a stone stands in every slit he almost fits through, and in the joint of the south ridge.
+- **The fisherman's fire** stood under leaves on the outer line, so only its glow showed. It burns on the open sand now.
+- **Old saves** that wake in a stone on the former short way down go to the pool under the fall.
+
+| Done when | Result |
+|---|---|
+| 1. Border with nothing to see | 0 m in the jungle. 22 m are left in the hall, at the cave mouth and on the warm ground, untouched by this run |
+| 2. `reach` | Passes |
+| 3. `cheat`, new cases | All shut: the ring from 12 sides, eight things in the camp from outside, the mountain's foot from six places |
+| 4. 40 chases | Nobody stuck for more than 3 s: he at most 2.1, a chaser 0. The friend is at most 3.8 m away, and waits at the shore when it goes into the swamp. The whole camp reaches the swamp |
+| 5. `slice`, `reserve` | Complete from a new save, every step. Frame time at most 11.3 ms (camp's edge), 7.2 to 8.2 at the page's end |
+| 6. Trees in the east | Solid |
+| 7. Stream trail | 224 pushes, never held by something unseen; a fresh tester walked it to the waterfall without getting stuck |
+| 8. Fresh testers | Played, but **none of four found the cave**, see below |
+
+**What differs from the plan**
+| Plan | Done | Why |
+|---|---|---|
+| Rock step, trunks and dead cypresses at the outer edge (U) | The page runs out; cypresses only on the swamp's far shore | A ring of things round the world bothers more than a border (user) |
+| Border with nothing to see 0 m | The page's end counts as a kind of its own | It is meant to be seen as the end |
+| Two testers | Four | The first two were told the controls wrongly |
+
+**The testers.** Four sessions outside the project, the bread in his mouth, no pointer. Nobody reached the hungry one in 150 to 194 s of play. Two went back into the camp, whose fires show in the first picture, and lost the bread there. Two followed the worn way past the nest into the swamp and were netted. On 2026-12-27 two testers still found the cave after 40 and 90 s, but at least one of them knew parts of the conversation. The drum at the picture's edge was taken for a cup or for the village.
+What they thought was at the edge of the world, asked openly: the part of the drawing that nobody has finished yet; quiet, a little lonely, rather beautiful. Three of them ran on against it for 6 to 12 s and missed a sign that it ends there.
+
+**Open:** at the foot of the warm ground (about 53 to 69, -80) the forest runs against a ledge that looks like flat sand from there. He stops for no visible reason and his feet sink in.
+
 
 ### Later, not in these runs
 - **The bushes in the camp** (user, 2026-12-28): the hiding places (`COVERS`) look unnatural, since nearly all of them are the same round wreath standing alone on bare sand. Show variants first.

@@ -56,6 +56,13 @@ Before the caves: warm sand and cool grey granite, much bare paper; the stream b
 
 From outside the hall is dark up to the foot of its back wall, and the dark arrives together with the colour at the mouth. No paper shows between floor and wall.
 
+## Where the page ends
+In the west, the south and the east between swamp and warm ground (user, 2026-12-28).
+- The paint gets thin and stops in an uneven line, never straight. Behind it nothing is coloured in any more, wherever he walks.
+- Plants and trees go on as ink outlines, sparser and sparser, with thinner lines. Then bare paper.
+- No row of things along it: a ring of trunks or rocks round the world looks worse than no border at all.
+- Not where something real ends the land: the mountain, the rock face, the swamp's far shore.
+
 ## Rock of the mountain
 - **Laid down in beds,** thick and thin by turns, never level: they lean and sag. Thin beds are soft, lie further back and are rust; thick ones stand out with a rounded rim. Every bed breaks off along its own line. No even steps.
 - **Three washes with hard edges:** bare paper to sand in the light, cool granite on the far side, umber where rock hangs over rock. What lies flat is dusty and pale, with a little lichen.
