@@ -57,10 +57,7 @@ export function controls(q: { /** steered from his point of view, not by the scr
       head: 'Mouth',
       or: q.touch ? 'or Enter' : 'or click, or Enter',
       rows: [
-        { keys: k('mouth'), does: 'take, put down, give' },
-        { keys: [], does: 'hold the key: eat' },
-        { keys: [], does: 'in the nest: lie down' },
-        /* the wig and the friend are for the player to find (user, 2026-12-28); the game shows the key when it is time */ { keys: [], does: 'and more, as you will see' },
+        /* no more than that: what it does where is for the player to find (user, 2026-12-28) */ { keys: k('mouth'), does: 'interact with things' },
       ],
     },
     {
