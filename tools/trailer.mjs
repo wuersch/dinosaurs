@@ -438,6 +438,7 @@ if (mode === 'film' || mode === 'cut') {
       film,
     ]).toString(),
   );
+  /* the cover, where a video does not work */ ff('-ss', '2.4', '-i', `${out}/shots/wash.mp4`, '-frames:v', '1', `${out}/cover.png`);
   /* two pictures a second, in order */ ff(
     '-i',
     film,
