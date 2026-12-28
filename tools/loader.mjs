@@ -1,6 +1,6 @@
 // The loading picture: the game itself paints him with a long neck, and his head and the fruit. index.html gets the pictures at build time (vite.config.js).
-// Run again after a change to his model, his paint or his line. usage: loader [--k=1.5 pictures' pixels for one of the loading page's units] [--q=0.8]   (the dev server must run)
-import { open, mkdirSync, writeFileSync } from './lib.mjs';
+// Run again after a change to his model, his paint or his line; check says when it was forgotten. usage: loader [--check: paint him, store nothing, and say whether he still looks like the stored pictures; exits with 1 if not] [--k=1.5 pictures' pixels for one of the loading page's units] [--q=0.8]   (the dev server must run)
+import { open, mkdirSync, readFileSync, writeFileSync } from './lib.mjs';
 const arg = (n, d) => Number(process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d),
   K = arg('k', 1.5),
   Q = arg('q', 0.8),
@@ -8,7 +8,12 @@ const arg = (n, d) => Number(process.argv.find((a) => a.startsWith(`--${n}=`))?.
   /** the loading page's units for a metre */ UNIT = 105,
   /** how much longer the neck gets, metres */ LONG = 6.6;
 process.env.HEADLESS ??= '1';
-const { browser, page, errors } = await open({ w: 2400, h: 1350, query: '?new&skip' });
+const { browser, page, errors } = await open({
+  w: 2400,
+  h: 1350,
+  query: '?new&skip',
+  /* the same start every time, or he blinks */ steady: true,
+});
 /* eats: once more, with the fruit in his mouth as the game holds it and his eyes shut; of that only the head is kept */
 const paint = (page, eats) =>
   page.evaluate(
@@ -419,11 +424,58 @@ const paint = (page, eats) =>
   );
 const out = await paint(page, false);
 await page.reload();
-await page.waitForFunction(() => window.dbg?.game.frames > 2);
+await page.waitForFunction(() => window.dbg?.game.frames > 3);
 const bite = await paint(page, true);
 out.pics.bite = bite.pics.head;
 out.at.bite = bite.at.head;
 const dir = 'src/ui/loading';
+if (process.argv.includes('--check')) {
+  const at = readFileSync(`${dir}/at.json`, 'utf8').trim() === JSON.stringify(out.at),
+    seen = [];
+  for (const [n, p] of Object.entries(out.pics))
+    seen.push([
+      n,
+      await page.evaluate(
+        async (two) => {
+          const [a, b] = await Promise.all(
+            two.map(async (d) => {
+              const i = new Image();
+              i.src = 'data:image/webp;base64,' + d;
+              await i.decode();
+              const c = document.createElement('canvas');
+              c.width = i.width;
+              c.height = i.height;
+              const q = c.getContext('2d');
+              q.fillStyle = '#fff';
+              q.fillRect(0, 0, c.width, c.height);
+              q.drawImage(i, 0, 0);
+              return q.getImageData(0, 0, c.width, c.height);
+            }),
+          );
+          if (a.width !== b.width || a.height !== b.height) return { size: [a.width, a.height, b.width, b.height] };
+          let sum = 0,
+            most = 0,
+            clear = 0;
+          for (let i = 0; i < a.data.length; i += 4) {
+            const d = Math.max(...[0, 1, 2].map((e) => Math.abs(a.data[i + e] - b.data[i + e])));
+            sum += d;
+            most = Math.max(most, d);
+            if (d > 24) clear++;
+          }
+          const n = a.data.length / 4;
+          return { mean: +(sum / n).toFixed(3), most, clear: +((100 * clear) / n).toFixed(3) };
+        },
+        [readFileSync(`${dir}/${n}.webp`).toString('base64'), p.data],
+      ),
+    ]);
+  /* two runs on one machine agree to the pixel; the little that is let through is for another graphics card or browser */
+  const off = seen.filter(([, d]) => d.size || d.mean > 0.05 || d.clear > 0.01);
+  if (!at) off.push(['at.json', 'measures differ']);
+  if (errors.length) off.push(['errors', errors.slice(0, 3)]);
+  console.log(off.length ? 'he looks different now: ' + JSON.stringify(Object.fromEntries(off)) : 'as stored');
+  await browser.close();
+  process.exit(off.length ? 1 : 0);
+}
 mkdirSync(dir, { recursive: true });
 mkdirSync('captures', { recursive: true });
 writeFileSync('captures/loader.png', Buffer.from(out.debug, 'base64'));

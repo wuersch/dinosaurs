@@ -62,9 +62,9 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
     return sc;
   };
   const say = (why) => { if (dead) return; dead = true; el.removeAttribute('role'); el.setAttribute('aria-label', why); const p = document.createElement('p'); p.textContent = why; el.append(p); };
-  const loop = (t) => {
+  const stretch = (t) => {
     if (!el.isConnected) return;
-    requestAnimationFrame(loop);
+    requestAnimationFrame(stretch);
     const to = dead ? seen : share(), dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
     /* it follows quickly, but in one movement */ seen += (to - seen) * (1 - Math.exp(-dt * 12)); if (to - seen < 0.004) seen = to;
     if (seen !== drawn) { draw(drawn = seen); el.setAttribute('aria-valuenow', Math.round(seen * 100)); }
@@ -82,7 +82,7 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
   };
   draw(0);
   addEventListener('resize', () => { drawn = -1; });
-  requestAnimationFrame(loop);
+  requestAnimationFrame(stretch);
   if (!gl) return say('This browser can’t show the game. Please try a current Chrome, Firefox or Safari.');
   /* the script itself did not arrive */ addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) say('The game couldn’t be loaded. Please check your internet connection and reload the page.'); }, true);
   for (const [name, size] of Object.entries(FILES)) {

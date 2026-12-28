@@ -1,6 +1,7 @@
 // Everything that can be checked without playing: the rules, the tables, saves, and the same game twice. Exits with 1 if something is wrong. About 20 s.
-// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
+// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock|loader] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { MORE, URL_, readFileSync, writeFileSync } from './lib.mjs';
 import { madeWith, rockKey } from './rockkey.mjs';
@@ -8,6 +9,14 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
   accept = process.argv.includes('--accept'),
   root = new URL('..', import.meta.url),
   src = (f) => readFileSync(new URL(f, root), 'utf8');
+/* the loading page's pictures of him: painted anew beside everything else, and compared */ const painted =
+  !only || only === 'loader'
+    ? new Promise((r) =>
+        execFile(process.execPath, ['tools/loader.mjs', '--check'], { cwd: root, env: { ...process.env, HEADLESS: '1' }, timeout: 90000 }, (e, o, f) =>
+          r([!e, (o + f).trim().slice(-600)]),
+        ),
+      )
+    : null;
 let bad = 0;
 const ok = (name, good, seen = '') => {
   if (!good) bad++;
@@ -528,6 +537,7 @@ const all = {
 /* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
   ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
   ok('wall.bin fits face.ts (else: node tools/rock.mjs --of=wall)', madeWith('wall') === rockKey('wall'));
+all.loader = async () => ok('the dinosaur on the loading page is the one in the game (else: node tools/loader.mjs)', ...(await painted));
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));
   process.exit(1);
