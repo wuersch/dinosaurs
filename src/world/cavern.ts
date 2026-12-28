@@ -171,48 +171,38 @@ const KIND: Record<string, Species> = {
     },
   },
   // the only tree up here has had a hard life and leans on it
-  juniper: {
+  /* two stand on the way to the caves, both in one picture: one bows to the side, the other stands upright, forks and carries its crown in tiers */ juniper: {
     look: { stiff: 0.9, tall: 4, veins: 0, hull: 1.1, lean: -1 },
     variants: 2,
     radius: 0.45,
     tints: [16],
-    build: (P, r) => {
+    build: (P, r, v) => {
       const s = r.next() < 0.5 ? -1 : 1,
-        c: P3[] = [
-          [0, -0.4, 0],
-          [0.1 * s, 0.4, 0],
-          [0.5 * s, 1.2, 0.1],
-          [0.35 * s, 2.0, 0],
-          [0.9 * s, 2.8, -0.1],
-          [1.7 * s, 3.2, 0],
-        ];
-      P.tube(c, [0.5, 0.34, 0.25, 0.2, 0.13, 0.03], 11, 16, 2, r.next(), 0.3);
-      P.tube(
-        [
-          [0.45 * s, 1.4, 0.05],
-          [-0.3 * s, 2.0, 0.1],
-          [-0.9 * s, 2.1, 0.1],
-        ],
-        [0.13, 0.08, 0.02],
-        7,
-        16,
-        2,
-        r.next(),
-      );
-      for (const [x, y, R] of [
-        [1.7 * s, 3.3, 0.8],
-        [0.9 * s, 3.2, 0.65],
-        [-0.95 * s, 2.3, 0.55],
-        [2.4 * s, 3.0, 0.5],
-      ] as const)
+        /* each limb: its line, its thickness, how round it is */ limbs: [P3[], number[], number][] = v
+          ? [
+              [[[0, -0.4, 0], [-0.12 * s, 0.4, 0], [0.12 * s, 1.1, 0.05], [-0.1 * s, 1.9, 0], [0.1 * s, 2.9, 0.1], [-0.15 * s, 3.9, 0.05]], [0.56, 0.4, 0.3, 0.22, 0.13, 0.03], 11],
+              [[[0.1 * s, 1.0, 0.05], [0.65 * s, 1.5, 0.25], [0.95 * s, 2.2, 0.3], [1.35 * s, 2.5, 0.35]], [0.2, 0.15, 0.1, 0.03], 8],
+              [[[-0.08 * s, 1.8, 0], [-0.6 * s, 2.3, -0.3], [-0.85 * s, 2.9, -0.35]], [0.13, 0.09, 0.03], 7],
+              [[[-0.05 * s, 0.75, 0], [-0.55 * s, 1.0, 0.2], [-0.75 * s, 0.9, 0.25]], [0.12, 0.06, 0.01], 6],
+            ]
+          : [
+              [[[0, -0.4, 0], [0.1 * s, 0.4, 0], [0.5 * s, 1.2, 0.1], [0.35 * s, 2.0, 0], [0.9 * s, 2.8, -0.1], [1.7 * s, 3.2, 0]], [0.5, 0.34, 0.25, 0.2, 0.13, 0.03], 11],
+              [[[0.45 * s, 1.4, 0.05], [-0.3 * s, 2.0, 0.1], [-0.9 * s, 2.1, 0.1]], [0.13, 0.08, 0.02], 7],
+            ],
+        /* its crown: flat cushions, x, y, z, radius */ crown: [number, number, number, number][] = v
+          ? [[-0.15, 4.0, 0.05, 0.6], [0.25, 3.45, 0.2, 0.75], [1.35, 2.6, 0.35, 0.75], [-0.9, 3.0, -0.35, 0.7]]
+          : [[1.7, 3.3, 0, 0.8], [0.9, 3.2, 0, 0.65], [-0.95, 2.3, 0, 0.55], [2.4, 3.0, 0, 0.5]];
+      limbs.forEach(([c, w, seg], i) => P.tube(c, w, seg, 16, 2, r.next(), i ? 0 : 0.3));
+      for (const [cx, y, z, R] of crown)
         for (let k = 0; k < 16; k++) {
           const a = k * 2.4,
+            x = cx * s,
             d = R * Math.sqrt(k / 16);
           P.blade(
             [
-              [x + Math.cos(a) * d * 0.4, y - 0.1, Math.sin(a) * d * 0.4],
-              [x + Math.cos(a) * d * 0.9, y + 0.2, Math.sin(a) * d * 0.8],
-              [x + Math.cos(a) * (d + 0.25), y + 0.12, Math.sin(a) * (d + 0.2)],
+              [x + Math.cos(a) * d * 0.4, y - 0.1, z + Math.sin(a) * d * 0.4],
+              [x + Math.cos(a) * d * 0.9, y + 0.2, z + Math.sin(a) * d * 0.8],
+              [x + Math.cos(a) * (d + 0.25), y + 0.12, z + Math.sin(a) * (d + 0.2)],
             ],
             [0.05, 0.17, 0.01],
             [-Math.sin(a), 0, Math.cos(a)],

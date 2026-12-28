@@ -129,6 +129,7 @@ export class Clearing {
           new Rng(seed + v * 31 + name.length * 7),
           name === 'log' ? 0 : 1,
           sp.look.stiff < 0.6 && sp.look.tall < 5 && name !== 'flame',
+          v,
         );
     }
   }
@@ -136,7 +137,7 @@ export class Clearing {
     sp: {
       hides?: boolean;
       look: Parameters<typeof plantMaterials>[0];
-      build: (P: Pen, r: Rng) => void;
+      build: (P: Pen, r: Rng, v: number) => void;
       radius: number;
       push?: boolean;
       still?: boolean; float?: boolean;
@@ -145,10 +146,11 @@ export class Clearing {
     r: Rng,
     sway: number,
     brush: boolean,
+    v: number,
   ) {
     if (!it.length) return;
     const P = new Pen();
-    sp.build(P, r);
+    sp.build(P, r, v);
     const g = P.build(),
       n = it.length,
       pos = new Float32Array(n * 4),

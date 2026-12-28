@@ -292,7 +292,7 @@ export interface Species {
   /** thin enough for him to lean over and walk through */ push?: boolean;
   /** made by somebody, and low, or a liana: it neither shrinks nor fades when it stands before him. Things lie and hang on it */ still?: boolean;
   /** lies on the swamp's water instead of standing on its ground */ float?: boolean;
-  build: (P: Pen, r: Rng) => void;
+  /** v: which of its shapes, for a kind of which two stand side by side */ build: (P: Pen, r: Rng, v: number) => void;
   tints: readonly number[];
 }
 /** Adding a plant = adding an entry here and a line in clearing.ts. */
