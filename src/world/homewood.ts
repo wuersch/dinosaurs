@@ -1,4 +1,3 @@
-import type { Obstacle } from '../hero/hero';
 import { smooth } from '../core/rng';
 import { atOnce, type Work } from '../core/work';
 import { swampland } from './bog';
@@ -12,7 +11,7 @@ import { LOOT } from '../game/layout';
 import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
 import { BROODED, EGG } from './marsh';
 import { SPECIES } from './plants';
-import { seg } from './ground';
+import { seg, type Obstacle } from './ground';
 import { farShore, pageDist, stays } from './outer';
 import { lineOf, trailDist, wayDist } from './ways';
 import { Sower, clump, type Bed, type Item } from './sow';

@@ -1,6 +1,5 @@
 import { clamp, lerp, smooth } from '../core/rng';
-import type { Obstacle } from '../hero/hero';
-import { noise2, seg } from './ground';
+import { noise2, seg, type Obstacle } from './ground';
 import { FOOT, highDist } from './high';
 import { noise3, type Body } from './rock';
 import type { Item } from './sow';

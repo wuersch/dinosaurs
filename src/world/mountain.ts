@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { packed } from '../core/loading';
 import { clamp, lerp } from '../core/rng';
-import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
-import { type P2 } from './ground';
+import { type P2, type Obstacle } from './ground';
 import { heightAt } from './terrain';
 import { faceBodies } from './face';
 import { rockMaterial, rockShade } from '../render/materials';

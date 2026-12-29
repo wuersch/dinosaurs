@@ -6,6 +6,7 @@ import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
 import { pageEnd } from '../world/outer';
 import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain';
+import type { Obstacle } from '../world/ground';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Where the page ends he stops, looks out and turns his head back (user, 2026-12-28). Seconds: looks out until, has turned back at, is done at */
@@ -53,18 +54,6 @@ interface Foot {
   hop: number;
 }
 
-/** big: he stops at it when he walks into its middle. push: he leans on it and it gives way. */
-export interface Obstacle {
-  x: number;
-  z: number;
-  r: number;
-  big: boolean;
-  push: boolean;
-  tall?: boolean;
-  /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number;
-  /** in his way only: people pass */ his?: boolean;
-  /** somebody who sits there: everybody goes round him, only he is not in his own way */ who?: object;
-}
 const REPLANT = 0.66,
   REACH = 1.1; // how far a planted foot may trail its hip, and how far a leg may stretch
 const BODY = 0.88;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Rng, clamp, smooth } from '../core/rng';
 import { part, type Work } from '../core/work';
 import type { Bus } from '../core/events';
-import type { Obstacle } from '../hero/hero';
+import type { Obstacle } from './ground';
 import { SPECIES, Pen } from './plants';
 import { heightAt, openness, pondDist, buildTerrain, buildBog, depthAt, Reveal } from './terrain';
 import { plantMaterials, groundMaterial, waterMaterial, bogMaterial, printMaterial } from '../render/materials';
@@ -48,6 +48,7 @@ interface Batch {
   still: boolean;
   awake: boolean;
 }
+/** The whole world he walks through: ground, water and everything planted, what is solid, where colour has come to, and what is drawn of it. */
 export class World {
   readonly reveal = new Reveal();
   readonly obstacles: Obstacle[] = [];

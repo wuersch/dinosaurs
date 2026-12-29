@@ -15,6 +15,18 @@ export interface Ground {
   ): number;
   /** where he can walk in it and on the way to it: metres to the edge, negative inside */ edge(x: number, z: number): number;
 }
+/** Something solid in the world. big: he stops at it when he walks into its middle. push: he leans on it and it gives way. */
+export interface Obstacle {
+  x: number;
+  z: number;
+  r: number;
+  big: boolean;
+  push: boolean;
+  tall?: boolean;
+  /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number;
+  /** in his way only: people pass */ his?: boolean;
+  /** somebody who sits there: everybody goes round him, only he is not in his own way */ who?: object;
+}
 /** metres from a point to the line between two others */
 export const seg = (x: number, z: number, a: P2, b: P2) => {
   const dx = b.x - a.x,

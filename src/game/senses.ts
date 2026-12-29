@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
-import type { Hero, Obstacle } from '../hero/hero';
+import type { Hero } from '../hero/hero';
+import type { Obstacle } from '../world/ground';
 import { heightAt } from '../world/terrain';
 import { clamp } from '../core/rng';
 import type { Cover } from './layout';

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Obstacle } from '../hero/hero';
+import type { Obstacle } from '../world/ground';
 import type { Intent } from '../core/input';
 import { flag, num, nums, one, words, type Part } from '../core/read';
 import { Rng, clamp, damp, smooth } from '../core/rng';

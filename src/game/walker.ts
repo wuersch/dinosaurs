@@ -1,4 +1,4 @@
-import type { Obstacle } from '../hero/hero';
+import type { Obstacle } from '../world/ground';
 import { heightAt } from '../world/terrain';
 import { damp, wrapAngle, clamp } from '../core/rng';
 interface P2 {

@@ -1,5 +1,5 @@
 import type { Bus } from '../core/events';
-import type { Obstacle } from '../hero/hero';
+import type { Obstacle } from '../world/ground';
 import { Walker } from './walker';
 import { BOWL, LINK, NODE, type Node as N } from '../world/lines';
 function route(from: { x: number; z: number }, to: N): { x: number; z: number }[] {

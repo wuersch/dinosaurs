@@ -1,5 +1,6 @@
 import type { Bus } from '../core/events';
-import type { Hero, Obstacle } from '../hero/hero';
+import type { Hero } from '../hero/hero';
+import type { Obstacle } from '../world/ground';
 import { clamp, damp, wrapAngle, type Rng, smooth } from '../core/rng';
 import { STOVE, type Person, type Stop } from './layout';
 import { Senses, type Sight } from './senses';

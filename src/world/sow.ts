@@ -1,4 +1,4 @@
-import type { Obstacle } from '../hero/hero';
+import type { Obstacle } from './ground';
 import { Rng, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 /** One thing that stands or lies on the ground. */
