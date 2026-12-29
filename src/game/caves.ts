@@ -133,10 +133,11 @@ const POKES = [
     { x: PLUG.x - 3.4, z: PLUG.z + 0.1 },
     { x: PLUG.x - 2.8, z: PLUG.z + 2.1 },
   ],
-  MATS = [-1.5, 0, 1.5].map((o) => ({
-    x: FIRE.x - 5.9 + 0.35 * Math.abs(o),
-    z: FIRE.z - 1.0 - o,
-  }));
+  /** each where he likes it, and turned as he likes it: not a row, and none before another. The smallest one is nearest to the fire */ MATS = [
+    { x: 16.6, z: -98.0, yaw: Math.PI + 0.3 },
+    { x: 15.7, z: -96.2, yaw: Math.PI - 0.12 },
+    { x: 17.9, z: -95.8, yaw: Math.PI - 0.42 },
+  ];
 /** Their father. He paints what he sees, and he sees very little. */
 const PAINTER: Person = {
   id: 'painter',
@@ -596,6 +597,7 @@ export class Caves implements Region {
         /* not behind his back: along the wall, between him and his picture, one hop there, and round the fire to the mats */ x =
           clamp(p.x, 15, 22),
         way = [{ x: x + 4.6, z: -104.2 }, { x: x - 0.6, z: -104.9 }, { x: Math.min(x - 4.4, 14.4), z: -100.6 }, MATS[i]!];
+      /* behind the two who sit there already */ if (i === 2) way[2] = { x: 14.0, z: -94.8 };
       if (!come) k.leg = 0;
       const to = come ? way[k.leg]! : POKES[i]!,
         dx = to.x - k.x,
@@ -633,7 +635,7 @@ export class Caves implements Region {
         return;
       }
       const awake = !S.told || (i === 2 && !this.cosy);
-      turn(S.told && awake && Math.hypot(p.x - k.x, p.z - k.z) < 7 ? Math.atan2(p.x - k.x, p.z - k.z) : Math.PI);
+      turn(S.told && awake && Math.hypot(p.x - k.x, p.z - k.z) < 7 ? Math.atan2(p.x - k.x, p.z - k.z) : MATS[i]!.yaw);
       k.act = awake ? 'sit' : 'sleep';
     });
   }
@@ -929,10 +931,18 @@ export class Caves implements Region {
         dz = z - c.z,
         d = Math.hypot(dx, dz);
       if (d < 0.12) return true;
-      const q = Math.min(d, v * dt);
-      c.x += (dx / d) * q;
-      c.z += (dz / d) * q;
-      c.yaw = wrapAngle(c.yaw + wrapAngle(Math.atan2(dx, dz) - c.yaw) * (1 - Math.exp(-9 * dt)));
+      let a = Math.atan2(dx, dz);
+      const q = Math.min(d, v * dt),
+        /* the fire: how far ahead, and how far to the side */ fx = FIRE.x - c.x,
+        fz = FIRE.z - c.z,
+        on = (fx * dx + fz * dz) / d,
+        by = (fx * dz - fz * dx) / d,
+        F = Math.hypot(fx, fz);
+      /* round it, along the edge of its stones and a little more */ if (on > 0 && on < d && Math.abs(by) < 2.1)
+        a = Math.atan2(fx, fz) - (Math.sign(by) || 1) * Math.asin(clamp(2.1 / Math.max(F, 2.1)));
+      c.x += Math.sin(a) * q;
+      c.z += Math.cos(a) * q;
+      c.yaw = wrapAngle(c.yaw + wrapAngle(a - c.yaw) * (1 - Math.exp(-9 * dt)));
       return false;
     };
     const set = (m: CatMode) => {
@@ -989,7 +999,7 @@ export class Caves implements Region {
         /* home to its toy; later to him; and in the end to somebody small enough */ const bed = MATS[2]!,
           small = this.S.cat && this.S.told && (this.cosy || Math.hypot(p.x - bed.x, p.z - bed.z) < 7);
         const h = small
-          ? { x: bed.x + 0.75, z: bed.z + 0.15 }
+          ? /* behind him, seen from the fire's side: its head would hide him */ { x: bed.x + 0.55, z: bed.z - 1.15 }
           : this.S.cat
             ? {
                 x: p.x - 1.9 * Math.cos(this.h.g.hero.yaw),
