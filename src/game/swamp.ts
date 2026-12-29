@@ -578,16 +578,9 @@ export class Swamp implements Region {
     return this.inside > 0.5 && !this.man.blind && this.man.dist(this.h.g.hero.pos.x, this.h.g.hero.pos.z) < 17;
   }
   private find(id: Secret<'swamp'>) {
-    const S = this.h.S.swamp;
-    if (S.found.includes(id)) return;
-    S.found.push(id);
+    if (!this.h.secret(this.h.S.swamp.found, id)) return;
     this.counts.secrets++;
     this.won4 = 6;
-    this.h.g.bus.emit('secret.found', { id });
-    this.h.step('secret ' + id);
-    const p = this.h.g.hero.headPos;
-    for (let i = 0; i < 4; i++) this.h.page.puff('star', V(p.x + (i - 1.5) * 0.4, p.y + 0.3, p.z), 1 + i * 0.25);
-    this.h.save();
   }
   // ---------------------------------------------------------------- his hands on the keys
   steer(it: Intent, dt: number): Intent {

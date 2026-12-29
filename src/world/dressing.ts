@@ -9,7 +9,7 @@ import { bareAt, rockEdge } from './stone';
 import { streamDist } from './stream';
 import { shoreDist } from './outer';
 import { trailDist } from './ways';
-import { SMALL, type Sower } from './sow';
+import { SMALL, clump, type Sower } from './sow';
 /** kinds that need room round them */ export const TREES = ['bigtree', 'treefern', 'youngfern', 'rock', 'cycad'];
 const LEAFY = ['fern', 'broadleaf', 'cycad', 'youngfern', 'treefern'],
   TALL = ['treefern', 'youngfern', 'cycad', 'bigtree'],
@@ -252,8 +252,7 @@ export function wilds(f: Sower) {
         ok: (x, z, s) => (belt(x, z) && woods(s, x, z) ? ok(x, z, tendedEdge(x, z, false), openness(x, z)) : 0),
         put: (s, x, z, k) => big(f, s, x, z, k, false),
       }),
-    wild = (o: number) => 1 - smooth(0.02, 0.4, o),
-    clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
+    wild = (o: number) => 1 - smooth(0.02, 0.4, o);
   sow(
     ['treefern', 'bigtree', 'youngfern', 'youngfern', 'cycad', 'treefern'],
     142,

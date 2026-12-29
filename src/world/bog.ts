@@ -6,7 +6,7 @@ import { EMBERS, JAM, SLAB, SWAMP, TO_SWAMP } from './lines';
 import { wayDist } from './ways';
 import { dry as offStream } from './dressing';
 import { bywayEdge } from './stone';
-import { SMALL, type Bed, type Sower } from './sow';
+import { SMALL, clump, type Bed, type Sower } from './sow';
 type P3 = [number, number, number];
 /** Bulrushes that hide him; with the numbers the eyes need. Height is above the ground they stand on. */
 export const RUSHES = [at(-4.6, 7.0), at(-5.6, -3.6), at(6.6, -5.4), at(-10.6, 13.6)].map((p) => ({
@@ -889,8 +889,7 @@ export function swampland(f: Sower) {
   solid.push({ x: CROC.x, z: CROC.z - 0.2, r: 1.45, big: true, push: false, h: 1.8 });
   // big shapes, then middling, then small, with bare water between
   const rim = (d: number) => smooth(1.0, 0.45, d) * smooth(-0.05, 0.1, d),
-    dry = (d: number) => smooth(0.12, -0.12, d),
-    clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
+    dry = (d: number) => smooth(0.12, -0.12, d);
   sow('bulrush', 2, 0.82, 0.6, [0.55, 0.9], (d, z, x) => rim(d) * clump(x, z, 0.45) * (z > 10 ? 0.4 : 1), 2.2);
   sow('umbrella', 1, 0.161, 1.3, [0.7, 1.25], (d, z, x) => (d < 0.6 ? 1 : 0) * clump(x + 4, z, 0.4) * (z > 9 ? 0.5 : 1), 2.4);
   sow('knees', 19, 0.0708, 1.0, [0.7, 1.5], (d, _z, x) => (d < 0.4 ? 0.5 + 0.2 * Math.sin(x) : 0), 2.0);

@@ -1,5 +1,5 @@
 import type { Obstacle } from '../hero/hero';
-import { Rng } from '../core/rng';
+import { Rng, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 /** One thing that stands or lies on the ground. */
 export interface Item {
@@ -23,6 +23,8 @@ const CELL = 2,
     return h ^ (h >>> 15);
   },
   word = (s: string) => [...s].reduce((h, c) => mix(h, c.charCodeAt(0)), 7);
+/** 0..1, for what stands in groups with gaps between them; f: how close the groups are */
+export const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
 /** The dice of one spot: the same place, the same throw. */
 export const spot = (x: number, z: number, what = '', seed = 0) =>
   new Rng(mix(mix(mix(word(what), seed), Math.round(x * 100)), Math.round(z * 100)));

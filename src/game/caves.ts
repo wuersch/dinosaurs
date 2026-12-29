@@ -454,15 +454,9 @@ export class Caves implements Region {
     };
   }
   private find(id: Secret<'caves'>) {
-    if (this.S.found.includes(id)) return;
-    this.S.found.push(id);
+    if (!this.h.secret(this.S.found, id)) return;
     this.counts.secrets++;
     this.won = 6;
-    this.h.g.bus.emit('secret.found', { id });
-    this.h.step('secret ' + id);
-    const p = this.h.g.hero.headPos;
-    for (let i = 0; i < 4; i++) this.h.page.puff('star', V(p.x + (i - 1.5) * 0.4, p.y + 0.3, p.z), 1 + i * 0.25);
-    this.h.save();
   }
   private get near() {
     const p = this.h.g.hero.pos;

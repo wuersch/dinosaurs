@@ -15,10 +15,9 @@ import { SPECIES } from './plants';
 import { seg } from './ground';
 import { farShore, pageDist, stays } from './outer';
 import { lineOf, trailDist, wayDist } from './ways';
-import { Sower, type Bed, type Item } from './sow';
+import { Sower, clump, type Bed, type Item } from './sow';
 import { homeOut, openness, pondDist } from './terrain';
 const LOW = ['grass', 'flower', 'pebble', 'litter', 'clover'];
-const clump = (x: number, z: number, f: number) => smooth(0.45, 0.7, 0.5 + 0.5 * Math.sin(x * f + 1) * Math.cos(z * f * 1.3 + 2));
 /** Everything that stands and grows in the world. What is set by hand comes first, then every region is sown, large things before small ones. */
 /** in one go, for the tools */ export const plantAll = (seed: number, solid: Obstacle[]) => atOnce(planting(seed, solid));
 export function* planting(seed: number, solid: Obstacle[]): Work<Item[]> {

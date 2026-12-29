@@ -204,6 +204,17 @@ export class Session {
     this.g.bus.emit('quest.step', { step: name });
     if (!this.steps.includes(name)) this.steps.push(name);
   }
+  /** A secret is found: written down, four stars over his head, and saved. False if he had it already. */
+  secret<T extends string>(found: T[], id: T) {
+    if (found.includes(id)) return false;
+    found.push(id);
+    this.g.bus.emit('secret.found', { id });
+    this.step('secret ' + id);
+    const p = this.g.hero.headPos;
+    for (let i = 0; i < 4; i++) this.page.puff('star', new THREE.Vector3(p.x + (i - 1.5) * 0.4, p.y + 0.3, p.z), 1 + i * 0.25);
+    this.save();
+    return true;
+  }
   /** what the player has already done once */ knows(k: string) {
     return this.S.learn.includes(k);
   }
