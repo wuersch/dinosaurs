@@ -16,12 +16,13 @@ const PAGES = [
   ],
   BACK = [{ id: 'back', text: 'Back' }],
   AA = [2, 4] as const,
-  /** word for word from the user, 2026-12-28 */ CREDITS: Credits = {
+  /** word for word from the user, 2026-12-28; Emily's second line 2026-12-29 */ CREDITS: Credits = {
     lines: [
       { what: 'Game Director', who: ['Michael'] },
       { what: 'Concept Art', who: ['Gemini'] },
       { what: 'Development', who: ['Claude Opus'] },
       { what: 'Planning & Review', who: ['Claude Fable, Claude Opus'] },
+      { what: 'Scientific Advisor', who: ['Emily'] },
       { what: 'Testers', who: ['Claudine, Emily, Sarah', 'and many Claudes who had never seen it before'] },
       { what: 'Made with', who: ['Three.js, TypeScript, Vite'] },
     ],
