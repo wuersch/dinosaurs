@@ -7,11 +7,20 @@
 
 A browser game about a weary young sauropod who is far too big to be sneaky, and convinced he is sneaky anyway. It is real-time 3D, drawn to look like an ink-and-watercolour picture book.
 
+He can't sleep, because the camp drums. So he sets out to do something about it. It takes 5 to 20 minutes.
+
 **[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and a mouse or touchpad)
+
+Tested on desktop Chrome on one MacBook Air (M4). An iPad needs a keyboard. The menu is in English, the game itself has no words.
 
 ![The hero standing in his nest in the jungle](docs/stage.png)
 
 **Status:** in development. There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. There is no sound yet.
+
+| | |
+|---|---|
+| ![Hidden in the reeds of the camp, but for his neck](docs/view_camp.jpg) | ![Up to his neck in the swamp](docs/view_swamp.jpg) |
+| ![His shadow on the painted wall of the cave](docs/view_hall.jpg) | ![The warm ground, and the volcano behind it](docs/view_warm_ground.jpg) |
 
 ## What works today
 
@@ -27,7 +36,7 @@ It is meant as a small open-world stealth comedy: pilfer food from cavemen, wear
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) and a browser with WebGL2.
+You need [Node.js](https://nodejs.org), 22.18 or later in version 22, or 23.6 and up, and a browser with WebGL2. The scripts in `tools/` also need Google Chrome, and rebuilding the models needs [Blender](https://www.blender.org).
 
 ```sh
 npm ci
@@ -66,6 +75,10 @@ The edge smoothing lasts until the page is reloaded.
 
 TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants, rock and terrain are generated in code. The characters and the inside of the caves are modelled and rigged by Blender scripts, `blender/build_*.py`. The [concept drawing](docs/concept/hero.png) the hero is modelled on was generated with Google's Gemini.
 
+| The drawing | The hero in the game |
+|---|---|
+| ![The concept drawing of the hero](docs/concept/hero.png) | ![The hero in the game, standing in his nest](docs/view_hero.jpg) |
+
 The ink is drawn inside each surface rather than added by an edge filter, and paint is treated as pigment density, so overlapping washes darken like real watercolour. The [art bible](docs/ART_BIBLE.md) explains how a frame is painted.
 
 | Folder | Contents |
@@ -76,6 +89,17 @@ The ink is drawn inside each surface rather than added by an edge filter, and pa
 | `docs/` | [Brief](docs/BRIEF.md), [design](docs/DESIGN.md), [art bible](docs/ART_BIBLE.md), [progress](docs/PROGRESS.md) |
 
 The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md), along with what is still open.
+
+## Who made it
+
+Michael directed; Claude wrote the code, planned and reviewed. The first commit is from 24 December 2026, and six days later the story could be played to its end. The record is all here, in reading order:
+
+1. [The brief](docs/BRIEF.md)
+2. [The working rules](CLAUDE.md) Claude follows
+3. [A survey](docs/MAP_SURVEY.md) of what was wrong with the world, and [the plan](docs/MAP_PLAN.md) that came of it, run by run
+4. [Reviews by fresh eyes](docs/reviews/TRIAGE.md), and what became of them
+5. [The choices](docs/survey/README.md), in pictures
+6. [The review before publishing](docs/REVIEW.md)
 
 ## Licence
 
