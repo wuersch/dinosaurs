@@ -464,6 +464,14 @@ export class Puppet {
         rate = 20;
         break;
       }
+      /* no, and no again: his hands on his hips */ case 'scold':
+        both('arm', 0.2, 0, 0.75);
+        both('fore', -0.3, 0, -1.5);
+        P.chest = [-0.05, 0, 0.03 * S(t * 5.2)];
+        head = [0.06, 0.5 * S(t * 5.2) * clamp((t - 0.35) / 0.3), 0];
+        /* the inner ends of the brows down */ frown = -0.65;
+        mouth = [0.9, 0.25, 1];
+        break;
       /* something in his right hand, before him */ case 'carry':
         P.arm_R = [-0.75, 0.35, -0.05];
         P.fore_R = [-0.95, 0.3, 0];

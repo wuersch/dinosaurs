@@ -50,6 +50,10 @@ export const DEN = {
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
   /** seconds in the light of the fire without getting a picture right until he is told how */ lost: 20,
+  /** their father has a word with whoever comes this near and is to be seen, m, and for so many seconds */ scold: 10,
+  no: 3.2,
+  /** he goes to the wall all the same once a shadow has been on it for so long, or somebody in the hall */ sees: 3,
+  tires: 15,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
 };
@@ -145,6 +149,7 @@ const PAINTER: Person = {
   day: [],
   night: [],
 };
+/** with the children, to one side of them, and not in front of the one they poke */ const FATHER = { x: PLUG.x - 5.9, z: PLUG.z + 1.4 };
 /** He is not on guard. He is hungry, and he has sat down where the way is narrow. */
 const HUNGRY: Person = {
   id: 'hungry',
@@ -204,6 +209,12 @@ export class Caves implements Region {
   private fin = -1;
   private paintT = 9;
   private lost = 0;
+  /** the father before he goes to the wall: seconds he has been shaking his head, how long there has been a shadow, and somebody in the hall */ private home = {
+    on: false,
+    no: -1,
+    shade: 0,
+    hall: 0,
+  };
   private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
   private kids: {
     b: Body;
@@ -331,7 +342,8 @@ export class Caves implements Region {
     this.tale = -1;
     this.fin = -1;
     this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9, leg: 3 }));
-    Object.assign(this.artist, this.S.poses || this.S.told ? { x: 16.5, z: WALL + 1.3 } : { x: PLUG.x - 5.4, z: PLUG.z + 1.4 });
+    this.home = { on: !this.S.poses && !this.S.told, no: -1, shade: 0, hall: 0 };
+    Object.assign(this.artist, this.home.on ? FATHER : { x: 16.5, z: WALL + 1.3 });
     const h = this.h.g.hero.pos;
     this.dark = darkAt(h.x, h.z);
     U_SEEN.value = this.S.seen ? 1 : 0;
@@ -839,16 +851,7 @@ export class Caves implements Region {
       a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;
       return;
     }
-    /* he has had enough of the shouting himself, and here comes a neck like a brush */ if (
-      this.S.poses === 0 &&
-      this.dark < 0.5 &&
-      a.x > 28
-    ) {
-      a.act = (this.h.g.time * 0.4) % 1 < 0.6 ? 'alarm' : 'shrug';
-      a.yaw = 1.5;
-      a.v = 0;
-      return;
-    }
+    if (this.home.on && this.scolds(dt)) return;
     const me = this.shade.on ? this.outline() : null;
     let k = 0;
     /* whoever stands at the wall has a small one, and the old man goes on waiting */ if (me && this.shade.size >= DEN.grand) {
@@ -883,6 +886,35 @@ export class Caves implements Region {
       this.h.step('great picture');
     }
     this.h.save();
+  }
+  /** He shouts at the children, and they do not listen. Whoever comes near gets a no from him too; then he sees that neck on the wall, and it is like a brush. */
+  private scolds(dt: number) {
+    const a = this.artist,
+      q = this.home,
+      p = this.h.g.hero.pos,
+      turn = (to: number) => (a.yaw = wrapAngle(a.yaw + wrapAngle(to - a.yaw) * (1 - Math.exp(-8 * dt))));
+    a.v = 0;
+    if (this.dark > 0.5) {
+      q.hall += dt;
+      if (this.shade.on) q.shade += dt;
+    }
+    if (q.no >= 0) q.no += dt;
+    else if (this.dark > 0.5 && Math.hypot(p.x - a.x, p.z - a.z) < DEN.scold) {
+      const v = V(a.x, FLOOR + 1, a.z).project(this.h.g.rig.cam);
+      if (Math.abs(v.x) < 0.75 && Math.abs(v.y) < 0.75 && v.z < 1) q.no = 0;
+    }
+    if (q.no > DEN.no || (q.no < 0 && (q.shade > DEN.sees || q.hall > DEN.tires))) {
+      q.on = false;
+      return false;
+    }
+    if (q.no >= 0) {
+      turn(Math.atan2(p.x - a.x, p.z - a.z));
+      a.act = 'scold';
+    } else {
+      turn(Math.atan2(POKES[1]!.x - a.x, POKES[1]!.z - a.z));
+      a.act = (this.h.g.time * 0.4) % 1 < 0.6 ? 'alarm' : 'shrug';
+    }
+    return true;
   }
   /** A shadow that moves is prey. */
   private kitten(dt: number) {
@@ -1295,7 +1327,7 @@ export class Caves implements Region {
           false,
           56,
         );
-      else if (S.poses < 3) {
+      /* he has no eye for the wall yet */ else if (S.poses < 3 && !this.home.on) {
         const want = POSES[S.poses]!,
           spot = SPOTS[S.poses]!,
           me = this.shade.on && da < 14 && this.paintT > 3 ? this.outline() : null,
