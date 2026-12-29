@@ -1,4 +1,4 @@
-import { clamp, lerp, smooth } from '../core/rng';
+import { lerp, smooth } from '../core/rng';
 import { inside, noise2, seg, type Ground, type P2 } from './ground';
 import {
   BARE,
@@ -221,4 +221,3 @@ export const ROCK: Ground = {
   open: (x, z, k) => (k <= 0 ? 0 : Math.max(bareAt(x, z), 0.42 * lawnAt(x, z))),
   edge: rockEdge,
 };
-export const share = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
