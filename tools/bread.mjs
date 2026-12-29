@@ -17,7 +17,7 @@ const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('
   WINDOW = C(-14.4, 0.9);
 let got = 0,
   caught = 0;
-for (let i = 0; i < N; i++) {
+for (let i = +arg("first", 0); i < +arg("first", 0) + N; i++) {
   await page.evaluate(
     ([x, z, hat, hour, i]) => {
       const s = dbg.story;
@@ -33,12 +33,16 @@ for (let i = 0; i < N; i++) {
   );
   await wait(400);
   const t0 = (await see()).t,
-    over = (s) => s.s.caught > 0 || s.t - t0 > 150,
+    over = (s) => s.s.caught > 0 || s.t - t0 > 220,
     go = async (p) => {
       /* where one looks before the next stretch: is anybody there who could see it */ if (hush)
-        for (let k = 0; k < 60; k++) {
-          const s = await see();
-          if (over(s) || !s.s.men.some((m) => ['sweeper', 'cook'].includes(m.id) && (m.sus > 0.08 || (Math.hypot(m.x - p[0], m.z - p[1]) < 11 && Math.cos(Math.atan2(p[0] - m.x, p[1] - m.z) - m.yaw) > 0.2)))) break;
+        for (let k = 0; k < 200; k++) {
+          const s = await see(),
+            /* how near he stands to the stretch ahead */ off = (m) => {
+              const dx = p[0] - s.x, dz = p[1] - s.z, q = Math.max(0, Math.min(1, ((m.x - s.x) * dx + (m.z - s.z) * dz) / (dx * dx + dz * dz)));
+              return Math.hypot(s.x + dx * q - m.x, s.z + dz * q - m.z);
+            };
+          if (over(s) || !s.s.men.some((m) => ['sweeper', 'cook'].includes(m.id) && (m.sus > 0.08 || off(m) < 4.5 || (Math.hypot(m.x - p[0], m.z - p[1]) < 11 && Math.cos(Math.atan2(p[0] - m.x, p[1] - m.z) - m.yaw) > 0.2)))) break;
           await b.wait(80);
         }
       return b.goto(...p, { near: 0.9, max: 14 / RATE, sneak: hush, until: over });

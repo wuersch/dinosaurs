@@ -10,7 +10,8 @@ import { SHORE, CAMP } from '../world/lines';
 export const RULES = {
   range: 14,
   nightRange: 7.5,
-  notice: 0.72,
+  notice: 0.45,
+  /** how much of that is left when he sneaks or stands still */ sly: 0.32,
   forget: 0.2,
   curious: 0.34,
   run: 4.1,
@@ -351,7 +352,7 @@ export class Caveman extends Watcher {
       const gain =
         (past ? 0 : v) *
         odd *
-        (c.speed > 3 ? 1.35 : c.speed < 0.2 ? 0.6 : c.speed < 1.4 ? 0.55 : 1) *
+        (c.speed > 3 ? 1.35 : c.speed < 1.4 ? R.sly : 1) *
         (c.busy ? 1.4 : 1) *
         (this.wary > 0 ? 1.5 : 1) *
         R.notice;
