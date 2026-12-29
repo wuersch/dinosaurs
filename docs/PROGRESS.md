@@ -1,6 +1,6 @@
 # Progress
 
-**State (2026-12-28, branch `dev`):** the game plays from waking up to the ending. The map rework is built up to run 7 (`MAP_PLAN.md`); the gameplay run is done (2026-12-29) and the user has played it through; next are his findings (`FINDINGS_PLAN.md`). Ideas are in `concept/BACKLOG.md`, old reports in `HISTORY.md`.
+**State (2026-12-29, branch `dev`):** the game plays from waking up to the ending. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
 
 Branches: `dev` is where the work happens, `main` is live. `main` still holds the first clearing only (2026-12-24).
 
@@ -13,6 +13,7 @@ Branches: `dev` is where the work happens, `main` is live. `main` still holds th
 | `/?new=title` | fresh save, from the title on; this is where Start over leads |
 | `/?skip` | no intro and no menu |
 | `/?play` | no menu; the tools use it |
+| `/?steer=screen` | the keys walk in directions on the screen, as after V; the tools use it |
 | `/?gray` | gray room (dev only) |
 | `/?seed=` | another planting |
 | `/?rate=2` | double speed (dev only) |
@@ -93,7 +94,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Measuring and making**
 | Tool | What it does |
 |---|---|
-| `reserve` | What a frame really costs at 19 spots. `--at=home,camp` for some, `--hour=22` for the night, `--compare` for draw range and anti-aliasing |
+| `reserve` | What a frame really costs at 21 spots. `--at=home,camp` for some, `--hour=22` for the night, `--compare` for draw range and anti-aliasing |
 | `perf`, `soak` | Frame times while playing; 30 real minutes against a built copy |
 | `shimmer`, `slide` | Flicker of far lines; paper grain stays on the ground |
 | `sheet` | The rule that changes the size of the picture, no browser |
@@ -105,19 +106,18 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 `lib`, `bot`, `bog`, `den` and `rockkey` are parts of other tools.
 
 ## Good to know
-- Run one tool at a time, or two. On 2026-12-25 the MacBook Air went down with three playthroughs at once. More than two also make the bot late and the numbers wrong.
+- One game window at a time, headless ones included. The MacBook Air went down with three playthroughs at once on 2026-12-25 and with two on 2026-12-29. More than one also makes the bot late and the numbers wrong.
 - A laptop that falls asleep makes long tools look as if they hang: put `caffeinate -ims` before them.
 - An edit in `src` reloads every page on the dev server, also a running test. To compare with another version, give it a server of its own: `git worktree`, `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 - Two `shots` of the same code are not the same to the pixel, `exact` is.
 - The bot sometimes prints STUCK and goes on. How often it is caught varies from run to run on the same code.
-- The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line. `check` paints him anew each time and fails when he no longer looks like the stored pictures. `captures/loader.png` shows him with the whole neck.
+- The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line. `check` paints him anew each time and fails when he no longer looks like the stored pictures.
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
 - Models and rock: the build also stores them packed as `.glb.gz` and `.bin.gz` (`vite.config.js`), `src/core/loading.ts` unpacks them and falls back to the plain file.
 - Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `world.ts` therefore only changes how they are drawn.
 - Formatting, without adding a dependency: `npx prettier@3.10.3 --print-width 130 --single-quote --no-config --write "src/**/*.ts" "tools/*.mjs"`. `git config blame.ignoreRevsFile .git-blame-ignore-revs` lets `git blame` look past the commit that did it to everything.
 
 ## Open
-- **The stored trace proves nothing** until the gameplay run records it anew. What that run has to settle is listed in `MAP_PLAN.md`, "For the gameplay run".
 - **Nobody new has played the whole chain in one go.** Of the four testers after run 7 none found the cave; the user leaves the way there as it is.
 - **Not tested:** a real iPad, a real touchpad (a two-finger swipe may make the browser go back a page), Linux, any machine but one M4.
 - **Frame time (2026-12-28):** the slowest spot 12.3 ms by day; at night 11.5 ms, and 15.3 ms on a laptop warm from measuring. The limit is 16.7.
