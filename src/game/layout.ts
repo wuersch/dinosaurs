@@ -137,7 +137,7 @@ export const FURNITURE = [
   F('pit', -6.8, -6.6, 2, 0, 0.6),
   F('boulder', 6.7, 13.5, -0.5, 2.7, 0.9),
   F('boulder', 12.4, 9.4, 0.4, 1.7, 0.8),
-  F('bones', -13.8, -8.6, 0.8, 0, 1.0),
+  F('bones', -12.2, -8.8, 0.8, 0, 1.0),
   F('stool', -2.4, 1.6, 0.5, 0, 0.35),
   F('stool', 2.4, 1.9, 1.2, 0, 0.35),
   /* one way in, as wide as one man: gateposts, and rocks in every gap beside them */ F('boulder', 7.5, 12.9, 1.1, 2.5, 0.8),

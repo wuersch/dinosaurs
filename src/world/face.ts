@@ -184,8 +184,13 @@ export const face = (): Body => {
     },
   };
 };
-/** what stops him: a row of bodies along its foot */
-export const faceBodies = (): Obstacle[] => FOOT.flatMap((_, i) => (i % 2 || S[i]! < 3 ? [] : [{ ...place(S[i]!, Math.max(0, jut(S[i]!, 2)) - 0.55), r: 0.95, big: true, push: false }]));
+/** What stops him: a row of bodies along its foot. Where the wall juts out they stand further out, and a second one stays at the foot: else he could come from above into the rock behind the first */
+export const faceBodies = (): Obstacle[] =>
+  FOOT.flatMap((_, i) => {
+    if (i % 2 || S[i]! < 3) return [];
+    const out = Math.max(0, jut(S[i]!, 2));
+    return (out > 0.1 ? [out, 0] : [out]).map((e) => ({ ...place(S[i]!, e - 0.55), r: 0.95, big: true, push: false }));
+  });
 /** Nothing grows out of the rock: whether it stands in the face, or on it */
 export const inFace = (i: Pick<Item, 'x' | 'z'>, room: number) => {
   const { s, e } = along(i.x, i.z);
