@@ -79,7 +79,7 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
     ok: gl, files: {},
     get share() { return share(); }, get seen() { return seen; },
     built(k) { code = 1; built = Math.max(built, k); },
-    /* the world is there, so every file has come, one of them perhaps by its second way (src/core/model.ts): what a failed request left uncounted no longer holds the page shut */
+    /* the world is there, so every file has come, one of them perhaps by its second way (src/core/loading.ts): what a failed request left uncounted no longer holds the page shut */
     done(now) { go = true; Object.assign(got, FILES); if (now) el.remove(); },
     fail: say,
   };

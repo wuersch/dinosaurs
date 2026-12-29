@@ -15,3 +15,11 @@ export async function asset(name: string): Promise<ArrayBuffer> {
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return r.arrayBuffer();
 }
+/** The same for models and rock, which the build also stores packed (vite.config.js); the plain file is for development, for browsers that cannot unpack, and when the packed one does not arrive. */
+export async function packed(name: string): Promise<ArrayBuffer> {
+  const packs = import.meta.env.PROD && 'DecompressionStream' in window,
+    data = packs ? await asset(name + '.gz').catch(() => asset(name)) : await asset(name),
+    head = new Uint8Array(data, 0, 2);
+  /* some hosts have already unpacked it on the way */ if (head[0] !== 0x1f || head[1] !== 0x8b) return data;
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}

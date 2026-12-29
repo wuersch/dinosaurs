@@ -49,7 +49,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `pause` | The menu opened in the camp, in a chase, after being caught and in the water: the game stands still and nothing in it changes. `--only=camp`, `chase`, `out` or `water` |
 | `pointer` | Follows the easy game's pointer through the whole chain |
 | `bread` | Fetches the bread by day, `--way=walk`, `sneak` or `wig`: how often it works, how often he is caught |
-| `prod` | Plays `dist/` as plain files, after `npm run build`; then loads it twice with a packed model that does not arrive |
+| `prod` | Plays `dist/` as plain files, after `npm run build`; then loads it four times with a packed file that does not arrive, a model and a rock file |
 
 **Playing, by region and rule**
 | Tool | What it does |
@@ -112,7 +112,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 - The bot sometimes prints STUCK and goes on. How often it is caught varies from run to run on the same code.
 - The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line. `check` paints him anew each time and fails when he no longer looks like the stored pictures. `captures/loader.png` shows him with the whole neck.
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
-- Models: the build stores them packed as `.glb.gz` (`vite.config.js`), `src/core/model.ts` unpacks them.
+- Models and rock: the build also stores them packed as `.glb.gz` and `.bin.gz` (`vite.config.js`), `src/core/loading.ts` unpacks them and falls back to the plain file.
 - Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `clearing.ts` therefore only changes how they are drawn.
 - Formatting, without adding a dependency: `npx prettier@3.10.3 --print-width 130 --single-quote --no-config --write "src/**/*.ts" "tools/*.mjs"`. `git config blame.ignoreRevsFile .git-blame-ignore-revs` lets `git blame` look past the commit that did it to everything.
 

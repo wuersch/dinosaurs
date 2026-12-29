@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { asset } from '../core/loading';
+import { packed } from '../core/loading';
 import { clamp, lerp } from '../core/rng';
 import type { Obstacle } from '../hero/hero';
 import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
@@ -63,7 +63,7 @@ interface Made {
 }
 let mountain: Made, warm: Made, high: Made;
 const load = async (name: string): Promise<Made> => {
-  const data = await asset(`${name}.bin`),
+  const data = await packed(`${name}.bin`),
     n = new Uint32Array(data, 0, 1)[0]!;
   return { data, head: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), at: 4 + n };
 };

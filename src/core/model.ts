@@ -1,14 +1,6 @@
-import { asset } from './loading';
+import { packed } from './loading';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-/** A model from public/assets. The build also stores each one packed (vite.config.js); the plain file is for development and for browsers that cannot unpack. */
+/** A model from public/assets. */
 export async function loadModel(name: string): Promise<GLTF> {
-  const plain = `${name}.glb`,
-    packs = import.meta.env.PROD && 'DecompressionStream' in window;
-  let data = packs ? await asset(plain + '.gz').catch(() => asset(plain)) : await asset(plain);
-  const head = new Uint8Array(data, 0, 2);
-  if (head[0] === 0x1f && head[1] === 0x8b)
-    /* some hosts have already unpacked it on the way */ data = await new Response(
-      new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')),
-    ).arrayBuffer();
-  return new GLTFLoader().parseAsync(data, '/assets/');
+  return new GLTFLoader().parseAsync(await packed(`${name}.glb`), '/assets/');
 }
