@@ -1,6 +1,6 @@
 # Playtest of 2026-12-29: where it stands
 
-Nine reports from human testers, played on the live version (`ffadea0`). All were checked in the running game. Work is on `dev`. What is built is described in `DESIGN.md`; this file says what is left and can go when nothing is.
+Nine reports from human testers, played on the live version (`ffadea0`), and two from Michael (10, 11). All were checked in the running game. Work is on `dev`; `main`, and so the live version, is still `ffadea0` and has every fault in this list (seen 2026-12-30). What is built is described in `DESIGN.md`; this file says what is left and can go when nothing is.
 
 | # | Report | State |
 |---|---|---|
@@ -14,13 +14,17 @@ Nine reports from human testers, played on the live version (`ffadea0`). All wer
 | 8 | A skeleton stands in a boulder | **open**, cause and fix known |
 | 9 | The egg at the crocodile is overlooked | **open**, a matter of look |
 | 10 | Food dropped in the nest cannot be picked up, he naps instead (Michael) | built, `727259a` |
+| 11 | Raft, crocodile and traps stand in the nest after opening the game again (Michael) | built, `79081c8` |
 | + | Controller in the menu | built, `892c885` |
-| + | Controller layout | built, tried on a real PS5 pad and approved by Michael |
-| + | Hints and the page Controls show the device used last | built, only tried with an emulated pad |
-| 11 | Raft, crocodile and traps stand in the nest after opening the game again (Michael) | built, `79081c8`; the live version still has it |
+| + | Controller layout | built, `73550f0`, tried on a real PS5 pad and approved by Michael |
+| + | Hints and the page Controls show the device used last | built, `41780ee`; Michael approved the drawings |
 
 ## Tested
-On the state before the last small change: `slice` (whole game, COMPLETE), `swamp`, `cheat` (all four parts), `story`, `menu` (all parts). After it: `check` (trace unchanged), `frog`, and a test of that change alone. It is `Swamp.pressFull`: F pressed again while he bites a trap does not drop what he holds. The controller was only tried with an emulated pad (`node tools/menu.mjs --only=pad`); Michael tried a real PS5 pad before these changes, not since.
+On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`. `swamp` and `cheat` last ran before `ddf3c74` was finished, not since.
+
+- **Not tried on a real pad:** whether hints and page switch cleanly from the pad to the mouse and back. The tests use an emulated one.
+- `menu --only=title` failed once on 2026-12-29 and passed every time after. Suspected, not proven: the test's browser saw Michael's real pad while he played. Since then `tools/lib.mjs` hides real pads from the tools.
+- Michael's screenshots of that day are from Safari; the tools run in Chrome only.
 
 ## Next: ledge and skeleton (7, 8)
 - **Ledge.** `faceBodies` in `src/world/face.ts` puts the bodies along the foot of the face, pushed outward where the wall juts out (`JUTS`, near z = -52 and z = -70). Behind those two bulges nothing stops him from above, and there the ground drops inside the rock (`high.ts`): he stands about 3 m deep, up to 4.7 m under the top of the rock.
@@ -30,9 +34,11 @@ On the state before the last small change: `slice` (whole game, COMPLETE), `swam
 
 ## Then: sneak symbol and egg (3, 9)
 Look: two or three variants that differ in kind on one view, then Michael chooses.
-- **Sneak symbol.** The hint `sneak` in `Jungle.hint`: C, plus, mouse or hand, down, shut eye. The hand with the finger is the touch version of the mouse. C alone sneaks. Proposed: C and a sneaking sauropod, without hand or mouse.
+- **Sneak symbol.** The hint `sneak` in `Jungle.hint`: C, plus, mouse or hand, down, shut eye. The hand with the finger is the touch version of the mouse. C alone sneaks. Proposed: C and a sneaking sauropod, without hand or mouse. With a gamepad `Page.hint` turns the keys into its buttons (`ON_PAD` in `src/ui/icons.ts`): C becomes the pushed stick with L3 next to it, so the variants have to be shown for both. L3 stands next to the stick, not on it (Michael).
 - **Egg.** Small and brown on sand, and his own head can hide it. With hints hidden the mother's bubble shows three ticks and never the egg (`croc` bubble in `Swamp.draw`). Proposed: her bubble changes to egg and heart, and she nudges it now and then. A glow was Michael's first idea; the art bible keeps soft light for fireflies and glowcaps, so a drawn sign would fit better.
 
 ## Settled by Michael, 2026-12-29
 - With his neck up F puts nothing down, anywhere, also where nobody wants the thing.
 - He may open a cage with something in his mouth.
+- Controller: mouth on R2 and X, camera on L1, R1 and the D-pad, run on L2, sneak on a click of the left stick that begins and ends it.
+- Hints and the page Controls follow the device used last. The pad's buttons are drawn each in its own shape; key caps with names and a small whole controller were the other two kinds.
