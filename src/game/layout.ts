@@ -2,7 +2,7 @@ import { EGG, at as bog } from '../world/marsh';
 import { TOY } from '../world/stone';
 import { CAMP, GATE, GLADE, GRANNY, SLAB } from '../world/lines';
 export { RUG } from '../world/lines';
-/** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. Camp positions are relative to its fire; +z is towards the viewer. */
+/** Where everything stands. Data only: the gray room and the painted camp are built from the same numbers. What is written as C(x, z) is relative to the camp's fire, everything else is a place in the world; +z is towards the viewer. LOOT is what lies about in every region, not only in the camp. */
 const C = (x: number, z: number) => ({ x: CAMP.x + x, z: CAMP.z + z });
 export interface Spot {
   x: number;

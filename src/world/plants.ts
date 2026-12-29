@@ -1,3 +1,4 @@
+/** The shape of everything that stands in the world by the dozen: the plants, and also rock, stones, the camp's furniture and the fires. `Pen`, with which all of it is written, is here too, and other files use it for meshes of their own. */
 import * as THREE from 'three';
 import { Rng, clamp, lerp } from '../core/rng';
 type P3 = [number, number, number];
@@ -295,7 +296,7 @@ export interface Species {
   /** v: which of its shapes, for a kind of which two stand side by side */ build: (P: Pen, r: Rng, v: number) => void;
   tints: readonly number[];
 }
-/** Adding a plant = adding an entry here and a line in clearing.ts. */
+/** Adding a plant = adding an entry here, and sowing or setting it where it grows: homewood, bog, deepwood, dressing, cavern or brook. */
 export const SPECIES: Record<string, Species> = {
   fern: {
     look: { stiff: 0, tall: 1.0, veins: 0, hull: 0 },

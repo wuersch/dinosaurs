@@ -577,7 +577,7 @@ export const CLIFFS: Record<'hall', [number, number][]> = {
   x: 48,
   /** and all of the mountain, but for the far side of the rock gate, north of this */ gate: -95.5,
 };
-/** The outer edge as it is planned (docs/MAP_PLAN.md, U): the forest is deep up to here and for `deep` metres beyond, then it thins out over `thin` more. Run 7 lets him walk up to it. In the north it is the foot of the mountain. */
+/** The outer edge (docs/MAP_PLAN.md, U): the forest is deep up to here and for `deep` metres beyond, then it thins out over `thin` more. He can walk up to it. In the north it is the foot of the mountain. */
 export const OUTER = {
   line: (
     [
