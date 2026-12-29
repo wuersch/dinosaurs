@@ -36,7 +36,8 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { BOWL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VENT, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
+import { seg } from '../world/ground';
+import { BOWL, HALL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VENT, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow: as far as the wall */ near: 16,
@@ -54,6 +55,7 @@ export const DEN = {
   no: 3.2,
   /** he goes to the wall all the same once a shadow has been on it for so long, or somebody in the hall */ sees: 3,
   tires: 15,
+  /** how fast the hall takes its colour when he steps in, m/s */ blooms: 7.5,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
 };
@@ -210,6 +212,7 @@ export class Caves implements Region {
   private fin = -1;
   private paintT = 9;
   private lost = 0;
+  /** seconds since he stepped in and the hall began to take its colour, and from where; -1 before */ private bloom = { t: -1, x: 0, z: 0 };
   /** the father before he goes to the wall: seconds he has been shaking his head, how long there has been a shadow, and somebody in the hall */ private home = {
     on: false,
     no: -1,
@@ -343,6 +346,7 @@ export class Caves implements Region {
     this.tale = -1;
     this.fin = -1;
     this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9, leg: 3 }));
+    this.bloom.t = -1;
     this.home = { on: !this.S.poses && !this.S.told, no: -1, shade: 0, hall: 0 };
     Object.assign(this.artist, this.home.on ? FATHER : { x: 16.5, z: WALL + 1.3 });
     const h = this.h.g.hero.pos;
@@ -485,6 +489,12 @@ export class Caves implements Region {
       g.bus.emit('region.enter', {
         region: this.dark > 0.5 ? 'caves' : 'steps',
       });
+    /* once he is in, the whole hall takes its colour, out from him: the old man's chalk is white, and on bare paper nobody sees it (user, 2026-12-29) */ const o = this.bloom;
+    if (o.t < 0 && this.dark > 0.5) Object.assign(o, { t: 0, x: p.x, z: p.z });
+    if (o.t >= 0 && o.t < 5) {
+      o.t += dt;
+      g.world.reveal.flood(o.x, o.z, 2 + DEN.blooms * o.t, [0, 43, -112, -85], (x, z) => (1 - smooth(11.5, 14.5, seg(x, z, HALL.a, HALL.b))) * smooth(-85.5, -88.5, z), dt);
+    }
     if (this.dark > 0.5 && !this.S.entered) {
       this.S.entered = true;
       this.h.step('caves');

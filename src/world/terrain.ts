@@ -276,6 +276,25 @@ export class Reveal {
       }
     this.tex.needsUpdate = true;
   }
+  /** Colour runs out from one place, as far as r by now, over all that `much` gives 0..1 for. box: x from, to, z from, to */
+  flood(x: number, z: number, r: number, box: readonly [number, number, number, number], much: (x: number, z: number) => number, dt: number) {
+    const N = Reveal.N,
+      k = N / Reveal.SIZE,
+      I = (v: number) => clamp(Math.round((v - Reveal.X + Reveal.SIZE / 2) * k - 0.5), 0, N - 1),
+      J = (v: number) => clamp(Math.round((v - Reveal.Z + Reveal.SIZE / 2) * k - 0.5), 0, N - 1);
+    for (let j = J(box[2]); j <= J(box[3]); j++)
+      for (let i = I(box[0]); i <= I(box[1]); i++) {
+        const X = (i + 0.5) / k + Reveal.X - Reveal.SIZE / 2,
+          Z = (j + 0.5) / k + Reveal.Z - Reveal.SIZE / 2,
+          q = j * N + i;
+        if (Math.hypot(X - x, Z - z) > r) continue;
+        const to = much(X, Z);
+        if (this.v[q]! >= to) continue;
+        this.v[q] = Math.min(to, this.v[q]! + 1.7 * dt);
+        this.b[q] = this.v[q]! * 255;
+      }
+    this.tex.needsUpdate = true;
+  }
   /** The painted map as text for the save: 4 bits per other cell, run lengths, base64. */
   pack() {
     const N = Reveal.N,
