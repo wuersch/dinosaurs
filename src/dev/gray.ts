@@ -2,11 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 /** A workbench for the form of the camp's ridge: the real mountain, the land and the ridge in plain gray, no paint and no game. The ridge is worked out anew on every load, coarser than in the game. Every single thing can be clicked, moved, turned, scaled and marked as deleted; what was changed is kept in the browser and can be copied as text. Only on the dev server: http://localhost:5173/gray.html */
-const at = new URL(location.href);
-if (at.searchParams.get('camp') !== 'wall') {
-  at.searchParams.set('camp', 'wall');
-  location.replace(at);
-} else void run();
+void run();
 async function run() {
   const [{ skin }, { face }, { heightAt }, { plantAll }] = await Promise.all([import('../world/rock'), import('../world/face'), import('../world/terrain'), import('../world/homewood')]),
     bar = document.getElementById('bar')!,
