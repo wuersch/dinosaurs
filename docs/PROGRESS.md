@@ -49,7 +49,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `pause` | The menu opened in the camp, in a chase, after being caught and in the water: the game stands still and nothing in it changes. `--only=camp`, `chase`, `out` or `water` |
 | `pointer` | Follows the easy game's pointer through the whole chain |
 | `bread` | Fetches the bread by day, `--way=walk`, `sneak` or `wig`: how often it works, how often he is caught |
-| `prod` | Plays `dist/` as plain files, after `npm run build` |
+| `prod` | Plays `dist/` as plain files, after `npm run build`; then loads it twice with a packed model that does not arrive |
 
 **Playing, by region and rule**
 | Tool | What it does |

@@ -1,16 +1,23 @@
-// Builds nothing: serves dist/ as plain files, plays 12 s on real keys, reports console errors, failed requests and whether the picture moves. Run `npm run build` first.
+// Builds nothing: serves dist/ as plain files, plays 12 s on real keys, reports console errors, failed requests and whether the picture moves. Then two loads in which a packed model does not arrive, refused and broken off half way: the page has to open all the same. Run `npm run build` first.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { resolve, extname } from 'node:path';
 const root = resolve('dist'),
   type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary' },
-  served = [];
+  served = [],
+  LAME = '/assets/hero.glb.gz';
+let fault = null;
 const srv = createServer(async (q, r) => {
   const p = resolve(root, '.' + (q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0]));
   try {
     if (!p.startsWith(root)) throw 0;
     const b = await readFile(p);
+    if (q.url === LAME && fault === 'refused') throw 0;
+    if (q.url === LAME && fault === 'broken off') {
+      r.writeHead(200, { 'content-length': b.length });
+      return r.write(b.subarray(0, b.length >> 1), () => setTimeout(() => r.destroy(), 200));
+    }
     served.push(q.url);
     r.writeHead(200, { 'content-type': type[extname(p)] ?? 'application/octet-stream' });
     r.end(b);
@@ -38,13 +45,33 @@ for (const keys of [['d', 'Shift'], ['w'], ['a', 'Shift'], ['s']]) {
   for (const k of keys) await p.keyboard.up(k);
 }
 const z = await p.screenshot({ path: 'captures/prod.png' });
+const files = [...served],
+  devApiShipped = await p.evaluate(() => 'dbg' in window);
+await p.close();
+served.length = 0;
+/** seconds until the loading page has gone, or null after 20 */ const opens = {};
+for (fault of ['refused', 'broken off']) {
+  const q = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(),
+    t = Date.now();
+  await q.goto(`http://127.0.0.1:${srv.address().port}/`);
+  opens[fault] = await q.waitForSelector('#loading', { state: 'detached', timeout: 20000 }).then(
+    () => (Date.now() - t) / 1000,
+    () => null,
+  );
+  if (!served.includes(LAME.slice(0, -3))) bad.push(`${fault}: the plain file was never asked for`);
+  served.length = 0;
+  await q.context().close();
+}
+for (const [k, v] of Object.entries(opens)) if (v === null) bad.push(`${LAME} ${k}: the loading page stays`);
 console.log(
   JSON.stringify({
-    files: served,
+    files,
     pictureChanged: !a.equals(z),
-    devApiShipped: await p.evaluate(() => 'dbg' in window),
+    devApiShipped,
+    opensWithout: { [LAME]: opens },
     problems: bad,
   }),
 );
 await b.close();
 srv.close();
+process.exitCode = bad.length ? 1 : 0;
