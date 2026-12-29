@@ -46,7 +46,7 @@ Michael played the game from start to finish on 2026-12-29, is happy with it, an
 ### 8. The guard with his frog
 **Checked:** `FROG_SEAT` (-4.9, -20.4): he sits under a fern behind a trunk, only his bubble shows.
 **Fix:** frog to about (-8.6, -21.4), guard to (-9.7, -20.9), on the open grass right of the way. Tried in the page: clear to see from where he is put down, nothing solid there, and the signs stay in view. A caught hero must not land on him, and people on their way home must not walk through him.
-**The bubble:** a music note with a heart instead of the frog. Both while he sits there and before, when he still stands at the gate, see question 1. With hints shown the frog stays.
+**The bubble (user, 2026-12-29):** at the gate, before he has the frog, he thinks of a music note and a heart. Once the frog is his, it is the frog and the heart, as today: what he had really missed was a buddy. With hints shown it is the frog at the gate too.
 **Done when:** pictures from the way, from the landing place and from the gate; `cheat --part=camp` and `reach` pass.
 
 ### 9. The children's father
@@ -57,8 +57,8 @@ Michael played the game from start to finish on 2026-12-29, is happy with it, an
 
 ### 10. The children by the fire
 **Checked:** they sit 5.4 to 5.9 m from the fire, two of them one behind the other in the picture.
-**Fix:** the marked one to about (17.4, -94.3), the others to about (16.0, -95.6) and (16.5, -97.1): 3 to 5 m from the fire, none hides another. Tried in the page. The smallest one's place is also the kitten's bed and the way of the kitten; the children's run round the fire ends there. None may sit in the light so that his shadow falls on the pictures.
-**Done when:** pictures while they sit, sleep and with the kitten; nobody runs through the fire.
+**Fix:** the marked one to about (17.4, -94.3), the others to about (16.0, -95.6) and (16.5, -97.1): 3 to 5 m from the fire, none hides another. Tried in the page. The smallest one's place is also the kitten's bed and the way of the kitten; the children's run round the fire ends there. **Meant is a loose, natural group (user, 2026-12-29):** not the old group moved as a whole, not one behind the other, and not in a straight line either. Each has a place of its own, at uneven distances, and is turned a little differently, all towards the wall. The numbers are a start; the picture decides. None may sit in the light so that his shadow falls on the pictures.
+**Done when:** pictures while they sit, sleep and with the kitten: all three can be seen whole, and they form neither a row nor a line; nobody runs through the fire.
 
 ### 11. The egg
 **Checked:** a sedge (45.57, -24.23) stands 0.1 m from where the egg comes to lie (45.5, -24.3), so in front of it. The egg is cream with grey-brown spots on sand of nearly the same colour.
@@ -73,11 +73,11 @@ One view each, two or three variants that differ in kind. Then stop.
 
 ## D. The three boards in the swamp
 **Checked:** they are not the camp's signs. They are the fisherman's three portraits of the lake monster, that is of the hero, each bigger than the last: humps in the water and a neck. Looking at them for a moment is one of the four secrets of the swamp. They were there from the start on purpose. That they were taken for "keep out" signs is a fault all the same: same post, same plank, and from most sides only a zigzag is to be seen.
-**Fix:** depends on question 2.
+**Decided (user, 2026-12-29): they stay as they are.** They may well suggest that there was trouble with a dino here before. Nothing to do.
 
 ## Order
 1. A, point by point, a commit each. Then B.
-2. C (and D, if Michael wants it): pictures, **stop for Michael's choice**.
+2. C: pictures, **stop for Michael's choice**.
 3. Build what he chose.
 4. Proof: `check`, `reach`, `story`, `cheat`, `chases`, `pointer`, `menu`, `pause`, and `slice` from the title, with the wig and with `--bare --stop`. A fresh subagent judges the before and after pictures without being told which is which.
 5. Frame time by day and by night, still open from the gameplay run: `reserve` in a visible window with nothing else running. It only knows the day so far and needs a switch for the hour. By 16.7 ms, slowest frames too.
@@ -85,14 +85,9 @@ One view each, two or three variants that differ in kind. Then stop.
 
 `DESIGN.md` is corrected with each point that makes a line untrue: the guard's place, the hungry one, the father, the geyser, the first outline.
 
-## Questions for Michael
-1. **The music note:** also at the gate, before he has the frog? *Suggested: yes. There it is a riddle, once he has the frog it is only a comment. With hints shown the frog stays.*
-2. **The portraits in the swamp:** leave them, or make them easier to recognise? *Suggested: make them recognisable, with a clearer neck, head and eye, painted on hides stretched between poles instead of planks. Same place, same secret.*
-
 ## Prompt for the new session
 ```
 /goal Carry out docs/FINDINGS_PLAN.md. Read it, CLAUDE.md and docs/DESIGN.md first.
-My answers: 1. <music note at the gate: yes/no>  2. <portraits: leave / make recognisable>
 Follow its order and commit each point on dev. Stop where it says "stop for Michael's
 choice" and show me the pictures. After my choice, build it and show every "Done when"
 in the conversation. If a finding turns out differently from what the plan says, tell me.
