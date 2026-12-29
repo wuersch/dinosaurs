@@ -3,3 +3,6 @@ dist/
 .DS_Store
 *.blend1
 captures/
+
+# Reference pictures are not ours to publish
+docs/concept/*-reference*
