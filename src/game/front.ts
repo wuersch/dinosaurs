@@ -4,6 +4,7 @@ import { clamp, damp, smooth } from '../core/rng';
 import { U } from '../render/glsl';
 import { change, onSetting, settings } from '../core/settings';
 import { controls } from '../ui/controls';
+import { PAPER } from '../ui/paper';
 import { Menu, type Credits, type Sheet } from '../ui/menu';
 import { Portrait } from './portrait';
 import { tally } from './secrets';
@@ -60,7 +61,7 @@ export class Front {
       this.awake = performance.now() + 700;
       if (this.at === 'settings') this.settings();
     });
-    this.leaf.style.cssText = `position:fixed;inset:0;z-index:1;background:#fbf8f0;opacity:0;pointer-events:none;transition:opacity ${TURN}ms`;
+    this.leaf.style.cssText = `position:fixed;inset:0;z-index:1;${PAPER};opacity:0;pointer-events:none;transition:opacity ${TURN}ms`;
     document.body.append(this.leaf);
   }
   /** until then the picture is drawn, even if nothing moves */ private awake = 0;

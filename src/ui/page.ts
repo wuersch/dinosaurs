@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/rng';
 import { ICONS, Pen2, type Icon } from './icons';
+import { Paper } from './paper';
 /** The sheet on top of the picture: marks over heads, thought bubbles, key caps, sound rings, the white of a fresh page. Drawn anew every frame from what the game asks for; nothing here knows any rules. */
 export class Page {
   readonly el = document.createElement('canvas');
@@ -15,6 +16,7 @@ export class Page {
   private v = new THREE.Vector3();
   private u = 1;
   private dirty = true;
+  private readonly paper = new Paper();
   /** 0 the picture, 1 blank paper */
   blank = 0;
   private blankS = 0;
@@ -494,7 +496,7 @@ export class Page {
         h = this.at(hero) ?? { x: this.W / 2, y: this.H / 2 },
         r = R * (1 - this.blankS) * 1.6;
       c.save();
-      c.fillStyle = '#fbf8f0';
+      c.fillStyle = this.paper.fill(c, this.el.width / this.W);
       c.beginPath();
       c.rect(0, 0, this.W, this.H);
       const n = 64;

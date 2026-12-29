@@ -341,6 +341,11 @@ export class Pipeline {
     for (const l of this.lamps) l.w = 0;
     U.uShadow.value = this.noShade.depthTexture;
     this.setTime(hour);
+    {
+      /* on the paper of the morning: that is the bare page's (--paper in index.html), and one is turned into the other */ const light = U.uSun.value.clone();
+      this.setTime(8);
+      U.uSun.value.copy(light);
+    }
     U.uPx.value = U.uRes.value.y / (2 * Math.tan((cam.fov * Math.PI) / 360));
     U.uCam.value.copy(cam.position);
     this.paperOff.set(0, 0);
