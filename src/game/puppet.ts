@@ -464,6 +464,12 @@ export class Puppet {
         rate = 20;
         break;
       }
+      /* something in his right hand, before him */ case 'carry':
+        P.arm_R = [-0.75, 0.35, -0.05];
+        P.fore_R = [-0.95, 0.3, 0];
+        mouth = [1.1, 1.2, 1.1];
+        brow = 0.03;
+        break;
       case 'play':
       case 'hop':
         o.y = 0.26 * Math.abs(S(t * 6));

@@ -157,7 +157,15 @@ const HUNGRY: Person = {
   night: [],
 };
 /** from the egg to the stump, and on */ const FELL = Math.atan2(STUMP.x - BOWL.x, STUMP.z - BOWL.z);
-const POSTED = { x: 20.2, z: -86.0 };
+const POSTED = { x: 20.2, z: -86.0 },
+  /** from there to his fire: clear of what has come down from the cliff, and round the flames */ HIS_WAY = [
+    { x: 17.6, z: -82.2 },
+    { x: 11.4, z: -79.4 },
+    { x: 8.7, z: -80.4 },
+    SEAT,
+  ],
+  /** where he lays the bread down, and how long he bends for it */ BREAD = { x: SEAT.x - 0.85, z: SEAT.z + 0.7, rest: 0.07 },
+  BENDS = 0.9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   /** where the kitten sits: behind its toy, not in it */ LAIR = {
     x: TOY.x + 0.15,
@@ -227,7 +235,9 @@ export class Caves implements Region {
     lost: 9,
   };
   private plug = { x: PLUG.x, z: PLUG.z, yaw: -1.15, k: 0, fear: 0 };
-  private host = { ...POSTED, yaw: 0, act: 'stand', t: 0, belly: 5 };
+  private host = { ...POSTED, yaw: 0, act: 'stand', t: 0, belly: 5, leg: 0, /** seconds since he bent down with the bread */ put: 0 };
+  /** only a picture of the bread: he has it, nobody can take it any more, and what he breaks off it */ private loaf!: Prop;
+  private bite!: Prop;
   private door = { x: POSTED.x, z: POSTED.z, r: 2.6, big: true, push: false };
   private block = { x: PLUG.x, z: PLUG.z, r: 2.5, big: true, push: false };
   private side = [
@@ -265,6 +275,8 @@ export class Caves implements Region {
     this.stump = new Prop(p, 'stump');
     this.stub = new Prop(p, 'stub');
     this.shell = new Prop(p, 'shell');
+    this.loaf = new Prop(p, 'bread');
+    this.bite = new Prop(p, 'bread');
     KIDS.forEach((k, i) =>
       this.kids.push({
         b: cast.person(k, p, 35 + i),
@@ -305,7 +317,7 @@ export class Caves implements Region {
   }
   settle() {
     this.redraw();
-    Object.assign(this.host, this.S.fed ? { ...SEAT, t: 99 } : { ...POSTED, t: 0 });
+    Object.assign(this.host, this.S.fed ? { ...SEAT, t: 99, leg: HIS_WAY.length, put: 9 } : { ...POSTED, t: 0, leg: 0, put: 0 });
     this.door.x = this.S.fed ? -500 : POSTED.x;
     this.plug.k = this.S.open ? 1 : 0;
     this.movePlug();
@@ -527,20 +539,25 @@ export class Caves implements Region {
       q.act = 'hop';
       return;
     }
-    const via = q.z < -84.4 && q.x > 13 ? { x: 16.5, z: -83.4 } : SEAT,
-      dx = via.x - q.x,
+    const via = HIS_WAY[q.leg];
+    if (!via) {
+      q.put += dt;
+      turn(q.put < BENDS ? Math.atan2(BREAD.x - q.x, BREAD.z - q.z) : 0.95, 5);
+      q.act = q.put < BENDS ? 'pick' : q.t < 26 ? 'eat' : d < 6 ? 'sitwave' : 'sit';
+      return;
+    }
+    const dx = via.x - q.x,
       dz = via.z - q.z,
       D = Math.hypot(dx, dz);
-    if (via === SEAT && D < 0.1) {
-      turn(0.95, 5);
-      q.act = q.t < 22 ? 'eat' : d < 6 ? 'sitwave' : 'sit';
+    if (D < 0.1) {
+      q.leg++;
       return;
     }
     const v = Math.min(D, 2.1 * dt);
     q.x += (dx / D) * v;
     q.z += (dz / D) * v;
     turn(Math.atan2(dx, dz), 8);
-    q.act = 'walk';
+    q.act = 'carry';
   }
   /** The egg counts the hours, wherever he is. What comes out of it is the camp's story. */
   private brood() {
@@ -1073,7 +1090,7 @@ export class Caves implements Region {
     for (const b of [this.body, this.man, this.ank, this.kit, ...this.kids.map((q) => q.b)])
       b.show(false, false);
     this.bowl.visible = this.shell.visible = this.stump.visible = this.stub.visible = false;
-    this.specs.visible = this.brush.visible = false;
+    this.specs.visible = this.brush.visible = this.loaf.visible = this.bite.visible = false;
     this.shade.on = false;
   }
   private draw_(dt: number) {
@@ -1140,10 +1157,22 @@ export class Caves implements Region {
         w.z,
         w.yaw,
         w.act,
-        w.act === 'walk' ? 2.1 : 0,
+        w.act === 'carry' ? 2.1 : 0,
         sits ? 0 : clamp(wrapAngle(Math.atan2(p.x - w.x, p.z - w.z) - w.yaw), -0.7, 0.7),
         0,
       );
+    }
+    this.loaf.visible = this.S.fed && dw < 36;
+    this.bite.visible = this.loaf.visible && w.act === 'eat';
+    if (this.loaf.visible) {
+      const hand = this.man.puppet.at('hand_R', m4.makeTranslation(-0.1, -0.02, 0.16), new THREE.Matrix4()),
+        k = smooth(0.35, BENDS - 0.1, w.put);
+      if (this.bite.visible) this.bite.follow(hand.clone().multiply(new THREE.Matrix4().makeScale(0.36, 0.42, 0.42)));
+      if (k < 1) {
+        /* from his hand to the ground */ const at = V().setFromMatrixPosition(hand),
+          to = V(BREAD.x, heightAt(BREAD.x, BREAD.z) + BREAD.rest, BREAD.z);
+        this.loaf.follow(hand.setPosition(at.lerp(to, k)));
+      } else this.loaf.place(BREAD.x, heightAt(BREAD.x, BREAD.z) + BREAD.rest, BREAD.z, 0.5);
     }
     const q = this.plug,
       dq = d(q);
@@ -1234,7 +1263,7 @@ export class Caves implements Region {
     if (!this.near) return;
     const w = this.host,
       dw = Math.hypot(p.x - w.x, p.z - w.z),
-      hw = V(w.x, FLOOR + (S.fed && w.act !== 'walk' ? 2.0 : 2.75), w.z);
+      hw = V(w.x, FLOOR + (S.fed && w.act !== 'carry' ? 2.0 : 2.75), w.z);
     if (dw < 15 && this.dark < 0.5) {
       if (!S.fed) {
         pg.bubble('hun', hw, this.h.pick(['bread'], ['bread', 'arrow', 'cave']), dt, true, 56);

@@ -123,6 +123,13 @@ const loads = async () => {
         men: s.men.map((m) => m.p.id),
         carry: s.carry,
         lies: s.caves.fall.a > 1.2,
+        fed: (([x, z]) => {
+          dbg.teleport(16, -78, 3);
+          g.step(1 / 60);
+          const q = [s.S.caves.fed, s.caves.loaf.visible];
+          dbg.teleport(x, z, 1);
+          return q;
+        })([g.hero.pos.x, g.hero.pos.z]),
         v: JSON.parse(localStorage.getItem('sauropod.save')).v,
         aside: localStorage.getItem('sauropod.save.aside'),
       };
@@ -170,6 +177,7 @@ const loads = async () => {
       ok(`  wakes at ${w.from.map((v) => v.toFixed(1))} and walks to the clearing in ${w.secs.toFixed(0)} s`, w.secs < 89, w);
     }
     ok(`  the burnt stump ${r.pal === 'follow' ? 'lies' : 'stands'}`, r.lies === (r.S.jungle.pal === 'ally'), r);
+    ok(`  the hungry one ${r.fed[0] ? 'has his bread by the fire' : 'has no bread'}`, r.fed[0] === r.fed[1], r.fed);
     if (n === 'drum home')
       ok('  stays finished', r.S.jungle.done && r.S.jungle.empty && r.at.stone === 'gone' && r.at.drum === 'ground', r);
     if (n === 'three foods without the bread') ok('  keeps the wig', r.S.jungle.hat === 'rug', r);
@@ -186,7 +194,8 @@ const loads = async () => {
 const rules = async () => {
   const { browser, page, errors } = await open({ query: '?new&skip&steer=screen', w: 640, h: 360 });
   const r = await page.evaluate(
-    ([N, RUG]) => {
+    async ([N, RUG]) => {
+      const R = await import('/src/world/stone.ts');
       let ny = -1;
       const g = dbg.game,
         s = dbg.story,
@@ -311,6 +320,28 @@ const rules = async () => {
       dbg.force(N);
       o.inside = s.caves.report().dark;
       o.rebaked = (dbg.teleport(0, 0.5, 0), go(25), loaf.at);
+      /* his bread by the fire: carried there, there again after loading, and the same when it was only left lying near him */ const { HEARTH } = R,
+        byFire = () => {
+          dbg.teleport(16, -78, 3);
+          go(0.5);
+          const q = s.caves.loaf,
+            e = q.m.elements;
+          return q.visible && Math.hypot(e[12] - HEARTH.x, e[14] - HEARTH.z) < 3.2 && e[13] < 1 && loaf.at === 'gone';
+        };
+      o.byFire = [byFire()];
+      s.caves.settle();
+      o.byFire.push(byFire());
+      s.S.caves.fed = false;
+      s.caves.settle();
+      go(0.2);
+      o.byFire.push(!s.caves.loaf.visible);
+      loaf.home();
+      loaf.at = 'ground';
+      loaf.p.set(18.5, 0.6, -81.5);
+      go(4.5);
+      o.byFire.push(s.S.caves.fed);
+      go(14);
+      o.byFire.push(byFire());
       s.S.caves.fed = false;
       loaf.home();
       hold(loaf);
@@ -362,6 +393,7 @@ const rules = async () => {
   ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,rug', r);
   ok('the bread is not for her', r.bread === 'ground', r.bread);
   ok('the hungry one takes the bread and nothing else', r.hungry.join() === 'false,ground,false,gone,true', r.hungry);
+  ok('it lies by his fire, also after loading, and also when it was only left near him', r.byFire.join() === 'true,true,true,true,true', r.byFire);
   ok('and then the way into the cave is free', r.inside > 0.9, r.inside);
   ok('and no more bread is baked for him', r.rebaked === 'gone', r.rebaked);
   ok('the wig is there', r.wig === 'rug', r.wig);
