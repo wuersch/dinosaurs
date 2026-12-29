@@ -10,6 +10,7 @@ import { before, inFace } from './face';
 import { PLAIN, earthAt, vergeEdge } from './high';
 import { LOOT } from '../game/layout';
 import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
+import { BROODED, EGG } from './marsh';
 import { SPECIES } from './plants';
 import { seg } from './ground';
 import { farShore, pageDist, stays } from './outer';
@@ -94,6 +95,7 @@ export function* planting(seed: number, solid: Obstacle[]): Work<Item[]> {
     (i) =>
       !HIGH.hedge.some(([s, x, z]) => s === i.s && at(i, x, z)) &&
       (gone.includes(i) ||
+      /* the crocodile's egg lies free, and nothing grows on its way there. Taken out here and not left unsown: so everything else stays where it is */ (!['pebble', 'litter'].includes(i.s) && seg(i.x, i.z, BROODED, EGG) < 1.5) ||
       (!['crag', 'ridge', 'boulder', 'dome'].includes(i.s) && inFace(i, TREES.includes(i.s) ? 0.7 : 0.1)) ||
       /* nor a tree between it and whoever looks at it from the road */ (TREES.includes(i.s) && i.x > -3 && i.x < 7 && i.z > -29 && i.z < -22) ||
       /* what grows in front of it is low, so that it is seen from its foot to its rim */ (![...LOW, 'waymark', 'block', 'juniper', 'pit', 'flame', 'stool'].includes(i.s) && i.z < -30 && ((e) => e > 0 && e < 6)(before(i.x, i.z)))),

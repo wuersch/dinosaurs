@@ -10,7 +10,7 @@ import { U } from '../render/glsl';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { depthAt, heightAt } from '../world/terrain';
 import { RUSHES } from '../world/bog';
-import { BONES, EGG, GALLERY, GATE, PADS, PERCH_TOP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
+import { BONES, BROODED, EGG, GALLERY, GATE, PADS, PERCH_TOP, CROC, TRAPS, TURTLE, marshMask } from '../world/marsh';
 import type { Body, Cast } from './cast';
 import type { Person } from './layout';
 import { Prop } from './props';
@@ -571,8 +571,7 @@ export class Swamp implements Region {
   /** Where the egg is while it is hers: peeping out from under her, then rolling to him. Returns how far it has turned. */
   private layEgg(p: THREE.Vector3) {
     const k = smooth(0.8, 2, this.eggT),
-      x = CROC.x - 0.8,
-      z = CROC.z + 1.35;
+      { x, z } = BROODED;
     p.set(x + (EGG.x - x) * k, 0, z + (EGG.z - z) * k);
     p.y = Math.max(heightAt(p.x, p.z), SWAMP.level - 0.16) + 0.26 + 0.12 * Math.abs(Math.sin(k * 9)) * (1 - k);
     return k * 7;
