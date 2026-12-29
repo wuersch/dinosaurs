@@ -375,14 +375,14 @@ One kind of change per run, one game window at a time. Before the first run that
 | 2 | **Front page and notice** | M4, M5, W21, W22, the status line | read the README against `src/core/input.ts`; search the new build for the notice |
 | | *Merge and publish here; check `/assets/hero.glb.gz` on the preview first* | | |
 | 3 | **Captures** | move the chosen pictures as JPEG, delete the rest | none, and none wanted: Michael needs no copy. Look at each moved picture once more for a browser frame before it enters git |
-| 4 | **Leftover tools** | W13, W14, W15, W16 | `node --check` on all tools, `check`, `story`, `grep` for the deleted names in docs and scripts |
+| 4 | **Leftover tools** | W13 with `high` and `mount`, W14, W15, W16 (drop the seven aliases) | `node --check` on all tools, `check`, `story`, `grep` for the deleted names in docs and scripts |
 | 5 | **Dead code in `src/`** | W8 to W12 | type check, `check` with the trace unchanged (no `--accept`), `exact --cmp` to the pixel, `reach`; `gray.html` opened once by hand |
 | 6 | **What ships** | W6, then W7 as its own commit | `prod`, the search of the bundle from chapter 5, the download measured again, `check` (rock files) |
 | 7 | **Smaller bugs** | W1, W2, W3, W4; W5 as its own small piece of story (he sleeps, the camp and the drumming come back soon after) | each seen in the game first and gone afterwards; `story`, `check`. W1 and W2 change how the game plays in a corner: if the trace differs, say so and record it anew on purpose |
 | 8 | **Docs** | W17 to W20, W23, W24 | every link and file name checked against `git ls-files`; `CLAUDE.md` changes are Michael's |
 | 9 | **Twice the same** | W30 | `exact --cmp` to the pixel, `census` identical, `check` (the rock key) |
 | 10 | **Names** | W25 to W28 | type check, `check`, `story`, `exact --cmp` |
-| 11 | **Where the places stand** | W29, cheap way or full way | cheap: none needed. Full: `check`, `reach`, `exact --cmp` on the hall, the outlook and the gate, and the whole `slice` |
+| 11 | **Where the places stand** | W29, the full way | `check`, `reach`, `exact --cmp` on the hall, the outlook and the gate, and the whole `slice` |
 
 ## 11. Dropped after the fresh check
 
@@ -416,6 +416,20 @@ One kind of change per run, one game window at a time. Before the first run that
 4. **Captures:** no copy needed. Salvage to `docs/survey` what is worth it, delete the rest.
 5. **Gamepad:** correct the README; the menu stays as it is, there is no easy way to test a pad now.
 6. **Open proofs:** done after the reboot, see chapters 2 and 6.
+
+Second round, the same day:
+
+7. **The map sketch** (`docs/concept/map-sketch.jpg`) stays. Run 0 takes out only the four reference pictures; the sketch has to be put back into the working folder (`git checkout -- docs/concept/map-sketch.jpg`), and it wants a link from `MAP_PLAN.md` in the docs run.
+8. **Old commits on GitHub after the forced push:** Michael lives with them being reachable by hash until GitHub collects them.
+9. **The README's status line** ("in development") is Michael's; leave it.
+10. **Captures:** all seventeen pictures of the move list and the nine walk sheets go to `docs/survey` as JPEG. Michael's 21 screenshots in `captures/playtest3/` can go with the rest.
+11. **W1:** mend the fish only. The loaf coming back in the morning stays as it is.
+12. **W29:** the full way. Move the data into the data files, no value altered.
+13. **W14:** `tools/story.mjs:257` goes. It was meant to cancel the making of a warning sign after a catch, so that granny is tested in a quiet camp; it has done nothing since the tools got a view of the story instead of the story itself, and `story` passes without it.
+14. **W16:** the seven old npm scripts go; `dev`, `build`, `typecheck`, `map` and `walk` stay.
+15. **The one-off tools** `high` and `mount` are deleted with the six leftovers.
+16. **The concept drawing:** one sentence in the README on how it was made.
+17. **`CLAUDE.md`** holds invariants only, no temporary rules. Changed on 2026-12-29 at Michael's word: one game window at a time, 21 spots, words only in the menu, and the row for `MAP_PLAN.md` is gone. The handover's paragraph on two windows is thereby settled.
 
 ## Handover: what the next session needs to know
 
