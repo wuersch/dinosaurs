@@ -7,7 +7,7 @@ import { cavern } from './cavern';
 import { deepwood, foot } from './deepwood';
 import { big, furnish, landmarks, stones, TREES, wilds, woods } from './dressing';
 import { before, inFace } from './face';
-import { PLAIN, earthAt, vergeEdge } from './high';
+import { earthAt, vergeEdge } from './high';
 import { LOOT } from '../game/layout';
 import { CAMP, CLEARING, HIGH, NEST_TRAIL, POND } from './lines';
 import { BROODED, EGG } from './marsh';
@@ -121,7 +121,6 @@ export function* planting(seed: number, solid: Obstacle[]): Work<Item[]> {
     const r = (SPECIES[i.s]?.radius ?? 0) * i.k;
     if (r > 0.15 && !LOW.includes(i.s) && vergeEdge(i.x, i.z) < 1 && !solid.some((o) => Math.hypot(o.x - i.x, o.z - i.z) < 0.3)) solid.push({ x: i.x, z: i.z, r, big: r > 1.1, push: false });
   }
-  /* the hand stone beside the gate is gone (user, 2026-12-27). The stored trace runs against it, so for that check its body stays */ if (PLAIN) solid.push({ x: -7.4, z: -30.9, r: 0.55, big: false, push: false });
   return left;
 }
 /** Round the nest, by hand. Composition first: a stage, a dark frame behind it, low things in front, three ways out. */

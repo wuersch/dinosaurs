@@ -2,8 +2,6 @@ import { smooth, lerp } from '../core/rng';
 import { curve, inside, noise2, type P2 } from './ground';
 import { HIGH } from './lines';
 /** The camp's high ground. */
-/** ?legs=off, for the check that compares everything but the heights with the stored trace, which is from before the high ground: he does not tire uphill, and the strip before the face stays shut. It goes when the trace is recorded anew */
-export const PLAIN = location.search.includes('legs=off');
 /** the foot of the face, a point every half metre */ export const FOOT: P2[] = curve(HIGH.face, 0.5);
 const EDGE = [...FOOT, ...HIGH.rest];
 /** metres to its edge, negative up on it */
@@ -22,4 +20,4 @@ export function high(x: number, z: number, side?: 0 | 1) {
 export const earthAt = (x: number, z: number) => HIGH.earth.reduce((m, [a, b, r]) => Math.max(m, 1 - smooth(r * 0.6, r, Math.hypot(x - a, z - b) + 1.6 * (noise2(x * 0.6, z * 0.6) - 0.5))), 0);
 /* it begins where the overgrown slope ends */ const VERGE = [...FOOT.slice(15), ...HIGH.verge];
 /** metres to the strip between the face and the road, negative on it: he can walk right up to the rock */
-export const vergeEdge = (x: number, z: number) => (!PLAIN ? inside(x, z, VERGE) : 99);
+export const vergeEdge = (x: number, z: number) => inside(x, z, VERGE);

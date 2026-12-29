@@ -6,7 +6,6 @@ import { GAITS, type Gait, type GaitName } from './gaits';
 import { runPose, swing, HIND, FORE, type Pose } from './run';
 import { pageEnd } from '../world/outer';
 import { depthAt, heightAt, pondDist, walkEdge, edgeOut } from '../world/terrain';
-import { PLAIN } from '../world/high';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Where the page ends he stops, looks out and turns his head back (user, 2026-12-28). Seconds: looks out until, has turned back at, is done at */
@@ -73,7 +72,6 @@ const BODY = 0.88;
 /** how near the middle of a large thing he must be heading for it to stop him, as a share of its width with his; anywhere further out he walks round it */
 const HEAD_ON = 0.25;
 /** Poses the skeleton in model space every frame: planted feet with IK, spring-chain neck and tail. */
-/** uphill */ const TIRES = !PLAIN;
 export class Hero {
   /** 0 on the flat, 1 on the steepest way */ private climb = 0;
   readonly root = new THREE.Group();
@@ -323,7 +321,7 @@ export class Hero {
       }
     }
     sp = this.peer(it, sp, m > 0.05 ? wish : null, camYaw, dt);
-    if (TIRES) {
+    {
       /* uphill he gets slow: at 25 degrees a little more than half as fast */ const sx = Math.sin(this.yaw),
         sz = Math.cos(this.yaw),
         grade = (heightAt(this.pos.x + sx * 0.8, this.pos.z + sz * 0.8) - heightAt(this.pos.x - sx * 0.5, this.pos.z - sz * 0.5)) / 1.3;

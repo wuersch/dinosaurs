@@ -37,11 +37,10 @@ await page.addInitScript(() => {
   await page.waitForFunction(() => window.dbg, null, { polling: 100, timeout: 20000 });
 };
 await start();
-/* What is known to differ from the stored trace since gate and ring have moved: all of its scenes. They are settled in the gameplay run (docs/MAP_PLAN.md), where the trace is recorded anew; then this list and ?legs=off go. Until then the trace proves nothing */ const KNOWN = ['start', 'camp', 'camp, back', 'sneak', 'swamp', 'dive', 'up again', 'night'];
 const all = {
   /** fixed input: a run through the camp, a sneak, the swamp with a dive, a night, and far away from everybody */
   async trace() {
-    /* it was stored before the camp stood on high ground, so heights do not count, and his legs do not tire, or he would be somewhere else on a slope */ await start('&legs=off');
+    await start();
     const now = await page.evaluate(() => {
       const g = dbg.game,
         S = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false },
@@ -93,9 +92,8 @@ const all = {
             ? []
             : [`${p}: ${a} -> ${b}`];
     for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) {
-      const d = diff(was[k], now[k]).filter((q) => !(q.startsWith('/head/') || /* plants before the face are gone, so fewer of them rustle */ q.startsWith('/events/foliage.rustle')));
-      if (d.length && KNOWN.includes(k)) console.log('known', `not the same game as in the stored trace: ${k}, ${d.length} differences, for the gameplay run`);
-      else ok(`same game as before, but for the heights: ${k}`, !d.length, [d.length + ' differences', ...d.slice(0, 6)]);
+      const d = diff(was[k], now[k]);
+      ok(`same game as before: ${k}`, !d.length, [d.length + ' differences', ...d.slice(0, 6)]);
     }
     await start();
   },
