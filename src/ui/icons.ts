@@ -41,6 +41,10 @@ export class Pen2 {
     }
     c.restore();
   }
+  fill(d: string, col: string) {
+    this.c.fillStyle = col;
+    this.c.fill(new Path2D(d));
+  }
   dot(x: number, y: number, r: number, col = '#1b181d') {
     this.c.fillStyle = col;
     this.c.beginPath();
@@ -66,6 +70,7 @@ const cap =
     g.ink(`M${l - 1} 76L${l + 1} 88Q50 95 ${r - 1} 88L${r + 1} 76`, 3.4);
     g.text(t, 50, 47, t.length > 2 ? 27 : 44);
   };
+const EGG = 'M50 10Q80 18 80 56Q78 90 50 90Q22 90 20 56Q20 18 50 10Z';
 const DRUM = 'M24 30Q50 18 76 30L70 80Q50 90 30 80Z',
   HERO =
     'M8 70Q18 66 26 58Q34 46 50 46Q56 42 58 30Q60 14 74 14Q82 14 84 22L92 26Q92 33 82 33Q74 34 72 48Q72 62 68 66L68 84L58 84L57 70L42 70L41 84L31 84L30 68Q18 74 8 70Z';
@@ -102,16 +107,10 @@ export const ICONS = {
     g.ink('M50 34Q34 60 50 86M50 34Q66 60 50 86', 3);
   },
   stone: (g) => {
-    g.wash('#e6d9b6', 'M50 10Q80 18 80 56Q78 90 50 90Q22 90 20 56Q20 18 50 10Z');
-    g.ink('M50 10Q80 18 80 56Q78 90 50 90Q22 90 20 56Q20 18 50 10Z');
-    for (const [x, y, r] of [
-      [40, 34, 5],
-      [60, 44, 6],
-      [38, 60, 6],
-      [58, 70, 5],
-      [48, 80, 3],
-    ] as const)
-      g.dot(x, y, r, '#6c8ea3');
+    g.wash('#dd9a3c', EGG);
+    for (const d of ['M27 29Q50 38 73 29L77 39Q50 49 23 39Z', 'M20 55Q50 66 80 55L79 67Q50 78 21 67Z', 'M30 82Q50 88 70 82L62 88Q50 91 38 88Z'])
+      g.fill(d, '#5b3021');
+    g.ink(EGG);
   },
   drum: (g) => {
     g.wash('#b9583f', DRUM);

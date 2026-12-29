@@ -31,13 +31,33 @@ const INK: C3 = [0.1, 0.08, 0.09],
     [0.82, 0.2, 0.13],
     /* 21: army olive */ [0.45, 0.5, 0.3],
     /* 22: glows */ [0.5, 0.9, 0.8],
-  ];
+    /* 23: the egg's ochre; its bands are painted on, see `banded` */ [0.89, 0.6, 0.22],
+  ],
+  OCHRE = 23;
+/** The egg: half of its width, height and depth. */
+const EGG: C3 = [0.235, 0.27, 0.235];
+/** Dark bands on ochre, as if laid round it with a brush (the user's choice, 2026-12-29): on sand a pale egg is lost. The colour of a spot on it. */
+const banded = (x: number, y: number, z: number): C3 | null => {
+  const X = x / EGG[0],
+    Y = y / EGG[1],
+    Z = z / EGG[2];
+  /* a piece that lies beside it is plain */ if (Math.hypot(X, Y, Z) > 1.15) return null;
+  const sway = 0.055 * Math.sin(X * 7 + Z * 3) + 0.044 * Math.sin(Z * 11 - Y * 5) + 0.033 * Math.sin(Y * 19 + X * 13),
+    off = Math.abs(((Y + sway + 2.02) % 0.5) - 0.25),
+    k = 1 - smooth(0.06, 0.1, off),
+    base = COL[OCHRE]!;
+  return [0.36, 0.19, 0.13].map((c, i) => base[i]! + (c - base[i]!) * k) as C3;
+};
 const geo = (f: (P: Pen, r: Rng) => void, seed = 3) => {
   const P = new Pen();
   f(P, new Rng(seed));
   const g = new THREE.BufferGeometry(),
     t: number[] = [];
-  for (let i = 0; i < P.f.length; i += 4) t.push(...COL[Math.max(0, P.f[i + 2]!)]!);
+  for (let i = 0; i < P.f.length; i += 4) {
+    const pal = Math.max(0, P.f[i + 2]!),
+      q = (i / 4) * 3;
+    t.push(...((pal === OCHRE && banded(P.p[q]!, P.p[q + 1]!, P.p[q + 2]!)) || COL[pal]!));
+  }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P.p, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(P.n, 3));
   g.setAttribute('_tint', new THREE.Float32BufferAttribute(t, 3));
@@ -336,13 +356,7 @@ const MAKE = {
     leaf(P, 0, 0.24, 0, 2, 0.34);
   },
   stone: (P: Pen, r: Rng) => {
-    P.blob([0, 0, 0], [0.235, 0.27, 0.235], r, 0.03, 9, -9, 6);
-    for (let i = 0; i < 11; i++) {
-      const a = r.range(0, 6.28),
-        h = r.range(-0.8, 0.8),
-        q = Math.sqrt(1 - h * h);
-      P.blob([Math.cos(a) * q * 0.215, h * 0.25, Math.sin(a) * q * 0.215], [0.045, 0.045, 0.045], r, 0.1, 16, -9, 2);
-    }
+    /* any finer, and the ink behind it shows through in a line round its middle */ P.blob([0, 0, 0], EGG, r, 0.03, OCHRE, -9, 12);
   },
   drum: (P: Pen) => {
     P.tube(
@@ -514,7 +528,7 @@ const MAKE = {
     const N = 18,
       at = (a: number, h: number, R: number): [number, number, number] => {
         const q = Math.sqrt(Math.max(0, 1 - h * h));
-        return [Math.sin(a) * q * 0.235 * R, h * 0.27 * R, Math.cos(a) * q * 0.235 * R];
+        return [Math.sin(a) * q * EGG[0] * R, h * EGG[1] * R, Math.cos(a) * q * EGG[2] * R];
       },
       face = (a: number[], b: number[], c: number[], d: number[], n: [number, number, number], pal: number) => {
         type T = [number, number, number];
@@ -528,20 +542,25 @@ const MAKE = {
         else P.quad(a as T, d as T, c as T, b as T, n, pal, 1);
       },
       edge = Array.from({ length: N }, (_, k) => (k % 2 ? 0.02 : 0.42) + r.range(-0.12, 0.12)),
-      rows = 5;
-    for (let k = 0; k < N; k++) {
-      const a = (k / N) * 6.283,
-        b = ((k + 1) / N) * 6.283,
-        A = edge[k]!,
-        B = edge[(k + 1) % N]!,
+      rows = 18,
+      /* the bands need more corners than the edge has teeth */ FINE = 4;
+    for (let k = 0; k < N * FINE; k++) {
+      const tooth = (q: number) => {
+          const i = Math.floor(q / FINE);
+          return edge[i % N]! + (edge[(i + 1) % N]! - edge[i % N]!) * ((q % FINE) / FINE);
+        },
+        a = (k / N / FINE) * 6.283,
+        b = ((k + 1) / N / FINE) * 6.283,
+        A = tooth(k),
+        B = tooth(k + 1),
         m = (a + b) / 2;
       for (let j = 0; j < rows; j++) {
         const h = (e: number, q: number) => -1 + (e + 1) * (q / rows),
           y = h((A + B) / 2, j + 0.5),
           o = Math.sqrt(Math.max(0.02, 1 - y * y));
         for (const [R, pal, s] of [
-          [1, 9, 1],
-          [0.86, 12, -1],
+          [1, OCHRE, 1],
+          [0.86, 9, -1],
         ] as const)
           face(
             at(a, h(A, j), R),
@@ -554,17 +573,13 @@ const MAKE = {
       }
       face(at(a, A, 1), at(b, B, 1), at(b, B, 0.86), at(a, A, 0.86), [0, 1, 0], 9);
     }
-    for (let i = 0; i < 13; i++) {
-      const p = at(r.range(0, 6.28), r.range(-0.75, -0.05), 0.985);
-      P.blob(p, [0.042, 0.042, 0.042], r, 0.1, 16, -9, 2);
-    }
     for (const [x, z, s] of [
       [0.74, 0.32, 1],
       [-0.6, 0.62, 0.8],
       [0.22, 0.9, 0.65],
     ] as const) {
-      P.blob([x, -0.33, z], [0.13 * s, 0.045, 0.1 * s], r, 0.28, 9, -9, 2);
-      P.blob([x + 0.02, -0.295, z], [0.035 * s, 0.02, 0.035 * s], r, 0.1, 16, -9, 2);
+      P.blob([x, -0.33, z], [0.13 * s, 0.045, 0.1 * s], r, 0.28, OCHRE, -9, 2);
+      P.blob([x + 0.02, -0.295, z], [0.1 * s, 0.02, 0.028 * s], r, 0.1, 17, -9, 2);
     }
   },
   club: (P: Pen, r: Rng) =>
