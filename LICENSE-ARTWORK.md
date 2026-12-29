@@ -7,7 +7,7 @@ The MIT licence in [LICENSE](LICENSE) covers the code only. It does **not** cove
 - the hero character: his design, model, rig and likeness
 - `blender/`, including `build_hero.py`, because running it recreates the hero
 - `public/assets/`
-- `captures/`
+- `src/ui/loading/`, the paintings of the hero on the loading page
 - `docs/`, including the concept drawing
 
 You may view these files, and run the game with them on your own machine to try it

@@ -7,7 +7,7 @@
 
 A browser game about a weary young sauropod who is far too big to be sneaky, and convinced he is sneaky anyway. It is real-time 3D, drawn to look like an ink-and-watercolour picture book.
 
-**[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and mouse, or a gamepad)
+**[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and a mouse or touchpad)
 
 ![The hero standing in his nest in the jungle](docs/stage.png)
 
@@ -20,7 +20,7 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 - **The jungle reacts.** Plants bend and rustle, footprints stay, and birds flee, though sneaking gets you closer. At dusk they leave, and later the fireflies come.
 - **You can walk anywhere.** Water, rock and trees are what they look like, and where the world ends, the drawing simply runs out.
 - **Cavemen watch, listen and chase.** Tall reeds hide his body, his neck is his own problem. A wig may help.
-- **The game explains itself in pictures.** There is no text to read.
+- **The game explains itself in pictures.** There is no text to read; only the menu has words.
 - **He never emotes.** Slow blinks, the odd sigh, a bored tail.
 
 It is meant as a small open-world stealth comedy: pilfer food from cavemen, wear terrible disguises, and find out how to get some sleep. The original idea is in the [brief](docs/BRIEF.md).
@@ -48,7 +48,9 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | A |
 | Turn camera | Q/E, or hold the right mouse button and drag | Shoulder buttons |
 | Switch to directions on the screen and back | V | |
-| Menu | Space or Esc; in it the arrows and Enter, or the mouse. H for the easy game with more hints | |
+| Menu | Space or Esc; in it the arrows and Enter, or the mouse. Hints can be shown or hidden under Settings | |
+
+A gamepad steers him once the game is running. It cannot use the menu, so Start needs the keyboard or the mouse.
 
 Only in the dev version (`npm run dev`):
 
@@ -62,7 +64,7 @@ The edge smoothing lasts until the page is reloaded.
 
 ## How it is made
 
-TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants, rock and terrain are generated in code. The characters and the inside of the caves are modelled and rigged by Blender scripts, `blender/build_*.py`.
+TypeScript, [Three.js](https://threejs.org) on WebGL2, and [Vite](https://vite.dev). Plants, rock and terrain are generated in code. The characters and the inside of the caves are modelled and rigged by Blender scripts, `blender/build_*.py`. The [concept drawing](docs/concept/hero.png) the hero is modelled on was generated with Google's Gemini.
 
 The ink is drawn inside each surface rather than added by an edge filter, and paint is treated as pigment density, so overlapping washes darken like real watercolour. The [art bible](docs/ART_BIBLE.md) explains how a frame is painted.
 
@@ -77,6 +79,6 @@ The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md),
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `captures/` and `docs/`.
+The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `docs/` and the paintings of him in `src/ui/loading/`.
 
 To build on the code, bring your own character and art.

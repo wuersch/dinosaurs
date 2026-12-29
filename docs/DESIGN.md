@@ -43,7 +43,7 @@ New things are hinted at by people, places and pictures in the world first. Only
 
 ## The chain: getting some sleep
 
-He cannot sleep because the camp drums. One chain through every area, each step made by the one before it. No words anywhere: drawn keys, thought bubbles, marks over heads, and with the hints shown one picture at the margin that points to whatever is next (`where` in `jungle.ts`).
+He cannot sleep because the camp drums. One chain through every area, each step made by the one before it. No words in the game, only in the menu: drawn keys, thought bubbles, marks over heads, and with the hints shown one picture at the margin that points to whatever is next (`where` in `jungle.ts`).
 
 1. **Gate.** The guard fills the only way into the camp and shakes his head, wig or not.
 2. **Granny** in the glade to the west calls. Two foods buy the wig. With the hints shown she also shows what it is for: the bread, and who is waiting for it.
