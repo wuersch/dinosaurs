@@ -46,7 +46,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `slice` | The whole chain from a new save with real keys. `--from=caves`, `swamp`, `volcano` or `camp` for a part; only the whole counts as proof. `--bare` fetches the bread without the wig, `--stop` reloads twice and goes on from the menu |
 | `cheat` | The shortcuts that must not work. `--part=camp`, `ring`, `drum` or `caves` |
 | `smoke` | Starts the game, prints console and state |
-| `menu` | The menu and its three pages with keys and mouse: ways back, settings kept, old saves, the world untouched after Credits |
+| `menu` | The menu and its three pages with keys, mouse and an emulated gamepad: ways back, settings kept, old saves, the world untouched after Credits |
 | `pause` | The menu opened in the camp, in a chase, after being caught and in the water: the game stands still and nothing in it changes. `--only=camp`, `chase`, `out` or `water` |
 | `pointer` | Follows the easy game's pointer through the whole chain |
 | `bread` | Fetches the bread by day, `--way=walk`, `sneak` or `wig`: how often it works, how often he is caught |

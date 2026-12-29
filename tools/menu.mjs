@@ -1,4 +1,4 @@
-// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, a world that is untouched after Credits, and the way from the end of the game through Credits to the menu and on. About a minute, no window. usage: menu [--only=title|game|end]
+// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, a world that is untouched after Credits, and the way from the end of the game through Credits to the menu and on. About a minute, no window. usage: menu [--only=title|pad|game|end]
 import { open, readFileSync } from './lib.mjs';
 process.env.HEADLESS ??= '1';
 let bad = 0;
@@ -29,6 +29,77 @@ const start = async (query, title, before) => {
       await page.waitForTimeout(700);
     };
   return { ...o, k, names, at, now, click };
+};
+/** a gamepad that is not there: 17 buttons, 4 axes, in the browser's standard layout. X is 0, circle 1, L1 and R1 4 and 5, options 9, the cross 12 to 15 */
+const pad = async () => {
+  const { browser, page, names, at, now } = await start('?new=title', true),
+    down = (i, v) => page.evaluate(([i, v]) => ((window.pad_.buttons[i] = { pressed: v, touched: v, value: +v })), [i, v]),
+    tap = async (...l) => {
+      for (const i of l) {
+        await down(i, true);
+        await page.waitForTimeout(90);
+        await down(i, false);
+        await page.waitForTimeout(90);
+      }
+      await page.waitForTimeout(650);
+    },
+    stick = (n, v) => page.evaluate(([n, v]) => ((window.pad_.axes[n] = v)), [n, v]),
+    game = () => page.evaluate(() => ({ open: dbg.game.session.front.menu.open, title: dbg.game.session.front.title, paused: dbg.game.session.paused, high: dbg.game.rig.high, act: dbg.game.input.read(0).act, camX: dbg.game.input.read(0).camX }));
+  await page.evaluate(() => {
+    window.pad_ = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    navigator.getGamepads = () => [null, window.pad_];
+  });
+  await tap(13, 13);
+  check('pad: the cross goes down two entries', (await at()) === 'settings', await at());
+  await tap(0);
+  check('pad: X opens the page', (await names()).includes('Antialiasing'), await names());
+  await tap(15);
+  check('pad: right changes a setting', (await now()).aa === 4, await now());
+  await tap(14, 1);
+  check('pad: circle goes back, to its own entry', (await at()) === 'settings' && (await now()).aa === 2, await at());
+  await stick(1, -1);
+  await page.waitForTimeout(200);
+  await stick(1, 0);
+  await page.waitForTimeout(100);
+  check('pad: one push of the stick is one entry', (await at()) === 'controls', await at());
+  await stick(1, 1);
+  await page.waitForTimeout(720);
+  await stick(1, 0);
+  const far = await at();
+  check('pad: held, it goes on', !['controls', 'settings'].includes(far), far);
+  await tap(1);
+  check('pad: circle does not leave the title', (await game()).title && (await game()).open);
+  for (let i = 0; i < 4 && (await at()) !== 'start'; i++) await tap(12);
+  await down(0, true);
+  await page.waitForTimeout(400);
+  let g = await game();
+  check('pad: X starts, and the same press is not his mouth', !g.title && !g.open && !g.act, g);
+  await down(0, false);
+  await page.waitForTimeout(5200);
+  await tap(9);
+  g = await game();
+  check('pad: options opens the menu over the game', g.open && g.paused, g);
+  await down(0, true);
+  await page.waitForTimeout(300);
+  g = await game();
+  check('pad: X goes on, and he does not bite', !g.open && !g.paused && !g.act, g);
+  await down(0, false);
+  await page.waitForTimeout(100);
+  for (const [i, n] of [[0, 'X'], [4, 'L1'], [5, 'R1']]) {
+    await down(i, true);
+    await page.waitForTimeout(60);
+    g = await game();
+    check(`pad: ${n} is his mouth, and turns no camera`, g.act && !g.camX, g);
+    await down(i, false);
+    await page.waitForTimeout(60);
+  }
+  await down(15, true);
+  check('pad: the cross turns the camera', (await game()).camX === 1);
+  await down(15, false);
+  await tap(9, 9);
+  g = await game();
+  check('pad: options twice, and the game goes on', !g.open && !g.paused, g);
+  await browser.close();
 };
 const title = async () => {
   const { browser, page, k, names, at, now, click } = await start('?new=title', true);
@@ -206,7 +277,9 @@ const end = async () => {
   await browser.close();
 };
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
-/* two windows at most */ await Promise.all([(!only || only === 'title') && title(), (!only || only === 'game') && game()]);
+/* one window at a time */ if (!only || only === 'title') await title();
+if (!only || only === 'pad') await pad();
+if (!only || only === 'game') await game();
 if (!only || only === 'end') await end();
 check('no errors', !errs.flat().length, errs.flat().slice(0, 3));
 console.log(bad ? `${bad} FAILED` : 'all good');

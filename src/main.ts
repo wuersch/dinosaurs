@@ -201,6 +201,7 @@ export class Game {
       const ms = this.last ? t - this.last : 16.7;
       this.last = t;
       if (!this.frozen && !this.lost) {
+        this.session.front.pad(Math.min(ms / 1000, 0.1));
         const dt = Math.min(ms / 1000, 0.1) * this.rate,
           n = Math.max(1, Math.ceil(dt * 60 - 0.15));
         /* equal parts of about 1/60 s; the slack keeps a 60 Hz display, which is never quite on time, at one */ for (

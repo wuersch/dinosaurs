@@ -98,6 +98,14 @@ export class Front {
     if (this.menu.open) this.close();
     else this.show();
   }
+  /** The gamepad: its menu button opens the menu and is Esc in it. */
+  pad(dt: number) {
+    for (const what of this.g.input.padMenu(this.menu.open, dt)) {
+      if (what !== 'menu') this.menu.steer(what);
+      else if (this.menu.open) this.menu.steer('back');
+      else this.toggle();
+    }
+  }
   show(sel: number | string = 0) {
     if (!this.title) this.s.paused = !this.resting;
     this.go('menu');

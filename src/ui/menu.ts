@@ -1,6 +1,7 @@
 import { ICONS, Pen2 } from './icons';
 import { key, keyWide, ring, spread, swipe, under, write } from './hand';
 import type { KeyGroup } from './controls';
+import type { Nav } from '../core/input';
 import { clamp } from '../core/rng';
 export interface Entry {
   id: string;
@@ -393,19 +394,29 @@ export class Menu {
   private pick() {
     if (this.open) this.items[this.sel]?.pick();
   }
+  /** what the keys and a gamepad have in common */
+  steer(what: Exclude<Nav, 'menu'>) {
+    if (!this.open) return;
+    const n = this.items.length,
+      go = (d: number) => this.select((this.sel + d + n) % n);
+    if (what === 'down') go(1);
+    else if (what === 'up') go(-1);
+    else if (what === 'left') this.items[this.sel]?.turn?.(-1);
+    else if (what === 'right') this.items[this.sel]?.turn?.(1);
+    else if (what === 'pick') this.pick();
+    else this.onBack?.();
+  }
   private key(e: KeyboardEvent) {
     if (e.repeat && this.mine.has(e.code) && !this.open) return this.keep(e);
     if (!this.open || e.metaKey || e.ctrlKey || e.altKey) return;
-    const n = this.items.length,
-      go = (d: number) => this.select((this.sel + d + n) % n);
-    if (e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey)) go(1);
-    else if (e.code === 'ArrowUp' || e.code === 'Tab') go(-1);
-    else if (e.code === 'ArrowLeft') this.items[this.sel]?.turn?.(-1);
-    else if (e.code === 'ArrowRight') this.items[this.sel]?.turn?.(1);
+    if (e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey)) this.steer('down');
+    else if (e.code === 'ArrowUp' || e.code === 'Tab') this.steer('up');
+    else if (e.code === 'ArrowLeft') this.steer('left');
+    else if (e.code === 'ArrowRight') this.steer('right');
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
-      if (!e.repeat) this.pick();
+      if (!e.repeat) this.steer('pick');
     } else if (e.code === 'Escape') {
-      if (!e.repeat) this.onBack?.();
+      if (!e.repeat) this.steer('back');
     } else return;
     this.keep(e);
   }

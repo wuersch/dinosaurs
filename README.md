@@ -9,7 +9,7 @@ A browser game about a weary young sauropod who is far too big to be sneaky, and
 
 He can't sleep, because the camp drums. So he sets out to do something about it. It takes 5 to 20 minutes.
 
-**[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and a mouse or touchpad)
+**[Play it in your browser](https://dinosaurs.omnom.ch)** (needs a keyboard and a mouse or touchpad, or a gamepad)
 
 Tested on desktop Chrome on one MacBook Air (M4). An iPad needs a keyboard. The menu is in English, the game itself has no words.
 
@@ -54,12 +54,12 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Neck | Mouse, or T/G (up/down) and Z/X (left/right) | Right stick |
 | Run | Shift | Right trigger |
 | Sneak | C | Left trigger |
-| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | A |
-| Turn camera | Q/E, or hold the right mouse button and drag | Shoulder buttons |
+| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | X, L1 or R1 (A, LB or RB) |
+| Turn camera | Q/E, or hold the right mouse button and drag | D-pad left, right |
 | Switch to directions on the screen and back | V | |
-| Menu | Space or Esc; in it the arrows and Enter, or the mouse. Hints can be shown or hidden under Settings | |
+| Menu | Space or Esc; in it the arrows and Enter, or the mouse. Hints can be shown or hidden under Settings | Options (Menu) opens it; in it the D-pad or the left stick, X (A) to choose, circle (B) to go back |
 
-A gamepad steers him once the game is running. It cannot use the menu, so Start needs the keyboard or the mouse.
+A gamepad works in the menu and in the game. Names are those of a PlayStation pad, with an Xbox pad's in brackets. The browser sees a gamepad only after a button has been pressed.
 
 Only in the dev version (`npm run dev`):
 

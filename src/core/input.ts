@@ -34,6 +34,24 @@ export const KEYS = {
   menu: ['Escape', 'Space'],
 } as const satisfies Record<string, readonly string[]>;
 export type Does = keyof typeof KEYS;
+/** The buttons of a gamepad, by their places in the browser's standard layout. X on a PlayStation pad is 0. The mouth is on the shoulders too: the right thumb holds the neck, and it would fall back while the thumb goes to a button. */
+export const PAD = {
+  mouth: [0, 4, 5],
+  sneak: [6],
+  run: [7],
+  camLeft: [14],
+  camRight: [15],
+  menu: [9],
+  pick: [0],
+  back: [1],
+  up: [12],
+  down: [13],
+  left: [14],
+  right: [15],
+} as const satisfies Record<string, readonly number[]>;
+/** what a gamepad can want from the menu */
+export type Nav = 'up' | 'down' | 'left' | 'right' | 'pick' | 'back' | 'menu';
+/** s until a direction that is held goes on to the next entry, and to every one after that */ const AGAIN = [0.42, 0.16] as const;
 const is = (what: Does, code: string) => (KEYS[what] as readonly string[]).includes(code);
 /** rad per pixel that the right button drags */ const DRAG = 0.0045;
 /** where the neck goes when the pointer goes from a to b: the same share of what is left to that edge */
@@ -121,6 +139,58 @@ export class Input {
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => (this.click = this.drag = false));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
+  private get pad() {
+    return navigator.getGamepads?.().find((g) => g?.connected) ?? null;
+  }
+  private padWas = new Set<number>();
+  /** went down while the menu was open: until they are let go the game does not see them */ private padMine = new Set<number>();
+  private padDir: Nav | null = null;
+  private padNext = 0;
+  /** What the gamepad says to the menu since the last picture; open: the menu has it. Asked for every picture, because the game's own steps rest there. */
+  padMenu(open: boolean, dt: number): Nav[] {
+    const gp = this.pad,
+      out: Nav[] = [],
+      now = new Set((gp?.buttons ?? []).flatMap((b, i) => (b.pressed ? [i] : []))),
+      on = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i)),
+      fresh = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i) && !this.padWas.has(i));
+    if (fresh('menu')) out.push('menu');
+    if (open) {
+      if (fresh('pick')) out.push('pick');
+      if (fresh('back')) out.push('back');
+    }
+    for (const i of now) if (open || (PAD.menu as readonly number[]).includes(i)) this.padMine.add(i);
+    for (const i of this.padMine) if (!now.has(i)) this.padMine.delete(i);
+    this.padWas = now;
+    /* the stick counts from further out than it is let go of, or it would stutter at the border */ const x = gp?.axes[0] ?? 0,
+      y = gp?.axes[1] ?? 0,
+      far = this.padDir ? 0.35 : 0.6,
+      dir: Nav | null = !open
+        ? null
+        : on('up')
+          ? 'up'
+          : on('down')
+            ? 'down'
+            : on('left')
+              ? 'left'
+              : on('right')
+                ? 'right'
+                : Math.max(Math.abs(x), Math.abs(y)) < far
+                  ? null
+                  : Math.abs(y) >= Math.abs(x)
+                    ? y < 0
+                      ? 'up'
+                      : 'down'
+                    : x < 0
+                      ? 'left'
+                      : 'right';
+    this.padNext -= dt;
+    if (dir && (dir !== this.padDir || this.padNext <= 0)) {
+      this.padNext = AGAIN[dir === this.padDir ? 1 : 0];
+      out.push(dir);
+    }
+    this.padDir = dir;
+    return out;
+  }
   sneaking = false;
   read(dt: number): Intent {
     const k = (what: Does) => (KEYS[what].some((x) => this.keys.has(x)) ? 1 : 0);
@@ -138,9 +208,10 @@ export class Input {
       camX = k('camRight') - k('camLeft'),
       act = !!k('mouth') || this.click,
       own = this.own;
-    const gp = navigator.getGamepads?.().find((g) => g?.connected);
+    const gp = this.pad;
     if (gp) {
-      const a = (i: number) => dz(gp.axes[i] ?? 0, 0.15);
+      const b = (what: keyof typeof PAD) => PAD[what].some((i) => !this.padMine.has(i) && ((gp.buttons[i]?.value ?? 0) > 0.4 || !!gp.buttons[i]?.pressed)),
+        a = (i: number) => dz(gp.axes[i] ?? 0, 0.15);
       if (a(0) || a(1)) {
         moveX = a(0);
         moveY = -a(1);
@@ -150,10 +221,10 @@ export class Input {
         neckX = a(2);
         neckY = -a(3);
       }
-      run ||= (gp.buttons[7]?.value ?? 0) > 0.4;
-      sneak ||= (gp.buttons[6]?.value ?? 0) > 0.4;
-      act ||= !!gp.buttons[0]?.pressed;
-      camX += (gp.buttons[5]?.pressed ? 1 : 0) - (gp.buttons[4]?.pressed ? 1 : 0);
+      run ||= b('run');
+      sneak ||= b('sneak');
+      act ||= b('mouth');
+      camX += (b('camRight') ? 1 : 0) - (b('camLeft') ? 1 : 0);
     }
     this.sneaking = sneak;
     const l = Math.hypot(moveX, moveY);
