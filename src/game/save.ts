@@ -127,6 +127,14 @@ export function readSave(raw: string | null): { state: State; map: string | null
     },
   };
 }
+/** What is stored, or nothing where the browser refuses to say. */
+export function stored() {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
 /** Before a save is replaced or given up it goes here. A game of under a minute never pushes out one that is there already. */
 export function setAside(raw: string | null) {
   if (raw)

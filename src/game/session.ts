@@ -16,7 +16,7 @@ import { Loot, floorAt, isFood } from './loot';
 import { Prop } from './props';
 import type { PutLamp, Region, Taker } from './region';
 import { regions } from './regions';
-import { KEY, fresh, readSave, setAside, type State } from './save';
+import { KEY, fresh, readSave, setAside, stored, type State } from './save';
 import { Senses } from './senses';
 /** What is true wherever he is: the day, the save, his mouth and what is in it, his thoughts, the sheet on top. Whatever belongs to one place is in its region. */
 export class Session {
@@ -88,7 +88,7 @@ export class Session {
     this.regions = regions(this);
     for (const r of this.regions) r.load(cast);
     const q = new URLSearchParams(location.search),
-      old = localStorage.getItem(KEY),
+      old = stored(),
       raw = q.has('new') ? null : old,
       s = readSave(raw),
       /* the tools go straight into the game: ?skip without the waking either, ?new with a new game, ?play with whatever there is. ?new=title is a new game from the title on */ direct =
@@ -189,8 +189,12 @@ export class Session {
   }
   /** The save is put aside, and the page begins again with a new game. How he is steered and the settings have keys of their own and stay. */ startOver() {
     this.save();
-    setAside(localStorage.getItem(KEY));
-    localStorage.removeItem(KEY);
+    setAside(stored());
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* nothing was stored either */
+    }
     this.shown = false;
     const u = new URL(location.href);
     u.searchParams.set('new', 'title');
