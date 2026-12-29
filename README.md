@@ -1,4 +1,9 @@
 # Sauropod
+![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=code)
+![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=cocomo)
+![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=effort)
+
+[![Claude](https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=fff)](#)
 
 A browser game about a weary young sauropod who is far too big to be sneaky, and convinced he is sneaky anyway. It is real-time 3D, drawn to look like an ink-and-watercolour picture book.
 
