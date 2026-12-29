@@ -1,6 +1,7 @@
 import { readFound, row, type Secret } from './secrets';
 import * as THREE from 'three';
 import type { Game } from '../main';
+import type { Hero } from '../hero/hero';
 import type { Intent } from '../core/input';
 import { flag, num, type Part } from '../core/read';
 import { DUSK, isNight } from '../core/clock';
@@ -43,6 +44,11 @@ export const BOG = {
   still: 2.4,
   heronBears: 1.45,
 };
+/** The net over his head, m from the top of it (y up, z ahead): its hem at a point of his neck (`Hero.nape`), its end, how wide, and how wide from side to side. With the wig there is hair and a beard below him to take in: with his head up it comes down over them, with his head low, when the neck lies behind him, from before his nose. Fitted to his head and the wig, so that no rope runs through either. */
+type Bag = [neck: number, hemY: number, hemZ: number, endY: number, endZ: number, wide: number, across: number];
+const BARE: Bag = [3.54, 0.13, 0.06, -0.33, 0.8, 0.56, 0.54],
+  HAIR: Bag = [3.08, -0.81, 0.12, 0.98, 0.18, 0.86, 0.89],
+  HAIR_LOW: Bag = [3.01, -0.01, -0.24, -0.18, 0.67, 1.24, 0.98];
 /** What is worth remembering between visits. pups: 0 in its trap, 1 swimming behind him, 2 home */
 export interface SwampState {
   entered: boolean;
@@ -363,6 +369,7 @@ export class Swamp implements Region {
   private hat!: Prop;
   private pole!: Prop;
   private net!: Prop;
+  private sack!: Prop;
   private floats: Prop[] = [];
   private traps: Prop[] = [];
   private pups: {
@@ -482,6 +489,7 @@ export class Swamp implements Region {
     this.hat = one('strawhat');
     this.pole = one('pole');
     this.net = one('net');
+    this.sack = one('sack');
     TRAPS.forEach((q, i) => {
       this.floats.push(one('float'));
       this.traps.push(one('trap'));
@@ -848,6 +856,30 @@ export class Swamp implements Region {
       b.t = 0;
     }
   }
+  /** The net over his head, down to his neck, like a sack. Its hem lies round the neck, its end beyond his nose; with the wig on it is a bigger one, because of the hair and the beard. */
+  private bag(h: Hero, T: number) {
+    const into = this.m4.copy(h.crown).invert(),
+      at = (k: number) => h.nape(k, V()).applyMatrix4(into),
+      /* 1: his neck lies behind his head */ low = smooth(0.55, 0.92, at(4).sub(at(1)).normalize().z),
+      q = this.h.S.jungle.hat === 'worn' ? HAIR.map((v, i) => lerp(v, HAIR_LOW[i]!, low)) : BARE,
+      [neck, hemY, hemZ, endY, endZ, wide, across] = q as Bag,
+      hem = at(neck).add(V(0, hemY, hemZ)),
+      y = V(0, endY, endZ).sub(hem),
+      L = y.length();
+    y.divideScalar(L);
+    const x = V(1).addScaledVector(y, -y.x).normalize(),
+      z = x.clone().cross(y),
+      /* it comes down over him from beyond his nose, wide open, and draws in */ k = smooth(0, 0.28, this.out.t),
+      w = 1.35 - 0.35 * k + 0.03 * Math.abs(Math.sin(T * 20));
+    hem.addScaledVector(y, L * 1.05 * (1 - k));
+    this.sack.follow(
+      new THREE.Matrix4()
+        .makeBasis(x.multiplyScalar(w * across), y.multiplyScalar(L), z.multiplyScalar(w * wide))
+        .setPosition(hem)
+        .premultiply(h.crown)
+        .multiply(new THREE.Matrix4().makeRotationY(T * 0.3)),
+    );
+  }
   /** Net, hook and the wrong end of a raft. */
   private raftwork(dt: number, it: Intent, wet: boolean) {
     const f = this.man,
@@ -1174,6 +1206,7 @@ export class Swamp implements Region {
       this.hat,
       this.pole,
       this.net,
+      this.sack,
       ...this.floats,
       ...this.traps,
       ...this.pups.flatMap((t) => [t.p, t.tail]),
@@ -1227,10 +1260,11 @@ export class Swamp implements Region {
         this.body.puppet.at('hand_R', this.m4.makeRotationX(0.45).setPosition(0, -0.05, 0.05), new THREE.Matrix4()),
       );
     const thrown = f.mood === 'throw' || (f.mood === 'haul' && f.t < 1.6);
-    this.net.visible = on && (thrown || f.mood === 'aim' || f.mood === 'lurk' || (this.out.on && this.out.t < 2.1));
+    this.net.visible = on && (thrown || f.mood === 'aim' || f.mood === 'lurk') && !this.out.on;
+    this.sack.visible = on && this.out.on && this.out.t < 2.1;
+    if (this.sack.visible) this.bag(h, T);
     if (this.net.visible) {
-      if (this.out.on) this.net.place(h.headPos.x, h.headPos.y - 0.25, h.headPos.z, T * 0.3, 0.1 * Math.sin(T * 20), 0.85);
-      else if (f.mood === 'aim' || f.mood === 'lurk') {
+      if (f.mood === 'aim' || f.mood === 'lurk') {
         const m = this.body.puppet.at('hand_R', this.m4.identity(), new THREE.Matrix4()),
           q = V().setFromMatrixPosition(m);
         this.net.place(q.x, q.y + 0.35, q.z, T * 9, 0.25, 0.5 + 0.1 * Math.sin(T * 9));

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Pen } from '../world/plants';
 import { castMaterials } from '../render/materials';
 import type { Pipeline } from '../render/pipeline';
-import { Rng } from '../core/rng';
+import { Rng, smooth } from '../core/rng';
 import type { LootKind } from './layout';
 type C3 = [number, number, number];
 /** Colours for things that are carried or worn. Index = the `pal` number given to Pen. No mauve: that is the hero's. */
@@ -1121,6 +1121,26 @@ const MAKE = {
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * 6.283;
       P.blob([Math.cos(a), -0.03, Math.sin(a)], [0.07, 0.07, 0.07], r, 0.05, 6, -9, 2);
+    }
+  },
+  /* the same net pulled over somebody like a sack: 1 long, 1 wide, its hem at 0 and drawn in a little */ sack: (P: Pen, r: Rng) => {
+    ring(P, 0.84, 0, 0.03, 12, 26);
+    const wide = (y: number) => (0.84 + 0.16 * smooth(0, 0.3, y)) * Math.sqrt(1 - y ** 4);
+    for (let k = 0; k < 10; k++)
+      for (const s of [-1, 1])
+        P.tube(
+          Array.from({ length: 13 }, (_, i) => {
+            const y = Math.sin((i / 12) * 1.55),
+              a = (k / 10) * 6.283 + s * y * 1.1;
+            return [Math.cos(a) * wide(y), y, Math.sin(a) * wide(y)] as C3;
+          }),
+          Array(13).fill(0.013),
+          4,
+          12,
+        );
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * 6.283;
+      P.blob([Math.cos(a) * 0.84, -0.02, Math.sin(a) * 0.84], [0.07, 0.05, 0.07], r, 0.05, 6, -9, 2);
     }
   },
   // woven at home, by somebody without a pattern

@@ -165,6 +165,11 @@ export class Hero {
   reachK = 0;
   /** world transform of his mouth and of the top of his head */ readonly mouth = new THREE.Matrix4();
   readonly crown = new THREE.Matrix4();
+  /** a point of his neck in the world: 0 its third joint .. 4 where the head begins */ nape(k: number, out: THREE.Vector3) {
+    const i = Math.min(3, Math.floor(k)),
+      at = (n: number) => this.b[n > 3 ? 'head' : `neck${n + 3}`]!.p;
+    return out.copy(at(i)).lerp(at(i + 1), k - i).applyMatrix4(this.root.matrixWorld);
+  }
   /** the wig: part of his own model, on a bone of its own */ readonly wig: THREE.Object3D[] = [];
   wigTilt = 0;
   set wearing(v: boolean) {
