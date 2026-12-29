@@ -400,6 +400,7 @@ export class Jungle implements Region {
     if ((bowl || Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3) && !this.s.chased) {
       this.nap = 0;
       this.brood = bowl;
+      this.lull = this.still && !bowl;
       this.s.did(bowl ? 'brood' : 'nap');
       this.s.counts.naps++;
       this.S.naps++;
@@ -838,11 +839,25 @@ export class Jungle implements Region {
     }
     this.s.chased = this.s.hunted = false;
   }
+  /** nobody is at the drum, and it still hangs there */ private get still() {
+    return this.S.empty && this.drum.at === 'place';
+  }
+  /** While he slept they gave it up and came home, set the totem upright and tied the drum to it again. */
+  private mended() {
+    this.S.empty = false;
+    this.S.rope = true;
+    this.raised = 0;
+    /* the first beat is the one that wakes him */ this.ringT = 9;
+    for (const m of this.men) m.settleDown();
+    this.friend.rouse = false;
+    if (this.friend.visible) this.friend.set('follow');
+  }
   private hearth!: Prop;
   private blaze!: Prop;
   /** ground under the kitchen */ private floor = (({ x, z }) => heightAt(x, z))(atWindow(2, -2.4));
   private beat = 0;
   /** he has lain down beside the egg, not in his own bed */ private brood = false;
+  /** they have all run off and left the drum: he really sleeps, until they are back at it */ private lull = false;
   private napFrom = 0;
   private napTo = 0;
   private slip = 0;
@@ -985,7 +1000,7 @@ export class Jungle implements Region {
     // while the camp drums there is no sleeping: he lies there, eyes wide open, and the hours go by. Without the drum he sleeps like a stone
     if (this.nap >= 0) {
       const c = g.clock,
-        loud = this.drum.at === 'place',
+        loud = this.drum.at === 'place' && !this.lull,
         first = this.nap === 0;
       this.nap += dt;
       const t = this.nap;
@@ -1026,9 +1041,31 @@ export class Jungle implements Region {
         if (g.clock < 7 || this.brood) this.s.morning();
         if (this.brood) this.s.S.caves.bowl = 'hatched';
         g.pipe.setTime(g.clock);
+        if (this.lull) this.mended();
         this.sendHome((m) => !m.hunting);
       }
-      if (t > 5.9) {
+      if (this.lull) {
+        this.zz -= dt;
+        if (t > 0.7 && t < 4.9 && !pg.blank && this.zz < 0) {
+          this.zz = 0.8;
+          pg.puff('sleep', this.tv.copy(h.headPos).add(new THREE.Vector3(0, 0.4, 0)), 1.7);
+        }
+        /* and there it is again: the first beat wakes him */ if (at(t, 5.3)) pg.hush('sleep');
+        if (t > 5.4) {
+          h.wide = 1;
+          pg.loud = 1.9;
+        }
+        if (at(t, 5.4) || at(t, 6.12) || at(t, 6.84)) {
+          this.boom();
+          h.jolt();
+        }
+      }
+      if (t > (this.lull ? 7.7 : 5.9)) {
+        if (this.lull) {
+          this.ringT = 3;
+          this.s.think(['drum', 'arrow', 'me', 'awake'], 5, ['drum', 'awake']);
+        }
+        this.lull = false;
         pg.loud = 1;
         h.lie = h.wide = 0;
         this.nap = -1;
@@ -1617,12 +1654,12 @@ export class Jungle implements Region {
       Math.hypot(h.pos.x - NEST.x, h.pos.z - NEST.z) < 2.3 &&
       this.s.idle > 1
     )
-      pg.hint('nap', mid, [MOUTH_KEY, this.drum.at === 'place' ? 'clock' : 'sleep'], dt, 70);
+      pg.hint('nap', mid, [MOUTH_KEY, this.drum.at === 'place' && !this.still ? 'clock' : 'sleep'], dt, 70);
     return false;
   }
   plate() {
     const pg = this.s.page;
-    if (this.nap > 0.9 && this.drum.at === 'place') pg.wait(this.s.g.clock, this.beat);
+    if (this.nap > 0.9 && this.drum.at === 'place' && !this.lull) pg.wait(this.s.g.clock, this.beat);
     else if (this.nap > 2 && this.nap < 4.2 && !this.brood) pg.plate(['moon', 'sleep']);
     this.trip.plate();
     const k = Math.floor((this.fin - 15) / 2.4);

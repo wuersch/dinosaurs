@@ -402,6 +402,58 @@ const rules = async () => {
   ok('no console errors (rules)', !errors.length, errors);
   await browser.close();
 };
+/** the camp has run off and he lies down before he has the drum: he sleeps, and they are back at it. The totem can be rammed again */
+const lull = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 });
+  const r = await page.evaluate((N) => {
+    const g = dbg.game,
+      s = g.session,
+      j = s.regions.find((r) => r.name === 'jungle'),
+      go = (t) => {
+        for (let i = 0; i < t * 60; i++) g.step(1 / 60);
+      },
+      camp = () => ({ empty: j.S.empty, rope: j.S.rope, out: j.men.filter((m) => m.mode === 'after').length, chief: j.chief.act, pal: j.friend.mode });
+    let beats = 0;
+    g.bus.on('camp.drum', () => beats++);
+    g.frozen = true;
+    g.override = N;
+    const night = (hour) => {
+      Object.assign(j.S, { pal: 'ally', hat: 'rug', rope: false, empty: true });
+      for (const q of s.regions) q.settle();
+      g.clock = hour;
+      dbg.teleport(0, 0.5);
+      go(1);
+      const o = { before: camp() };
+      beats = 0;
+      j.pressIdle();
+      go(1);
+      o.asleep = { wide: g.hero.wide, beats };
+      go(4);
+      o.back = { wide: g.hero.wide, beats, ...camp() };
+      go(1);
+      o.awake = { wide: g.hero.wide, beats };
+      go(3);
+      return { ...o, clock: g.clock, after: camp(), busy: s.busy, wide: g.hero.wide, kept: s.S.jungle.rope && !s.S.jungle.empty };
+    };
+    const day = night(9),
+      eve = night(20.5);
+    /* once more, as the first time */ const post = s.thing('drum').p;
+    dbg.teleport(post.x + 2.5, post.z + 2.5, -2.4);
+    Object.assign(j.friend.w, { x: post.x + 3.5, z: post.z + 3.5 });
+    j.friend.bonk(j.bonkTarget());
+    go(3);
+    eve.again = camp();
+    return { day, eve };
+  }, N);
+  for (const [n, q] of Object.entries(r)) {
+    ok(`the camp has run off, he lies down (${n}): he sleeps, and nothing drums`, q.before.out > 3 && !q.asleep.wide && !q.asleep.beats && !q.back.wide && !q.back.beats, q);
+    ok('  then a beat wakes him, and he can go', q.awake.wide === 1 && q.awake.beats > 0 && !q.busy && q.wide === 0, q);
+    ok('  they are back, the drum is tied, the friend is with him', !q.after.empty && q.after.rope && !q.after.out && q.after.pal === 'follow' && q.kept, q);
+  }
+  ok('  and the totem can be rammed once more', !r.eve.again.rope && r.eve.again.empty && r.eve.again.out > 3, r.eve.again);
+  ok('no console errors (lull)', !errors.length, errors);
+  await browser.close();
+};
 /** the ending is stored as soon as he sleeps, and a page closed during the credits loads as a finished game */
 const ending = async () => {
   const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 }),
@@ -440,6 +492,7 @@ const ending = async () => {
 };
 await loads();
 await rules();
+await lull();
 await ending();
 /* one window after the other: several at once are too much for a small laptop */ console.log(
   bad ? `${bad} BAD` : 'all as expected',

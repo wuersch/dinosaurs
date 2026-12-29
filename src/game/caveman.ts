@@ -160,12 +160,15 @@ export class Caveman extends Watcher {
       this.stopT = 0;
     }
   }
-  /** after the small one, all of them, and nobody comes back */ trail: { x: number; z: number }[] | null = null;
+  /** after the small one, all of them, and nobody comes back before he has slept */ trail: { x: number; z: number }[] | null = null;
   private wait = 0;
   rush(way: { x: number; z: number }[], wait: number) {
     this.trail = way;
     this.wait = wait;
     this.set('after');
+  }
+  /** it is over: he goes back to what he does all day. `reset` puts him there */ settleDown() {
+    this.trail = null;
   }
   private after(dt: number, c: Ctx) {
     const w = this.w,
