@@ -366,10 +366,7 @@ About 5,125 files, 11.7 GB.
 
 ## 10. Proposed order of clean-up runs
 
-**State on 2026-12-29:** runs 0 to 2 and 4 to 11 are done, but for what is listed here; line numbers and names in this report are those from before. Open:
-- **Run 3:** the pictures are in [docs/survey](survey/README.md). Deleting the rest of `captures/` waits for Michael's word.
-- **Run 7:** W5 is confirmed by playing: he lies awake to seven beats of a drum nobody is at, by day and in the evening, and the camp stays away. How he sleeps and the camp comes back is Michael's choice; nothing is built.
-- **Run 8:** the README for visitors (W24) is a draft Michael has.
+**State on 2026-12-29:** runs 0 to 11 are done; line numbers and names in this report are those from before. The captures are deleted but for the [pictures kept](survey/README.md). W5: he sleeps until the first beat wakes him, and the camp is back. Open:
 - **Run 9:** the third item of W30, the crest curve in `mountain.ts` and `rock.ts`, is left. Touching `rock.ts` means making `rock.bin` again, and that gives other data today even from untouched code: the stored file is from 2026-12-27, what counts as visible depends on the ground, and the ground has changed since. The key does not cover that. Tried on a copy: 7 of the 31 reference pictures change, at most 0.11% of a picture clearly.
 - **Run 11:** the warm ground begins at x 49 for the camera and at 50 for the ink (`WARM_SIDE` in `lines.ts`). Which is meant is Michael's to say.
 
