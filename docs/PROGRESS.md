@@ -34,7 +34,7 @@ Live at <https://dinosaurs.omnom.ch> (Azure Static Web Apps, Free plan). **Every
 - The domain is a CNAME record in Azure DNS. Keep it, the certificate depends on it.
 
 ## Tools
-Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for another port, and `MORE='&coloured'` adds to the address. How to use each one is in the first lines of its file. `map`, `walk`, `shots`, `strips`, `play`, `perf`, `throughput`, `shimmer` and `compare` also run as `npm run <name> -- <args>`; `map` is `atlas.mjs` there.
+Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for another port, and `MORE='&coloured'` adds to the address. How to use each one is in the first lines of its file. `npm run map` is `atlas.mjs`, `npm run walk` is `walk.mjs`.
 
 **First of all**
 | Tool | What it does |
@@ -63,7 +63,6 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `chases` | 52 chases: where they stop, when they go home, how often one man raises the alarm; and the whole camp's run to the swamp |
 | `warm` | The warm ground: what stops him, the geyser, the bath and lying down in it |
 | `water` | Walks him into every water, about two minutes |
-| `play` | 32 s on real keys: latency, clipping, stuck time |
 | `roam` | Long runs in eight directions: running on the spot, stretched legs |
 | `feel` | How often rocks stop him, whom his steps wake, prompts on his body |
 | `steer`, `touch` | Keys from his point of view; iPad with a keyboard |
@@ -85,9 +84,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `exact` | 31 pictures to the pixel, before and after a change, then `--cmp` |
 | `spot`, `one`, `look` | Any place; one frame; any staged view |
 | `trailer` | The trailer: `film <folder>` records every shot frame by frame, cuts and checks it (`--only=wig,night` for some of them), `cut <folder>` only cuts; `look <dir>`, `stills <dir>` pictures of the shots |
-| `shots`, `strips`, `compare`, `pics` | Bookmarks on one sheet; motion strips; two tags side by side; any pictures side by side |
-| `cases` | Staged problem spots, old build above new |
-| `nest`, `high`, `mount`, `places` | The nest, the camp's high ground, the mountain, the places the user photographed |
+| `shots`, `strips`, `pics` | Bookmarks on one sheet; motion strips; any pictures side by side |
 | `heads`, `eyes`, `models` | His face from the game camera; close-ups; the big animals |
 | `bogstrips`, `denstrips`, `moments`, `chase` | The big moments of swamp, caves and story, and a chase, as strips |
 | `atlas`, `walk` | The world from above; every path on foot with pictures |
@@ -97,7 +94,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | Tool | What it does |
 |---|---|
 | `reserve` | What a frame really costs at 19 spots. `--at=home,camp` for some, `--hour=22` for the night, `--compare` for draw range and anti-aliasing |
-| `perf`, `throughput`, `soak` | Frame times while playing; cost without vsync; 30 real minutes against a built copy |
+| `perf`, `soak` | Frame times while playing; 30 real minutes against a built copy |
 | `shimmer`, `slide` | Flicker of far lines; paper grain stays on the ground |
 | `sheet` | The rule that changes the size of the picture, no browser |
 | `census` | Plants by kind and region, before and after. `--move` shows how far a moved way reaches |

@@ -198,7 +198,7 @@ export function install(game: Game) {
       game.rig.locked = false;
       game.hero['rng'] = new Rng(5);
       Object.assign(game.hero, { blink: -9, blinkT: game.hero['time'] + 20 });
-      /* no bookmark catches him mid-blink; the blink case in tools/cases.mjs sets its own */ game.override = {
+      /* no bookmark catches him mid-blink */ game.override = {
         moveX: 0,
         moveY: 0,
         neckX: 0,
