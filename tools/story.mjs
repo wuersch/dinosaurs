@@ -403,8 +403,45 @@ const rules = async () => {
   ok('no console errors (rules)', !errors.length, errors);
   await browser.close();
 };
+/** the ending is stored as soon as he sleeps, and a page closed during the credits loads as a finished game */
+const ending = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 }),
+    stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('sauropod.save') ?? 'null')?.jungle.done ?? null);
+  await page.evaluate((N) => {
+    const g = dbg.game,
+      s = g.session,
+      drum = s.thing('drum');
+    g.frozen = true;
+    g.override = N;
+    Object.assign(s.S.jungle, { pal: 'ally', hat: 'rug', rope: false, empty: true });
+    for (const r of s.regions) r.settle();
+    drum.at = 'ground';
+    drum.p.set(g.hero.pos.x + 1.5, drum.p.y, g.hero.pos.z);
+    for (let i = 0; i < 60; i++) g.step(1 / 60);
+    s.save();
+    s.regions.find((r) => r.name === 'jungle').fin = 0;
+    for (let i = 0; i < 60 * 5; i++) g.step(1 / 60);
+  }, N);
+  const before = await stored();
+  const busy = await page.evaluate(() => {
+    const g = dbg.game;
+    for (let i = 0; i < 60 * 12; i++) g.step(1 / 60);
+    return g.session.busy;
+  });
+  ok('the ending is stored during the credits, not before he sleeps, and he still cannot walk', before === false && (await stored()) === true && busy, [before, await stored(), busy]);
+  await page.goto(page.url().replace(/\?.*/, '?play&steer=screen'));
+  await page.waitForFunction(() => window.dbg?.game.frames > 2);
+  const r = await page.evaluate(() => {
+    const s = dbg.game.session;
+    return { done: s.S.jungle.done, drum: s.thing('drum').at, busy: s.busy, away: Math.hypot(s.g.hero.pos.x, s.g.hero.pos.z) };
+  });
+  ok('  closed there, it loads as finished: he is at his nest with the drum and free to go', r.done && r.drum === 'ground' && !r.busy && r.away < 5, r);
+  ok('no console errors (ending)', !errors.length, errors);
+  await browser.close();
+};
 await loads();
 await rules();
+await ending();
 /* one window after the other: several at once are too much for a small laptop */ console.log(
   bad ? `${bad} BAD` : 'all as expected',
 );
