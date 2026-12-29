@@ -1,6 +1,6 @@
 # Progress
 
-**State (2026-12-28, branch `dev`):** the game plays from waking up to the ending. The map rework is built up to run 7 (`MAP_PLAN.md`); next is the gameplay run. Ideas are in `concept/BACKLOG.md`, old reports in `HISTORY.md`.
+**State (2026-12-28, branch `dev`):** the game plays from waking up to the ending. The map rework is built up to run 7 (`MAP_PLAN.md`); the gameplay run is done (2026-12-29) and the user has played it through; next are his findings (`FINDINGS_PLAN.md`). Ideas are in `concept/BACKLOG.md`, old reports in `HISTORY.md`.
 
 Branches: `dev` is where the work happens, `main` is live. `main` still holds the first clearing only (2026-12-24).
 
