@@ -28,7 +28,9 @@ export const RULES = {
   grab: 1.15,
 };
 /** the wig does not stand a look from nearer than this */
-export const CLOSE = 2.7;
+export const CLOSE = 3.0,
+  /** nor from somebody who has just waved, if he comes this near; from middle to middle, and the two of them take up 1.2 m of it */ NEAR = 2.3,
+  /** how much of a dinosaur he is from so near, 0..1 */ ODD = 0.75;
 /** how long he wonders about the tall fellow before he is satisfied */
 export const WONDER = 1.4;
 /** seconds between blows, and how many a sign takes */
@@ -122,8 +124,8 @@ export class Caveman extends Watcher {
   /** he fills the way in and does not leave it, least of all for a dinosaur */ get gate() {
     return this.p.kind === 'guard';
   }
-  /** the wig will do from this near; somebody who has just waved lets him pass right beside him */ get close() {
-    return this.friendly > 0 && this.sus < 0.3 ? 1.7 : CLOSE;
+  /** the wig will do from this near; somebody who has just waved lets him come nearer */ get close() {
+    return this.friendly > 0 && this.sus < 0.3 ? NEAR : CLOSE;
   }
   /** he has a sign to put up, and eyes for nothing else */ get posting() {
     return this.mode === 'post' || this.mode === 'stomp';
@@ -342,7 +344,7 @@ export class Caveman extends Watcher {
         : Math.max(
             c.odd,
             /* the wig does not stand a close look */ c.odd < 1 && this.p.kind !== 'kid' && w.dist(h.pos.x, h.pos.z) < this.close
-              ? 0.5
+              ? ODD
               : 0,
           ),
 /* beyond the line he is nobody's business any more, and whoever has given up has had enough of him. Whoever is still after him runs on to the line */ past = (c.out && !this.hunting) || this.mode === 'shoo' || this.enough > 0,
