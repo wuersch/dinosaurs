@@ -370,8 +370,13 @@ export class Jungle implements Region {
     return V(POST.x + r * Math.sin(LEANS), heightAt(POST.x, POST.z) - 0.05 + s * Math.cos(a), POST.z + r * Math.cos(LEANS));
   }
   private tug(l: Loot, t: number) {
-    if (!this.S.rope) return false;
     const h = this.s.g.hero;
+    /* it broke while he was pulling: he lets go, or he would have the drum without lifting it off the totem */ if (!this.S.rope) {
+      l.home();
+      this.s.grab = null;
+      h.reachK = 0;
+      return true;
+    }
     h.reach.copy(l.p);
     h.reach.y += 0.6;
     h.reachK = Math.min(1, smooth(0, 0.2, t)) * (1 - smooth(0.9, 1.3, t));
