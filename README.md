@@ -81,4 +81,6 @@ The capture and test scripts are listed in [docs/PROGRESS.md](docs/PROGRESS.md),
 
 The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `docs/` and the paintings of him in `src/ui/loading/`.
 
+The game contains [Three.js](https://threejs.org), under the MIT licence too; its notice is in [public/licenses.txt](public/licenses.txt) and is published with the game.
+
 To build on the code, bring your own character and art.
