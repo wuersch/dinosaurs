@@ -12,7 +12,7 @@ import { WARM_BOX as BOX, rimNear, warmMask, warmWater } from './warmland';
 import { rockTop } from './warmrock';
 import { buildMountain, rocks } from './mountain';
 import { bedAt, lean, relief } from './rock';
-import { FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, VENT, CLIFFS } from './lines';
+import { DOORWAY, FALLS, TO_CAVES, TO_MOUTH, HALL, MOUTH, OUTLOOK, PLUG, SPRINGS, VIEW, WALL, WAYMARKS, BOWL, STUMP, VENT, CLIFFS } from './lines';
 type P3 = [number, number, number];
 const G = 20,
   B = 21,
@@ -470,7 +470,8 @@ export function cavern(f: Sower) {
       gap: (x, z) => !f.near(x, z, gap + 3).some((i) => Math.hypot(i.x - x, i.z - z) < gap + (i.s === 'dome' ? 2 * i.k : 0)),
       put: (_s, x, z, k) => {
         f.grow(s, x, z, k, SPECIES[s]!.tints[0]!);
-        body(s, x, z, k, hard ?? (tendedEdge(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
+        /* a small one in the doorway is only looked at: he steps over it */ const low = name === 'hall block' && k < 0.6 && z > -91 && Math.abs(x - MOUTH.x) < DOORWAY + 0.6;
+        body(s, x, z, k, hard ?? (!low && tendedEdge(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
       },
     });
   const inHall = (h: number) => h < 12.5;
