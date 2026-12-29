@@ -416,3 +416,35 @@ One kind of change per run, one game window at a time. Before the first run that
 4. **Captures:** no copy needed. Salvage to `docs/survey` what is worth it, delete the rest.
 5. **Gamepad:** correct the README; the menu stays as it is, there is no easy way to test a pad now.
 6. **Open proofs:** done after the reboot, see chapters 2 and 6.
+
+## Handover: what the next session needs to know
+
+**State of the branch.** `dev` is three commits ahead of `origin/dev`, all signed, none pushed: aa1cea0 (this report), d8f8cf9 (Michael's badges in the README), and the update of this report after them. In the working folder the five files of M1 show as deleted and unstaged, because Michael moved them out by hand. Do not stage those deletions with `git add -A` or `git commit -a`; run 0 deals with them. Commit by path.
+
+**One game window at a time.** `CLAUDE.md` still says "at most two". Two took the laptop down on 2026-12-29 (a visible `slice` and a helper running headless Chrome tests). A helper that tests in a browser counts as a window. A reboot empties the session's scratch folder, so results that matter belong in the conversation or the repository before a long browser run starts. Changing the line in `CLAUDE.md` is Michael's.
+
+**Run tools without touching `captures/`.** The tools write `captures/...` relative to where they are started. Started from a scratch folder (`cd <scratch> && node /path/to/repo/tools/slice.mjs`) they leave the repository's captures alone. That is how every run in this review was made.
+
+**Run 0 in concrete terms.**
+- Paths to take out of history: `docs/concept/bath-reference`, `docs/concept/burnt-tree-reference.png`, `docs/concept/volcano-mountain-reference.avif`, `docs/concept/volcano-reference.png`. All four came in with d4593c4; `git log --all --diff-filter=A --name-only -- docs/concept` shows it.
+- `docs/concept/map-sketch.jpg` (6a89dc4) is the project's own and can go with a normal deleting commit, or stay.
+- After the rewrite: every commit from d4593c4 on has a new hash and needs Michael's SSH signature (if the key is locked, ask him to run `ssh-add`); add `docs/concept/*-reference*` to `.gitignore`; check that the tree is identical but for the four files (`git diff <old tip> <new tip> --stat`); Michael pushes with force himself.
+- `main` does not contain them, so it needs nothing. Merge `dev` into `main` only after this.
+
+**Recipes that are not written out above.**
+- *M2, the stuck loading page:* build (`npx vite build --outDir <scratch>/dist`), serve it (`npx vite preview --outDir <scratch>/dist --port 5390`, reachable as `localhost`, not `127.0.0.1`), and in Playwright before `goto('/')`: `page.route('**/assets/hero.glb.gz', r => r.fulfill({ status: 404 }))`. After 30 s read `!!document.querySelector('[aria-valuenow]')` and `loading.share`. Faulty: overlay there, share 0.913. Do not use `?new`, `?skip` or `?play`, which hide it.
+- *W2, the rope:* `http://localhost:5173/?play`, then in the console `const s = dbg.game.session, d = s.thing('drum'); s.S.jungle.empty = true; dbg.teleport(d.p.x + 3, d.p.z, -Math.PI / 2); addEventListener('keydown', (e) => e.code === 'KeyF' && setTimeout(() => (s.S.jungle.rope = false), 600), { once: true })`. Press F once with the neck level. Faulty: he walks off with the drum. Right: it stays on the leaning totem until the neck goes up. This recipe has not been tried.
+- *W5, the nap:* `?play`, then `const s = dbg.game.session; s.S.jungle.rope = false; s.S.jungle.empty = true; dbg.teleport(0, 0.5)` and press F. Today, by reading: wide eyes, seven jolts, rings from the camp. Not tried.
+- *W3, storage refused:* an init script `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError') } })`, then open `/`.
+- *W4, the lost context:* `const x = dbg.game.r.getContext().getExtension('WEBGL_lose_context'); x.loseContext()`, hold W, then `x.restoreContext()`.
+- *The gamepad:* replace `navigator.getGamepads` in an init script by a function returning one pad with 17 buttons and 4 axes; `dbg.game.session.front.title` says whether the title is still up.
+- *Loading time and download:* three cold loads of the built copy in a fresh Chrome each, the time from `goto('/?new')` until `[aria-valuenow]` is gone, bytes from the CDP events `Network.loadingFinished` (`encodedDataLength`). For the slow line: `Network.emulateNetworkConditions` with 40 ms latency and 10 Mbit down. For memory: `URL=http://localhost:5390/ node tools/soak.mjs 15` from a scratch folder that has a `captures/` folder.
+- *Searching the bundle (chapter 5):* count `dbg`, `BOOKMARKS`, `Digit2`, `KeyM`, `OrbitControls`, `license` in the built `assets/index-*.js`, and list the switches with `grep -o 'has(`[a-z]*`)'` and `get(`.
+
+**Captures.** The per-file inventory is gone, so the run that sorts them lists the folder anew. The families and names in chapter 9 are enough to carry it out. Three things to do by eye in that run: look once more at every picture that enters git; check the address on the trailer's end card; and remember that `captures/playtest3/11.png` has the Safari bar, while `places_final_a.jpg` shows the same picture with the bar cut off.
+
+**Things noticed that belong to no finding.**
+- `dist/` in the repository's folder is ignored and older than the code; rebuild before using it with `tools/prod.mjs`.
+- `tools/prod.mjs` serves `dist/` only; it has no case for a failed request yet (run 1 should add one).
+- The live host answers 404 for `/assets/hero.glb.gz` and `/assets/rock.bin` today, which is expected: `main` is the build of 12-24.
+- `docs/PROGRESS.md` "Good to know" still says "one tool at a time, or two".
