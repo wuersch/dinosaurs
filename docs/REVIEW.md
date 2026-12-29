@@ -419,7 +419,7 @@ One kind of change per run, one game window at a time. Before the first run that
 
 ## Handover: what the next session needs to know
 
-**State of the branch.** `dev` is three commits ahead of `origin/dev`, all signed, none pushed: aa1cea0 (this report), d8f8cf9 (Michael's badges in the README), and the update of this report after them. In the working folder the five files of M1 show as deleted and unstaged, because Michael moved them out by hand. Do not stage those deletions with `git add -A` or `git commit -a`; run 0 deals with them. Commit by path.
+**State of the branch.** `dev` is ahead of `origin/dev` by everything from aa1cea0 on, all signed, none pushed: this report and its updates, and d8f8cf9 with Michael's badges in the README (`git log origin/dev..dev`). In the working folder the five files of M1 show as deleted and unstaged, because Michael moved them out by hand. Do not stage those deletions with `git add -A` or `git commit -a`; run 0 deals with them. Commit by path.
 
 **One game window at a time.** `CLAUDE.md` still says "at most two". Two took the laptop down on 2026-12-29 (a visible `slice` and a helper running headless Chrome tests). A helper that tests in a browser counts as a window. A reboot empties the session's scratch folder, so results that matter belong in the conversation or the repository before a long browser run starts. Changing the line in `CLAUDE.md` is Michael's.
 
