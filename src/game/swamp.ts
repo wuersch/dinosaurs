@@ -436,7 +436,6 @@ export class Swamp implements Region {
   private exposed = { body: 0, head: 0 };
   private frogT = 0;
   private dry = true;
-  private teach = 0;
   counts = {
     heavy: 0,
     nets: 0,
@@ -764,7 +763,6 @@ export class Swamp implements Region {
     this.oldOnes(dt, sp, wet);
     this.out.update(dt);
     this.pose(dt);
-    this.teach += deep ? dt : 0;
     this.won4 = Math.max(0, this.won4 - dt);
   }
   night() {

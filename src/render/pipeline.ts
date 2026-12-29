@@ -237,10 +237,6 @@ export class Pipeline {
   set view(v: number) {
     this.comp.uniforms.uView!.value = v;
   }
-  /** Plants only sway, so their shadow map is redrawn every few frames; his own is redrawn always. */
-  get plantShadowsDue() {
-    return this.shAge >= 4;
-  }
   render(cam: THREE.PerspectiveCamera, focus: THREE.Vector3) {
     const r = this.r;
     r.info.reset();
@@ -270,7 +266,7 @@ export class Pipeline {
       tx = 46 / 2048,
       f = focus;
     if (this.shAt.distanceTo(f) > 2 || !this.shSun.equals(S)) this.shAge = 99;
-    const due = this.shAge >= 4;
+    /* plants only sway, so their shadow map is redrawn every few frames; his own is redrawn always */ const due = this.shAge >= 4;
     this.shAge++;
     if (due) {
       this.shAge = 0;

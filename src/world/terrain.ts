@@ -253,7 +253,6 @@ export class Reveal {
   readonly v = new Float32Array(Reveal.N ** 2);
   private b = new Uint8Array(Reveal.N ** 2);
   readonly tex = new THREE.DataTexture(this.b, Reveal.N, Reveal.N, THREE.RedFormat);
-  fraction = 0;
   constructor() {
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
     this.tex.unpackAlignment = 1;
@@ -370,6 +369,6 @@ export class Reveal {
   measure() {
     let n = 0;
     for (const q of this.cells) if (this.v[q]! > 0.5) n++;
-    return (this.fraction = clamp(n / this.cells.length));
+    return clamp(n / this.cells.length);
   }
 }

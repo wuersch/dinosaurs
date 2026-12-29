@@ -49,9 +49,6 @@ export class Gaze {
     this.mesh.geometry.dispose();
     this.mesh.geometry = g;
   }
-  get fans() {
-    return this.own.size;
-  }
   set(who: string, x: number, z: number, yaw: number, range: number, show: number, dt: number, s: Senses) {
     let n = this.own.get(who);
     if (n === undefined) {

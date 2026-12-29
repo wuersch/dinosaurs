@@ -217,7 +217,7 @@ export function buildStream(scene: THREE.Scene) {
         }
     });
   }
-  BENDS.forEach((q, i) => {
+  BENDS.forEach((q) => {
     const n = -q.dz,
       m = q.dx;
     /* below nothing: how far it has come to rest in the swamp; there it loses its white strokes and then itself */ row(

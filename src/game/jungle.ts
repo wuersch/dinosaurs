@@ -142,7 +142,6 @@ export class Jungle implements Region {
   private ringT = 0;
   private noise = 0;
   private zz = 0;
-  private bonks = 0;
   private shakeT = 0;
   /** seconds after being thrown out in which nobody bothers */ private grace = 0;
   private tm = new THREE.Matrix4();
@@ -196,7 +195,6 @@ export class Jungle implements Region {
     this.mallet = new Prop(pipe, 'club');
     this.mallet.visible = false;
     this.friend.onHit = (t) => {
-      this.bonks++;
       this.s.counts.bonks++;
       this.shakeT = 0.5;
       this.s.loud(t.x, t.z, 24);
@@ -674,7 +672,7 @@ export class Jungle implements Region {
       this.boom();
     }
     this.bake(dt);
-    this.scenes(dt, it);
+    this.scenes(dt);
   }
   after(dt: number, it: Intent) {
     const h = this.s.g.hero,
@@ -953,7 +951,7 @@ export class Jungle implements Region {
       );
   }
   /** The few moments that play by themselves: waking, being thrown out, napping, the end. */
-  private scenes(dt: number, it: Intent) {
+  private scenes(dt: number) {
     const g = this.s.g,
       h = g.hero,
       S = this.S,

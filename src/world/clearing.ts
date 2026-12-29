@@ -17,7 +17,7 @@ import { addSmoke } from './smoke';
 import { buildStream } from './brook';
 import { FIRE as DEN_FIRE, HEARTH } from './stone';
 import { CORNER, FIRE, PITS } from '../game/layout';
-import { POND, WORLD, SWAMP, BOWL, STUMP, VENT, EMBERS } from './lines';
+import { POND, SWAMP, BOWL, STUMP, VENT, EMBERS } from './lines';
 interface Lod {
   g: THREE.InstancedBufferGeometry;
   pos: THREE.InstancedBufferAttribute;
@@ -453,8 +453,5 @@ export class Clearing {
       this.revT = 0;
       this.bus.emit('region.color', { fraction: this.reveal.measure() });
     }
-  }
-  get size() {
-    return WORLD;
   }
 }

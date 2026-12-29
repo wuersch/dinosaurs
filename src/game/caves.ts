@@ -1428,7 +1428,7 @@ export class Caves implements Region {
     if (S.told && S.bowl === 'none' && !this.h.carry) return ['croc', 'arrow', 'stone', 'arrow', 'volcano'];
     return [];
   }
-  hint(dt: number, about: HintFor, l: Loot | null) {
+  hint(dt: number, about: HintFor) {
     const { page: pg, g } = this.h,
       p = g.hero.pos;
     if (

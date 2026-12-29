@@ -121,9 +121,6 @@ export class Input {
     for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => (this.click = this.drag = false));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  down(code: string) {
-    return this.keys.has(code);
-  }
   sneaking = false;
   read(dt: number): Intent {
     const k = (what: Does) => (KEYS[what].some((x) => this.keys.has(x)) ? 1 : 0);

@@ -341,7 +341,7 @@ export function cavern(f: Sower) {
   warmth(f);
   f.solid.push(...rocks());
   const { solid } = f,
-    body = (s: string, x: number, z: number, k: number, hard: number) => {
+    body = (x: number, z: number, k: number, hard: number) => {
       if (hard) solid.push({ x, z, r: hard * k, big: hard * k > 1.1, push: false });
     },
     /** by hand */ put = (
@@ -354,7 +354,7 @@ export function cavern(f: Sower) {
       hard = SPECIES[s]!.radius,
     ) => {
       f.set(s, x, z, k, tint, yaw);
-      body(s, x, z, k, hard);
+      body(x, z, k, hard);
     },
     /* the water, the two narrow ways and the bowl of warm stones stay clear */ room = (s: string, x: number, z: number) =>
       dry(x, z) &&
@@ -471,7 +471,7 @@ export function cavern(f: Sower) {
       put: (_s, x, z, k) => {
         f.grow(s, x, z, k, SPECIES[s]!.tints[0]!);
         /* a small one in the doorway is only looked at: he steps over it */ const low = name === 'hall block' && k < 0.6 && z > -91 && Math.abs(x - MOUTH.x) < DOORWAY + 0.6;
-        body(s, x, z, k, hard ?? (!low && tendedEdge(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
+        body(x, z, k, hard ?? (!low && tendedEdge(x, z) < 1.5 ? SPECIES[s]!.radius : 0));
       },
     });
   const inHall = (h: number) => h < 12.5;
