@@ -261,6 +261,7 @@ export class Jungle implements Region {
       this.friend.w.z = near ? z + 2 : z;
       this.friend.set('follow');
     } else if (this.friend.mode !== 'away') this.friend.set('away');
+    this.breadBack();
     if (s.empty) this.rout(true);
     for (let i = 0; i < Math.min(SIGNS.length, s.caught); i++) this.plantSign(i);
     /* a fire can be seen for what it is from anywhere */ for (const p of [FIRE, ...PITS, CORNER.fire])
@@ -288,7 +289,8 @@ export class Jungle implements Region {
     /* they stand at the line and wave: all of them belong in the picture */ return this.s.hunted || this.men.some((m) => m.mode === 'shoo') ? 4 : this.far < 19 ? 2.6 : this.hatching ? 8 : 0;
   }
   steer(it: Intent): Intent {
-    return this.busy ? { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: it.neckX * 0.3, neckY: 0 } : it;
+    if (this.busy) return { ...it, moveX: 0, moveY: 0, run: false, sneak: false, neckX: it.neckX * 0.3, neckY: 0 };
+    /* the drum hangs on the totem and he holds on to it: he stands where he is until it is off, or he lets go */ return this.lifting ? { ...it, moveX: 0, moveY: 0 } : it;
   }
   /** from the first look into the egg until he has seen stars: the picture has to hold the egg and the stump */ get hatching() {
     const f = this.friend;
@@ -319,7 +321,8 @@ export class Jungle implements Region {
     }
     if (l.at !== 'place') return false;
     this.upT = 0;
-    this.s.grab = { l, t: 0, got: false, by: (t) => this.lift(l, t) };
+    this.sinks = false;
+    this.s.grab = { l, t: 0, got: false, by: (t) => this.lift(l, t), drop: () => (this.sinks = true) };
     return true;
   }
   /** he has pulled at the rope since he was last carried out */ private pulled = false;
@@ -333,6 +336,10 @@ export class Jungle implements Region {
     ]);
   }
   private upT = 0;
+  /** he has let go of it: it goes back to the ground */ private sinks = false;
+  private get lifting() {
+    return !!this.s.grab?.drop;
+  }
   /** The loop hangs round the totem, and it leans. He holds on to the drum, and up with the neck: only right at the top does the loop come free. */
   private lift(l: Loot, t: number) {
     const q = this.s.grab!,
@@ -341,14 +348,14 @@ export class Jungle implements Region {
     const dt = Math.max(0, t - this.upT),
       m = this.tv.setFromMatrixPosition(h.mouth);
     this.upT = t;
-    this.raised = damp(this.raised, t < 0.4 ? 0 : smooth(0.1, 0.8, h.neckY), 5, dt);
+    this.raised = damp(this.raised, t < 0.4 || this.sinks ? 0 : smooth(0.1, 0.8, h.neckY), 5, dt);
     /* as he lifts, the drum comes away from the ground and hangs from his mouth, and the neck goes where it goes by itself */ const k =
       smooth(0, 0.45, this.raised);
     h.reach.set(DRUM.x, y + 0.6, DRUM.z);
-    h.reachK = smooth(0, 0.3, t) * (1 - k);
+    h.reachK = this.sinks ? damp(h.reachK, 0, 9, dt) : smooth(0, 0.3, t) * (1 - k);
     l.p.set(DRUM.x + (m.x - DRUM.x) * k, y + (m.y - 0.6 - y) * k, DRUM.z + (m.z - DRUM.z) * k);
-    if (this.raised > 0.97 && m.y - y > LIFT) {
-      q.by = undefined;
+    if (!this.sinks && this.raised > 0.97 && m.y - y > LIFT) {
+      q.by = q.drop = undefined;
       q.t = 0.24;
       this.raised = 0;
       this.s.learn('lift');
@@ -356,7 +363,7 @@ export class Jungle implements Region {
       for (let i = 0; i < 3; i++) this.s.page.puff('star', this.tv.set(o.x + (i - 1) * 0.3, o.y, o.z), 1.2);
       return false;
     }
-    if (t < 7) return true;
+    if (!this.sinks || this.raised > 0.02 || h.reachK > 0.02) return true;
     this.raised = 0;
     l.home();
     this.s.grab = null;
@@ -411,7 +418,7 @@ export class Jungle implements Region {
       const t = this.bonkTarget();
       if (t) {
         /* he has not got over his first one yet: then the next follows straight away */ if (f.mode === 'dizzy') f.next = t;
-        else f.bonk(t);
+        else f.bonk(t, h.pos);
         this.keyT = 0;
         this.s.learn('bonk');
         this.s.did(this.target(t));
@@ -447,7 +454,6 @@ export class Jungle implements Region {
           to: 'rug',
           as: 'rug',
           at: this.rugSpot(S.given.length),
-          low: true,
           done: () => {
             S.given.push(l.kind);
             this.s.learn('give');
@@ -463,7 +469,6 @@ export class Jungle implements Region {
         to: 'nest',
         as: 'ground',
         at: new THREE.Vector3(q.x, heightAt(q.x, q.z), q.z),
-        low: true,
         done: () => {
           this.fin = 0;
           this.s.step('drum home');
@@ -539,6 +544,11 @@ export class Jungle implements Region {
     }
     this.bakeT += dt;
     if (this.bakeT > 20 && Math.hypot(h.x - l.spot.x, h.z - l.spot.z) > 14) l.home();
+  }
+  /** Left lying in the camp, it is back in the window when he is carried out, or when the game is opened again. */
+  private breadBack() {
+    const l = this.s.thing('loaf');
+    if (l.at === 'ground' && this.isIn(l.p.x, l.p.z)) l.home();
   }
   private rugSpot(i: number) {
     const x = RUG.x - 0.62 + i * 0.6,
@@ -889,6 +899,7 @@ export class Jungle implements Region {
         f = this.friend,
         to = SET_DOWN;
       this.s.loseMouthful();
+      this.breadBack();
       this.grace = 20;
       if (S.hat === 'worn') {
         S.hat = 'ground';

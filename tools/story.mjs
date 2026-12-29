@@ -387,7 +387,7 @@ const rules = async () => {
   ok('then it can', r.free);
   ok('netted: the egg is back with her, and still his to take', r.netted.join() === 'place,true,true', r.netted);
   ok('caught: the same', r.caught === 'place', r.caught);
-  ok('with the neck up nothing can be given', r.high.join() === 'ground,0' && !r.level, [r.high, r.level]);
+  ok('with the neck up nothing can be given, and he keeps it', r.high.join() === 'mouth,0' && !r.level, [r.high, r.level]);
   ok('holding the key never loses the bread', r.held.join() === 'mouth,true', r.held);
   ok('granny takes two foods of any kind, not a third', r.gives.join() === 'rug,rug,ground' && r.after3.join() === '2,rug', r);
   ok('the bread is not for her', r.bread === 'ground', r.bread);
@@ -440,7 +440,7 @@ const lull = async () => {
     /* once more, as the first time */ const post = s.thing('drum').p;
     dbg.teleport(post.x + 2.5, post.z + 2.5, -2.4);
     Object.assign(j.friend.w, { x: post.x + 3.5, z: post.z + 3.5 });
-    j.friend.bonk(j.bonkTarget());
+    j.friend.bonk(j.bonkTarget(), g.hero.pos);
     go(3);
     eve.again = camp();
     return { day, eve };

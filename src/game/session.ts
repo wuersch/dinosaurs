@@ -40,6 +40,7 @@ export class Session {
     t: number;
     got: boolean;
     by?: (t: number) => boolean;
+    /** the key again, and he lets go of it */ drop?: () => void;
   } | null = null;
   give: { t: number; at: THREE.Vector3; by: Taker | null } | null = null;
   thought: { icons: Icon[]; t: number } | null = null;
@@ -259,9 +260,14 @@ export class Session {
       this.down = 0;
       return it;
     }
+    if (press && this.grab?.drop && this.grab.t > 0.5) this.grab.drop();
     if (this.grab || this.give) return { ...it, moveX: it.moveX * 0.35, moveY: it.moveY * 0.35 };
     const c = this.carry;
     if (press) this.down = 0;
+    if (press && c && this.regions.some((r) => r.pressFull?.())) {
+      /* that was all this press was for: it neither eats what he holds nor puts it down */ this.down = -9;
+      return it;
+    }
     if (press && !c) {
       if (this.regions.some((r) => r.press())) return it;
       this.mouthDo();
@@ -294,7 +300,7 @@ export class Session {
     }
     const y = l.p.y - floorAt(l.p.x, l.p.z);
     if (y > 4 && this.g.hero.neckY < 0.45) return 1;
-    if (y < 1.1 && this.g.hero.neckY > 0.35) return 1;
+    if (y < 1.1 && this.high) return 1;
     if (l.kind === 'frog' && flat < 3.3) return 2;
     /* it meets him halfway */ return Math.hypot(l.p.x - h.x, l.p.y - h.y, l.p.z - h.z) < (y < 1.1 ? 3.6 : 3.1)
       ? 2
@@ -317,7 +323,12 @@ export class Session {
       const q =
         Math.hypot(l.p.x - h.x, l.p.z - h.z) +
         (r === 1 ? 5 : 0) -
-        (l.kind === 'stone' || l.kind === 'drum' ? 3 : 0); /* what the story needs is never hidden by a fish beside it */
+        /* what the story needs is never hidden by a fish beside it; a drum that is still tied is not needed yet, and hides no bread */ (l.kind ===
+          'stone' ||
+        l.kind === 'bread' ||
+        (l.kind === 'drum' && !this.S.jungle.rope)
+          ? 3
+          : 0);
       if (q < d) {
         d = q;
         best = { l, ok: r === 2 };
@@ -353,18 +364,21 @@ export class Session {
     this.page.puff('bread', h.headPos, 1.6);
     this.g.bus.emit('belly.rumble', { x: h.pos.x, z: h.pos.z });
   }
-  /** Who would take it here, and whether his head is where it can change hands: near the ground, or level with the hands. */
+  /** his neck is up: from there he neither takes nor gives what is down here */ private get high() {
+    return this.g.hero.neckY > 0.35;
+  }
+  /** Who would take it here, and whether it can change hands: his neck is not up, and it is no further than he reaches when he takes something. */
   private taker(l: Loot) {
     for (const r of this.regions) {
       const by = r.wants?.(l);
       if (!by) continue;
       const h = this.g.hero.spheres[5]!,
-        flat = Math.hypot(h.x - by.at.x, h.z - by.at.z),
-        up = by.low ? h.y - floorAt(by.at.x, by.at.z) : Math.abs(h.y - by.at.y);
-      return { by, flat, ok: flat < 1.8 && up < (by.low ? 2.1 : 1.5), down: by.low || h.y > by.at.y };
+        flat = Math.hypot(h.x - by.at.x, h.z - by.at.z);
+      return { by, ok: !this.high && flat < 3.6 };
     }
     return null;
   }
+  /** seconds for which he is told to lower his neck first */ private lowerT = 0;
   private letGo(l: Loot) {
     const t = this.taker(l);
     if (t?.ok) {
@@ -374,12 +388,8 @@ export class Session {
     for (const r of this.regions) r.refuse?.(l);
     const h = this.g.hero,
       m = this.tv.setFromMatrixPosition(h.mouth);
-    /* head up: he just opens his mouth */ if (h.neckY > 0.35) {
-      this.carry = null;
-      l.at = 'ground';
-      l.fall = 0;
-      l.p.set(m.x, m.y - 0.1, m.z);
-      this.laid(l);
+    /* neck up: he keeps it */ if (this.high) {
+      this.lowerT = 2.5;
       return;
     }
     const at = new THREE.Vector3(m.x + Math.sin(h.yaw) * 0.3, floorAt(m.x, m.z) + l.rest, m.z + Math.cos(h.yaw) * 0.3);
@@ -613,15 +623,20 @@ export class Session {
       else if (!n.ok && (this.hints || !this.knows('aim')))
         pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
+    this.lowerT = c && this.high ? Math.max(0, this.lowerT - dt) : 0;
     if (c && !this.give && !this.grab) {
       const t = this.taker(c);
+      /* he was asked to put it down with his neck up */ if (this.lowerT > 0 && !(t && (this.hints || !this.knows('put')))) {
+        pg.shun(h.spheres.slice(0, 7), g.rig.cam);
+        pg.hint('lower', h.headPos.clone(), [aim, 'down'], dt, 0, 0, false, true);
+      }
       if (t) {
         const p = t.by.at.clone();
         p.y += 0.75;
         pg.shun(h.spheres.slice(0, 7), g.rig.cam);
         /* the key only when it will work; before that, where his head has to go, until he has done it once */ if (t.ok) {
           if (this.teaches(t.by.to)) pg.hint('put' + t.by.to, p, [MOUTH_KEY], dt, 0, 0, true, true);
-        } else if (this.hints || !this.knows('put')) pg.hint('putaim', p, [aim, t.down ? 'down' : 'up'], dt, 0, 0, false, true);
+        } else if (this.high && (this.hints || !this.knows('put'))) pg.hint('putaim', p, [aim, 'down'], dt, 0, 0, false, true);
       } else if (isFood(c.kind) && c.kind !== 'bread' && (this.down > 0.12 || !this.knows('eat')))
         pg.hint(
           'eat',

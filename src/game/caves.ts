@@ -408,7 +408,6 @@ export class Caves implements Region {
       return {
         to: 'hungry',
         at: V(q.x, FLOOR + 1.35, q.z + 0.5),
-        low: false,
         as: 'gone',
         done: () => {
           this.S.fed = true;
@@ -423,7 +422,6 @@ export class Caves implements Region {
     return {
       to: 'bowl',
       at: V(BOWL.x, heightAt(BOWL.x, BOWL.z) + 0.55, BOWL.z),
-      low: true,
       as: 'dome',
       done: () => {
         this.S.bowl = 'egg';

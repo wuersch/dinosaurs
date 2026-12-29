@@ -10,7 +10,6 @@ export type PutLamp = (seed: number, x: number, y: number, z: number, r: number,
 export interface Taker {
   to: string;
   at: THREE.Vector3;
-  /** on the ground: his head has to be down there. Else in somebody's hands: level with them */ low: boolean;
   as: Where;
   done(): void;
 }
@@ -39,6 +38,7 @@ export interface Region {
   /** the action key, mouth empty. True when it was for this region, before anything is picked up */ press(): boolean;
   /** he is about to take this. True when it goes differently */ takes?(l: Loot): boolean;
   /** the action key, and nothing within reach */ pressIdle?(): boolean;
+  /** the same with something in it already */ pressFull?(): boolean;
   /** not to be had yet, whatever he does */ guards?(l: Loot): boolean;
   /** it is not there at this hour */ hides?(l: Loot): boolean;
   /** who would take it here, if his head were in the right place. Asked every frame */ wants?(l: Loot): Taker | null;

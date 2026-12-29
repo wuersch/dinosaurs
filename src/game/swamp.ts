@@ -601,13 +601,16 @@ export class Swamp implements Region {
     if (this.bite) return { ...it, moveX: 0, moveY: 0, neckY: -1 };
     return it;
   }
-  /** The mouth, under water. True when it had something to do here. */
+  /** The mouth, under water. True when it had something to do here. What he holds is no hindrance: down there he could not put it anywhere. */
   press() {
     const i = this.near();
-    if (i < 0 || !this.under || !!this.s.carry) return false;
+    if (i < 0 || !this.under || this.bite) return false;
     this.bite = { i, t: 0 };
     this.s.did('trap');
     return true;
+  }
+  /** pressed again while he bites, he does not let go of what he holds */ pressFull() {
+    return !!this.bite || this.press();
   }
   private near() {
     const S = this.s.S.swamp,
@@ -1512,11 +1515,10 @@ export class Swamp implements Region {
         72,
       );
     else if (i >= 0 && h.sunk > 0.5 && !this.bite) {
-      const q = TRAPS[i]!;
-      if (this.under && this.s.teaches('trap'))
-        pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true);
-      else if (!this.under && (!known || (this.s.hints && this.breath > 0.95)))
-        pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt);
+      /* at every one of them: they are far apart, and from above there is only a float to be seen */ const q = TRAPS[i]!;
+      pg.shun(h.spheres.slice(0, 7), g.rig.cam);
+      if (this.under) pg.hint('trap' + i, V(q.x, heightAt(q.x, q.z) + 1.5, q.z), [MOUTH_KEY], dt, 0, 0, true, true);
+      else if (!known || this.breath > 0.95) pg.hint('dive', V(q.x + 0.5, 1.1, q.z), [aim, 'down'], dt, 0, 0, false, true);
     }
     if (this.choirOn && !S.found.includes('choir') && !this.watchedClose) {
       const m = V(PADS[0]!.x + 0.3, 1.0, PADS[0]!.z - 0.4),

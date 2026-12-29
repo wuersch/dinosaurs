@@ -93,12 +93,22 @@ export class Friend {
       w.z += (dz / n) * k;
     }
   }
-  bonk(t: { x: number; z: number; r: number }) {
+  /** how often he has been held up on the way there */ private tries = 0;
+  bonk(t: { x: number; z: number; r: number }, hero: { x: number; z: number }) {
+    this.tries = 0;
     this.target = t;
+    this.via = this.way(t, hero) ?? null;
     this.set('windup');
   }
-  /** False while there is no clear run: then he waits, unless he can go round to one side. */
+  /** His first run. False while there is no clear one: then he waits. */
   dash(t: { x: number; z: number; r: number }, hero: { x: number; z: number }) {
+    if (this.way(t, hero) === undefined) return false;
+    this.first = true;
+    this.bonk(t, hero);
+    return true;
+  }
+  /** Where to begin the run so that nobody stands in it: null from where he is, undefined when there is no such place. */
+  private way(t: { x: number; z: number; r: number }, hero: { x: number; z: number }) {
     const w = this.w,
       clear = (a: { x: number; z: number }, b: { x: number; z: number }) => {
         const dx = b.x - a.x,
@@ -108,12 +118,9 @@ export class Friend {
       },
       a = Math.atan2(w.x - t.x, w.z - t.z),
       at = [0, 0.7, -0.7, 1.2, -1.2].map((q) => ({ x: t.x + Math.sin(a + q) * 5.2, z: t.z + Math.cos(a + q) * 5.2 })),
-      i = at.findIndex((q, i) => clear(q, t) && (!i || clear(w, q)));
-    if (i < 0 || (!i && !clear(w, t))) return false;
-    this.first = true;
-    this.bonk(t);
-    this.via = i ? at[i]! : null;
-    return true;
+      way = at.find((q) => clear(q, t) && clear(w, q));
+    if (clear(w, t)) return null;
+    return way;
   }
   update(dt: number, c: FriendCtx) {
     const w = this.w,
@@ -172,7 +179,7 @@ export class Friend {
       case 'windup':
         if (this.via) {
           this.act = 'run';
-          if (w.go(this.via.x, this.via.z, 5.4, dt, 0.6) || this.t > 4) {
+          if (w.go(this.via.x, this.via.z, 5.4, dt, 0.6) || this.t > 2.8) {
             this.via = null;
             this.t = 0;
           }
@@ -185,8 +192,12 @@ export class Friend {
         return;
       case 'charge':
         this.act = 'ram';
-        /* held up on the way to his first: once more, it must not fall by itself */ if (this.first && this.t > 2.5) return this.set('windup');
-        if (w.go(this.target!.x, this.target!.z, 7.5, dt, this.target!.r + 0.95) || this.t > 2.5) {
+        /* held up: once more, and round whoever stands there. It must not fall by itself */ if (this.t > (d < 2.4 ? 2.5 : 5)) {
+          if (!this.first && ++this.tries > 2) return this.set('follow');
+          this.via = this.way(this.target!, h) ?? null;
+          return this.set('windup');
+        }
+        if (w.go(this.target!.x, this.target!.z, 7.5, dt, this.target!.r + 0.95)) {
           this.onHit?.(this.target!);
           this.bus.emit('friend.bonk', { x: this.target!.x, z: this.target!.z });
           this.set('dizzy');
@@ -196,7 +207,7 @@ export class Friend {
         this.act = 'dizzy';
         w.stop(dt);
         if (this.t < 1.7) return;
-        if (this.next) this.bonk(this.next);
+        if (this.next) this.bonk(this.next, h);
         else this.set(this.rouse ? 'chased' : this.first ? 'greet' : c.danger ? 'decoy' : 'follow');
         this.first = false;
         this.next = null;
