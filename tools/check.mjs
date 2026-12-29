@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { MORE, URL_, readFileSync, writeFileSync } from './lib.mjs';
-import { madeWith, rockKey } from './rockkey.mjs';
+import { landMoved, landNow, madeWith, rockKey } from './rockkey.mjs';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
   accept = process.argv.includes('--accept'),
   root = new URL('..', import.meta.url),
@@ -561,9 +561,18 @@ const all = {
     for (const q of r) ok(`lines: ${q.id}: ${q.text}`, false);
     if (!r.length) ok('lines: every way and all the water is as it should be', true);
   };
-/* the mountain is made ahead */ all.rock = async () => ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey()) &
-  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm')) &
+/* the mountain is made ahead */ all.rock = async () => {
+  ok('rock.bin fits rock.ts and lines.ts (else: node tools/rock.mjs)', madeWith() === rockKey());
+  ok('warm.bin fits warmrock.ts (else: node tools/rock.mjs --of=warm)', madeWith('warm') === rockKey('warm'));
   ok('wall.bin fits face.ts (else: node tools/rock.mjs --of=wall)', madeWith('wall') === rockKey('wall'));
+  for (const [of, how] of [
+    ['rock', ''],
+    ['warm', ' --of=warm'],
+  ]) {
+    const n = landMoved(of, await landNow(page, of));
+    ok(`${of}.bin was made on the ground there is now (else: node tools/rock.mjs${how}, and compare pictures)`, !n, `${n} places differ`);
+  }
+};
 all.loader = async () => ok('the dinosaur on the loading page is the one in the game (else: node tools/loader.mjs)', ...(await painted));
 if (only && !all[only]) {
   console.log('no such check:', only, '| there are', Object.keys(all).join(' '));

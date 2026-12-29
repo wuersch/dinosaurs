@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { packed } from '../core/loading';
 import { clamp, lerp } from '../core/rng';
-import { CREST, GATES, MOUNTAIN, WARM_ROCKS } from './lines';
+import { CREST, GATES, WARM_ROCKS } from './lines';
 import { type P2, type Obstacle } from './ground';
 import { heightAt } from './terrain';
 import { faceBodies } from './face';
+import { round } from './rock';
 import { rockMaterial, rockShade } from '../render/materials';
 /** The mountain over the hall and the tunnel: the rock itself, made ahead by rock.ts, and the bodies that stop him. Where they are is in lines.ts. */
 const STEP = 0.42;
@@ -22,12 +23,7 @@ const onCrest = (p: P2): P2 => {
 };
 /** a point every STEP metres round the mountain. Inside is towards the crest */
 const feet = (): Foot[] => {
-  const c = new THREE.CatmullRomCurve3(
-    MOUNTAIN.map((p) => new THREE.Vector3(p.x, 0, p.z)),
-    true,
-    'centripetal',
-  );
-  c.arcLengthDivisions = 1200;
+  const c = round();
   const L = c.getLength(),
     n = Math.round(L / STEP);
   return Array.from({ length: n + 1 }, (_, i) => {

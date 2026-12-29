@@ -99,7 +99,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `shimmer`, `slide` | Flicker of far lines; paper grain stays on the ground |
 | `sheet` | The rule that changes the size of the picture, no browser |
 | `census` | Plants by kind and region, before and after. `--move` shows how far a moved way reaches |
-| `rock` | Makes the rock: `rock.bin`, `--of=warm` for `warm.bin`, `--of=wall` for `wall.bin` |
+| `rock` | Makes the rock: `rock.bin`, `--of=warm` for `warm.bin`, `--of=wall` for `wall.bin`. Also when the ground under it has moved, `check` says so |
 | `loader` | Paints him for the loading page and stores it in `src/ui/loading`; the build fails without. `--check` only compares |
 | `poses` | Measures the three shadows, after the fire, the wall or `SPOTS` moved |
 

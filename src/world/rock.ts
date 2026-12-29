@@ -66,21 +66,26 @@ interface Mass {
   id: number;
 }
 const west = (x: number) => 0.27 + 0.73 * smooth(-19, 5, x);
+/** the line round the mountain's foot */
+export const round = () => {
+  const c = new THREE.CatmullRomCurve3(
+    MOUNTAIN.map((p) => new THREE.Vector3(p.x, 0, p.z)),
+    true,
+    'centripetal',
+  );
+  c.arcLengthDivisions = 1200;
+  return c;
+};
 const masses = (): Mass[] => {
   const rng = new Rng(77),
     o: Mass[] = [],
-    c = new THREE.CatmullRomCurve3(
-      MOUNTAIN.map((p) => new THREE.Vector3(p.x, 0, p.z)),
-      true,
-      'centripetal',
-    ),
+    c = round(),
     put = (x: number, z: number, r: number, top: number, over = 1) => {
       const a = rng.range(-0.5, 0.5);
       /* a terrace ends where a bed ends */ const l = lean(x, z),
         y = FROM.reduce((b, q) => (Math.abs(q + l - top * west(x)) < Math.abs(b - top * west(x)) ? q + l : b), 99);
       o.push({ x, z, r, top: y, over: over * OVER * r, c: Math.cos(a), s: Math.sin(a), id: o.length });
     };
-  c.arcLengthDivisions = 1200;
   const L = c.getLength(),
     row = (step: number, inn: number, r: [number, number], top: [number, number]) => {
       for (let s = rng.range(0, step); s < L; ) {
