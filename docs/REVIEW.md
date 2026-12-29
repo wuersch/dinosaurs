@@ -4,7 +4,7 @@
 
 ## In short
 
-The code is in good order: the type check and the build are clean, `check`, `reach`, `story`, `cheat` and `smoke` pass on today's code, frames cost at most 11.7 ms against a limit of 16.7, memory stays flat over 15 minutes, and the developer handle is not in the published build. There is very little dead code.
+The code is in good order: the type check and the build are clean, `check`, `reach`, `story`, `cheat` and `smoke` pass on today's code, the whole playthrough (`slice`) completes, frames cost at most 11.7 ms against a limit of 16.7, memory stays flat over 15 minutes, and the developer handle is not in the published build. There is very little dead code.
 
 Five things stand in the way of publishing and advertising:
 
@@ -22,6 +22,7 @@ Everything else is clean-up: six leftover tools, a handful of dead lines, stale 
 - I ran the project's checks, built a copy outside the repository, tried the address switches on it, and measured frame cost, loading and memory.
 - Every finding of the first two groups was then given, as a bare claim without the reasoning, to one of two fresh reviewers whose task was to refute it. Of 37 claims, 25 held as stated, 10 held in part and were corrected, and 2 were dropped. The corrections are worked into the findings below; what was dropped is listed at the end.
 - **The laptop went down at about 15:35.** At that moment two game windows were open, which is the limit in `CLAUDE.md`: the whole playthrough (`slice`, visible) and a tester running the bug candidates in headless Chrome, a few minutes after the 15-minute soak. The reboot emptied the scratch folder. Lost: the tester's results, the `slice` run, the built copy and the helpers' working files. Not lost: every number and finding in this report, which were already in the conversation. Two game windows are one too many on this machine; the clean-up runs should use one.
+- **After the reboot** the open proofs were done again, one window at a time: five bug candidates were tried in the running game (all five reproduced, each with a control run), and the whole playthrough was run (chapter 6). Michael's decisions on the questions are at the end.
 
 ## 1. Must fix before publishing
 
@@ -43,19 +44,19 @@ Everything else is clean-up: six leftover tools, a handful of dead lines, stale 
 ### M3. The ending is not saved until Continue
 
 - **Where:** `src/game/session.ts:143` (`save()` returns while a region is `midway`), `src/game/jungle.ts:279-283` (`midway` is true while `fin >= 0`), `jungle.ts:1132-1134` (the finale sets `S.done = true` and calls `save()`, which does nothing), `jungle.ts:1148-1154` (`fin = -1` and the first save that writes, 3.4 s after Continue).
-- **Evidence:** reproduced in Node against the real `Session.save` and the real `Jungle.midway`: at second 6 of the finale `S.done` is true in memory and false in storage; ten minutes later on the Credits page a `pagehide` still writes nothing; only after Continue is `done` in storage. The fresh reviewer confirmed the path by reading. **Not yet seen in the running game:** the tester who was doing that was lost in the crash. `tools/story.mjs` only loads a hand-written finished save and `tools/slice.mjs` checks the step, not the stored save, so neither would notice.
+- **Evidence:** reproduced in Node against the real `Session.save` and the real `Jungle.midway`: at second 6 of the finale `S.done` is true in memory and false in storage; ten minutes later on the Credits page a `pagehide` still writes nothing; only after Continue is `done` in storage. The fresh reviewer confirmed the path by reading. **Seen in the running game** (dev server, new game, the ending started through `dbg` by setting the jungle's `fin = 0`, not played up to): 9 s into the ending `done` is true in memory, `midway` is true and the stored save says false; a `pagehide` changes nothing; at second 34 it is still false; after a reload the game loads `done: false`. `tools/story.mjs` only loads a hand-written finished save and `tools/slice.mjs` checks the step, not the stored save, so neither would notice.
 - **What a player meets:** he lays the drum in the nest, watches the ending and the credits, closes the tab, and next time the game is unfinished with the drum beside the nest.
 - **Fixing it takes:** let the finale's own save through, for instance `midway` false once `S.done` is set. Small.
 - **Risk:** a save written during the finale must load sensibly. `story` ("drum home, stays finished") covers loading such a save; the whole `slice` is the proof. This changes what is stored, not how the game plays, so the trace should stay as it is.
-- **Before the fix:** see it once in the game. `http://localhost:5173/?play`, then in the console `const s = dbg.game.session, j = s.regions[0]; j.fin = 0`, wait 8 s, and compare `s.S.jungle.done` with `JSON.parse(localStorage['sauropod.save']).jungle.done`.
+- **To see it:** `http://localhost:5173/?new`, then in the console `dbg.game.session.regions[0].fin = 0`, wait 9 s, and compare `dbg.game.session.S.jungle.done` with `JSON.parse(localStorage['sauropod.save']).jungle.done`.
 
 ### M4. The front page says three things that are not so
 
 - **Where and evidence:**
   - `README.md:10`, the link to play: `origin/main` is b1c4a6b of 2026-12-24, 239 commits behind `dev`, with 16 files under `src/`. The link plays one clearing; the README describes camp, swamp, caves and an ending. This mends itself with the merge, which is the publication. It is listed so that nobody advertises before merging.
   - `README.md:51`, "H for the easy game with more hints": no `KeyH` exists outside `src/dev/gray.ts`; `src/ui/menu.ts:396-411` handles arrows, Tab, Enter, Space and Escape. Hints are a line in Settings (`src/game/front.ts:136`).
-  - `README.md:10`, "or a gamepad": the Gamepad API is used only in `src/core/input.ts`; nothing maps a pad button to "Start" or to the menu. With a pad alone nobody leaves the title. By reading, confirmed by the fresh reviewer, not tried with a pad. `DESIGN.md:23` itself says the gamepad "works but is not mentioned".
-- **Fixing it takes:** two lines in the README.
+  - `README.md:10`, "or a gamepad": the Gamepad API is used only in `src/core/input.ts`; nothing maps a pad button to "Start" or to the menu. With a pad alone nobody leaves the title. Reproduced with an emulated pad (`navigator.getGamepads` replaced): the title stays through all 17 buttons, Enter starts the game, and the same pad's stick then walks him 7.6 m, which shows the emulation works. Not tried with a real pad. `DESIGN.md:23` itself says the gamepad "works but is not mentioned".
+- **Fixing it takes:** two lines in the README. Michael's decision: correct the README, leave the menu as it is.
 - **Risk:** none.
 
 ### M5. No licence notice for three.js in what is published
@@ -69,12 +70,12 @@ Everything else is clean-up: six leftover tools, a handful of dead lines, stale 
 
 ### Bugs
 
-Each of these still needs to be seen in the running game before it counts; the recipe is given.
+W1, W3 and W4 were reproduced in the running game after the reboot. W2 is reproduced in Node only, W5 by reading only; by the rule of this review those two do not count until somebody has seen them.
 
 - **W1. Every morning puts back the fisherman's second fish and the loaf that was given away.**
   - Where: `src/game/session.ts:384-387` (`morning()` sends every food home unless carried, on the rug, or bread on the ground), against `src/game/swamp.ts:512` (`fish2` vanishes "until the fisherman loses it") and `swamp.ts:558-563` (`dropFish` does nothing unless the fish is `gone`).
   - Evidence: reproduced in Node with the real `Session.morning` over the real `LOOT`: before six `{ fish2: 'gone', loaf: 'gone' }`, after `{ fish2: 'place', loaf: 'place' }`, the fish at (59.1, -13). Confirmed by reading. So about nine minutes into a new game the reward for coming up under the raft lies there for the taking, and dunking the fisherman then drops nothing.
-  - In the game: `?new`, `dbg.game.session.thing('fish2').at`, then `dbg.setTime(5.98)`, wait three seconds, ask again.
+  - In the game: reproduced. In a new game `fish2` is `gone` at 8 o'clock and still `gone` at 5:30 (control); after the clock passes six it is `place` at (59.1, -13), and the picture taken there shows the fish on the bank with the F prompt over it.
   - Fix: two exceptions in `morning()`. Risk: the trace, only if a traced run passes six o'clock; `story` has bread cases.
 - **W2. The rope breaking during a tug hands him the drum.**
   - Where: `src/game/jungle.ts:311-319` and `373-374`, `src/game/session.ts:445-459`.
@@ -82,15 +83,15 @@ Each of these still needs to be seen in the running game before it counts; the r
   - Fix: end the grab in `tug` when the rope has gone. Tiny. Risk: low.
 - **W3. Where the browser refuses storage, the game does not start and blames the internet connection.**
   - Where: `src/game/session.ts:91` reads `localStorage.getItem` without a `try`; every other storage access is guarded. `src/main.ts:217-218` shows the sentence.
-  - Evidence: by reading, confirmed by the fresh reviewer; not tried. It needs a browser set to refuse site data, or the game embedded in another site.
+  - Evidence: reproduced on the dev server with a page whose `localStorage` getter throws a `SecurityError`: the loading page stays and says "The game couldn't be loaded. Please check your internet connection and reload the page." The control without it reaches the title. A player meets it with a browser set to refuse site data, or with the game embedded in another site.
   - Fix: one guarded read. Risk: low.
 - **W4. A lost WebGL context shows no message.**
   - Where: nothing in `src/` listens for `webglcontextlost`.
-  - Evidence: by reading. three.js restores its own state when the context returns, so the picture may come back unaided; that has not been tried. If it does not come back (a GPU crash, an iPad short of memory), the picture stays frozen and the game runs on behind it.
+  - Evidence: reproduced with `WEBGL_lose_context`: while the context is lost he walks 6.3 m behind a frozen picture and the page shows no text. After `restoreContext()` the picture comes back right (paint, shadows and grain were there in the screenshot), so three.js mends it unaided. What is left is the case where the context does not come back (a GPU crash, an iPad short of memory): a frozen picture with the game running on behind it.
   - Fix: on loss, halt and show one sentence through the loading page's `fail`. Risk: low.
 - **W5. After the camp has run off, lying down in the nest is still "lying awake to the drum".**
   - Where: `src/game/jungle.ts:984` (`loud` asks only whether the drum hangs at its place) against `jungle.ts:661`.
-  - Evidence: by reading. Whether he may sleep through before the drum is home is a story question, so this is for Michael to decide before anybody changes it.
+  - Evidence: by reading. Michael's decision: yes, he may sleep then, but the camp and its drumming come back soon after. So this is a small piece of story to build, not a one-line fix, and belongs in a run of its own.
 
 ### What ships
 
@@ -112,7 +113,7 @@ All of it small. The net for each is `npm run typecheck` and `node tools/check.m
 - **W9. Exports nobody uses:** `WADE` and `DIP` (`src/world/marsh.ts:19-20`), `share` (`src/world/stone.ts:224`), and `edgeAt, edgeOut, openness, heightAt` in the re-export at `src/dev/atlas.ts:383` (`CELL` on that line is used). The import of `edgeOut` at `atlas.ts:15` must go with it or the type check fails.
 - **W10. Class members nobody reads:** `footSlide` (`hero.ts:123`), `get plantShadowsDue` (`pipeline.ts:241`), `bonks` in `jungle.ts:145,199` (only counted up; the counter that is read is `s.counts.bonks`), `teach` in `swamp.ts:439,767`, `Reveal.fraction` (`terrain.ts:256,373`), `Input.down` (`input.ts:124`), `get fans` (`gaze.ts:52`), `get size` (`clearing.ts:457`). Each was searched by name in `src/` and `tools/`, including use through `dbg`.
 - **W11. Unused parameters:** `l` in `caves.ts:1431`, `it` in `jungle.ts:955`, `i` in `brook.ts:220`, `s` in `cavern.ts:344`.
-- **W12. `Walker.go(..., inside = 0)` is never passed** (`src/game/walker.ts:125`, conditions at 170 and 212; 19 call sites). With it die `Obstacle.cave` (`hero.ts:66`) and the `cave` argument in `dressing.ts:98-99`. This looks like a feature that was dropped (owners walking into their caves); ask before deleting.
+- **W12. `Walker.go(..., inside = 0)` is never passed** (`src/game/walker.ts:125`, conditions at 170 and 212; 19 call sites). With it die `Obstacle.cave` (`hero.ts:66`) and the `cave` argument in `dressing.ts:98-99`. It looks like a feature that was dropped (owners walking into their caves). Michael does not know what it was for and is happy with how the game is, so it can go.
 
 ### Tools
 
@@ -219,7 +220,7 @@ All 73 `.mjs` files parse, every import resolves, and every `dbg` member, bookma
 | `reserve`, `reserve --hour=22` | see chapter 4 |
 | `soak 15` against the built copy | see chapter 4 |
 | `sheet` | 9 of 9 |
-| `slice`, the whole game | **started and lost in the crash; not proven today** |
+| `slice`, the whole game, after the reboot, the only game window | **COMPLETE**, exit 0, 349 s, every step from "awake" to "the morning after", caught 0 times |
 
 **By reading only:**
 
@@ -286,7 +287,7 @@ The point to take from this: **no picture reference is in git.** Everything `exa
 | How it was made | the stack, the two rendering ideas, a folder table | everything about how: the game's own credits say "Development: Claude Opus", "Planning & Review: Claude Fable, Claude Opus", "Concept Art: Gemini", testers "and many Claudes who had never seen it before", and the README says none of it, only a badge. The record is the most unusual thing in the repository: the brief, the working rules (`CLAUDE.md`), survey then plan then runs with "done when" and deviations, reviews by fresh reviewers and their triage, 73 measuring and playing tools, 260 commits in six days. A short section with links in reading order is what is missing |
 | Pictures | one, the nest | the camp, the swamp, the hall with its paintings, the warm ground, the map; the concept drawing beside the game's hero. In the repository already: `docs/concept/hero.png`, `docs/survey/rock_before_after.jpg`, `docs/survey/map_plan.jpg` and `map.jpg`. A camp, a swamp and a hall picture would have to be made (`spot`); no trailer film is stored anywhere |
 
-**The uncommitted badges** in `README.md` are Michael's own edit and I left them. Three notes: all three have the alt text "LOC", and two of them are a COCOMO cost and effort estimate, which reads oddly beside a game made in six days with an agent unless that is the point; the Claude badge links to `#`; the counting service presumably counts the default branch, which is the one clearing until the merge.
+**The badges** in `README.md` are Michael's own edit, committed as they were at his word (d8f8cf9). Three notes: all three have the alt text "LOC", and two of them are a COCOMO cost and effort estimate, which reads oddly beside a game made in six days with an agent unless that is the point; the Claude badge links to `#`; the counting service presumably counts the default branch, which is the one clearing until the merge.
 
 **Two things a visitor will ask about the concept drawing:** `docs/concept/hero.png` carries a manifest readable by anyone ("Created by Google Generative AI"), the credits say "Concept Art: Gemini", and `LICENSE-ARTWORK.md` reserves all rights in "the concept drawing". One sentence in the README on how the drawing was made answers it; what can be reserved is not mine to judge.
 
@@ -369,15 +370,15 @@ One kind of change per run, one game window at a time. Before the first run that
 
 | # | Run | Contains | Safety net |
 |---|---|---|---|
-| 0 | **History** (Michael) | M1: decide, rewrite `dev`, sign, force-push, `.gitignore` line | `git log --all -- docs/concept` shows none of the four; `git diff` of the tree before and after is empty but for them |
+| 0 | **History** (decided: rewrite) | M1: rewrite `dev`, sign, force-push, `.gitignore` line. Needs Michael's go and his key | `git log --all -- docs/concept` shows none of the four; `git diff` of the tree before and after is empty but for them |
 | 1 | **Two bugs before publishing** | M2 (loading page), M3 (ending saved); see M3 in the game first | `check` with the trace unchanged, `story`, `prod` with a blocked request added, then the whole `slice`; a save taken during the credits loads as finished |
 | 2 | **Front page and notice** | M4, M5, W21, W22, the status line | read the README against `src/core/input.ts`; search the new build for the notice |
 | | *Merge and publish here; check `/assets/hero.glb.gz` on the preview first* | | |
-| 3 | **Captures** | move the chosen pictures as JPEG, delete the rest | none in git: copy `captures/` to another disk first, or accept that it is gone. Look at each moved picture once more for a browser frame |
+| 3 | **Captures** | move the chosen pictures as JPEG, delete the rest | none, and none wanted: Michael needs no copy. Look at each moved picture once more for a browser frame before it enters git |
 | 4 | **Leftover tools** | W13, W14, W15, W16 | `node --check` on all tools, `check`, `story`, `grep` for the deleted names in docs and scripts |
-| 5 | **Dead code in `src/`** | W8 to W11; W12 after asking | type check, `check` with the trace unchanged (no `--accept`), `exact --cmp` to the pixel, `reach`; `gray.html` opened once by hand |
+| 5 | **Dead code in `src/`** | W8 to W12 | type check, `check` with the trace unchanged (no `--accept`), `exact --cmp` to the pixel, `reach`; `gray.html` opened once by hand |
 | 6 | **What ships** | W6, then W7 as its own commit | `prod`, the search of the bundle from chapter 5, the download measured again, `check` (rock files) |
-| 7 | **Smaller bugs** | W1, W2, W3, W4; W5 if Michael wants it | each seen in the game first and gone afterwards; `story`, `check`. W1 and W2 change how the game plays in a corner: if the trace differs, say so and record it anew on purpose |
+| 7 | **Smaller bugs** | W1, W2, W3, W4; W5 as its own small piece of story (he sleeps, the camp and the drumming come back soon after) | each seen in the game first and gone afterwards; `story`, `check`. W1 and W2 change how the game plays in a corner: if the trace differs, say so and record it anew on purpose |
 | 8 | **Docs** | W17 to W20, W23, W24 | every link and file name checked against `git ls-files`; `CLAUDE.md` changes are Michael's |
 | 9 | **Twice the same** | W30 | `exact --cmp` to the pixel, `census` identical, `check` (the rock key) |
 | 10 | **Names** | W25 to W28 | type check, `check`, `story`, `exact --cmp` |
@@ -394,8 +395,8 @@ One kind of change per run, one game window at a time. Before the first run that
 
 ## 12. What I did not look at
 
-- **The whole playthrough.** `slice` was started and lost in the crash. `check`, `reach`, `story` and `cheat` pass, but only the whole `slice` counts as proof that the game plays from waking to the ending on 75b0f0c, and that proof is open.
-- **The bug candidates in the running game.** M2 was reproduced in a browser on a built copy. M3, W1 and W2 were reproduced in Node against the real modules, not in the game. W3, W4, W5 and the three in "leave as is" are by reading only. By the rule of this review those do not count yet.
+- **The playthrough's variants.** The whole `slice` ran once and completed on 75b0f0c. `--bare` (the bread without the wig) and `--stop` (reloading twice on the way) were not run.
+- **Some bug candidates in the running game.** Reproduced in a browser: M2 (built copy), M3, the gamepad in M4, W1, W3, W4. Reproduced in Node only: W2. By reading only: W5 and the three in "leave as is" (plant fading, screen sharpness, key hints on AZERTY). By the rule of this review those four do not count yet. The ending in M3 was started through `dbg`, not played up to.
 - **Any machine but this one.** No iPad, no Safari, no Firefox, no Linux, no real gamepad, no screen faster than 60 Hz, no touchpad gesture. Whether the shaders compile on Safari and whether the multisampled target works on iOS can only be seen there.
 - **The live host with the new build.** Whether Azure serves `.glb.gz` is unknown until a preview exists.
 - **Twenty older tools** were not run (chapter 6).
@@ -407,11 +408,11 @@ One kind of change per run, one game window at a time. Before the first run that
 - **The look.** Nothing here judges how the game looks.
 - **Legal questions** (M5, the concept drawing, the reference pictures) are flagged, not judged.
 
-## Questions for Michael
+## Michael's decisions (2026-12-29, after reading the report)
 
-1. M1: are the four reference pictures free to publish? If not: rewrite `dev`, or delete and recreate the repository?
-2. W5: after the camp has run off, may he sleep in the nest before the drum is home?
-3. W12: was "owners walk into their caves" dropped on purpose?
-4. Captures: is a copy on another disk wanted before the 11.7 GB go, and are the nine walk sheets of 12-26 part of the survey?
-5. The gamepad: say in the README that the menu needs a key or a click, or wire the pad into the menu?
-6. Should the open proofs (the whole `slice`, the bugs in the running game) be done before run 1, one window at a time?
+1. **M1, the reference pictures:** rewrite `dev` and force-push; nobody has seriously used the repository yet.
+2. **W5, sleeping after the camp has run off:** he may sleep, but the camp and the drumming are restored soon after.
+3. **W12, `inside` in `Walker.go`:** nobody knows what it was for; the game is right as it is, so it can go.
+4. **Captures:** no copy needed. Salvage to `docs/survey` what is worth it, delete the rest.
+5. **Gamepad:** correct the README; the menu stays as it is, there is no easy way to test a pad now.
+6. **Open proofs:** done after the reboot, see chapters 2 and 6.
