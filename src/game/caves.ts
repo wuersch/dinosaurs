@@ -39,7 +39,8 @@ import type { Swamp } from './swamp';
 import { BOWL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
-  /** from how near a fire throws his shadow */ near: 10.8,
+  /** from how near a fire throws his shadow: as far as the wall */ near: 16,
+  /** so many times larger than he is it has to be to make a picture: close to the wall it is hardly larger */ grand: 1.5,
   /** how far off the outline he may be, m on the wall; how long he has to hold it */ fit: 1.3,
   hold: 1.0,
   /** the kitten: how far along the wall it hunts, how often it has to catch him to be his friend */ hunts: 13,
@@ -840,7 +841,7 @@ export class Caves implements Region {
     }
     const me = this.shade.on ? this.outline() : null;
     let k = 0;
-    if (me) {
+    /* whoever stands at the wall has a small one, and the old man goes on waiting */ if (me && this.shade.size >= DEN.grand) {
       const off = (i: number) => Math.hypot(me[i]![0] - want[i]![0], me[i]![1] - want[i]![1]);
       k = clamp(1.6 - (0.45 * off(6) + 0.35 * off(3) + 0.2 * off(5)) / DEN.fit);
     }
