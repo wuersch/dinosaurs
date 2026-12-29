@@ -66,7 +66,7 @@ const steps = async () => {
   loot = () => page.evaluate(() => dbg.story.loot.map((l) => ({ id: l.spot.id, kind: l.kind, at: l.at, x: l.p.x, z: l.p.z }))),
   S = () =>
     page.evaluate(() => {
-      const { map, jungle, ...s } = dbg.story.S;
+      const { jungle, ...s } = dbg.story.S;
       Object.assign(s, jungle); // the camp's part, without its name
       return s;
     });

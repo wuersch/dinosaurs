@@ -1,7 +1,7 @@
 // Real time, real keys, the built game at 1080p: frame times and memory, minute by minute. usage: URL=http://127.0.0.1:5390/ soak [minutes]
 import { chromium } from 'playwright-core';
-import { URL_, MOUTH, SNEAK } from './lib.mjs';
-import { writeFileSync } from 'node:fs';
+import { URL_, MOUTH, SNEAK, mkdirSync, writeFileSync } from './lib.mjs';
+/* before the long run, so that its rows are not lost at the end */ mkdirSync('captures', { recursive: true });
 const MIN = Number(process.argv[2] ?? 30),
   br = await chromium.launch({
     channel: 'chrome',

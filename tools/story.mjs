@@ -254,7 +254,6 @@ const rules = async () => {
       go(4);
       o.caught = egg.at;
       // granny: two foods, and she does not want the bread
-      s.work = null;
       rug();
       s.S.jungle.given = [];
       s.S.jungle.hat = 'stall';

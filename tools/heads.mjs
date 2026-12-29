@@ -39,7 +39,7 @@ for (const [n, a, run, ny, bread] of V) {
       dbg.force({ moveX: Math.sin(a), moveY: -Math.cos(a), run, neckX: 0, neckY: ny, sneak: false, camX: 0 });
       dbg.step(75);
       const g = dbg.game;
-      if (g.hero.blinkNow?.() ?? g.hero.time < g.hero.blink + 0.45) dbg.step(30);
+      if (g.hero.time < g.hero.blink + 0.45) dbg.step(30);
       const p = g.hero.headPos.clone().project(g.rig.cam);
       return [(p.x * 0.5 + 0.5) * innerWidth, (0.5 - p.y * 0.5) * innerHeight];
     },
