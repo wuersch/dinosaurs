@@ -1018,7 +1018,7 @@ export class Swamp implements Region {
           this.joy = 6;
           this.eggT = 0;
           page.ring(CROC.x, 1.6, CROC.z, 'croc');
-          for (let j = 0; j < 4; j++) page.puff('heart', V(CROC.x + (j - 1.5) * 0.9, 1.6, CROC.z + 1), 1.4 + j * 0.3);
+          for (let j = 0; j < 3; j++) page.puff('heart', V(CROC.x + (j - 1) * 0.9, 1.6, CROC.z + 1), 1.4 + j * 0.3);
         } else if (!S.pups.includes(1)) this.h.think(['trap', 'arrow', 'pup'], 6);
         this.h.save();
       }

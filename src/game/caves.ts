@@ -51,10 +51,9 @@ export const DEN = {
   /** how long a glowcap glows out in the world, from how far people see it */ glow: 45,
   lure: 17,
   /** seconds in the light of the fire without getting a picture right until he is told how */ lost: 20,
-  /** their father has a word with whoever comes this near and is to be seen, m, and for so many seconds */ scold: 10,
-  no: 3.2,
-  /** he goes to the wall all the same once a shadow has been on it for so long, or somebody in the hall */ sees: 3,
-  tires: 15,
+  /** their father has a word with whoever comes this near, m, or has him in the picture; and he has been seen at it for so many seconds before he goes to the wall */ scold: 10,
+  no: 4.5,
+  /** he comes at once if somebody has held a shadow in his outline for so long, s */ sees: 0.6,
   /** how fast the hall takes its colour when he steps in, m/s */ blooms: 7.5,
   /** seconds for each picture of the story */ page: 3.4,
   /** hours in the warm until the egg is done, if he does not lie down beside it */ warm: 20,
@@ -181,6 +180,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
     z: TOY.z - 1.15,
   },
   /** where he stands before he lies back in the bath: his back comes to lie against its steep side */ SOAK = { x: BATH.x - 0.05, z: BATH.z };
+/** the kitten sits beside whom it likes for so many seconds, then it sleeps */ const DOZES = 4;
 type CatMode = 'sit' | 'stalk' | 'pounce' | 'back' | 'nap';
 export class Caves implements Region {
   readonly name = 'caves';
@@ -213,12 +213,7 @@ export class Caves implements Region {
   private paintT = 9;
   private lost = 0;
   /** seconds since he stepped in and the hall began to take its colour, and from where; -1 before */ private bloom = { t: -1, x: 0, z: 0 };
-  /** the father before he goes to the wall: seconds he has been shaking his head, how long there has been a shadow, and somebody in the hall */ private home = {
-    on: false,
-    no: -1,
-    shade: 0,
-    hall: 0,
-  };
+  /** the father before he goes to the wall: seconds one has seen him shake his head, and how long a shadow has been in the outline */ private home = { on: false, no: 0, fits: 0 };
   private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
   private kids: {
     b: Body;
@@ -347,7 +342,7 @@ export class Caves implements Region {
     this.fin = -1;
     this.kids.forEach((k, i) => Object.assign(k, i < this.S.poses ? MATS[i] : POKES[i], { t: 9, leg: 3 }));
     this.bloom.t = -1;
-    this.home = { on: !this.S.poses && !this.S.told, no: -1, shade: 0, hall: 0 };
+    this.home = { on: !this.S.poses && !this.S.told, no: 0, fits: 0 };
     Object.assign(this.artist, this.home.on ? FATHER : { x: 16.5, z: WALL + 1.3 });
     const h = this.h.g.hero.pos;
     this.dark = darkAt(h.x, h.z);
@@ -863,13 +858,13 @@ export class Caves implements Region {
       a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;
       return;
     }
-    if (this.home.on && this.scolds(dt)) return;
     const me = this.shade.on ? this.outline() : null;
     let k = 0;
     /* whoever stands at the wall has a small one, and the old man goes on waiting */ if (me && this.shade.size >= DEN.grand) {
       const off = (i: number) => Math.hypot(me[i]![0] - want[i]![0], me[i]![1] - want[i]![1]);
       k = clamp(1.6 - (0.45 * off(6) + 0.35 * off(3) + 0.2 * off(5)) / DEN.fit);
     }
+    if (this.home.on && this.scolds(dt, k)) return;
     this.fit = damp(this.fit, k, 7, dt);
     this.hold = k >= 0.6 ? this.hold + dt : Math.max(0, this.hold - dt * 0.8);
     /* beside the outline, never in front of it */ const x0 = Math.max(...want.map((q) => q[0])) + 1.7,
@@ -900,26 +895,22 @@ export class Caves implements Region {
     this.h.save();
   }
   /** He shouts at the children, and they do not listen. Whoever comes near gets a no from him too; then he sees that neck on the wall, and it is like a brush. */
-  private scolds(dt: number) {
+  private scolds(dt: number, fits: number) {
     const a = this.artist,
       q = this.home,
       p = this.h.g.hero.pos,
+      v = V(a.x, FLOOR + 1, a.z).project(this.h.g.rig.cam),
+      seen = this.dark > 0.5 && Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.85 && v.z < 1,
+      no = seen || (this.dark > 0.5 && Math.hypot(p.x - a.x, p.z - a.z) < DEN.scold),
       turn = (to: number) => (a.yaw = wrapAngle(a.yaw + wrapAngle(to - a.yaw) * (1 - Math.exp(-8 * dt))));
     a.v = 0;
-    if (this.dark > 0.5) {
-      q.hall += dt;
-      if (this.shade.on) q.shade += dt;
-    }
-    if (q.no >= 0) q.no += dt;
-    else if (this.dark > 0.5 && Math.hypot(p.x - a.x, p.z - a.z) < DEN.scold) {
-      const v = V(a.x, FLOOR + 1, a.z).project(this.h.g.rig.cam);
-      if (Math.abs(v.x) < 0.75 && Math.abs(v.y) < 0.75 && v.z < 1) q.no = 0;
-    }
-    if (q.no > DEN.no || (q.no < 0 && (q.shade > DEN.sees || q.hall > DEN.tires))) {
+    /* only what the player can see counts: whoever walks the other way first finds him there all the same (user, 2026-12-29) */ if (seen) q.no += dt;
+    q.fits = fits >= 0.6 ? q.fits + dt : 0;
+    if (q.no > DEN.no || q.fits > DEN.sees) {
       q.on = false;
       return false;
     }
-    if (q.no >= 0) {
+    if (no) {
       turn(Math.atan2(p.x - a.x, p.z - a.z));
       a.act = 'scold';
     } else {
@@ -1273,7 +1264,7 @@ export class Caves implements Region {
               : 'crouch'
             : c.mode === 'back'
               ? 'run'
-              : c.mode === 'nap' && c.t > 4
+              : c.mode === 'nap' && c.t > DOZES
                 ? 'nap'
                 : 'sit',
         c.mode === 'stalk' ? 4 : c.mode === 'back' ? 2.6 : 0,
@@ -1415,7 +1406,7 @@ export class Caves implements Region {
       if (!S.cat && c.mode === 'sit' && this.h.thing('glow').at === 'place')
         pg.bubble('cat', tc, ['glowcap', 'heart'], dt, false, 46);
       else if (c.mode === 'stalk') pg.mark('catm', tc, 'eyeOpen', dt, 1, 42);
-      else if (c.mode === 'nap') pg.mark('catz', tc, 'heart', dt, 1, 34);
+      else if (c.mode === 'nap') pg.mark('catz', tc, c.t > DOZES ? 'sleep' : 'heart', dt, 1, c.t > DOZES ? 44 : 34);
     }
   }
   plan(): Icon[] {
