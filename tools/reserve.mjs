@@ -1,14 +1,15 @@
-// How many ms a frame really costs, and how much of the 16.7 is left. Ten pictures are drawn back to back before the GPU is waited for, so the display's rhythm hides nothing and the GPU has no pause in which it would clock down (until 2026-12-27 it was waited for after every picture, which made the numbers up to three times too high); the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--aa=4] [--at=stall,camp] (--aa=4: with the setting on 4x; --compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
+// How many ms a frame really costs, and how much of the 16.7 is left. Ten pictures are drawn back to back before the GPU is waited for, so the display's rhythm hides nothing and the GPU has no pause in which it would clock down (until 2026-12-27 it was waited for after every picture, which made the numbers up to three times too high); the variants take turns, so a changing GPU clock hits all alike. The saving is taken within each round. usage: reserve [--compare] [--hour=22] [--aa=4] [--at=stall,camp] (--aa=4: with the setting on 4x; --compare: brush, or everything, to 26 m instead of 36, 4x or 2x anti-aliasing)
 import { open } from './lib.mjs';
 const { browser, page, errors } = await open({ query: '?skip&new' }),
   all = process.argv.includes('--compare'),
+  hour = Number(process.argv.find((a) => a.startsWith('--hour='))?.slice(7) ?? 10),
   aa = Number(process.argv.find((a) => a.startsWith('--aa='))?.slice(5) ?? 0),
   at = process.argv
     .find((a) => a.startsWith('--at='))
     ?.slice(5)
     .split(',') ?? [''];
 const rows = await page.evaluate(
-  async ([all, at, aa]) => {
+  async ([all, at, aa, hour]) => {
     const T = await import('/src/world/lines.ts'),
       g = dbg.game,
       gl = g.r.getContext(),
@@ -19,7 +20,7 @@ const rows = await page.evaluate(
     dbg.story.mute();
     dbg.story.noSave();
     dbg.reveal(1);
-    dbg.setTime(10);
+    dbg.setTime(hour);
     const V = all
         ? {
             'before 36 m 4x': [36, 4, 36],
@@ -129,7 +130,7 @@ const rows = await page.evaluate(
     }
     return out;
   },
-  [all, at, aa],
+  [all, at, aa, hour],
 );
 for (const r of rows)
   console.log(

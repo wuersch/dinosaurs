@@ -96,7 +96,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Measuring and making**
 | Tool | What it does |
 |---|---|
-| `reserve` | What a frame really costs at 19 spots. `--at=home,camp` for some, `--compare` for draw range and anti-aliasing |
+| `reserve` | What a frame really costs at 19 spots. `--at=home,camp` for some, `--hour=22` for the night, `--compare` for draw range and anti-aliasing |
 | `perf`, `throughput`, `soak` | Frame times while playing; cost without vsync; 30 real minutes against a built copy |
 | `shimmer`, `slide` | Flicker of far lines; paper grain stays on the ground |
 | `sheet` | The rule that changes the size of the picture, no browser |
