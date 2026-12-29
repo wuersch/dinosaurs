@@ -1,6 +1,6 @@
 # Review before publishing
 
-2026-12-29, branch `dev` at 75b0f0c (equal to `origin/dev`). This run read, measured and reported. Nothing in the code, the docs or the captures was changed; this file is the only thing committed.
+2026-12-29, branch `dev` at a07b353 (equal to `origin/dev`). This run read, measured and reported. Nothing in the code, the docs or the captures was changed; this file is the only thing committed.
 
 ## In short
 
@@ -28,10 +28,10 @@ Everything else is clean-up: six leftover tools, a handful of dead lines, stale 
 
 ### M1. The reference pictures are in the public repository
 
-- **Where:** `docs/concept/bath-reference` (35 kB), `burnt-tree-reference.png` (2.2 MB), `volcano-mountain-reference.avif` (83 kB), `volcano-reference.png` (12.7 MB), added in d4593c4 (2026-12-29, "He no longer walks over the geyser"); `docs/concept/map-sketch.jpg` (1.7 MB), added in 6a89dc4 (2026-12-26).
+- **Where:** `docs/concept/bath-reference` (35 kB), `burnt-tree-reference.png` (2.2 MB), `volcano-mountain-reference.avif` (83 kB), `volcano-reference.png` (12.7 MB), added in 9e8438c (2026-12-29, "He no longer walks over the geyser"); `docs/concept/map-sketch.jpg` (1.7 MB), added in 6a89dc4 (2026-12-26).
 - **Evidence:** `gh repo view wuersch/dinosaurs --json visibility` prints `PUBLIC`. `gh api "repos/wuersch/dinosaurs/contents/docs/concept?ref=dev"` lists all five live on GitHub. They are in the tip of `origin/dev`, not only in its history; in the working folder they are unstaged deletions since Michael moved them out today. They are not in `origin/main`. The metadata of `bath-reference` reads "Vector illustration of Cute dinosaur cartoon take a bath", which looks like a stock illustration. `CLAUDE.md` says "Never commit them"; the commit that added them was about the geyser, so they came in with a `git add` of everything.
-- **Fixing it takes:** a decision by Michael, then a rewrite of `dev` from d4593c4 on (19 commits; for instance `git filter-repo --invert-paths --path ...`), a forced push of `dev`, and a line `docs/concept/*-reference*` in `.gitignore` so it cannot happen again. The map sketch is the project's own drawing (its metadata says Claude provided it) and no document links to it; taking it out as well makes the rewrite 147 commits long, so I would leave it or delete it with a normal commit. After the forced push GitHub still serves the old commits by hash until it collects them; the repository has no forks, stars or pull requests, so nothing else holds them. Asking GitHub support to collect, or deleting and recreating the repository, closes that too.
-- **Risk:** every rewritten commit gets a new hash and must be signed again with Michael's key. No document cites a hash from d4593c4 on (`.git-blame-ignore-revs` names an older one). It has to happen **before** `dev` is merged into `main`, or `main` needs the same treatment. If the pictures turn out to be free to publish, this drops to "worth doing" (15 MB of weight).
+- **Fixing it takes:** a decision by Michael, then a rewrite of `dev` from 9e8438c on (19 commits; for instance `git filter-repo --invert-paths --path ...`), a forced push of `dev`, and a line `docs/concept/*-reference*` in `.gitignore` so it cannot happen again. The map sketch is the project's own drawing (its metadata says Claude provided it) and no document links to it; taking it out as well makes the rewrite 147 commits long, so I would leave it or delete it with a normal commit. After the forced push GitHub still serves the old commits by hash until it collects them; the repository has no forks, stars or pull requests, so nothing else holds them. Asking GitHub support to collect, or deleting and recreating the repository, closes that too.
+- **Risk:** every rewritten commit gets a new hash and must be signed again with Michael's key. No document cites a hash from 9e8438c on (`.git-blame-ignore-revs` names an older one). It has to happen **before** `dev` is merged into `main`, or `main` needs the same treatment. If the pictures turn out to be free to publish, this drops to "worth doing" (15 MB of weight).
 
 ### M2. The loading page never opens when a packed model fails
 
@@ -127,7 +127,7 @@ All of it small. The net for each is `npm run typecheck` and `node tools/check.m
 
 ### Docs
 
-- **W17. `docs/PROGRESS.md` states a position two steps behind,** and the README sends visitors there for "what is still open". Line 3: "next are his findings"; they are done (`FINDINGS_PLAN.md:7`). Line 122: "The stored trace proves nothing"; it was recorded anew in 1f6cd02 and `check` passes on today's code. Line 5: "`main` still holds the first clearing only", false after the merge. Lines 99 and `CLAUDE.md:63`: "19 spots"; `reserve` measures 21. The address table lacks `?steer=`.
+- **W17. `docs/PROGRESS.md` states a position two steps behind,** and the README sends visitors there for "what is still open". Line 3: "next are his findings"; they are done (`FINDINGS_PLAN.md:7`). Line 122: "The stored trace proves nothing"; it was recorded anew in 9a4beaa and `check` passes on today's code. Line 5: "`main` still holds the first clearing only", false after the merge. Lines 99 and `CLAUDE.md:63`: "19 spots"; `reserve` measures 21. The address table lacks `?steer=`.
 - **W18. `docs/concept/BACKLOG.md` lists finished work as open** (the gameplay run, the full playthrough, the message when WebGL2 is missing or loading failed, the loading page) and points twice to `claude/prompts-map-rework.md`, which is not in the repository. Line 46 is a private note ("Token use and share of the plan, for the article").
 - **W19. Two documents call the redrawn map "Before".** `docs/MAP_PLAN.md:5` and `docs/MAP_SURVEY.md:5` link `survey/map.jpg`, which `npm run map` has rewritten eleven times since, last on 12-28. The fault is in the documents, not in the tool. Fix: restore the map of the survey from history under its own name (`git show d3bba46:docs/survey/map.jpg`, likewise the overlay) and point the two documents at it.
 - **W20. Mark the history as history.** `BRIEF.md`, `QUEST_CHAIN.md`, `QUEST_CHAIN_REVIEW.md`, `MAP_SURVEY.md`, `MAP_PLAN.md` and the four files in `docs/reviews/` carry no line saying they are a record; `PLAYTEST_PLAN.md`, `FINDINGS_PLAN.md` and `HISTORY.md` do. One line at the head of each is enough. `CLAUDE.md:9` still presents `MAP_PLAN.md` as the live plan.
@@ -237,7 +237,7 @@ All 73 `.mjs` files parse, every import resolves, and every `dbg` member, bookma
 
 | Reference | In git? | State | Renewing takes |
 |---|---|---|---|
-| `tools/trace.json` | yes | **current**: recorded anew in 1f6cd02 (12-29 13:30); three later commits changed rules, and `check` still passes on 75b0f0c | `check --accept`, only when a run meant to change how the game plays |
+| `tools/trace.json` | yes | **current**: recorded anew in 9a4beaa (12-29 13:30); three later commits changed rules, and `check` still passes on a07b353 | `check --accept`, only when a run meant to change how the game plays |
 | `public/assets/rock.bin`, `warm.bin`, `wall.bin` | yes | current; `check` says they fit `rock.ts`, `warmrock.ts`, `face.ts` | `node tools/rock.mjs`, `--of=warm`, `--of=wall` |
 | `src/ui/loading/*` | yes | current; `check` paints him anew and compares | `node tools/loader.mjs` |
 | `src/game/poses.json` | yes | not checked by any tool I ran | `node tools/poses.mjs` after the fire, the wall or `SPOTS` moved |
@@ -255,7 +255,7 @@ The point to take from this: **no picture reference is in git.** Everything `exa
 | File | Verdict | Reason |
 |---|---|---|
 | `README.md` | outdated in places | M4, W21, W22; otherwise true to the code: the controls table matches `KEYS` in `src/core/input.ts`, "no sound yet" is true, the dev keys are right |
-| `CLAUDE.md` | current, three small errors | "19 spots" (21), `MAP_PLAN.md` as the live plan, "no words anywhere". Its rule about the reference pictures was broken by d4593c4. Michael's to change |
+| `CLAUDE.md` | current, three small errors | "19 spots" (21), `MAP_PLAN.md` as the live plan, "no words anywhere". Its rule about the reference pictures was broken by 9e8438c. Michael's to change |
 | `LICENSE` | current | MIT, code only |
 | `LICENSE-ARTWORK.md` | current, one dead entry | names `captures/` |
 | `docs/DESIGN.md` | current | every file and name in it resolves; one stale phrase at line 113 |
@@ -287,7 +287,7 @@ The point to take from this: **no picture reference is in git.** Everything `exa
 | How it was made | the stack, the two rendering ideas, a folder table | everything about how: the game's own credits say "Development: Claude Opus", "Planning & Review: Claude Fable, Claude Opus", "Concept Art: Gemini", testers "and many Claudes who had never seen it before", and the README says none of it, only a badge. The record is the most unusual thing in the repository: the brief, the working rules (`CLAUDE.md`), survey then plan then runs with "done when" and deviations, reviews by fresh reviewers and their triage, 73 measuring and playing tools, 260 commits in six days. A short section with links in reading order is what is missing |
 | Pictures | one, the nest | the camp, the swamp, the hall with its paintings, the warm ground, the map; the concept drawing beside the game's hero. In the repository already: `docs/concept/hero.png`, `docs/survey/rock_before_after.jpg`, `docs/survey/map_plan.jpg` and `map.jpg`. A camp, a swamp and a hall picture would have to be made (`spot`); no trailer film is stored anywhere |
 
-**The badges** in `README.md` are Michael's own edit, committed as they were at his word (d8f8cf9). Three notes: all three have the alt text "LOC", and two of them are a COCOMO cost and effort estimate, which reads oddly beside a game made in six days with an agent unless that is the point; the Claude badge links to `#`; the counting service presumably counts the default branch, which is the one clearing until the merge.
+**The badges** in `README.md` are Michael's own edit, committed as they were at his word (1e30fe1). Three notes: all three have the alt text "LOC", and two of them are a COCOMO cost and effort estimate, which reads oddly beside a game made in six days with an agent unless that is the point; the Claude badge links to `#`; the counting service presumably counts the default branch, which is the one clearing until the merge.
 
 **Two things a visitor will ask about the concept drawing:** `docs/concept/hero.png` carries a manifest readable by anyone ("Created by Google Generative AI"), the credits say "Concept Art: Gemini", and `LICENSE-ARTWORK.md` reserves all rights in "the concept drawing". One sentence in the README on how the drawing was made answers it; what can be reserved is not mine to judge.
 
@@ -395,7 +395,7 @@ One kind of change per run, one game window at a time. Before the first run that
 
 ## 12. What I did not look at
 
-- **The playthrough's variants.** The whole `slice` ran once and completed on 75b0f0c. `--bare` (the bread without the wig) and `--stop` (reloading twice on the way) were not run.
+- **The playthrough's variants.** The whole `slice` ran once and completed on a07b353. `--bare` (the bread without the wig) and `--stop` (reloading twice on the way) were not run.
 - **Some bug candidates in the running game.** Reproduced in a browser: M2 (built copy), M3, the gamepad in M4, W1, W3, W4. Reproduced in Node only: W2. By reading only: W5 and the three in "leave as is" (plant fading, screen sharpness, key hints on AZERTY). By the rule of this review those four do not count yet. The ending in M3 was started through `dbg`, not played up to.
 - **Any machine but this one.** No iPad, no Safari, no Firefox, no Linux, no real gamepad, no screen faster than 60 Hz, no touchpad gesture. Whether the shaders compile on Safari and whether the multisampled target works on iOS can only be seen there.
 - **The live host with the new build.** Whether Azure serves `.glb.gz` is unknown until a preview exists.
@@ -433,16 +433,16 @@ Second round, the same day:
 
 ## Handover: what the next session needs to know
 
-**State of the branch.** `dev` is ahead of `origin/dev` by everything from aa1cea0 on, all signed, none pushed: this report and its updates, and d8f8cf9 with Michael's badges in the README (`git log origin/dev..dev`). In the working folder the five files of M1 show as deleted and unstaged, because Michael moved them out by hand. Do not stage those deletions with `git add -A` or `git commit -a`; run 0 deals with them. Commit by path.
+**State of the branch.** `dev` is ahead of `origin/dev` by everything from ce28efc on, all signed, none pushed: this report and its updates, and 1e30fe1 with Michael's badges in the README (`git log origin/dev..dev`). In the working folder the five files of M1 show as deleted and unstaged, because Michael moved them out by hand. Do not stage those deletions with `git add -A` or `git commit -a`; run 0 deals with them. Commit by path.
 
 **One game window at a time.** `CLAUDE.md` still says "at most two". Two took the laptop down on 2026-12-29 (a visible `slice` and a helper running headless Chrome tests). A helper that tests in a browser counts as a window. A reboot empties the session's scratch folder, so results that matter belong in the conversation or the repository before a long browser run starts. Changing the line in `CLAUDE.md` is Michael's.
 
 **Run tools without touching `captures/`.** The tools write `captures/...` relative to where they are started. Started from a scratch folder (`cd <scratch> && node /path/to/repo/tools/slice.mjs`) they leave the repository's captures alone. That is how every run in this review was made.
 
 **Run 0 in concrete terms.**
-- Paths to take out of history: `docs/concept/bath-reference`, `docs/concept/burnt-tree-reference.png`, `docs/concept/volcano-mountain-reference.avif`, `docs/concept/volcano-reference.png`. All four came in with d4593c4; `git log --all --diff-filter=A --name-only -- docs/concept` shows it.
+- Paths to take out of history: `docs/concept/bath-reference`, `docs/concept/burnt-tree-reference.png`, `docs/concept/volcano-mountain-reference.avif`, `docs/concept/volcano-reference.png`. All four came in with 9e8438c; `git log --all --diff-filter=A --name-only -- docs/concept` shows it.
 - `docs/concept/map-sketch.jpg` (6a89dc4) is the project's own and can go with a normal deleting commit, or stay.
-- After the rewrite: every commit from d4593c4 on has a new hash and needs Michael's SSH signature (if the key is locked, ask him to run `ssh-add`); add `docs/concept/*-reference*` to `.gitignore`; check that the tree is identical but for the four files (`git diff <old tip> <new tip> --stat`); Michael pushes with force himself.
+- After the rewrite: every commit from 9e8438c on has a new hash and needs Michael's SSH signature (if the key is locked, ask him to run `ssh-add`); add `docs/concept/*-reference*` to `.gitignore`; check that the tree is identical but for the four files (`git diff <old tip> <new tip> --stat`); Michael pushes with force himself.
 - `main` does not contain them, so it needs nothing. Merge `dev` into `main` only after this.
 
 **Recipes that are not written out above.**
