@@ -544,7 +544,31 @@ const bed = async () => {
   ok('no console errors (bed)', !errors.length, errors);
   await browser.close();
 };
+/** the game opened again far from the swamp: nothing of it may stand about, unplaced, in his nest */
+const strays = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 }),
+    save = await page.evaluate(() => (dbg.game.session.save(), localStorage.getItem('sauropod.save')));
+  for (const x of [0, -4, -20]) {
+    await page.evaluate(
+      ([s, x]) => {
+        dbg.story.noSave();
+        localStorage.setItem('sauropod.save', JSON.stringify({ ...JSON.parse(s), hero: [x, 0.5, 1.25] }));
+      },
+      [save, x],
+    );
+    await page.goto(page.url().replace(/\?.*/, '?play&steer=screen'));
+    await page.waitForFunction(() => window.dbg?.game.frames > 2);
+    const r = await page.evaluate(() => {
+      const w = dbg.game.session.regions.find((q) => q.name === 'swamp');
+      return { at: dbg.game.hero.pos.x, seen: [w.raft, w.hat, w.pole, w.net, w.sack, ...w.floats, ...w.traps, ...w.pups.map((q) => q.p)].filter((q) => q.visible).map((q) => q.kind) };
+    });
+    ok(`opened again at x ${x}: nothing from the swamp stands in his nest`, Math.abs(r.at - x) < 1 && !r.seen.length, r);
+  }
+  ok('no console errors (strays)', !errors.length, errors);
+  await browser.close();
+};
 await loads();
+await strays();
 await rules();
 await lull();
 await bed();

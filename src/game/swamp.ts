@@ -435,7 +435,7 @@ export class Swamp implements Region {
   private m4 = new THREE.Matrix4();
   private exposed = { body: 0, head: 0 };
   private frogT = 0;
-  private dry = true;
+  /** he is far away and everything here is hidden. Not so at the start: until it is hidden once, it all stands at 0, 0, in his nest */ private dry = false;
   counts = {
     heavy: 0,
     nets: 0,
