@@ -20,11 +20,11 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 | + | Hints and the page Controls show the device used last | built, `41780ee`; Michael approved the drawings |
 
 ## Tested
-With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. Before that:
+With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). Before that:
 
-On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`. `swamp` and `cheat` last ran before `ddf3c74` was finished, not since.
+On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`.
 
-- **Not tried on a real pad:** whether hints and page switch cleanly from the pad to the mouse and back. The tests use an emulated one.
+- Hints and page switching between a real pad and the mouse: checked by Michael, 2026-12-30.
 - `menu --only=title` failed once on 2026-12-29 and passed every time after. Suspected, not proven: the test's browser saw Michael's real pad while he played. Since then `tools/lib.mjs` hides real pads from the tools.
 - Michael's screenshots of that day are from Safari; the tools run in Chrome only.
 
