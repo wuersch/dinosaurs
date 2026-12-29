@@ -24,8 +24,8 @@ The areas and the art direction are there, but the puzzles don't connect. The dr
 - **One entrance.** Close the rear entrance. Access only through the main entrance.
 - **Guard.** The man watching the entrance matters again: a frog set down nearby lures him away by day. *(proposed)* At night a glowing mushroom does the same. *(proposed)* The wig does not get him past the guard, because the entrance is narrow and the wig already fails at close range.
 - **Granny moves out.** New place: the quiet corner outside the camp, west of the nest and south of the camp, near where the rear entrance is today. This clears the busy camp and gives the empty west a purpose.
-- **Wig.** Almost mandatory. The foods for it come from outside the camp; no mandatory granny food inside the camp. *(proposed)* One easy food near the nest, one fish from the fisherman in the swamp. The wig is needed for the bread.
-- **The wig must not solve the drum.** *(proposed)* Carrying the drum voids the wig, like camp food does. The rope can't be undone while the king sits on the drum.
+- **Wig.** Makes the bread much easier, but it can be had without it (user, 2026-12-28; before: almost mandatory). The foods for it come from outside the camp; no mandatory granny food inside the camp. *(proposed)* One easy food near the nest, one fish from the fisherman in the swamp. Bread is to be had only by day.
+- **The wig must not solve the drum.** *(proposed)* Carrying the drum voids the wig; food does not (user, 2026-12-29). The rope can't be undone while the king sits on the drum.
 - **King.** Awake and drumming around the clock.
 - **Villagers at night.** They sleep with ear protection (Michael: "Pamirs"), which explains why they can sleep and he can't. *(proposed)* Sleepers can't hear him, so only sight matters at night. *(proposed)* Optional gag: a spare pair lies in the camp, he tries it, it slides off his head.
 

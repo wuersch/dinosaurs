@@ -42,10 +42,13 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `check` | Everything that can be checked without playing, about 20 s. `--only=<part>` runs one part, `--accept` stores a new trace |
 | `reach` | Can he walk everywhere he has to |
 | `story` | Old saves, lost things coming back, what granny takes |
-| `slice` | The whole chain from a new save with real keys. `--from=caves`, `swamp`, `volcano` or `camp` for a part; only the whole counts as proof |
+| `slice` | The whole chain from a new save with real keys. `--from=caves`, `swamp`, `volcano` or `camp` for a part; only the whole counts as proof. `--bare` fetches the bread without the wig, `--stop` reloads twice and goes on from the menu |
 | `cheat` | The shortcuts that must not work. `--part=camp`, `ring`, `drum` or `caves` |
 | `smoke` | Starts the game, prints console and state |
 | `menu` | The menu and its three pages with keys and mouse: ways back, settings kept, old saves, the world untouched after Credits |
+| `pause` | The menu opened in the camp, in a chase, after being caught and in the water: the game stands still and nothing in it changes. `--only=camp`, `chase`, `out` or `water` |
+| `pointer` | Follows the easy game's pointer through the whole chain |
+| `bread` | Fetches the bread by day, `--way=walk`, `sneak` or `wig`: how often it works, how often he is caught |
 | `prod` | Plays `dist/` as plain files, after `npm run build` |
 
 **Playing, by region and rule**
@@ -56,8 +59,8 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `camp` | Everybody in the camp for minutes: spinning, walking nowhere |
 | `room` | The stealth loop in the gray room, played four ways |
 | `frog` | The guard and his frog at any distance |
-| `outside` | Chases out of the gate: nobody may lay a hand on him there |
-| `chases` | 40 chases off the roads, and the whole camp's flight to the swamp |
+| `outside` | Chases out of the gate: nobody may lay a hand on him beyond the line 8 m before it |
+| `chases` | 52 chases: where they stop, when they go home, how often one man raises the alarm; and the whole camp's run to the swamp |
 | `warm` | The warm ground: what stops him, the geyser, the bath and lying down in it |
 | `water` | Walks him into every water, about two minutes |
 | `play` | 32 s on real keys: latency, clipping, stuck time |

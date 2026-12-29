@@ -433,9 +433,8 @@ Changed or touched by the high ground and the new ways, not settled yet:
 - The final chase from the camp to the swamp, over the new forecourt.
 - The test player's route: `slice` now goes to the cave by the nest and the trail, and back.
 - The pointer of the easy game, which leads by the nest and the trail, both ways.
-- **Bread only by day** (decided by the user, 2026-12-28), so that the wig is needed: at night all in the camp sleep but the chief, who drums, and the guard. Condition: at night the kitchen window is empty and looks closed or dark, so that it is clear that there is nothing to get.
-- **Repeated alarms in the open jungle** (from run 7): whoever chases him outside gives up at the end of his 25 m leash, still sees him and raises the alarm again, up to 5 times in one chase. Only at the page's end is this settled: there they lose sight of him.
-- **The edge of the world ends every chase** (user, 2026-12-28): villagers give up 6 m before the page's end, and nobody was caught in 40 chases.
+- **Bread only by day:** done (2026-12-29). At night the kitchen window is dark and empty. The wig makes it easy; without it, it can be done by sneaking (user).
+- **Chases:** done (2026-12-29). They end 8 m before the gate, see "Cavemen" in `DESIGN.md`. This replaces the points about repeated alarms in the jungle and about the edge of the world.
 
 ### Run 6: deep forest
 Forest up to and beyond the outer edge, the nest clearing shrunk, grass before the cave, soft changes between regions. The border is still the old one.

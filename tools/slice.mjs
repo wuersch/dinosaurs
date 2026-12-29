@@ -213,7 +213,7 @@ const finish = async (why) => {
   await b.browser.close();
   process.exit(why === 'COMPLETE' ? 0 : 1);
 };
-setTimeout(() => finish('OUT OF TIME'), 560000 / Math.max(1, RATE / 2));
+setTimeout(() => finish('OUT OF TIME'), 900000 / Math.max(1, RATE / 2));
 
 const base = { ate: true, given: ['melon', 'fruit'], hat: 'worn', turned: true },
   SAVES = {
@@ -403,6 +403,16 @@ if (!FROM) {
   }
   // past the guard, to the window, and out again by the open gate
   for (let i = 0; i < (BARE ? 14 : 6) && (await carrying()) !== 'loaf'; i++) {
+    /* at night the kitchen is shut: he waits for the morning, away from the camp */ const light = async () => {
+      const c = (await see()).clock;
+      return c > 5.8 && c < 18.6;
+    };
+    if (!(await light())) {
+      await say('no bread at night');
+      await way([STALL, TRAIL, HOME]);
+      await until(light, 320, 'the morning');
+      await say('morning');
+    }
     const at = (await S()).hatAt;
     if ((await S()).hat === 'ground') {
       await go(...at, { near: 1.6 });
