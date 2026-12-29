@@ -1,12 +1,11 @@
 # Sauropod: notes for Claude Code
 
-A small browser game: a sauropod who can't sleep because the camp drums. Watercolour and ink, no words anywhere. TypeScript, Three.js on WebGL2, Vite. Michael decides on look and feel; you build, check and report.
+A small browser game: a sauropod who can't sleep because the camp drums. Watercolour and ink, no words in the game; only the menu has some. TypeScript, Three.js on WebGL2, Vite. Michael decides on look and feel; you build, check and report.
 
 ## Where things are
 
 | File | What it holds |
 |---|---|
-| `docs/MAP_PLAN.md` | The map rework and where it stands: its runs, each with a "done when" and its stops |
 | `docs/DESIGN.md` | How the game works now, its rules included. A run rewrites the lines it makes untrue |
 | `docs/ART_BIBLE.md` | The look |
 | `docs/PROGRESS.md` | All tools, one line each |
@@ -43,7 +42,7 @@ When a test, a script or a shortcut into the middle of the game fails, suspect t
 ## Running and measuring
 
 - Most tools need the dev server on port 5173 (`npm run dev`). If one is running it is Michael's: use it, don't stop it.
-- At most two game windows at once; three playthroughs have crashed the laptop.
+- One game window at a time, and a helper that tests in a browser counts as one. Two at once have crashed the laptop.
 - Don't edit `src/` or `public/` while a playthrough runs: Vite reloads the game under it.
 - Measure frame time and loading with a visible window and nothing else running, never with `HEADLESS=1`. If the machine is busy or the screen locked, say so and leave the check open.
 - The limit is 16.7 ms a frame. `reserve` gives the true cost; report the slowest frames too. Its numbers from before 2026-12-27 are too high.
@@ -60,5 +59,5 @@ When a test, a script or a shortcut into the middle of the game fails, suspect t
 | `node tools/spot.mjs <name> "x,z,yaw"` | A quick picture of any place |
 | `node tools/slice.mjs` | The whole game with real keys. `--from=caves` and the like for a part; only the whole counts as proof |
 | `node tools/cheat.mjs` | Whether the shortcuts stay shut |
-| `node tools/reserve.mjs` | What a frame costs at 19 spots |
+| `node tools/reserve.mjs` | What a frame costs at 21 spots |
 | `npm run map`, `npm run walk` | The world from above; every path on foot with pictures |
