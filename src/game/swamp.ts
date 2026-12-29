@@ -1140,7 +1140,7 @@ export class Swamp implements Region {
     const { g, page } = this.s;
     for (const l of this.s.loot) {
       if (l.kind !== 'frog' || l === this.moved) continue;
-      const st = this.frogState.get(l) ?? { t: 3, n: 0, away: 0 };
+      const st = this.frogState.get(l) ?? { t: 3, n: 0, away: 0, calm: 1.5 };
       this.frogState.set(l, st);
       l.hop = Math.max(0, l.hop - dt * 2.4);
       if (l.at === 'gone') {
@@ -1154,6 +1154,15 @@ export class Swamp implements Region {
       }
       if (l.at === 'place') {
         st.n = 0;
+        /* so that one sees that it sings before one has picked it up: the guard at the gate longs for music. Nobody else hears it there, and once he has his frog they are quiet */
+        if (this.s.S.jungle.frog || this.s.busy || Math.hypot(g.hero.pos.x - l.p.x, g.hero.pos.z - l.p.z) > 9) continue;
+        st.calm -= dt;
+        if (st.calm > 0) continue;
+        st.calm = 6;
+        l.hop = 1;
+        page.puff('note', V(l.p.x, l.p.y + 0.4, l.p.z), 1);
+        page.ring(l.p.x, l.p.y + 0.4, l.p.z, 'frog');
+        g.bus.emit('frog.croak', { x: l.p.x, z: l.p.z });
         continue;
       }
       const held = l === this.s.carry;
@@ -1186,7 +1195,7 @@ export class Swamp implements Region {
     t: number;
   } | null = null;
   /** the one who has moved in with the guard; the camp looks after him */ moved: Loot | null = null;
-  private frogState = new Map<Loot, { t: number; n: number; away: number }>();
+  private frogState = new Map<Loot, { t: number; n: number; away: number; /** until it sings again where it sits */ calm: number }>();
   // ---------------------------------------------------------------- bodies
   private hide() {
     for (const b of [this.body, this.croc, this.bird, this.old]) b.show(false, false);

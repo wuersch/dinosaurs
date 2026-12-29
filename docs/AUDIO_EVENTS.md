@@ -23,7 +23,7 @@ Emitted on one bus (`src/core/events.ts`), consumed by a no-op audio service.
 | `quest.step` | step | a step of the story is done |
 | `region.enter` | region `swamp`/`jungle`/`caves`/`steps` | he crosses the edge of a region; `steps` is wherever he comes out of the dark hall |
 | `hero.under`, `hero.gasp` | on; none | his head goes under or comes up; the breath is used up |
-| `croc.sing`, `frog.croak` | x, z | the mother calls; a frog croaks (choir, in his mouth, or put down) |
+| `croc.sing`, `frog.croak` | x, z | the mother calls; a frog croaks (choir, where it sits when he is near, in his mouth, or put down) |
 | `pup.free`, `pup.home` | n | a little crocodile leaves its trap; it reaches its mother |
 | `fisher.mood` | mode | the fisherman starts doing something else |
 | `fisher.net` | hit | the net lands |
