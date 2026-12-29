@@ -214,6 +214,7 @@ export class Caves implements Region {
   private lost = 0;
   /** seconds since he stepped in and the hall began to take its colour, and from where; -1 before */ private bloom = { t: -1, x: 0, z: 0 };
   /** the father before he goes to the wall: seconds one has seen him shake his head, and how long a shadow has been in the outline */ private home = { on: false, no: 0, fits: 0 };
+  /** where the parent stands at the wall, for which picture, and for how long the best place has been free again */ private stand = { x: NaN, n: -1, free: 0 };
   private artist = { x: 16.5, z: WALL + 1.3, yaw: Math.PI, act: 'pick', v: 0 };
   private kids: {
     b: Body;
@@ -836,16 +837,19 @@ export class Caves implements Region {
       if (this.fin > 5) this.fin = -1;
     }
     const a = this.artist,
+      turn = (to: number) => (a.yaw = wrapAngle(a.yaw + wrapAngle(to - a.yaw) * (1 - Math.exp(-9 * dt)))),
       to = (x: number, z: number) => {
         const dx = x - a.x,
           dz = z - a.z,
           d = Math.hypot(dx, dz);
-        a.v = 0;
-        if (d < 0.1) return true;
-        a.v = Math.min(d > 5 || a.v > 3 ? 5.2 : 1.3, d / dt);
+        /* whoever stands does not set out for a hand's breadth, and whoever walks gets there */ if (d < (a.v > 0 ? 0.05 : 0.3)) {
+          a.v = 0;
+          return true;
+        }
+        a.v = Math.min(d > (a.v > 3 ? 1.5 : 5) ? 5.2 : 1.3, d / dt);
         a.x += (dx / d) * a.v * dt;
         a.z += (dz / d) * a.v * dt;
-        a.yaw = Math.atan2(dx, dz);
+        turn(Math.atan2(dx, dz));
         a.act = a.v > 2 ? 'run' : 'walk';
         return false;
       };
@@ -855,7 +859,7 @@ export class Caves implements Region {
       /* along the wall as the story goes on */ if (!to(telling ? TALE_X[Math.max(0, this.panels - 1)]! - 1.4 : 25.2, WALL + 1.3))
         return;
       a.act = this.fin >= 0 ? 'hop' : telling ? 'pick' : Math.sin(this.h.g.time * 0.3) > 0 ? 'look' : 'sit';
-      a.yaw = this.fin >= 0 ? 0 : telling ? Math.PI : -0.5;
+      turn(this.fin >= 0 ? 0 : telling ? Math.PI : -0.5);
       return;
     }
     const me = this.shade.on ? this.outline() : null;
@@ -873,10 +877,15 @@ export class Caves implements Region {
       tail = h.pos.x - Math.sin(h.yaw) * 1.8,
       lo = Math.min(nose, tail, h.headPos.x) - 1.2,
       hi = Math.max(nose, tail, h.headPos.x) + 1.2,
-      /* and out from behind him, to whichever side is nearer */ x =
-        x0 > lo && x0 < hi ? (x0 - lo < hi - x0 && lo > 9 ? lo : hi) : x0;
-    if (to(x, WALL + 1.3)) {
-      a.yaw = Math.PI + (this.shade.on ? 0.55 : 0.25);
+      st = this.stand,
+      hidden = (x: number, by: number) => x > lo - by && x < hi + by;
+    /* one place, and that is kept: following his every move the parent slid along the wall (user, 2026-12-29) */ if (st.n !== this.S.poses) Object.assign(st, { x: x0, n: this.S.poses, free: 0 });
+    st.free = st.x !== x0 && !hidden(x0, 0.6) ? st.free + dt : 0;
+    if (st.free > 1.5) st.x = x0;
+    /* out from behind him, to whichever side is nearer, and a step further than need be */ if (hidden(st.x, -0.4))
+      st.x = a.x - lo < hi - a.x && lo > 9.6 ? lo - 0.6 : hi + 0.6;
+    if (to(st.x, WALL + 1.3)) {
+      turn(Math.PI + (this.shade.on ? 0.55 : 0.25));
       a.act = this.hold > 0 ? 'pick' : this.paintT < 3 ? 'hop' : this.shade.on ? 'peer' : 'look';
     }
     if (this.hold < DEN.hold) return;
