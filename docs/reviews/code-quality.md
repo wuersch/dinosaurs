@@ -1,5 +1,7 @@
 # Review: code quality (2026-12-25, commit 37d38ab, branch `slice`)
 
+**A record, not kept up to date.** The game of 2026-12-25; files and places it names may be gone. How the game works today is in [DESIGN.md](../DESIGN.md).
+
 Question asked: could a new developer add a region, a character or an item without touching
 the engine; structure, readability, duplication between jungle and swamp, save compatibility,
 which logic most needs tests; a refactoring in small steps, each proven by the existing captures.

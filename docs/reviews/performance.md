@@ -1,5 +1,7 @@
 # Review: performance (2026-12-25, commit 37d38ab, branch `slice`)
 
+**A record, not kept up to date.** The game of 2026-12-25; files and places it names may be gone. How the game works today is in [DESIGN.md](../DESIGN.md).
+
 Question asked: the worst spots in each region and what costs the most there; load time; memory
 over 30 minutes; how much reserve is left for two more regions and for weaker devices such as
 an iPad.

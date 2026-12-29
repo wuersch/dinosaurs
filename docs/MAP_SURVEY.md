@@ -1,9 +1,11 @@
 # Map survey, 2026-12-26
 
+**A record, not kept up to date.** The world as it was on 2026-12-26, before the map rework. What came of it is in [MAP_PLAN.md](MAP_PLAN.md). How the game works today is in [DESIGN.md](DESIGN.md).
+
 Where the world does not read as one natural place. Nothing in the world was changed for this.
 
-- **From above:** [map.jpg](survey/map.jpg), and [map_overlay.jpg](survey/map_overlay.jpg) with paths, walkable ground, stops, sight and names. Made by `npm run map` (5 s), which also writes the numbers to [map.json](survey/map.json).
-- **On foot:** `npm run walk` walks all nine paths with real keys and takes a picture every 4 m (1 min), into `captures/walk/`.
+- **From above:** [map_before.jpg](survey/map_before.jpg), and [map_overlay_before.jpg](survey/map_overlay_before.jpg) with paths, walkable ground, stops, sight and names. Made by `npm run map` (5 s), which also writes the numbers to [map.json](survey/map.json). It draws the world of today into `map.jpg` and `map_overlay.jpg` beside them.
+- **On foot:** `npm run walk` walks all nine paths with real keys and takes a picture every 4 m (1 min), into `captures/walk/`. The nine sheets of that day are listed in [survey/README.md](survey/README.md).
 - Both need the dev server (`npm run dev`). Paths, places and regions for both are in `src/dev/atlas.ts`.
 - Positions are x, z in metres; the nest is at 0, 0 and north is negative z. Pictures show the map on the left and the game on the right. "Red 1" is a number on the overlay.
 

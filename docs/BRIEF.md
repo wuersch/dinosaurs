@@ -1,5 +1,7 @@
 # Brief
 
+**A record, not kept up to date.** The original brief, before anything was built. How the game works today is in [DESIGN.md](DESIGN.md).
+
 ## What we are making
 A small open-world stealth-comedy adventure that runs in the browser. You are a
 weary young sauropod: far too big to be sneaky, and convinced he is sneaky anyway.

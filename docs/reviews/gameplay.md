@@ -1,5 +1,7 @@
 # Review: gameplay (2026-12-25, commit 37d38ab, branch `slice`)
 
+**A record, not kept up to date.** The game of 2026-12-25; files and places it names may be gone. How the game works today is in [DESIGN.md](../DESIGN.md).
+
 Question asked: where is it unclear, boring, unfair or exploitable; does the neck matter in
 every situation; does the swamp feel different from the jungle.
 

@@ -1,5 +1,7 @@
 # Triage of the three reviews (2026-12-25, commit 37d38ab, branch `slice`)
 
+**A record, not kept up to date.** The game of 2026-12-25; files and places it names may be gone. How the game works today is in [DESIGN.md](../DESIGN.md).
+
 Every finding was tested again with new scripts, not the reviewers' own. No game code was changed.
 G = gameplay.md, C = code-quality.md, P = performance.md, numbered as there. M = found during this triage.
 

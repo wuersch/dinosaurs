@@ -1,5 +1,7 @@
 # Quest chain: the ideas against the game
 
+**A record, not kept up to date.** Written on 2026-12-26, before the quest chain was built. How the game works today is in [DESIGN.md](DESIGN.md).
+
 Written 2026-12-26, before building, on commit 01c83b3. Basis: the current game played from a new save with real keys and mouse (`slice`, complete in 280 s of game time, caught once), and the code of camp, friend, swamp, caves, save and walking. Distances are measured along the ways in `terrain.ts`, `marsh.ts` and `stone.ts`. He walks 2.3 m/s and runs 5 m/s.
 
 **In short:** the chain works, and most of it needs less code than it sounds. Three ideas do not survive contact with the map: the walk home while the egg hatches, a camp with one door and no way out, and a painter who stands 25 m from his paintings.

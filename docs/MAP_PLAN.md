@@ -1,8 +1,11 @@
 # Map plan, 2026-12-26
 
+**A record, not kept up to date.** The plan for the map rework, with what was done in each run; all runs are finished (2026-12-29). How the game works today is in [DESIGN.md](DESIGN.md).
+
 How the world should be, as one place. Nothing in the world was changed for this. It answers [MAP_SURVEY.md](MAP_SURVEY.md) and follows the user's decisions of the same day.
 
-- **Before:** [map.jpg](survey/map.jpg). **After:** [map_plan.jpg](survey/map_plan.jpg), same frame and scale. The plan is painted over the old picture by hand: places are right, single plants are not.
+- **First came** a [sketch](concept/map-sketch.jpg) for discussion.
+- **Before:** [map_before.jpg](survey/map_before.jpg); [map.jpg](survey/map.jpg) is the world as last drawn. **After:** [map_plan.jpg](survey/map_plan.jpg), same frame and scale. The plan is painted over the old picture by hand: places are right, single plants are not.
 - Letters in brackets, like (K), are the letters on the plan. Positions are x, z in metres; north is negative z.
 - **Reviewed by the user on 2026-12-26;** the answers are worked in, see "Decided in the review" at the end. The drawn map shows them too.
 - "Tried" means measured in the running game with the change made in memory only.
@@ -280,7 +283,7 @@ What is different from the plan:
 3. `story` loads the old saves, including one with the melon in his mouth.
 4. Ten chases out of the gate with real keys: caught outside 0 times.
 
-**Done on 2026-12-26, waiting for the user's review.** Proof: strips from `moments run4` (stump, totem, loop); `slice --from=volcano` COMPLETE, `cheat --part=drum` all shut; `story` with two saves that hold the melon; `outside --n=10`: ten chases beyond the gate, somebody within reach each time, caught outside 0 times; a whole `slice` from a new save COMPLETE, caught four times, all in the camp with the bread. `check`, `reach` and `census --cmp` pass.
+**Done on 2026-12-26.** Proof: strips from `moments run4` (stump, totem, loop); `slice --from=volcano` COMPLETE, `cheat --part=drum` all shut; `story` with two saves that hold the melon; `outside --n=10`: ten chases beyond the gate, somebody within reach each time, caught outside 0 times; a whole `slice` from a new save COMPLETE, caught four times, all in the camp with the bread. `check`, `reach` and `census --cmp` pass.
 
 First of all, the missed egg from run 3: the test player came on a heading between two of its eight, stood turned away, and its head hung 1.4 to 2.1 m beside the bowl (the game allows 1.8 m). 3 of 25 missed before, 0 of 16 after. The game was not at fault.
 
@@ -313,7 +316,7 @@ Mountain, tunnel, gate, tarn, cliff edge, height of the outlook. The short way d
 
 **Stopped in the middle on 2026-12-27; the user cut the run down.** The mountain's size is fine. Its shape and surface are not ("a concrete parking deck"), and the mouth has no volume ("like paper"). So the run ends with the mountain as a solid body, and everything about how rock looks moves to the run "rock". The outlook goes back to what it was, the pond loses rill and spring.
 
-**Done on 2026-12-27, waiting for the user's review.** Proof:
+**Done on 2026-12-27.** Proof:
 - `around`: today's border switched off, 381 walks against the rock from outside, every 1.6 m along its foot and in three directions, and 144 from inside. He gets through at the mouth and the tunnel, nowhere else.
 - `cheat --part=caves` all shut, with a new case: up to the outlook from below. `reach`: everything can be reached. `check` and `check --only=lines` pass.
 - `slice --from=caves` COMPLETE, 0 console errors, caught 0 times.
@@ -441,7 +444,7 @@ Forest up to and beyond the outer edge, the nest clearing shrunk, grass before t
 
 **Starts with the nest, then stops:** I shrink the nest clearing and show the opening view with it, before the rest of the forest is sown. Then I wait for your answer.
 
-**Where it stands (2026-12-27): sown, waiting for the user's review.** The user chose look B, trunks round the nest; the switch is gone. `CLEARING` is about 13 by 9 m with a bay towards the trail. The forest is in `deepwood.ts`, sown after everything else.
+**Sown on 2026-12-27.** The user chose look B, trunks round the nest; the switch is gone. `CLEARING` is about 13 by 9 m with a bay towards the trail. The forest is in `deepwood.ts`, sown after everything else.
 
 | Done when | Result |
 |---|---|
@@ -488,7 +491,7 @@ The lanes go. What is left is the outer edge with its rock step, trunks and wate
 7. The trail along the stream (`streamtrail`) is open again, unless run 6 has done it: `shut` is gone in `lines.ts`. Then nobody gets stuck there: a script pushes him from the trail in all directions, every 2 m along it, and he is never held for more than 3 s by something he cannot see; and a fresh tester who sets out from where the signpost stood (14.4, -46.4; removed on 2026-12-27) is not stuck there.
 8. **At the very end, two fresh testers** play the plain game from the gate with the bread, without the pointer and without knowing where the cave is (user, 2026-12-27). They must have seen nothing of the conversation with the user, nor this plan or CLAUDE.md: a subagent started in this project gets those by itself, so they have to be started outside it. Reported is how long each needed and what led them.
 
-**Built on 2026-12-28, waiting for the user's review.**
+**Built on 2026-12-28.**
 
 **As it was done**
 - **The jungle is open** from the nest to the outer line, the stream trail with it. The old lanes only steer the planting.

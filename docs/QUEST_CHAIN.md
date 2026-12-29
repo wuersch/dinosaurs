@@ -1,5 +1,7 @@
 # Quest chain brief
 
+**A record, not kept up to date.** The brief for the quest chain of 2026-12-26; what it leaves open has been settled since. How the game works today is in [DESIGN.md](DESIGN.md).
+
 Status: 26 December 2026, from the design discussion between Michael and Claude. Items marked *(proposed)* came from Claude and were not explicitly confirmed. Everything else is Michael's decision.
 
 ## Why
