@@ -34,13 +34,13 @@ export const KEYS = {
   menu: ['Escape', 'Space'],
 } as const satisfies Record<string, readonly string[]>;
 export type Does = keyof typeof KEYS;
-/** The buttons of a gamepad, by their places in the browser's standard layout. X on a PlayStation pad is 0. The mouth is on the shoulders too: the right thumb holds the neck, and it would fall back while the thumb goes to a button. */
+/** The buttons of a gamepad, by their places in the browser's standard layout. X on a PlayStation pad is 0. In the game everything but X lies under a finger that is free while the thumbs are on the sticks: R2 is the mouth, L1 and R1 the camera, L2 run, and a click of the left stick (10) begins and ends sneaking. */
 export const PAD = {
-  mouth: [0, 4, 5],
-  sneak: [6],
-  run: [7],
-  camLeft: [14],
-  camRight: [15],
+  mouth: [0, 7],
+  sneak: [10],
+  run: [6],
+  camLeft: [4, 14],
+  camRight: [5, 15],
   menu: [9],
   pick: [0],
   back: [1],
@@ -53,6 +53,8 @@ export const PAD = {
 export type Nav = 'up' | 'down' | 'left' | 'right' | 'pick' | 'back' | 'menu';
 /** s until a direction that is held goes on to the next entry, and to every one after that */ const AGAIN = [0.42, 0.16] as const;
 const is = (what: Does, code: string) => (KEYS[what] as readonly string[]).includes(code);
+/** a trigger counts from here on; the browser calls it pressed at a touch */ const PULLED = 0.4;
+const pressed = (b?: GamepadButton) => (b?.value ?? 0) > PULLED;
 /** rad per pixel that the right button drags */ const DRAG = 0.0045;
 /** where the neck goes when the pointer goes from a to b: the same share of what is left to that edge */
 const follow = (m: number, a: number, b: number) => {
@@ -144,13 +146,15 @@ export class Input {
   }
   private padWas = new Set<number>();
   /** went down while the menu was open: until they are let go the game does not see them */ private padMine = new Set<number>();
+  /** he sneaks since a click of the stick, until the next one or until he is to run */ private padSneak = false;
+  /** sneak and run on the gamepad, as they were at the last step */ private padHeld = { sneak: false, run: false };
   private padDir: Nav | null = null;
   private padNext = 0;
   /** What the gamepad says to the menu since the last picture; open: the menu has it. Asked for every picture, because the game's own steps rest there. */
   padMenu(open: boolean, dt: number): Nav[] {
     const gp = this.pad,
       out: Nav[] = [],
-      now = new Set((gp?.buttons ?? []).flatMap((b, i) => (b.pressed ? [i] : []))),
+      now = new Set((gp?.buttons ?? []).flatMap((b, i) => (pressed(b) ? [i] : []))),
       on = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i)),
       fresh = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i) && !this.padWas.has(i));
     if (fresh('menu')) out.push('menu');
@@ -210,7 +214,7 @@ export class Input {
       own = this.own;
     const gp = this.pad;
     if (gp) {
-      const b = (what: keyof typeof PAD) => PAD[what].some((i) => !this.padMine.has(i) && ((gp.buttons[i]?.value ?? 0) > 0.4 || !!gp.buttons[i]?.pressed)),
+      const b = (what: keyof typeof PAD) => PAD[what].some((i) => !this.padMine.has(i) && pressed(gp.buttons[i])),
         a = (i: number) => dz(gp.axes[i] ?? 0, 0.15);
       if (a(0) || a(1)) {
         moveX = a(0);
@@ -221,11 +225,15 @@ export class Input {
         neckX = a(2);
         neckY = -a(3);
       }
-      run ||= b('run');
-      sneak ||= b('sneak');
+      const held = { sneak: b('sneak'), run: b('run') };
+      /* sneaking wins over running, so without this he would creep away from whoever is after him */ if (held.run && !this.padHeld.run) this.padSneak = false;
+      if (held.sneak && !this.padHeld.sneak) this.padSneak = !this.padSneak;
+      this.padHeld = held;
+      run ||= held.run;
+      sneak ||= this.padSneak;
       act ||= b('mouth');
       camX += (b('camRight') ? 1 : 0) - (b('camLeft') ? 1 : 0);
-    }
+    } else this.padSneak = false;
     this.sneaking = sneak;
     const l = Math.hypot(moveX, moveY);
     if (l > 1 && !own) {

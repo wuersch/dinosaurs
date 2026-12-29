@@ -14,27 +14,18 @@ Nine reports from human testers, played on the live version (`ffadea0`). All wer
 | 8 | A skeleton stands in a boulder | **open**, cause and fix known |
 | 9 | The egg at the crocodile is overlooked | **open**, a matter of look |
 | + | Controller in the menu | built, `892c885` |
-| + | Controller layout | **open**, changed again by Michael, see below |
+| + | Controller layout | built, not yet tried on a real pad, see below |
 
 ## Tested
 On the state before the last small change: `slice` (whole game, COMPLETE), `swamp`, `cheat` (all four parts), `story`, `menu` (all parts). After it: `check` (trace unchanged), `frog`, and a test of that change alone. It is `Swamp.pressFull`: F pressed again while he bites a trap does not drop what he holds. The controller was only tried with an emulated pad (`node tools/menu.mjs --only=pad`); Michael tried a real PS5 pad before these changes, not since.
 
-## Next: the controller layout
-Michael, 2026-12-29, after `892c885`: turning the camera with the D-pad is ok, but L1/R1 are better for it, with the D-pad kept in addition. F goes on the trigger, R2.
+## Controller: what is left
+Built as Michael chose it on 2026-12-29: mouth on R2 and X, camera on L1, R1 and the D-pad, run on L2, sneak on a click of the left stick, which begins and ends it. L2 ends it too; that was added while building, because sneaking wins over running.
 
-| | Now (`PAD` in `src/core/input.ts`) | Wanted |
-|---|---|---|
-| Mouth (F) | X, L1, R1 | R2; X was his button from the start, and he has not asked to take it away |
-| Camera | D-pad left, right | L1, R1, and D-pad left, right |
-| Run | R2 | **not said: R2 is taken now** |
-| Sneak | L2 | not mentioned |
-
-- **To ask Michael first:** where does run go? A suggestion: run on L2, sneak on a click of the left stick (L3). Both thumbs stay on their sticks. He has not seen this suggestion decided on.
-- To change with it: `PAD`, the pad part of `tools/menu.mjs` (it expects L1 and R1 to be the mouth and to turn no camera), the table in `README.md`, and in `DESIGN.md` the line on controls that starts with "Controls:".
-- R2 is analogue: `read` counts it from 0.4 on. `padMenu` goes by `pressed`, so check that an R2 held while the menu closes does not become a bite.
+- **Not tried on a real pad**, only on an emulated one (`node tools/menu.mjs --only=pad`).
 - Asked, not answered: the prompts in the game show F and the mouse also when he plays with a pad. Should they show the pad's button and stick? If so, together with report 3.
 
-## Then: ledge and skeleton (7, 8)
+## Next: ledge and skeleton (7, 8)
 - **Ledge.** `faceBodies` in `src/world/face.ts` puts the bodies along the foot of the face, pushed outward where the wall juts out (`JUTS`, near z = -52 and z = -70). Behind those two bulges nothing stops him from above, and there the ground drops inside the rock (`high.ts`): he stands about 3 m deep, up to 4.7 m under the top of the rock.
   - Tried at runtime, not in the source: a second row, the same bodies without the jut (0.55 m inside the foot, r 0.95, every second point of `FOOT`, from 3 m along it on). Sunken spots 96 -> 0 on a grid of 0.25 m; the ground he can reach below the face stayed the same (3978 cells).
   - `CLAUDE.md` asks for `node tools/rock.mjs --of=wall` after a change to `face.ts`. The shape itself does not change. Then `check`, `reach`, `ring`, `gaps`, and pictures there.

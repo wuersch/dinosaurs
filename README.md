@@ -52,10 +52,10 @@ Then open <http://localhost:5173/>. `npm run build` type-checks and writes a pro
 | Walk ahead, back up | W, S or up, down | Left stick (directions on the screen) |
 | Turn left, right | A, D or left, right | |
 | Neck | Mouse, or T/G (up/down) and Z/X (left/right) | Right stick |
-| Run | Shift | Right trigger |
-| Sneak | C | Left trigger |
-| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | X, L1 or R1 (A, LB or RB) |
-| Turn camera | Q/E, or hold the right mouse button and drag | D-pad left, right |
+| Run | Shift | L2 (LT) |
+| Sneak | C | L3, a click of the left stick; another click or running ends it |
+| Mouth: bite, drop, give, nap, ask the friend for help (hold to eat) | F, Enter or click | R2 or X (RT or A) |
+| Turn camera | Q/E, or hold the right mouse button and drag | L1, R1 (LB, RB) or D-pad left, right |
 | Switch to directions on the screen and back | V | |
 | Menu | Space or Esc; in it the arrows and Enter, or the mouse. Hints can be shown or hidden under Settings | Options (Menu) opens it; in it the D-pad or the left stick, X (A) to choose, circle (B) to go back |
 

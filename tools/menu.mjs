@@ -30,7 +30,7 @@ const start = async (query, title, before) => {
     };
   return { ...o, k, names, at, now, click };
 };
-/** a gamepad that is not there: 17 buttons, 4 axes, in the browser's standard layout. X is 0, circle 1, L1 and R1 4 and 5, options 9, the cross 12 to 15 */
+/** a gamepad that is not there: 17 buttons, 4 axes, in the browser's standard layout. X is 0, circle 1, L1 and R1 4 and 5, L2 and R2 6 and 7, options 9, a click of the left stick 10, the cross 12 to 15 */
 const pad = async () => {
   const { browser, page, names, at, now } = await start('?new=title', true),
     down = (i, v) => page.evaluate(([i, v]) => ((window.pad_.buttons[i] = { pressed: v, touched: v, value: +v })), [i, v]),
@@ -44,7 +44,7 @@ const pad = async () => {
       await page.waitForTimeout(650);
     },
     stick = (n, v) => page.evaluate(([n, v]) => ((window.pad_.axes[n] = v)), [n, v]),
-    game = () => page.evaluate(() => ({ open: dbg.game.session.front.menu.open, title: dbg.game.session.front.title, paused: dbg.game.session.paused, high: dbg.game.rig.high, act: dbg.game.input.read(0).act, camX: dbg.game.input.read(0).camX }));
+    game = () => page.evaluate(() => (({ act, camX, run, sneak }) => ({ act, camX, run, sneak, open: dbg.game.session.front.menu.open, title: dbg.game.session.front.title, paused: dbg.game.session.paused, high: dbg.game.rig.high }))(dbg.game.input.read(0)));
   await page.evaluate(() => {
     window.pad_ = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     navigator.getGamepads = () => [null, window.pad_];
@@ -85,17 +85,62 @@ const pad = async () => {
   check('pad: X goes on, and he does not bite', !g.open && !g.paused && !g.act, g);
   await down(0, false);
   await page.waitForTimeout(100);
-  for (const [i, n] of [[0, 'X'], [4, 'L1'], [5, 'R1']]) {
+  /* every button does its own thing and nothing else */
+  for (const [i, n, want] of [
+    [0, 'X is his mouth', { act: true }],
+    [7, 'R2 is his mouth', { act: true }],
+    [4, 'L1 turns the camera left', { camX: -1 }],
+    [5, 'R1 turns the camera right', { camX: 1 }],
+    [14, 'the cross turns the camera left', { camX: -1 }],
+    [15, 'the cross turns the camera right', { camX: 1 }],
+    [6, 'L2 runs', { run: true }],
+  ]) {
     await down(i, true);
     await page.waitForTimeout(60);
     g = await game();
-    check(`pad: ${n} is his mouth, and turns no camera`, g.act && !g.camX, g);
+    const all = { act: false, camX: 0, run: false, sneak: false, ...want };
+    check(`pad: ${n}, and nothing else`, Object.keys(all).every((q) => g[q] === all[q]), g);
     await down(i, false);
     await page.waitForTimeout(60);
   }
-  await down(15, true);
-  check('pad: the cross turns the camera', (await game()).camX === 1);
-  await down(15, false);
+  await page.evaluate(() => (window.pad_.buttons[7] = { pressed: true, touched: true, value: 0.3 }));
+  await page.waitForTimeout(60);
+  g = await game();
+  check('pad: a finger that rests on R2 does not bite', !g.act, g);
+  await down(7, false);
+  await tap(10);
+  g = await game();
+  check('pad: a click of the left stick, and he sneaks on by himself', g.sneak && !g.run, g);
+  await tap(9);
+  await tap(10);
+  await tap(9);
+  g = await game();
+  check('pad: he still sneaks after the menu, and a click in it changes nothing', !g.open && g.sneak, g);
+  await tap(10);
+  g = await game();
+  check('pad: another click ends it', !g.sneak, g);
+  await tap(10);
+  await down(6, true);
+  await page.waitForTimeout(100);
+  g = await game();
+  check('pad: L2 ends it too, and he runs', g.run && !g.sneak, g);
+  await down(6, false);
+  await page.waitForTimeout(100);
+  g = await game();
+  check('pad: after the run he walks', !g.run && !g.sneak, g);
+  await tap(9);
+  await down(7, true);
+  await page.waitForTimeout(100);
+  await tap(9);
+  g = await game();
+  check('pad: R2 held while the menu closes is no bite', !g.open && !g.act, g);
+  await down(7, false);
+  await page.waitForTimeout(100);
+  await down(7, true);
+  await page.waitForTimeout(60);
+  g = await game();
+  check('pad: pulled again, it is one', g.act, g);
+  await down(7, false);
   await tap(9, 9);
   g = await game();
   check('pad: options twice, and the game goes on', !g.open && !g.paused, g);
