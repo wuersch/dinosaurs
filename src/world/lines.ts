@@ -647,8 +647,8 @@ export const WARM_EDGE: P2[] = (
     [47, -100.6],
   ] as [number, number][]
 ).map(([x, z]) => ({ x, z }));
-/** the one that blows: flat in the ground, ringed by what lives in hot water. How it is painted: groundMaterial */
-export const VENT = { x: 70.2, z: -88.9, r: 1.75 };
+/** the one that blows: flat in the ground, ringed by what lives in hot water. How it is painted: groundMaterial. keep: so near he comes to it, so that no foot stands on the rings: when he walks at it, and when he walks past it, for he is longer than he is wide. With the first alone there would be no way between it and the rocks behind it */
+export const VENT = { x: 70.2, z: -88.9, r: 1.75, keep: { at: 2.4, past: 1.7 } };
 /** Basins of hot water, in two flights that step down from the foot of the mountain. at: circles [x, z, r] that run together into one shape; where a higher basin stands in a lower one, only a crescent of that is left. level: of the water. rim: how thick. The first is the bath. None of them blows. */
 export const WARM_POOLS: { at: [number, number, number][]; level: number; deep: number; rim: number }[] = [
   { at: [[SPRINGS[0]!.x, SPRINGS[0]!.z, SPRINGS[0]!.r]], level: 0.72, deep: 1.0, rim: 0.3 },

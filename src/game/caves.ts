@@ -36,7 +36,7 @@ import { Prop } from './props';
 import type { HintFor, PutLamp, Region, Taker } from './region';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
-import { BOWL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
+import { BOWL, INSIDE, PLUG, POOLSIDE, SHELF, STEPS, STUMP, VENT, VIEW, WALL, FALLS, INDOORS, NEAR_CAVES } from '../world/lines';
 /** Every number that decides how the caves play. Nobody hunts him here. */
 export const DEN = {
   /** from how near a fire throws his shadow: as far as the wall */ near: 16,
@@ -245,6 +245,7 @@ export class Caves implements Region {
     { x: PLUG.x + 0.3, z: PLUG.z + 2.9, r: 1.5, big: true, push: false },
     { x: PLUG.x + 0.3, z: PLUG.z - 2.9, r: 1.5, big: true, push: false },
   ];
+  /** nobody walks over the geyser */ private hot = { x: VENT.x, z: VENT.z, r: VENT.keep.past, big: false, push: false };
   private soak = 0;
   /** seconds the bread has lain there */ private lay = 0;
   private runT = 0;
@@ -289,7 +290,7 @@ export class Caves implements Region {
         leg: 3,
       }),
     );
-    this.h.g.hero.obstacles.push(this.block, this.door, ...this.side, { ...STUMP, big: true, push: false }, ...this.log, {
+    this.h.g.hero.obstacles.push(this.block, this.door, this.hot, ...this.side, { ...STUMP, big: true, push: false }, ...this.log, {
       ...BOWL,
       r: 1.05,
       big: true,
@@ -300,6 +301,7 @@ export class Caves implements Region {
     x: number,
     z: number,
   ): [number, number] {
+    /* nobody wakes up on the geyser */ if (Math.hypot(x - VENT.x, z - VENT.z) < VENT.keep.at + 0.9) return [VENT.x - VENT.keep.at - 1.6, VENT.z];
     /* on the short way down there used to be: rock and forest now. To the pool under the fall, outside in any case */ if (
       z < SHELF.z &&
       z > INDOORS.z - 4 &&
@@ -690,6 +692,14 @@ export class Caves implements Region {
     } else this.jungle.felled = null;
   }
   private steam(dt: number) {
+    {
+      const { pos, yaw } = this.h.g.hero,
+        dx = VENT.x - pos.x,
+        dz = VENT.z - pos.z,
+        d = Math.hypot(dx, dz) || 1,
+        { at, past } = VENT.keep;
+      this.hot.r = past + (at - past) * Math.abs((Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d) ** 1.5 * smooth(8, 6, d);
+    }
     /* the egg takes all the warmth of the stones: they steam no more */ const off = this.S.bowl === 'none' ? 0 : 1;
     U.uBrood.value = Math.abs(off - U.uBrood.value) < 0.02 ? off : damp(U.uBrood.value, off, 1.6, dt);
     const T = this.h.g.time,
