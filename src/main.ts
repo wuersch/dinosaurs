@@ -179,12 +179,28 @@ export class Game {
       this.pipe.resize();
     }
   }
+  /** the browser has taken the graphics card away: nothing can be drawn, so nothing goes on either */ private lost = false;
+  /** Often the picture comes back within a moment, and three.js puts everything in place again. If it does not, the page says so. */
+  private watch() {
+    let late = 0;
+    this.canvas.addEventListener('webglcontextlost', () => {
+      this.lost = true;
+      this.session.save();
+      late = window.setTimeout(() => loading?.fail('The graphics card has stopped drawing the game. Please reload the page.'), 1500);
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      clearTimeout(late);
+      this.lost = false;
+      loading?.done(true);
+    });
+  }
   start() {
+    this.watch();
     const loop = (t: number) => {
       requestAnimationFrame(loop);
       const ms = this.last ? t - this.last : 16.7;
       this.last = t;
-      if (!this.frozen) {
+      if (!this.frozen && !this.lost) {
         const dt = Math.min(ms / 1000, 0.1) * this.rate,
           n = Math.max(1, Math.ceil(dt * 60 - 0.15));
         /* equal parts of about 1/60 s; the slack keeps a 60 Hz display, which is never quite on time, at one */ for (

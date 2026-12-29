@@ -4,7 +4,7 @@ interface Loading {
   files: Record<string, Promise<ArrayBuffer>>;
   /** how far the world is built, 0..1 */ built(share: number): void;
   /** the first picture is there. now: without waiting for him to eat */ done(now: boolean): void;
-  /** in one plain sentence */ fail(why: string): void;
+  /** in one plain sentence; also later, over the game */ fail(why: string): void;
 }
 export const loading = (window as unknown as { loading?: Loading }).loading;
 /** A file from public/assets: the loading picture has it already, or it is fetched now (the tools open pages of their own). */

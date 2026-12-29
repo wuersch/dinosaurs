@@ -63,15 +63,15 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
     s.globalCompositeOperation = 'lighter'; s.translate(cut - half, y1); s.rotate(r1 - r0); s.scale(z, z); s.drawImage(hd, hp[0] - at.to + half, hp[1] - y0); s.setTransform(1, 0, 0, 1, 0, 0);
     return sc;
   };
-  const say = (why) => { if (dead) return; dead = true; el.removeAttribute('role'); el.setAttribute('aria-label', why); const p = document.createElement('p'); p.textContent = why; el.append(p); };
+  const say = (why) => { if (dead) return; dead = true; el.removeAttribute('role'); el.setAttribute('aria-label', why); const p = document.createElement('p'); p.textContent = why; el.append(p); /* the page may have been turned long ago */ el.style.opacity = 1; el.style.pointerEvents = ''; if (!el.isConnected) { document.body.append(el); drawn = -1; draw(seen); } };
   const stretch = (t) => {
     if (!el.isConnected) return;
     requestAnimationFrame(stretch);
     const to = dead ? seen : share(), dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
     /* it follows quickly, but in one movement */ seen += (to - seen) * (1 - Math.exp(-dt * 12)); if (to - seen < 0.004) seen = to;
     if (seen !== drawn) { draw(drawn = seen); el.setAttribute('aria-valuenow', Math.round(seen * 100)); }
-    /* he has it: a moment to look at, then the page opens */ if (end === null && built >= 1 && seen === 1 && go) end = t + 420;
-    if (end && t > end) { el.style.opacity = 0; el.style.pointerEvents = 'none'; end = Infinity; setTimeout(() => el.remove(), 650); }
+    /* he has it: a moment to look at, then the page opens */ if (end === null && built >= 1 && seen === 1 && go && !dead) end = t + 420;
+    if (end && t > end) { el.style.opacity = 0; el.style.pointerEvents = 'none'; end = Infinity; setTimeout(() => dead || el.remove(), 650); }
   };
   let go = false;
   const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
@@ -80,7 +80,7 @@ body>canvas:first-of-type{width:100vw;height:100vh;touch-action:none}
     get share() { return share(); }, get seen() { return seen; },
     built(k) { code = 1; built = Math.max(built, k); },
     /* the world is there, so every file has come, one of them perhaps by its second way (src/core/loading.ts): what a failed request left uncounted no longer holds the page shut */
-    done(now) { go = true; Object.assign(got, FILES); if (now) el.remove(); },
+    done(now) { go = true; Object.assign(got, FILES); if (now) { el.querySelector('p')?.remove(); dead = false; el.remove(); } },
     fail: say,
   };
   draw(0);
