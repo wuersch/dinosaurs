@@ -1253,7 +1253,7 @@ export class Caves implements Region {
       );
     const c = this.cat,
       dc = d(c);
-    this.kit.show(lit && dc < 34, dc < 14);
+    /* asleep beside the smallest it throws none: so near the fire it was a black wedge right over the children */ this.kit.show(lit && dc < 34, dc < 14 && !(this.cosy && c.mode === 'nap'));
     if (dc < 34)
       this.kit.puppet.cat(
         dt,
