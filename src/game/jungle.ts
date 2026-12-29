@@ -37,7 +37,7 @@ import { U } from '../render/glsl';
 import type { Session } from './session';
 import type { Swamp } from './swamp';
 import { highDist } from '../world/high';
-import { CAMP, STALL, SHORE, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
+import { CAMP, SET_DOWN, STALL, SHORE, BOWL, STUMP, MOUTH, GATE, ROUT, WESTWARD } from '../world/lines';
 /** The totem: how high it is, by how much it leans once it is hit, and where to: away from the drum, or the loop would fall off by itself. How high his mouth has to go to lift the loop over the top */
 const TOP = 3.4,
   LEAN = 0.42,
@@ -872,7 +872,7 @@ export class Jungle implements Region {
     const put = () => {
       const S = this.S,
         f = this.friend,
-        /* faces away from the signs, so that they can be seen over his back */ to = { x: -12.6, z: -18.6, yaw: -1.15 };
+        to = SET_DOWN;
       this.s.loseMouthful();
       this.grace = 20;
       if (S.hat === 'worn') {

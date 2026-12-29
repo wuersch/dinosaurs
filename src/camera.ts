@@ -4,6 +4,7 @@ import type { Hero } from './hero/hero';
 import { openness } from './world/terrain';
 import { seesHim } from './world/stone';
 import { beside } from './world/face';
+import { WARM_SIDE } from './world/lines';
 /** how far the picture can be turned */ const TURN = 0.65;
 /** degrees, up and down */ const LENS = 27,
   /** the title scene: from the south, 10 m up. The painted patch round the nest is left of the middle and whole */ TITLE = {
@@ -192,7 +193,7 @@ export class Rig {
       [this.focus.x + Math.sin(a) * Math.cos(p) * d, this.focus.y + Math.sin(p) * d, this.focus.z + Math.cos(a) * Math.cos(p) * d] as const;
     [-1, 1].forEach((s, i) => {
       let k = TURN;
-      if (this.focus.x > 49 && this.focus.z < -79) {
+      if (this.focus.x > WARM_SIDE.turns && this.focus.z < WARM_SIDE.z) {
         k = 0;
         while (k < TURN && seesHim(...from(s * (k + 0.05)), this.focus.x, this.focus.y, this.focus.z)) k += 0.05;
       }
@@ -213,7 +214,7 @@ export class Rig {
     this.least = snapped ? least : damp(this.least, least, least > this.least ? 4 : 1.2, dt);
     this.free[0] = Math.min(this.free[0]!, Math.max(0, -this.least));
     const a = Math.max(this.least, this.yaw + this.side),
-      /* elsewhere it may drift past that a little, as ever */ held = this.focus.x > 49 && this.focus.z < -79 ? clamp(a, -this.free[0]!, this.free[1]!) : a;
+      /* elsewhere it may drift past that a little, as ever */ held = this.focus.x > WARM_SIDE.turns && this.focus.z < WARM_SIDE.z ? clamp(a, -this.free[0]!, this.free[1]!) : a;
     this.cam.position.set(...from(held));
     this.cam.lookAt(this.focus);
     if (this.riseS > 0.01) this.cam.rotateX(this.riseS * (Math.PI / 180));

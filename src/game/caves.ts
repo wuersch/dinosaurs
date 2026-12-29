@@ -10,12 +10,19 @@ import {
   BED,
   BLOW,
   BATH,
+  BREAD,
+  FATHER,
   FIRE,
   FLAME,
   FLOOR,
   GEYSERS,
   HEARTH,
+  HIS_WAY,
+  MATS,
+  POKES,
+  POSTED,
   SEAT,
+  SPOTS,
   HERD,
   PRINTS,
   TOADSTOOLS,
@@ -99,12 +106,7 @@ export const CAVES_PART: Part<CavesState> = {
     found: readFound('caves', s.found),
   }),
 };
-const POSES = poses as Shape[],
-  /** where one stands for each of them, and which way one looks */ SPOTS = [
-    { x: 17.4, z: -101.4, way: -1 },
-    { x: 20.0, z: -101.6, way: 1 },
-    { x: 23.0, z: -101.8, way: 1 },
-  ];
+const POSES = poses as Shape[];
 /** Not one of them wants to go to bed. */
 const KIDS: Person[] = [0, 1, 2].map((i) => ({
   id: 'child' + i,
@@ -128,17 +130,6 @@ const KIDS: Person[] = [0, 1, 2].map((i) => ({
   day: [],
   night: [],
 }));
-/** round the one who lies in the way, each with a finger in his ribs; and later on the mats, with their backs to the page and the wall before them */
-const POKES = [
-    { x: PLUG.x - 3.0, z: PLUG.z - 2.0 },
-    { x: PLUG.x - 3.4, z: PLUG.z + 0.1 },
-    { x: PLUG.x - 2.8, z: PLUG.z + 2.1 },
-  ],
-  /** each where he likes it, and turned as he likes it: not a row, and none before another. The smallest one is nearest to the fire */ MATS = [
-    { x: 16.6, z: -98.0, yaw: Math.PI + 0.3 },
-    { x: 15.7, z: -96.2, yaw: Math.PI - 0.12 },
-    { x: 17.9, z: -95.8, yaw: Math.PI - 0.42 },
-  ];
 /** Their father. He paints what he sees, and he sees very little. */
 const PAINTER: Person = {
   id: 'painter',
@@ -151,7 +142,6 @@ const PAINTER: Person = {
   day: [],
   night: [],
 };
-/** with the children, to one side of them, and not in front of the one they poke */ const FATHER = { x: PLUG.x - 5.9, z: PLUG.z + 1.4 };
 /** He is not on guard. He is hungry, and he has sat down where the way is narrow. */
 const HUNGRY: Person = {
   id: 'hungry',
@@ -165,15 +155,7 @@ const HUNGRY: Person = {
   night: [],
 };
 /** from the egg to the stump, and on */ const FELL = Math.atan2(STUMP.x - BOWL.x, STUMP.z - BOWL.z);
-const POSTED = { x: 20.2, z: -86.0 },
-  /** from there to his fire: clear of what has come down from the cliff, and round the flames */ HIS_WAY = [
-    { x: 17.6, z: -82.2 },
-    { x: 11.4, z: -79.4 },
-    { x: 8.7, z: -80.4 },
-    SEAT,
-  ],
-  /** where he lays the bread down, and how long he bends for it */ BREAD = { x: SEAT.x - 0.85, z: SEAT.z + 0.7, rest: 0.07 },
-  BENDS = 0.9;
+/** how long he bends to lay the bread down, s */ const BENDS = 0.9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   /** where the kitten sits: behind its toy, not in it */ LAIR = {
     x: TOY.x + 0.15,

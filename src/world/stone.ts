@@ -145,6 +145,30 @@ export const /** one, in the middle, and everything in the hall is lit by it */ 
   HERD = { x0: 9.0, x1: 15.5, y0: 4.2, y1: 6.8 },
   /** a fire outside the mouth, and the place beside it */ HEARTH = { x: 10.4, z: -81.4 },
   SEAT = { x: 8.5, z: -82.2 };
+/** where one stands for each of the three shadows, and which way one looks. After a change: node tools/poses.mjs */ export const SPOTS = [
+    { x: 17.4, z: -101.4, way: -1 },
+    { x: 20.0, z: -101.6, way: 1 },
+    { x: 23.0, z: -101.8, way: 1 },
+  ],
+  /** the children round the one who lies in the way, each with a finger in his ribs */ POKES = [
+    { x: PLUG.x - 3.0, z: PLUG.z - 2.0 },
+    { x: PLUG.x - 3.4, z: PLUG.z + 0.1 },
+    { x: PLUG.x - 2.8, z: PLUG.z + 2.1 },
+  ],
+  /** and later on the mats, with their backs to the page and the wall before them: each where he likes it, and turned as he likes it, not a row, and none before another. The smallest one is nearest to the fire */ MATS = [
+    { x: 16.6, z: -98.0, yaw: Math.PI + 0.3 },
+    { x: 15.7, z: -96.2, yaw: Math.PI - 0.12 },
+    { x: 17.9, z: -95.8, yaw: Math.PI - 0.42 },
+  ],
+  /** their father: with the children, to one side of them, and not in front of the one they poke */ FATHER = { x: PLUG.x - 5.9, z: PLUG.z + 1.4 };
+/** the hungry one, where the way is narrow */ export const POSTED = { x: 20.2, z: -86.0 },
+  /** from there to his fire: clear of what has come down from the cliff, and round the flames */ HIS_WAY = [
+    { x: 17.6, z: -82.2 },
+    { x: 11.4, z: -79.4 },
+    { x: 8.7, z: -80.4 },
+    SEAT,
+  ],
+  /** where he lays the bread down, and how high it lies */ BREAD = { x: SEAT.x - 0.85, z: SEAT.z + 0.7, rest: 0.07 };
 /** where one can lie in warm water; it never blows */ export const BATH = SPRINGS[0]!;
 /** each blows once in `every` seconds, `up` metres high */
 export const GEYSERS = [

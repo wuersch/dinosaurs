@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Work } from '../core/work';
 import { clamp, lerp, smooth } from '../core/rng';
 import { noise2, seg, type Ground } from './ground';
-import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
+import { ARM, CAMP, CLEARING, DAMP, GLADE, HIGH, HOLLOW, HOME as O, LANES, POND, SHEET, STALL, SWAMP, TO_SWAMP, WORLD } from './lines';
 import { MARSH, marshMask } from './marsh';
 import { outerDist } from './outer';
 import { laneEdge, trodden, wayDist } from './ways';
@@ -245,10 +245,10 @@ export function buildBog() {
 }
 /** Where colour has washed in. One byte per cell: paper (0) .. wet front .. dry paint (1). */
 export class Reveal {
-  static N = 448;
-  static SIZE = 235.2;
-  /** middle of the sheet; the size of its cells and its western edge are what they always were */ static X = 25.2;
-  static Z = -8.4;
+  static N = SHEET.cells;
+  static SIZE = SHEET.size;
+  /** middle of the sheet; the size of its cells and its western edge are what they always were */ static X = SHEET.x;
+  static Z = SHEET.z;
   /** rows added in the north for the caves, in cells */ private static NORTH = 64;
   readonly v = new Float32Array(Reveal.N ** 2);
   private b = new Uint8Array(Reveal.N ** 2);

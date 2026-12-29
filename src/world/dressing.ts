@@ -2,7 +2,7 @@ import { clamp, smooth } from '../core/rng';
 import { SPECIES } from './plants';
 import { atWindow, CAVES, CORNER, COVERS, FURNITURE, WILD, RUG, NEST, FRUIT, FRUIT2, FIRE, PITS, GRAN } from '../game/layout';
 import { tendedEdge, openness, noise2, pondDist } from './terrain';
-import { RIDGES, CRAGS, CHINKS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WORLD } from './lines';
+import { RIDGES, CRAGS, CHINKS, STALL, CAMP, FALLS, GLADE, GRANNY, HOLLOW, HOME, LAWNS, LINK, NODE, NORTH, WEST_WOOD, WORLD } from './lines';
 import { seg, type P2 } from './ground';
 import { marshMask } from './marsh';
 import { bareAt, rockEdge } from './stone';
@@ -221,8 +221,8 @@ const BELT: [P2, P2, number][] = [
   [GLADE, GLADE, 17.5],
   [HOME, CAMP, 12.6],
   [HOME, GLADE, 12.4],
-  [GLADE, { x: -46, z: -6 }, 12],
-  [{ x: -46, z: -6 }, HOLLOW, 12],
+  [GLADE, WEST_WOOD, 12],
+  [WEST_WOOD, HOLLOW, 12],
   [HOLLOW, CAMP, 12],
 ];
 /** The jungle around the lanes and the hollow. Same planting rules as round the nest: masses of one hue, shoulders of low things along the paths, rests between groups. */

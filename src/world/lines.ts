@@ -1,5 +1,5 @@
 /**
- * The lines of the world: places, ways, water and what stops him. Every coordinate of these is here and nowhere else; the land (terrain, marsh, stone, stream),
+ * The lines of the world: places, ways, water and what stops him. Every coordinate of these is here and nowhere else (what stands in the camp is in game/layout.ts, in the hall in stone.ts); the land (terrain, marsh, stone, stream),
  * the pointer, the friend and the tools read them. Only numbers: how the ground is shaped along a line is in the land files.
  * x, z in metres, the nest is at 0, 0 and north is -z. `check --only=lines` says what is wrong with them.
  */
@@ -9,6 +9,8 @@ import type { P2 } from './ground';
 /** the nest, where every way begins */ export const HOME: P2 = { x: 0, z: 0 };
 export const /** radius of the first jungle; he can walk to 3.5 m from it */ WORLD = 27,
   /** the open ground round the nest: half its width and half its depth. bay: from it a strip of open ground reaches this far to where the trail behind the nest begins */ CLEARING = { w: 6.5, d: 4.5, bay: { from: { x: 1.2, z: -3 }, to: { x: 2, z: -7 } } };
+/** The painted sheet the colour washes over: how many cells each way, how many metres across, and where its middle is. */
+export const SHEET = { cells: 448, size: 235.2, x: 25.2, z: -8.4 };
 /** The caveman camp north-west, the old woman's glade west, a wide place on the way to the camp, and an overgrown path north of the glade that ends in a small clearing nobody goes to. */
 export const CAMP = { x: -23.2, z: -39.7, r: 17 },
   GLADE = { x: -37, z: 15.3, r: 8.5 },
@@ -105,6 +107,8 @@ export const TO_CAMP: Way = {
     green: true,
     lane: 3,
   };
+/** where he is put down after he was caught in the camp. He faces away from the signs, so that they can be seen over his back */ export const SET_DOWN = { x: -12.6, z: -18.6, yaw: -1.15 };
+/** a point of the western forest's shape (dressing.ts). The old path bends here today, but the two are not one thing: moving the path must not move the forest's edge */ export const WEST_WOOD: P2 = { x: -46, z: -6 };
 export const BACK: Way = {
   id: 'back',
   name: 'Old path to the hollow',
@@ -607,6 +611,8 @@ export const BARE = {
 };
 
 // ------------------------------------------------------------------ the warm ground behind the tunnel
+/** Where the warm ground begins for the picture: east of x and north of z. Two numbers for x: from `turns` on the camera looks out for rock between itself and him, from `inks` on ink that faces away is left out. */
+export const WARM_SIDE = { turns: 49, inks: 50, z: -79 };
 /** What stops him there: once round, beginning at the gate and going south. The way through the gate itself is in `rockEdge`. */
 export const WARM_EDGE: P2[] = (
   [

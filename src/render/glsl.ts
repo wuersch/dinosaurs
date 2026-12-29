@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARM, MOUTH, RIM, SWAMP } from '../world/lines';
+import { ARM, MOUTH, RIM, SHEET, SWAMP } from '../world/lines';
 import { ARM_RIM } from '../world/marsh';
 import { pageMap } from '../world/outer';
 /** Tiling 3D noise, sampled in world or rest space so nothing is ever stuck to the screen. r fbm, g grain, b blotches, a mid */
@@ -65,10 +65,10 @@ export const U = {
   uTime: { value: 0 },
   uNoise: { value: null as THREE.Data3DTexture | null },
   uReveal: { value: null as THREE.Texture | null },
-  uRevealSize: { value: 235.2 },
-  uRevealMid: { value: new THREE.Vector2(25.2, -8.4) },
+  uRevealSize: { value: SHEET.size },
+  uRevealMid: { value: new THREE.Vector2(SHEET.x, SHEET.z) },
   uRevealAll: { value: 0 },
-  /** how far it is to where the page ends */ uPage: { value: pageMap({ x: 25.2, y: -8.4 }, 235.2) as THREE.Texture },
+  /** how far it is to where the page ends */ uPage: { value: pageMap({ x: SHEET.x, y: SHEET.z }, SHEET.size) as THREE.Texture },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() },
   uShadow: { value: null as THREE.Texture | null },
   uShadowM: { value: new THREE.Matrix4() },
