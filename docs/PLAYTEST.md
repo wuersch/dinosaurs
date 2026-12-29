@@ -13,17 +13,14 @@ Nine reports from human testers, played on the live version (`ffadea0`). All wer
 | 7 | He sinks in at the ledge | **open**, cause and fix known |
 | 8 | A skeleton stands in a boulder | **open**, cause and fix known |
 | 9 | The egg at the crocodile is overlooked | **open**, a matter of look |
-| 10 | Food dropped in the nest cannot be picked up, he naps instead (Michael) | built |
+| 10 | Food dropped in the nest cannot be picked up, he naps instead (Michael) | built, `727259a` |
 | + | Controller in the menu | built, `892c885` |
 | + | Controller layout | built, tried on a real PS5 pad and approved by Michael |
+| + | Hints and the page Controls show the device used last | built, only tried with an emulated pad |
+| 11 | Raft, crocodile and traps stand in the nest after opening the game again (Michael) | built, `79081c8`; the live version still has it |
 
 ## Tested
 On the state before the last small change: `slice` (whole game, COMPLETE), `swamp`, `cheat` (all four parts), `story`, `menu` (all parts). After it: `check` (trace unchanged), `frog`, and a test of that change alone. It is `Swamp.pressFull`: F pressed again while he bites a trap does not drop what he holds. The controller was only tried with an emulated pad (`node tools/menu.mjs --only=pad`); Michael tried a real PS5 pad before these changes, not since.
-
-## Controller: what is left
-Built as Michael chose it on 2026-12-29: mouth on R2 and X, camera on L1, R1 and the D-pad, run on L2, sneak on a click of the left stick, which begins and ends it. L2 ends it too; that was added while building, because sneaking wins over running.
-
-- **Wanted (Michael, 2026-12-29):** the prompts in the game and the page Controls show what was used last: the pad's buttons, or keys and mouse. How the buttons are drawn is a matter of look: variants first.
 
 ## Next: ledge and skeleton (7, 8)
 - **Ledge.** `faceBodies` in `src/world/face.ts` puts the bodies along the foot of the face, pushed outward where the wall juts out (`JUTS`, near z = -52 and z = -70). Behind those two bulges nothing stops him from above, and there the ground drops inside the rock (`high.ts`): he stands about 3 m deep, up to 4.7 m under the top of the rock.

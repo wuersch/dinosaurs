@@ -6,6 +6,7 @@ import { clamp, smooth } from '../core/rng';
 import { onSetting, settings } from '../core/settings';
 import { U } from '../render/glsl';
 import { reachable } from '../world/terrain';
+import { names } from '../ui/pad';
 import { MOUTH_KEY, type Icon } from '../ui/icons';
 import { Page } from '../ui/page';
 import { Cast } from './cast';
@@ -595,6 +596,8 @@ export class Session {
       h = g.hero,
       pg = this.page;
     if (this.paused) dt = 1 / 60;
+    pg.pad = g.input.onPad;
+    names.xbox = g.input.xbox;
     pg.begin(g.rig.cam, dt);
     pg.pointers = this.hints;
     this.above.copy(h.headPos);

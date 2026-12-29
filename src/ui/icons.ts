@@ -1,3 +1,4 @@
+import { PADS } from './pad';
 /** Everything the page can say without words. Each icon is a wash that misses its line a little, in a 100 x 100 box. */
 type Draw = (g: Pen2) => void;
 export class Pen2 {
@@ -523,8 +524,19 @@ export const ICONS = {
   keyV: cap('V'),
   keyQ: cap('Q'),
   keyT: cap('T'),
+  ...PADS,
 } satisfies Record<string, Draw> as Record<string, Draw>;
 export type Icon =
+  | 'padMouth'
+  | 'padCross'
+  | 'padRun'
+  | 'padSneak'
+  | 'padL3'
+  | 'padWalk'
+  | 'padNeck'
+  | 'padCamL'
+  | 'padCamR'
+  | 'padMenu'
   | 'croc'
   | 'pup'
   | 'trap'
@@ -615,3 +627,5 @@ export type Icon =
 
 /** the cap of the key for the mouth (MOUTH_CODE in core/input.ts) */
 export const MOUTH_KEY: Icon = 'keyF';
+/** what stands on a gamepad for the keys and the mouse */
+export const ON_PAD: Partial<Record<Icon, Icon[]>> = { keyF: ['padMouth'], keyC: ['padSneak', 'padL3'], keyShift: ['padRun'], mouse: ['padNeck'], hand: ['padNeck'] };

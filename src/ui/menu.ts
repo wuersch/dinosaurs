@@ -25,6 +25,15 @@ export interface Sheet {
   entries: Entry[];
   stars?: { found: number; of: number };
 }
+/** An icon as the page Controls has it: in ink alone like the keys there, and in the same hand. */
+class Written extends Pen2 {
+  override wash() {}
+  override text(s: string, x: number, y: number, size: number) {
+    const k = size * 0.86;
+    write(this.c, s, x - spread(s, k) / 2, y + k / 2, k, k * 0.13, INK);
+  }
+}
+/** how much room a button of a gamepad takes on that page */ const PART = 1.75;
 /** the widest line there is in the menu, for the width of the paper */ const WIDEST = 'Start all over?';
 const OCHRE = '#e8b04a',
   INK = '#1b181d',
@@ -37,7 +46,7 @@ const tall = (s: Sheet) =>
   5.2 +
   (s.keys?.reduce((n, g) => n + LINE + OVER + g.rows.length * LINE, 0) ?? 0) +
   (s.groups?.reduce((n, g) => n + 2.5 + g.choices.length * 1.9 + 0.2, 0) ?? 0);
-const keysWide = (g: KeyGroup[]) => Math.max(...g.flatMap((q) => q.rows.map((r) => (r.hand ? spread(r.hand, 1) : r.keys.reduce((w, k) => w + keyWide(k, 1) + 0.12, 0)))));
+const keysWide = (g: KeyGroup[]) => Math.max(...g.flatMap((q) => q.rows.map((r) => (r.hand ? spread(r.hand, 1) : r.pad ? r.pad.length * PART : r.keys.reduce((w, k) => w + keyWide(k, 1) + 0.12, 0)))));
 /** and how many wide */
 const wide = (s: Sheet) =>
   s.keys
@@ -262,11 +271,19 @@ export class Menu {
       ...g.rows.map((r) =>
         this.said(
           'p',
-          `${r.hand ?? r.keys.join(' ')}: ${r.does}`,
+          `${r.hand ?? (r.pad ?? r.keys).join(' ')}: ${r.does}`,
           '',
           this.canvas(col + spread(r.does, size) + size * 1.7, row, (c) => {
             let x = pad;
             if (r.hand) write(c, r.hand, x + size * 0.1, base, size, size * 0.1, INK);
+            for (const n of r.pad ?? []) {
+              c.save();
+              c.translate(x, base - size * 1.13);
+              c.scale((size * 1.56) / 100, (size * 1.56) / 100);
+              ICONS[n]!(new Written(c, 7 + n.length));
+              c.restore();
+              x += PART * size;
+            }
             for (const k of r.keys) {
               key(c, k, x, base, size, INK);
               x += keyWide(k, size) + size * 0.12;

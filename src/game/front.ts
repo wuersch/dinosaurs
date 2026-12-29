@@ -100,6 +100,7 @@ export class Front {
   }
   /** The gamepad: its menu button opens the menu and is Esc in it. */
   pad(dt: number) {
+    /* a picture that rests does not see that another device was taken up, or V pressed */ if (this.at === 'controls' && this.how !== this.used) this.still = false;
     for (const what of this.g.input.padMenu(this.menu.open, dt)) {
       if (what !== 'menu') this.menu.steer(what);
       else if (this.menu.open) this.menu.steer('back');
@@ -127,11 +128,15 @@ export class Front {
     else this.show(from);
   }
   private how = '';
+  /** what the page Controls goes by */ private get used() {
+    const { own, touch, onPad, xbox } = this.g.input;
+    return `${own} ${touch} ${onPad} ${xbox}`;
+  }
   private controls() {
     this.go('controls');
-    const { own, touch } = this.g.input;
-    this.how = `${own} ${touch}`;
-    this.menu.show({ head: 'Controls', keys: controls({ own, touch }), entries: BACK });
+    const { own, touch, onPad: pad, xbox } = this.g.input;
+    this.how = this.used;
+    this.menu.show({ head: 'Controls', keys: controls({ own, touch, pad, xbox }), entries: BACK });
   }
   private settings() {
     const sel = this.at === 'settings' ? this.menu.selected : 0;
@@ -206,7 +211,7 @@ export class Front {
       { menu, g } = this;
     this.last = now;
     if (this.resting && !menu.open && !this.turning && g.rig.high === 1) this.show();
-    /* V steers the other way here too, and the page is to stay true */ if (menu.open && this.at === 'controls' && this.how !== `${g.input.own} ${g.input.touch}`) this.controls();
+    /* V steers the other way here too, and the page is to stay true */ if (menu.open && this.at === 'controls' && this.how !== this.used) this.controls();
     const to = menu.open || this.turning ? 1 : 0,
       ease = (from: number, to: number, by: number) => (Math.abs(from - to) < by ? to : damp(from, to, 7, dt));
     this.paper = Math.abs(this.paper - to) < 0.002 ? to : damp(this.paper, to, 6, dt);

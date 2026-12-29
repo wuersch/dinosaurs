@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/rng';
-import { ICONS, Pen2, type Icon } from './icons';
+import { names } from './pad';
+import { ICONS, ON_PAD, Pen2, type Icon } from './icons';
 import { Paper } from './paper';
 /** The sheet on top of the picture: marks over heads, thought bubbles, key caps, sound rings, the white of a fresh page. Drawn anew every frame from what the game asks for; nothing here knows any rules. */
 export class Page {
@@ -50,7 +51,7 @@ export class Page {
     this.pointed = false;
   }
   private icon(n: Icon, x: number, y: number, s: number, a = 1, rot = 0) {
-    const id = `${n}${this.boil}`;
+    const id = `${n}${this.boil}${names.xbox}`;
     let q = this.cache.get(id);
     if (!q) {
       q = document.createElement('canvas');
@@ -258,6 +259,7 @@ export class Page {
     const q = this.at(p);
     if (!q) return;
     const full = 52 * this.u;
+    if (this.pad) icons = icons.flatMap((n) => ON_PAD[n] ?? [n]);
     if (aside) {
       const o = this.beside(id, q.x, q.y, icons.length * full * 1.05, full * 1.1, dt);
       q.x += o.x;
@@ -280,7 +282,8 @@ export class Page {
       c.restore();
     }
   }
-  /** The four walking keys, laid out like on the keyboard. */
+  /** the hints show the buttons of a gamepad */ pad = false;
+  /** The four walking keys, laid out like on the keyboard; on a gamepad the stick, which goes round. */
   wasd(p: THREE.Vector3, dt: number) {
     const q = this.at(p);
     if (!q) return;
@@ -288,6 +291,11 @@ export class Page {
       y = q.y + 74 * this.u,
       n = Math.floor(this.time * 1.5) % 4,
       k0 = 54 * this.u;
+    if (this.pad) {
+      this.taken.push({ x: q.x, y, w: k0 * 1.4, h: k0 * 1.4 });
+      this.icon('padWalk', q.x + 5 * this.u * Math.cos(this.time * 3), y + 5 * this.u * Math.sin(this.time * 3), s * 1.15);
+      return;
+    }
     this.taken.push({ x: q.x, y, w: k0 * 1.1, h: k0 * 1.1 }, { x: q.x, y: y + k0 * 1.02, w: k0 * 3.3, h: k0 * 1.2 });
     (
       [

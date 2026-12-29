@@ -25,6 +25,7 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady 
     if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text().slice(0, 1500));
   });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  /* whoever plays with a real gamepad meanwhile does not play in here too */ await page.addInitScript(() => (navigator.getGamepads = () => []));
   /* the first pictures, before a tool takes over, come at exactly 60 a second and stop after the fourth: the same start every time */ if (
     steady
   )

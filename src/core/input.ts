@@ -73,6 +73,8 @@ export class Input {
   private py = 0;
   private turned = 0;
   /** last pointer was a finger */ touch = false;
+  /** last used was a gamepad, and not the keys, the mouse or a finger: what the hints and the page Controls show goes by it */ onPad = false;
+  /** that pad has the names of an Xbox pad on it */ xbox = false;
   onPause?: () => void;
   private keyNeck = 0;
   private keyNeckX = 0;
@@ -87,6 +89,10 @@ export class Input {
       (e: KeyboardEvent | PointerEvent) => {
         if (!e.shiftKey) for (const c of ['ShiftLeft', 'ShiftRight']) this.keys.delete(c);
       };
+    /* before the menu, which keeps what it uses to itself */ const off = () => (this.onPad = false);
+    addEventListener('keydown', off, { capture: true });
+    addEventListener('pointerdown', off, { capture: true });
+    /* a table that shakes is not a hand on the mouse */ addEventListener('pointermove', (e) => Math.hypot(e.movementX, e.movementY) > 3 && off(), { capture: true });
     addEventListener('keydown', (e) => {
       if (is('menu', e.code) && !e.repeat) this.onPause?.();
       if (is('steer', e.code) && !e.repeat) {
@@ -157,6 +163,10 @@ export class Input {
       now = new Set((gp?.buttons ?? []).flatMap((b, i) => (pressed(b) ? [i] : []))),
       on = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i)),
       fresh = (what: keyof typeof PAD) => PAD[what].some((i) => now.has(i) && !this.padWas.has(i));
+    if (gp && (now.size || gp.axes.slice(0, 4).some((v) => Math.abs(v) > 0.35))) {
+      this.onPad = true;
+      this.xbox = /xbox|xinput|045e/i.test(gp.id ?? '');
+    } else if (!gp) this.onPad = false;
     if (fresh('menu')) out.push('menu');
     if (open) {
       if (fresh('pick')) out.push('pick');

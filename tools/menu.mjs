@@ -141,6 +141,32 @@ const pad = async () => {
   g = await game();
   check('pad: pulled again, it is one', g.act, g);
   await down(7, false);
+  /* what was used last is what is shown, on the page Controls and in the hints */
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('nav [aria-label]')].map((e) => e.getAttribute('aria-label')).join(' | ')),
+    hints = () => page.evaluate(() => dbg.game.session.page.pad);
+  await tap(9);
+  for (let i = 0; i < 6 && (await at()) !== 'controls'; i++) await tap(13);
+  await tap(0);
+  check('pad: Controls shows its buttons', /padMouth padCross: /.test(await lines()) && (await hints()), await lines());
+  await page.mouse.move(300, 300);
+  await page.mouse.move(340, 330);
+  await page.waitForTimeout(200);
+  check('pad: the mouse moves, and it shows keys', /Mouse: /.test(await lines()) && !/pad[A-Z]/.test(await lines()) && !(await hints()), await lines());
+  await stick(2, 0.8);
+  await page.waitForTimeout(200);
+  await stick(2, 0);
+  check('pad: a stick moves, and it shows buttons again', /padNeck: /.test(await lines()) && (await hints()), await lines());
+  await page.keyboard.press('KeyT');
+  await page.waitForTimeout(200);
+  check('pad: a key, and it shows keys', !/pad[A-Z]/.test(await lines()) && !(await hints()), await lines());
+  const steer = (await lines()).includes('ahead, back');
+  await page.keyboard.press('KeyV');
+  await page.waitForTimeout(200);
+  check('V over the resting game: the page shows the other steering', (await lines()).includes('ahead, back') !== steer, await lines());
+  await page.keyboard.press('KeyV');
+  await tap(1, 1);
+  g = await game();
+  check('pad: circle twice, and the game goes on', !g.open && (await hints()), g);
   await tap(9, 9);
   g = await game();
   check('pad: options twice, and the game goes on', !g.open && !g.paused, g);
