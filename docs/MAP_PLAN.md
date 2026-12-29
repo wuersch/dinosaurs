@@ -428,7 +428,7 @@ The ridge, the camp's higher floor and the two gaps in the stone ring. Not optio
 
 ### For the gameplay run (user, 2026-12-27)
 Changed or touched by the high ground and the new ways, not settled yet:
-- **The comparison with the stored trace, all but the heights, differs in all eight scenes:** start; camp; camp, back; sneak; swamp; dive; up again; night. `check` lists them as known. Nothing was recorded anew. When it is, the list in `check.mjs` and `?legs=off` go.
+- **The comparison with the stored trace, all but the heights, differs in all eight scenes:** start; camp; camp, back; sneak; swamp; dive; up again; night. Done (2026-12-29): the trace is recorded anew, and the list in `check.mjs` and `?legs=off` are gone.
 - **How far people see out through the wider gate:** as far as the old stall place, so he can be noticed outside the gate.
 - The final chase from the camp to the swamp, over the new forecourt.
 - The test player's route: `slice` now goes to the cave by the nest and the trail, and back.

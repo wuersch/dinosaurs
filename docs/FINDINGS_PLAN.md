@@ -4,6 +4,16 @@ Michael played the game from start to finish on 2026-12-29, is happy with it, an
 
 "Checked" is what was seen or measured, "Fix" the way that looks right now, "Done when" the evidence to show.
 
+**Done on 2026-12-29,** A to C, a commit each. What turned out differently from what is written below:
+- **2:** the way round the north of his fire goes through boulders without a body, so he walks round the south.
+- **4:** a fixed ring round the geyser would have closed two ways past it. How far he is kept off depends on which way he faces.
+- **6:** a straight dome cannot clear head and wig, so the net has a shape of its own, like a sack.
+- **10:** the three sit up to 1.4 m nearer to the wall than planned, or the smallest is cut off in the picture when the story is told.
+- **11:** the egg's spots were blue, not grey-brown. A cypress knee went with the sedge.
+- **C, egg:** ochre with dark bands (the user's choice).
+- **C, outline:** none of the three. The user saw the real cause: on a first visit the wall is still bare paper, so the chalk is white on white. The hall now takes its colour as he steps in.
+- **Frame time:** at most 11.2 ms by day and 11.6 at night, slowest tenth 11.4 and 11.9.
+
 ## A. Plain repairs
 
 ### 1. The flicker after the end
