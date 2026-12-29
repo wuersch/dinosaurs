@@ -65,6 +65,7 @@ export interface Obstacle {
   /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number;
   /** in his way only: people pass */ his?: boolean;
   /** cave number, so its owner may walk in */ cave?: number;
+  /** somebody who sits there: everybody goes round him, only he is not in his own way */ who?: object;
 }
 const REPLANT = 0.66,
   REACH = 1.1; // how far a planted foot may trail its hip, and how far a leg may stretch

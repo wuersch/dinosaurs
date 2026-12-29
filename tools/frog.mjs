@@ -20,8 +20,9 @@ const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, ca
     await page.waitForFunction(() => window.dbg?.game.frames > 2);
   },
   look = () =>
-    page.evaluate((N) => {
-      const g = dbg.game,
+    page.evaluate(async (N) => {
+      const { FROG_SEAT: seat } = await import('/src/game/layout.ts'),
+        g = dbg.game,
         s = dbg.story,
         G = { x: -13.65, z: -28.3 },
         m = s.men.find((q) => q.p.id === 'guard');
@@ -33,7 +34,7 @@ const N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, ca
         shut: g.world.obstacles.some((o) => o.his && o.x > -400),
         act: m.act,
         frog: s.loot
-          .filter((l) => l.kind === 'frog' && Math.hypot(l.p.x + 4.9, l.p.z + 20.4) < 1)
+          .filter((l) => l.kind === 'frog' && Math.hypot(l.p.x - seat.x, l.p.z - seat.z) < 1)
           .map((l) => [l.spot.id, l.at, l.prop.visible]),
       };
     }, N);

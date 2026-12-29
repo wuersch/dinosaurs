@@ -146,10 +146,10 @@ export const FURNITURE = [
   F('boulder', 1.6, 15.6, 0.7, 1.7, 0.8),
   F('boulder', 1.5, 17.0, 2.6, 1.7, 0.8),
 ];
-/** once the guard has heard him the frog lives here, in the bushes to the side of the gate, and the guard with him */ export const FROG_SEAT =
+/** once the guard has heard him the frog lives here, on the open grass right of the way to the gate, and the guard sits beside him, on the side of the way */ export const FROG_SEAT =
   {
-    x: -4.9,
-    z: -20.4,
+    x: -8.6,
+    z: -21.4,
   };
 export type Act =
   'stand' | 'drum' | 'stir' | 'sweep' | 'sit' | 'pick' | 'warm' | 'sleep' | 'look' | 'eat' | 'nap' | 'wash' | 'play';

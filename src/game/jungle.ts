@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Obstacle } from '../hero/hero';
 import type { Intent } from '../core/input';
 import { flag, num, nums, one, words, type Part } from '../core/read';
 import { Rng, clamp, damp, smooth } from '../core/rng';
@@ -125,6 +126,7 @@ export class Jungle implements Region {
   /** seconds for which the key is shown after that */ private keyT = 0;
   /** seconds the player has been near enough to see him in his egg */ private seenT = 0;
   /** wool over the ears of whoever sleeps beside a drum */ private wool: { p: Prop; man: number }[] = [];
+  /** the guard, as he sits beside his frog */ private sitter: Obstacle = { x: -500, z: GATE.z, r: 0.45, big: false, push: false };
   /** the guard, as he stands in the way */ private bar = { x: -500, z: GATE.z, r: GATE.r, big: true, push: false, his: true };
   private knock: { x: number; z: number; t: number } | null = null;
   private callT = 20;
@@ -184,7 +186,8 @@ export class Jungle implements Region {
     this.men.forEach((m, i) => {
       if (m.p.night.some((q) => q.act === 'sleep')) this.wool.push({ p: new Prop(pipe, 'wool'), man: i });
     });
-    world.obstacles.push(this.bar);
+    this.sitter.who = this.guard.w;
+    world.obstacles.push(this.bar, this.sitter);
     for (let i = 1; i <= SIGNS.length; i++) {
       const s = new Prop(pipe, `sign${i}` as PropKind);
       s.visible = false;
@@ -712,6 +715,15 @@ export class Jungle implements Region {
       }
     }
     this.aside = false;
+    {
+      const c = this.sitter,
+        sits = S.frog && g.act === 'sit' && g.w.dist(FROG_SEAT.x, FROG_SEAT.z) < 2.5;
+      if (!sits) c.x = -500;
+      /* he does not turn solid with somebody standing in him */ else if (c.x < -400 && g.w.dist(h.x, h.z) > 1.6) {
+        c.x = g.w.x;
+        c.z = g.w.z;
+      }
+    }
     if (S.frog) {
       this.lodge(dt);
       g.moved = true;
@@ -745,7 +757,7 @@ export class Jungle implements Region {
   }
   /** he only steps aside for somebody who wants out */ private aside = false;
   private hopT = 0;
-  /** The frog has sung once; now he hops to his place in the bushes, and there he lives. */
+  /** The frog has sung once; now he hops to his place on the grass, and there he lives. */
   private lodge(dt: number) {
     const l = this.swamp.moved;
     if (!l || l.at === 'mouth') return;
@@ -1375,7 +1387,8 @@ export class Jungle implements Region {
         else if (m.mode === 'charmed' && (!S.frog || g.time % 9 < 3))
           pg.bubble(id + 'f', top, [S.frog ? 'frog' : this.s.night() > 0.5 ? 'glowcap' : 'boom', 'heart'], dt, true, 44);
         else if (m.mode === 'routine' && this.s.hints && g.time % 7 < 2.6) pg.bubble(id + 'no', top, ['nome'], dt, false, 52);
-        else if (m.mode === 'routine') pg.bubble(id + 'fr', top, ['frog', 'heart'], dt, true, 46);
+        /* he longs for music. That it was a friend he had been missing, he finds out when he has one */ else if (m.mode === 'routine')
+          pg.bubble(id + 'fr', top, this.s.pick(['note', 'heart'], ['frog', 'heart']), dt, true, 46);
       }
       if (m.mode === 'after' && d < 30 && m.t > 0.4) pg.mark(id, top, m.trail!.length > 1 ? 'bang' : 'ask', dt, 1, 46);
       if (d > 32 || granny || m.mode === 'after') return;
