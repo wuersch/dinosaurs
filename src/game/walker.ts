@@ -122,7 +122,7 @@ export class Walker {
     return out;
   }
   /** Returns true on arrival, or when there is no getting any nearer. */
-  go(x: number, z: number, speed: number, dt: number, near = 0.25, inside = 0) {
+  go(x: number, z: number, speed: number, dt: number, near = 0.25) {
     const d = this.dist(x, z);
     if (Math.hypot(x - this.goal.x, z - this.goal.z) > 0.5) {
       this.goal = { x, z };
@@ -135,7 +135,7 @@ export class Walker {
       this.path = null;
       this.lag = 0;
       this.want = 0;
-      this.step(dt, inside);
+      this.step(dt);
       return true;
     }
     // straight on, round small things; when that gets him nowhere he thinks about it once and takes the way round
@@ -167,7 +167,7 @@ export class Walker {
     this.sideT -= dt;
     if (!p)
       for (const o of this.solid) {
-        if (o.push || o.his || o.who === this || (inside && o.cave === inside)) continue;
+        if (o.push || o.his || o.who === this) continue;
         const dx = o.x - this.x,
           dz = o.z - this.z,
           R = o.r + this.r + 0.12,
@@ -188,7 +188,7 @@ export class Walker {
     this.want = speed * clamp(1.25 - off, 0.15, 1);
     const ox = this.x,
       oz = this.z;
-    this.step(dt, inside);
+    this.step(dt);
     if (Math.hypot(this.x - ox, this.z - oz) < speed * dt * 0.12) {
       this.stuck += dt;
       if (this.stuck > 0.5) {
@@ -201,15 +201,15 @@ export class Walker {
   }
   stop(dt: number) {
     this.want = 0;
-    this.step(dt, 0);
+    this.step(dt);
   }
-  private step(dt: number, inside: number) {
+  private step(dt: number) {
     this.speed = damp(this.speed, this.want, this.want > this.speed ? 7 : 10, dt);
     if (this.speed < 0.02) this.speed = 0;
     this.x += Math.sin(this.yaw) * this.speed * dt;
     this.z += Math.cos(this.yaw) * this.speed * dt;
     for (const o of this.solid) {
-      if (o.push || o.his || o.who === this || (inside && o.cave === inside)) continue;
+      if (o.push || o.his || o.who === this) continue;
       const dx = this.x - o.x,
         dz = this.z - o.z,
         d = Math.hypot(dx, dz),

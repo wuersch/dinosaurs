@@ -63,7 +63,6 @@ export interface Obstacle {
   tall?: boolean;
   /** height that blocks a view; 0 or missing = nothing to hide behind */ h?: number;
   /** in his way only: people pass */ his?: boolean;
-  /** cave number, so its owner may walk in */ cave?: number;
   /** somebody who sits there: everybody goes round him, only he is not in his own way */ who?: object;
 }
 const REPLANT = 0.66,
@@ -120,7 +119,6 @@ export class Hero {
   private flick = 4;
   obstacles: Obstacle[] = [];
   blocked = 0;
-  footSlide = 0;
   /** forward speed he really has, its smoothed size, and how deep he is in bushes he has to push over */
   private fwd = 0;
   pace = 0;

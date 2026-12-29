@@ -95,11 +95,11 @@ export function furnish(f: Sower, gray: boolean) {
       if (gray && !SPECIES[g] && s !== 'slab' && s !== 'rack' && s !== 'fire' && s !== 'pit') return;
       f.set(SPECIES[g] ? g : 'g_block', x, z, k, tint, yaw);
     },
-    block = (x: number, z: number, r: number, h: number, cave?: number) =>
-      solid.push({ x, z, r, big: false, push: false, ...(h ? { h } : {}), ...(cave ? { cave } : {}) });
+    block = (x: number, z: number, r: number, h: number) =>
+      solid.push({ x, z, r, big: false, push: false, ...(h ? { h } : {}) });
   for (const c of CAVES) {
     put(c.id === 1 ? 'cave' : 'cave2', c.x, c.z, c.r, c.mouth);
-    block(c.x, c.z, c.r, c.h, c.id);
+    block(c.x, c.z, c.r, c.h);
   }
   for (const id of [1, 2]) {
     const c = CAVES[id - 1]!,
@@ -107,7 +107,7 @@ export function furnish(f: Sower, gray: boolean) {
       o = atWindow(id, -2.4),
       b = atWindow(id, big ? 0.5 : 0.05);
     put(big ? 'kitchen' : 'window', o.x, o.z, 1, c.hole);
-    block(b.x, b.z, big ? 1.4 : 0.85, c.h, c.id);
+    block(b.x, b.z, big ? 1.4 : 0.85, c.h);
   }
   for (const [deg, d, k] of CRAGS) {
     const a = (deg * Math.PI) / 180,

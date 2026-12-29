@@ -115,10 +115,12 @@ const all = {
       out.deep = [...M.TRAPS, ...M.PADS].map((p) => T.depthAt(p.x, p.z));
       out.loot = L.LOOT.filter((l) => T.edgeAt(l.x, l.z) > 0.5).map((l) => [l.id, T.edgeAt(l.x, l.z)]);
       out.twice = L.LOOT.map((l) => l.id).filter((x, i, a) => a.indexOf(x) !== i);
+      /* a cave and its window: whoever lives there stands at the sill */ const cave = (o) => L.CAVES.some((c) => o.h === c.h && Math.hypot(o.x - c.x, o.z - c.z) < c.r + 1);
+      out.caves = solid.filter(cave).length;
       out.stops = L.PEOPLE.flatMap((p) =>
         [...p.day, ...p.night].flatMap((s) =>
           solid
-            .filter((o) => !o.cave && Math.hypot(s.x - o.x, s.z - o.z) < o.r + 0.32 * p.size)
+            .filter((o) => !cave(o) && Math.hypot(s.x - o.x, s.z - o.z) < o.r + 0.32 * p.size)
             .map(() => [p.id, s.act, s.x, s.z]),
         ),
       );
@@ -160,6 +162,7 @@ const all = {
     ok('all loot can be walked to', !r.loot.length, r.loot);
     ok('no loot id twice', !r.twice.length, r.twice);
     ok('nobody has to stand inside something', !r.stops.length, r.stops);
+    ok('three caves, two of them with a window', r.caves === 5, r.caves);
     ok("no large thing on the friend's ways", !r.links.length, r.links);
     ok(
       'every icon in the type is drawn, and the other way round',
