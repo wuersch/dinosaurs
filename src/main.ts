@@ -164,6 +164,7 @@ export class Game {
       return;
     }
     this.world.cull(this.rig.cam, this.rig.focus);
+    this.session.lamps();
     this.pipe.render(this.rig.cam, this.rig.focus);
     this.session.draw(Math.max(0, this.time - this.drawn));
     this.drawn = this.time;

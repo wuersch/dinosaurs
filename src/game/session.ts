@@ -436,7 +436,6 @@ export class Session {
     g.rig.tilt = Math.max(0, ...this.regions.map((r) => r.tilt ?? 0));
     g.rig.rise = Math.max(0, ...this.regions.map((r) => r.rise ?? 0));
     this.placeLoot(dt);
-    this.lamps();
   }
   /** The neck darts out, takes hold, and comes back; or sets something down. */
   private mouthMoves(dt: number) {
@@ -525,13 +524,14 @@ export class Session {
       );
     }
   }
-  /** Fires in the dark lift the night off the paper around them. The page has room for a few: the nearest get them. */
-  private lamps() {
+  /** Fires in the dark lift the night off the paper around them. The page has room for a few: the nearest get them. Once for each picture, when the camera stands where it is taken from: between two steps it doesn't. */
+  lamps() {
     const n = this.night(),
       cam = this.g.rig.cam,
       R = U.uRes.value,
       me = this.g.hero.pos,
       lit: { d: number; x: number; y: number; r: number; w: number; cold: boolean }[] = [];
+    cam.updateMatrixWorld();
     const put: PutLamp = (seed, x, y, z, r, w, cold = false) => {
       if (w < 0.02) return;
       const far = cam.position.distanceTo(this.tv.set(x, y, z)),
