@@ -12,7 +12,7 @@ import { U, makeNoise } from './render/glsl';
 import { castMaterials, heroMaterials } from './render/materials';
 import { fromWig } from './game/props';
 import { loadMountain } from './world/mountain';
-import { Clearing } from './world/clearing';
+import { World } from './world/world';
 import { Critters } from './world/critters';
 import { Fireflies } from './world/fireflies';
 import { Hero } from './hero/hero';
@@ -27,7 +27,7 @@ export class Game {
   readonly rig = new Rig();
   hero!: Hero;
   /** his model as it was loaded: the page Credits makes a second one of him */ body!: THREE.Group;
-  world!: Clearing;
+  world!: World;
   critters!: Critters;
   fireflies!: Fireflies;
   session!: Session;
@@ -110,7 +110,7 @@ export class Game {
     this.body = g.scene;
     this.hero = new Hero(g.scene, this.bus, new Rng(this.seed + 1));
     this.dress(g.scene, this.hero, this.pipe.scene, this.pipe.heroShadow);
-    this.world = new Clearing(this.pipe, this.bus);
+    this.world = new World(this.pipe, this.bus);
     await inSlices(this.world.build(this.seed, this.gray), (k) => loading?.built(k * 0.95));
     /* everything painted, near and far; nothing of it is saved */ if (import.meta.env.DEV && params.has('coloured')) {
       U.uRevealAll.value = 1;

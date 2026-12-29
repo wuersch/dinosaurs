@@ -113,7 +113,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 - The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line. `check` paints him anew each time and fails when he no longer looks like the stored pictures. `captures/loader.png` shows him with the whole neck.
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
 - Models and rock: the build also stores them packed as `.glb.gz` and `.bin.gz` (`vite.config.js`), `src/core/loading.ts` unpacks them and falls back to the plain file.
-- Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `clearing.ts` therefore only changes how they are drawn.
+- Rustling reeds are heard by people: changing how plants swing changes the sneaking. `LAIR_BEND` in `world.ts` therefore only changes how they are drawn.
 - Formatting, without adding a dependency: `npx prettier@3.10.3 --print-width 130 --single-quote --no-config --write "src/**/*.ts" "tools/*.mjs"`. `git config blame.ignoreRevsFile .git-blame-ignore-revs` lets `git blame` look past the commit that did it to everything.
 
 ## Open

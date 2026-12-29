@@ -48,7 +48,7 @@ interface Batch {
   still: boolean;
   awake: boolean;
 }
-export class Clearing {
+export class World {
   readonly reveal = new Reveal();
   readonly obstacles: Obstacle[] = [];
   /** everything that was planted, for tools */ items: Item[] = [];
