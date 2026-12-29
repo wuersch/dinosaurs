@@ -490,9 +490,64 @@ const ending = async () => {
   ok('no console errors (ending)', !errors.length, errors);
   await browser.close();
 };
+/** food put down where he sleeps or broods: the key takes it up again, and lays him down only when none is there */
+const bed = async () => {
+  const { browser, page, errors } = await open({ query: '?new&skip', w: 640, h: 360 }),
+    r = await page.evaluate(async () => {
+      const { BOWL } = await import('/src/world/lines.ts'),
+        { NEST } = await import('/src/game/layout.ts'),
+        g = dbg.game,
+        s = g.session,
+        N = { moveX: 0, moveY: 0, neckX: 0, neckY: 0, run: false, sneak: false, camX: 0, act: false, own: false },
+        st = (o, n) => {
+          g.override = { ...N, ...o };
+          for (let i = 0; i < n; i++) g.step(1 / 60);
+        },
+        l = s.loot.find((q) => q.kind === 'fruit'),
+        jungle = s.regions.find((q) => q.name === 'jungle'),
+        out = {};
+      dbg.story.noSave();
+      g.frozen = true;
+      for (const [name, at] of [['nest', NEST], ['bowl', BOWL]]) {
+        s.S.caves.bowl = name === 'bowl' ? 'egg' : s.S.caves.bowl;
+        const bad = [];
+        for (const d of [0, 1, 2, 3])
+          for (const a of [0, 1.57, 3.14, 4.71])
+            for (const neckY of [0, -1, 0.8]) {
+              s.mute();
+              s.carry = s.grab = s.give = null;
+              l.at = 'gone';
+              dbg.teleport(at.x - Math.sin(a) * d, at.z - Math.cos(a) * d, a);
+              st({ neckY }, 40);
+              l.at = 'ground';
+              l.p.set(at.x, g.hero.pos.y, at.z);
+              st({ neckY }, 3);
+              st({ neckY, act: true }, 6);
+              st({ neckY }, 60);
+              const took = s.carry === l;
+              if (jungle.nap >= 0 || took !== neckY < 0.5) bad.push([d, a, neckY, took, jungle.nap]);
+            }
+        s.mute();
+        s.carry = s.grab = s.give = null;
+        l.at = 'gone';
+        dbg.teleport(at.x, at.z, 0);
+        st({}, 40);
+        st({ act: true }, 6);
+        out[name] = { bad, sleeps: jungle.nap >= 0 };
+      }
+      return out;
+    });
+  for (const n of ['nest', 'bowl']) {
+    ok(`food in the ${n} can be taken up again, and with his neck up he does not lie down on it`, !r[n].bad.length, r[n].bad);
+    ok(`  without any he lies down in the ${n}`, r[n].sleeps, r[n]);
+  }
+  ok('no console errors (bed)', !errors.length, errors);
+  await browser.close();
+};
 await loads();
 await rules();
 await lull();
+await bed();
 await ending();
 /* one window after the other: several at once are too much for a small laptop */ console.log(
   bad ? `${bad} BAD` : 'all as expected',

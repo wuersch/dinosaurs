@@ -301,12 +301,15 @@ export class Session {
     const y = l.p.y - floorAt(l.p.x, l.p.z);
     if (y > 4 && this.g.hero.neckY < 0.45) return 1;
     if (y < 1.1 && this.high) return 1;
-    if (l.kind === 'frog' && flat < 3.3) return 2;
+    /* food that lies about he takes from anywhere round him, also from under his feet: in his nest and at the bowl the same key would lay him down on it */ if ((l.kind === 'frog' || this.lies(l)) && flat < 3.3) return 2;
     /* it meets him halfway */ return Math.hypot(l.p.x - h.x, l.p.y - h.y, l.p.z - h.z) < (y < 1.1 ? 3.6 : 3.1)
       ? 2
       : flat < 3.4
         ? 1
         : 0;
+  }
+  /** food that was put down somewhere */ private lies(l: Loot) {
+    return l.at === 'ground' && isFood(l.kind) && l.p.y - floorAt(l.p.x, l.p.z) < 1.1;
   }
   /** what his mouth would take, or could if his head were elsewhere */ nearest() {
     let best: { l: Loot; ok: boolean } | null = null,
@@ -343,6 +346,10 @@ export class Session {
       return;
     }
     /* bending down to a frog is not a word to the friend */ if (n?.l.kind === 'frog') return;
+    /* nor does he lie down on his food: he is told to lower his neck */ if (n && this.high && this.lies(n.l)) {
+      this.lowerT = 2.5;
+      return;
+    }
     if (!this.regions.some((r) => r.pressIdle?.()) && !n) this.g.hero.sighNow();
   }
   private eat(l: Loot) {
@@ -620,10 +627,10 @@ export class Session {
       pg.shun(h.spheres.slice(0, 7), g.rig.cam);
       if (!n.ok) this.aimed = n.l;
       if (n.ok && this.teaches(n.l.kind)) pg.hint('grab' + n.l.spot.id, p, [MOUTH_KEY], dt, 0, 0, true, true);
-      else if (!n.ok && (this.hints || !this.knows('aim')))
+      else if (!n.ok && (this.hints || !this.knows('aim') || this.lowerT > 0))
         pg.hint('aim' + n.l.spot.id, p, [aim, n.l.p.y > h.headPos.y ? 'up' : 'down'], dt, 0, 0, false, true);
     }
-    this.lowerT = c && this.high ? Math.max(0, this.lowerT - dt) : 0;
+    this.lowerT = (c || n) && this.high ? Math.max(0, this.lowerT - dt) : 0;
     if (c && !this.give && !this.grab) {
       const t = this.taker(c);
       /* he was asked to put it down with his neck up */ if (this.lowerT > 0 && !(t && (this.hints || !this.knows('put')))) {
