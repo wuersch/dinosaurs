@@ -30,7 +30,7 @@ export class Loot {
     this.at = 'gone';
   }
   home() {
-    this.at = 'place';
+    this.at = this.spot.late ? 'gone' : 'place';
     const q = this.spot.cave ? atWindow(this.spot.cave, -2.4) : this.spot;
     /* a sill is level, whatever the ground does */ this.p.set(this.spot.x, floorAt(q.x, q.z) + this.spot.y, this.spot.z);
     this.noticed = false;

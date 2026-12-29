@@ -68,6 +68,7 @@ export interface LootSpot extends Spot {
   /** height above the ground */ y: number;
   /** only through the hole of that cave */ cave?: number;
   /** where a caveman would look for it */ camp: boolean;
+  /** not there until somebody loses it, and no morning puts it out again */ late?: boolean;
 }
 export const LOOT: LootSpot[] = [
   { id: 'fruit', kind: 'fruit', ...FRUIT, y: 5.0, camp: false },
@@ -95,7 +96,7 @@ export const LOOT: LootSpot[] = [
   },
   { id: 'drum', kind: 'drum', ...DRUM, y: 0.0, camp: true },
   { id: 'fish', kind: 'fish', ...SLAB, y: 0.72, camp: false },
-  { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false },
+  /* the fisherman's: he has to lose it first */ { id: 'fish2', kind: 'fish', ...bog(12.6, 2.4), y: 0.3, camp: false, late: true },
   { id: 'frog1', kind: 'frog', ...bog(-13.6, 3.6), y: 0.16, camp: false },
   /* the one at home: he is what the guard is fond of */ { id: 'frog3', kind: 'frog', x: 7.3, z: -1.3, y: 0.05, camp: false },
   { id: 'frog2', kind: 'frog', ...bog(4.4, -9.8), y: 0.16, camp: false },

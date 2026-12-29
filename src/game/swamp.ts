@@ -508,7 +508,6 @@ export class Swamp implements Region {
       w.shadow = false;
       this.wisps.push(w);
     }
-    /* until the fisherman loses it */ this.h.thing('fish2').vanish();
   }
   /** after loading a save: everybody where the state says */
   settle() {

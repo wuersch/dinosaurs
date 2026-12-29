@@ -179,6 +179,7 @@ export class Session {
       const l = this.loot.find((q) => q.spot.id === id);
       if (!l) continue;
       l.at = at;
+      /* an older save may hold one that a morning had put out */ if (l.spot.late && at === 'place') l.home();
       if (at === 'ground') {
         const [X, Z] = reachable(lx, lz, g.world.obstacles);
         l.p.set(X, floorAt(X, Z) + 0.25, Z);
