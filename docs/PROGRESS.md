@@ -13,7 +13,7 @@ Branches: `dev` is where the work happens, `main` is live. `main` still holds th
 | `/?new=title` | fresh save, from the title on; this is where Start over leads |
 | `/?skip` | no intro and no menu |
 | `/?play` | no menu; the tools use it |
-| `/?gray` | gray room |
+| `/?gray` | gray room (dev only) |
 | `/?seed=` | another planting |
 | `/?rate=2` | double speed (dev only) |
 | `/?coloured` | everything painted (dev only) |

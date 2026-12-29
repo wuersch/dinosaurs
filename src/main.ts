@@ -32,7 +32,7 @@ export class Game {
   fireflies!: Fireflies;
   session!: Session;
   input: Input;
-  readonly gray = params.has('gray');
+  readonly gray = import.meta.env.DEV && params.has('gray');
   time = 0;
   /** tuning runs play faster than real time */ rate = import.meta.env.DEV ? Number(params.get('rate') ?? 1) : 1;
   clock = 9.5;
