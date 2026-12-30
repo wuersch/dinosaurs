@@ -2,83 +2,7 @@
   "checked": "2026-12-30",
   "entries": [
     {
-      "entry": "A \"hey\" from a caveman, second round",
-      "wants": "one short word when somebody grows suspicious",
-      "try": "hey",
-      "sounds": [
-        {
-          "id": 572631,
-          "name": "Itsatsutsots-AR03-0_01",
-          "author": "AngeloRizzo",
-          "url": "https://freesound.org/people/AngeloRizzo/sounds/572631/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 1.8,
-          "lufs": -11,
-          "why": "Meant as the sound of an ancestor of man: a mumbled word of no language. No \"hey\", but it asks a question."
-        },
-        {
-          "id": 343977,
-          "name": "strained gibberish.wav",
-          "author": "Reitanna",
-          "url": "https://freesound.org/people/Reitanna/sounds/343977/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.8,
-          "lufs": -28,
-          "why": "Under a second of cross nonsense through the teeth. The shortest."
-        },
-        {
-          "id": 867185,
-          "name": "caveman scream",
-          "author": "riippumattog",
-          "url": "https://freesound.org/people/riippumattog/sounds/867185/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 1.9,
-          "lufs": -10,
-          "why": "A caveman's bellow. The strongest of the three, perhaps too angry."
-        }
-      ]
-    },
-    {
-      "entry": "Picking up and putting down",
-      "wants": "one small sound for both, when his mouth takes something and when he lays it down",
-      "try": "pick",
-      "at": "pick",
-      "sounds": [
-        {
-          "id": 691906,
-          "name": "Mouth pop 1",
-          "author": "hollandm",
-          "url": "https://freesound.org/people/hollandm/sounds/691906/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.5,
-          "lufs": -24,
-          "why": "A round \"plop\" made with the mouth. He takes everything with his mouth, so it is the nearest to him, and the funniest.",
-          "guess": true
-        },
-        {
-          "id": 822565,
-          "name": "Picking Up A Small Item",
-          "author": "qubodup",
-          "url": "https://freesound.org/people/qubodup/sounds/822565/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.3,
-          "lufs": -22,
-          "why": "A real small thing being picked up: a short dry rattle. The most natural."
-        },
-        {
-          "id": 495645,
-          "name": "mug_wood1.wav",
-          "author": "robbeman",
-          "url": "https://freesound.org/people/robbeman/sounds/495645/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.2,
-          "lufs": -21,
-          "why": "A mug put down on wood: a short knock. Fits putting down better than taking."
-        }
-      ]
-    },
-    {
-      "entry": "A breaking trunk",
+      "entry": "A breaking trunk: chosen, its file is still to be downloaded",
       "wants": "the burnt stump, when the small one runs into it, and the totem in the camp, when it gives way",
       "try": "crack",
       "at": "stump",
@@ -91,119 +15,107 @@
           "license": "http://creativecommons.org/publicdomain/zero/1.0/",
           "secs": 7.6,
           "lufs": -14,
-          "why": "A dead pine splinters and crashes down. The whole fall, and about as quick as the stump falls in the game.",
+          "why": "Chosen. The stump gets the whole fall, the totem only the cracking before it.",
           "takes": [
             [
               2.35,
               2.6
             ]
           ],
-          "guess": true
-        },
-        {
-          "id": 354096,
-          "name": "Rotten tree trunk splits, close up, H6.wav",
-          "author": "Bini_trns",
-          "url": "https://freesound.org/people/Bini_trns/sounds/354096/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 7.4,
-          "lufs": -23,
-          "why": "A rotten trunk is broken apart: many small cracks, no crash. The softest.",
-          "takes": [
-            [
-              2.95,
-              2.2
-            ]
-          ]
-        },
-        {
-          "id": 452109,
-          "name": "branch break snap crunch nice.wav",
-          "author": "kyles",
-          "url": "https://freesound.org/people/kyles/sounds/452109/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 2.8,
-          "lufs": -20,
-          "why": "One short, dry snap of a branch. The simplest.",
-          "takes": [
-            [
-              0.42,
-              1.2
-            ]
+          "guess": true,
+          "cracks": [
+            2.35,
+            0.62,
+            -22
           ]
         }
       ]
     },
     {
-      "entry": "Laughing children in the hall",
-      "wants": "now and then while they poke the armoured one, and when one runs past him to its mat",
-      "try": "laugh",
-      "at": "kids",
+      "entry": "A click in the menu: chosen, its file is still to be downloaded",
+      "wants": "one small click when something is chosen in the menu",
+      "try": "click",
       "sounds": [
         {
-          "id": 636955,
-          "name": "Child Laughing",
-          "author": "SergeQuadrado",
-          "url": "https://freesound.org/people/SergeQuadrado/sounds/636955/",
-          "license": "https://creativecommons.org/licenses/by-nc/4.0/",
-          "secs": 10,
-          "lufs": -16,
-          "why": "Your find. The clearest, but only for non-commercial use: it can not ship like the others.",
-          "takes": [
-            [
-              0.3,
-              1.7
-            ],
-            [
-              2.1,
-              1.3
-            ],
-            [
-              3.65,
-              1.1
-            ],
-            [
-              7.4,
-              1.6
-            ]
-          ]
-        },
-        {
-          "id": 872112,
-          "name": "Child Laughing sound Effects-13",
-          "author": "SignatureSoundsOrg",
-          "url": "https://freesound.org/people/SignatureSoundsOrg/sounds/872112/",
+          "id": 342200,
+          "name": "Videogame Menu BUTTON CLICK",
+          "author": "Christopherderp",
+          "url": "https://freesound.org/people/Christopherderp/sounds/342200/",
           "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 2,
-          "lufs": -13,
-          "why": "One small boy, two high shrieks of joy and a gurgle. Hardly any room behind him.",
+          "secs": 0.1,
+          "lufs": -27,
+          "why": "Chosen. One dry tick.",
           "takes": [
             [
               0,
-              1.2
+              0.139
+            ]
+          ],
+          "guess": true
+        }
+      ]
+    },
+    {
+      "entry": "Picking up",
+      "wants": "a small sound when his mouth takes something",
+      "try": "grab",
+      "at": "pick",
+      "sounds": [
+        {
+          "id": 342200,
+          "name": "Videogame Menu BUTTON CLICK",
+          "author": "Christopherderp",
+          "url": "https://freesound.org/people/Christopherderp/sounds/342200/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 0.1,
+          "lufs": -27,
+          "why": "Your idea: the click of the menu, when his mouth takes something.",
+          "takes": [
+            [
+              0,
+              0.139
             ]
           ],
           "guess": true
         },
         {
-          "id": 616085,
-          "name": "Child's laugh 4 - medyk3D.wav",
-          "author": "medyk3D",
-          "url": "https://freesound.org/people/medyk3D/sounds/616085/",
+          "id": 822565,
+          "name": "Picking Up A Small Item",
+          "author": "qubodup",
+          "url": "https://freesound.org/people/qubodup/sounds/822565/",
           "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 4.5,
-          "lufs": -15,
-          "why": "A child laughs from the belly, twice, and cannot stop. A little more of a real room.",
-          "takes": [
-            [
-              0.1,
-              2.2
-            ],
-            [
-              2.75,
-              1.7
-            ]
-          ]
+          "secs": 0.3,
+          "lufs": -22,
+          "why": "A real small thing being picked up: a short dry rattle. The most natural."
+        }
+      ]
+    },
+    {
+      "entry": "Putting down",
+      "wants": "a small sound when he lays it down or gives it to somebody",
+      "try": "place",
+      "at": "pick",
+      "sounds": [
+        {
+          "id": 691906,
+          "name": "Mouth pop 1",
+          "author": "hollandm",
+          "url": "https://freesound.org/people/hollandm/sounds/691906/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 0.5,
+          "lufs": -24,
+          "why": "Your idea: a round \"plop\" made with the mouth, when his mouth lets go.",
+          "guess": true
+        },
+        {
+          "id": 495645,
+          "name": "mug_wood1.wav",
+          "author": "robbeman",
+          "url": "https://freesound.org/people/robbeman/sounds/495645/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 0.2,
+          "lufs": -21,
+          "why": "A mug put down on wood: a short knock. Fits putting down better than taking."
         }
       ]
     }

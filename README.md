@@ -103,7 +103,7 @@ Michael directed; Claude wrote the code, planned and reviewed. The first commit 
 
 The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `docs/` and the paintings of him in `src/ui/loading/`.
 
-The sounds in `public/sound/` are neither: they are recordings by other people from [freesound.org](https://freesound.org), under [CC0, and one under CC BY 4.0](LICENSE-SOUND.md): "AHHHHHHH GIBBERISH" by xtrgamr. The [ledger](docs/SOUND.md#ledger) names each one, its author and its page.
+The sounds in `public/sound/` are neither: they are recordings by other people from [freesound.org](https://freesound.org), under [CC0, one under CC BY 4.0 and one under CC BY-NC 4.0](LICENSE-SOUND.md): "AHHHHHHH GIBBERISH" by xtrgamr, and "Child Laughing" by SergeQuadrado, which may not be used commercially. The [ledger](docs/SOUND.md#ledger) names each one, its author and its page.
 
 The game contains [Three.js](https://threejs.org), under the MIT licence too; its notice is in [public/licenses.txt](public/licenses.txt) and is published with the game.
 

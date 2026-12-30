@@ -23,7 +23,7 @@ const PAGES = [
       { what: 'Development', who: ['Claude Opus'] },
       { what: 'Planning & Review', who: ['Claude Fable, Claude Opus'] },
       { what: 'Scientific Advisor', who: ['Emily'] },
-      /* asked for by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md */ { what: 'Sounds', who: ['freesound.org, with thanks to', 'Bird_man, CHallSmith, craigsmith, Fission9, GaryBran,', 'HECKFRICKER, Ineedfreesoundeffectspls,', 'kyles, Nox_Sound, PanPiper5,', 'ryansitz, simonlgr, Vital_Sounds', 'AHHHHHHH GIBBERISH by xtrgamr, CC BY 4.0'] },
+      /* asked for by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md */ { what: 'Sounds', who: ['freesound.org, with thanks to', 'Bird_man, CHallSmith, craigsmith, Fission9, GaryBran,', 'HECKFRICKER, Ineedfreesoundeffectspls,', 'kyles, Nox_Sound, PanPiper5,', 'ryansitz, simonlgr, Vital_Sounds', 'AHHHHHHH GIBBERISH by xtrgamr, CC BY 4.0', 'Child Laughing by SergeQuadrado, CC BY-NC 4.0'] },
       { what: 'Testers', who: ['Claudine, Emily, Sarah', 'and many Claudes who had never seen it before'] },
       { what: 'Made with', who: ['Three.js, TypeScript, Vite'] },
     ],
@@ -51,13 +51,24 @@ export class Front {
     private g: Game,
   ) {
     addEventListener('resize', () => (this.still = false));
-    this.menu.onPick = (id) => this.pick(id);
+    this.menu.onPick = (id) => {
+      this.click();
+      this.pick(id);
+    };
     this.menu.onSelect = (id) => {
       this.wipe = this.at === 'ask' && id === 'over';
       this.still = false;
     };
-    this.menu.onChoose = (id, n) => change(id === 'aa' ? { aa: AA[n]! } : id === 'sound' ? { sound: n === 0 } : id === 'volume' ? { volume: n as 0 | 1 | 2 } : { hints: n === 0 });
-    this.menu.onBack = () => (this.at !== 'menu' ? this.back() : this.title || this.pick('go'));
+    this.menu.onChoose = (id, n) => {
+      /* the sound's own settings answer with a frog */ if (id !== 'sound' && id !== 'volume') this.click();
+      change(id === 'aa' ? { aa: AA[n]! } : id === 'sound' ? { sound: n === 0 } : id === 'volume' ? { volume: n as 0 | 1 | 2 } : { hints: n === 0 });
+    };
+    this.menu.onBack = () => {
+      if (this.at === 'menu' && this.title) return;
+      this.click();
+      if (this.at !== 'menu') this.back();
+      else this.pick('go');
+    };
     /* it is to be seen at once, also behind the menu, and what pops up on the picture takes a moment to be there */ onSetting(() => {
       this.still = false;
       this.awake = performance.now() + 700;
@@ -65,6 +76,9 @@ export class Front {
     });
     this.leaf.style.cssText = `position:fixed;inset:0;z-index:1;${PAPER};opacity:0;pointer-events:none;transition:opacity ${TURN}ms`;
     document.body.append(this.leaf);
+  }
+  private click() {
+    /* not over the bus: that is the game's, and the menu leaves no trace in it */ this.g.sound.click();
   }
   /** until then the picture is drawn, even if nothing moves */ private awake = 0;
   private wipe = false;

@@ -38,7 +38,7 @@ export interface GameEvents {
   'water.falls': { x: number; z: number };
   /** a child in the hall has its fun. glad: with him, as it runs past; else with the one it pokes */ 'kid.laugh': { glad: boolean; x: number; z: number };
   /** the armoured one comes down again as he shuffles aside */ 'giant.step': { x: number; z: number };
-  /** the burnt stump breaks, or the totem gives way */ 'trunk.break': { x: number; z: number };
+  /** the burnt stump breaks and falls, or the totem only cracks and gives way */ 'trunk.break': { x: number; z: number; falls: boolean };
   /** at the very end, as long as he sleeps and the pictures go by */ 'hero.snore': { x: number; z: number };
   'giant.yawn': { x: number; z: number };
   'belly.rumble': { x: number; z: number };

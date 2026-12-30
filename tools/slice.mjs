@@ -577,5 +577,6 @@ if (!FROM && (await has('done'))) {
   const q = await see();
   await say(`the morning after he walks ${Math.hypot(q.x - p.x, q.z - p.z).toFixed(1)} m`);
 }
-writeFileSync('captures/playthrough-sound.json', JSON.stringify(await page.evaluate(() => globalThis.heard_)));
+/* a run that begins in the middle loads the page anew and has no such list */ const heard = await page.evaluate(() => globalThis.heard_);
+if (heard) writeFileSync('captures/playthrough-sound.json', JSON.stringify(heard));
 await finish((await has('done')) ? 'COMPLETE' : 'INCOMPLETE');

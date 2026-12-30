@@ -79,7 +79,9 @@ export class Sound {
   /** for the tools and the listening page: the last things that were played */ readonly log: Played[] = [];
   /** everything goes through here */ out!: GainNode;
   /** the dev server tries another sound in its place: tryout.ts */ trial = '';
+  /** and so far the click comes from there too */ clicked?: () => void;
   private world!: GainNode;
+  /** the paper of the menu: no part of the world, so neither the open menu nor the slow beginning softens it */ private paper!: GainNode;
   private dead = false;
   private readonly r = new Rng((performance.timeOrigin + performance.now()) >>> 0);
   private bank = new Map<string, AudioBuffer>();
@@ -97,7 +99,6 @@ export class Sound {
   /** when the sound last woke, on its own clock */ private woke = 0;
   private tick = 0;
   /** which feet are heard, the first the heaviest, and in every how many strides. All four would patter: they come down nine times a second */ walk = { feet: [0], every: 1 };
-  /** 1 = as recorded, less is deeper */ snoring = 1;
   private strides = 0;
   private rustled = 0;
   private had = { on: settings.sound, volume: settings.volume };
@@ -124,7 +125,10 @@ export class Sound {
     });
     /* as heavy as he is himself, and on the same rock */ bus.on('giant.step', (e) => this.play('step.stone', e, { size: this.r.range(1, 1.3), rate: 0.9, why: 'giant.step' }));
     bus.on('fisher.dunked', (e) => this.play('splash', e, { why: 'fisher.dunked' }));
-    bus.on('hero.snore', (e) => this.play('snore', e, { size: this.r.range(0.8, 1.1), rate: this.snoring, why: 'hero.snore' }));
+    bus.on('hero.snore', (e) => this.play('snore', e, { size: this.r.range(0.8, 1.1), why: 'hero.snore' }));
+    /* poking they hop every second or two: only now and then one laughs over it. Who runs past him always does */ bus.on('kid.laugh', (e) => {
+      if (e.glad || this.may('laugh', 14, 28)) this.play('laugh', e, { why: 'kid.laugh' });
+    });
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
   }
@@ -171,6 +175,9 @@ export class Sound {
     this.out = c.createGain();
     this.out.gain.value = 0;
     this.world = c.createGain();
+    this.paper = c.createGain();
+    this.paper.gain.value = VOLUME[settings.volume]!;
+    this.paper.connect(quarter);
     this.world.connect(this.out).connect(quarter).connect(soft).connect(c.destination);
     for (const p of PLACES) {
       for (const a of p.air) {
@@ -213,6 +220,7 @@ export class Sound {
     }
     this.wake();
     this.level(0.05);
+    if (this.ctx) this.paper.gain.value = VOLUME[settings.volume]!;
     /* so that one hears how loud it is now */ setTimeout(() => this.play('frog', this.ear, { why: 'setting' }), on ? 60 : 500);
   }
   private loud() {
@@ -283,8 +291,11 @@ export class Sound {
     const b = this.take(name);
     return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, rate, v, why, loud }) : null;
   }
+  /** something was chosen in the menu */ click() {
+    this.clicked?.();
+  }
   /** a take that may be of the game or, for trying out, from anywhere */
-  sound(name: string, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; why: string; loud: number }): Voice | null {
+  sound(name: string, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, paper = false, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; /** heard on the menu's paper, not in the world */ paper?: boolean; why: string; loud: number }): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound || this.voices.length >= MOST) return null;
     const f = this.from(at, near),
@@ -299,7 +310,7 @@ export class Sound {
     dull.Q.value = 0.4;
     dull.frequency.value = f.dull * bright;
     pan.pan.value = f.pan;
-    src.connect(dull).connect(gain).connect(pan).connect(this.world);
+    src.connect(dull).connect(gain).connect(pan).connect(paper ? this.paper : this.world);
     src.start(0, b.from, b.secs);
     const voice: Voice = { near, src, gain, dull, pan, at: { x: at.x, z: at.z }, v, size, bright, end: c.currentTime + b.secs / src.playbackRate.value };
     this.voices.push(voice);

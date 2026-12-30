@@ -203,7 +203,7 @@ export class Jungle implements Region {
       this.s.page.puff('boom', this.tv, 0.7);
       this.knock = { x: t.x, z: t.z, t: 7 };
       if (this.S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 1) {
-        bus.emit('trunk.break', { x: t.x, z: t.z });
+        bus.emit('trunk.break', { x: t.x, z: t.z, falls: false });
         this.S.rope = false;
         this.friend.rouse = true;
         this.rout();
@@ -211,7 +211,7 @@ export class Jungle implements Region {
         this.s.save();
       }
       if (t === STUMP) {
-        bus.emit('trunk.break', { x: t.x, z: t.z });
+        bus.emit('trunk.break', { x: t.x, z: t.z, falls: true });
         this.felled = { yaw: Math.atan2(t.x - this.friend.w.x, t.z - this.friend.w.z) };
         this.keyT = 16;
         this.s.step('stump');

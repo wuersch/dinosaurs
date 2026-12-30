@@ -28,7 +28,7 @@ THE SOFTWARE.
 ----------------------------------------------------------------------
 
 The sounds are recordings by other people from https://freesound.org, trimmed,
-levelled and converted for this game. All but one are under CC0 1.0
+levelled and converted for this game. All but two are under CC0 1.0
 (https://creativecommons.org/publicdomain/zero/1.0/).
 
 The shout of the cavemen (sound/chase.m4a) is
@@ -36,3 +36,11 @@ The shout of the cavemen (sound/chase.m4a) is
 https://freesound.org/people/xtrgamr/sounds/321971/
 licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Changes: low frequencies removed, faded, levelled, converted to mono AAC.
+
+The laughing children (sound/laugh.m4a) are
+"Child Laughing" by SergeQuadrado
+https://freesound.org/people/SergeQuadrado/sounds/636955/
+licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+Not for commercial use.
+Changes: trimmed to four pieces, low frequencies removed, faded, levelled,
+converted to mono AAC.

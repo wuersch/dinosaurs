@@ -1,5 +1,5 @@
 import takes from './takes.json';
-/** Every sound of the game: a recording from freesound.org under CC0. Which one, by whom and what was done to it is in docs/SOUND.md. */
+/** Every sound of the game: a recording from freesound.org, CC0 but for two. Which one, by whom and what was done to it is in docs/SOUND.md. */
 export interface Sound {
   /** for the listening page */ is: string;
   /** in public/sound */ file: string;
@@ -23,6 +23,7 @@ export const SOUNDS = {
   rumble: of('rumble', 'the volcano', -27, 45),
   fire: of('fire', 'a camp fire', -35, 2.5),
   meow: of('meow', 'the kitten has caught his shadow', -27, 7),
+  laugh: of('laugh', 'the children in the hall', -30, 6),
   snore: of('snore', 'he sleeps at last', -30, 6),
   splash: of('splash', 'the fisherman goes into the water', -24, 8),
   chase: of('chase', 'a caveman who starts after him', -24, 7),

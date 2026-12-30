@@ -4,8 +4,11 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { CC0, sound } from './freesound.mjs';
 import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
-/* Michael, 2026-12-30: this one may ship although it is CC BY, with its author named */ const BY = { 321971: /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/ },
-  may = (s) => CC0.test(s.license) || !!BY[s.id]?.test(s.license),
+/* Michael, 2026-12-30: these two may ship although they are not CC0, with their authors named. The second one only as long as the game earns nothing */ const BY = {
+    321971: { is: 'CC BY 4.0', at: /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/ },
+    636955: { is: 'CC BY-NC 4.0', at: /^https?:\/\/creativecommons\.org\/licenses\/by-nc\/4\.0\/$/ },
+  },
+  may = (s) => CC0.test(s.license) || !!BY[s.id]?.at.test(s.license),
   root = new URL('..', import.meta.url).pathname,
   /** every take is brought to this, LUFS; how loud it is in the game says sounds.ts */ LEVEL = -23,
   from = (secs, before, ...at) => at.map((t) => [t - before, secs]),
@@ -24,6 +27,7 @@ import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
     { id: 729396, as: 'fire', takes: [[60, 45]], low: 200, fade: [0.4, 0.6], air: true, level: -36, note: 'only its very loudest cracks rounded' },
     { id: 877612, as: 'meow', takes: [[0.02, 0.76]], low: 250, fade: [0.01, 0.1] },
     { id: 316744, as: 'splash', takes: [[0, 1.7]], low: 60, fade: [0.002, 0.5], strike: 0.004 },
+    { id: 636955, as: 'laugh', takes: [[0.3, 1.7], [2.1, 1.3], [3.65, 1.1], [7.4, 1.6]], low: 150, fade: [0.02, 0.12] },
     { id: 512982, as: 'snore', takes: from(2.3, 0.3, 8.34, 13.04, 17.44, 22.36), low: 60, fade: [0.15, 0.6] },
     { id: 659911, as: 'drum', takes: [[0, 1.05]], low: 35, fade: [0.001, 0.4] },
   ],
@@ -86,7 +90,7 @@ y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high'
   rmSync(tmp);
   table[c.as] = { file, level: c.level ?? LEVEL, takes: at };
   const n = c.takes.length;
-  rows.push(`| \`${file}\` | ${s.id} | [${s.name}](${s.url}) | ${s.username} | [${CC0.test(s.license) ? 'CC0 1.0' : 'CC BY 4.0'}](${s.license}) | ${today} | \`${f}\` | trimmed to ${n === 1 ? 'one piece' : n + ' pieces'}${c.note ? ` (${c.note})` : ''}, below ${c.low} Hz taken away, faded, levelled, mono, AAC |`);
+  rows.push(`| \`${file}\` | ${s.id} | [${s.name}](${s.url}) | ${s.username} | [${CC0.test(s.license) ? 'CC0 1.0' : BY[s.id].is}](${s.license}) | ${today} | \`${f}\` | trimmed to ${n === 1 ? 'one piece' : n + ' pieces'}${c.note ? ` (${c.note})` : ''}, below ${c.low} Hz taken away, faded, levelled, mono, AAC |`);
   console.log(`ok   ${file.padEnd(18)} ${String(statSync(out + file).size).padStart(7)} bytes  ${n} takes, LUFS/peak ${told.join(' ')}  <- ${f}`);
 }
 writeFileSync(root + 'src/audio/takes.json', JSON.stringify(table, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]') + '\n');

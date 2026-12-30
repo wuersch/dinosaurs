@@ -14,7 +14,6 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `caveman.suspicious`, `caveman.alarm`, `caveman.giveup` | id, x, z (`giveup`: id) | a caveman wonders, shouts, stops looking |
 | `camp.drum` | x, z | a beat of the drum |
 | `friend.mood` | mode | the friend starts doing something else |
-| `trunk.break` | x, z | the burnt stump breaks, or the totem gives way |
 | `hero.snore` | x, z | the ending: he sleeps, until the pictures of everybody are over |
 | `friend.bonk` | x, z | the friend headbutts something |
 | `item.grab`, `item.eat`, `item.place` | kind | his mouth takes, eats or puts down |
@@ -35,6 +34,7 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `geyser.blow` | x, z | a geyser begins, about four seconds of it |
 | `water.falls` | x, z | the waterfall by the caves, heard at home as a ring on the page |
 | `kid.laugh` | glad, x, z | a child hops: glad as it runs past him, else while it pokes the armoured one |
+| `trunk.break` | x, z, falls | the burnt stump breaks and falls, or the totem only cracks and gives way |
 | `giant.step` | x, z | the armoured one comes down as he shuffles aside |
 | `giant.yawn` | x, z | the armoured one yawns, gets up and makes room |
 | `belly.rumble` | x, z | the hungry one at the cave |

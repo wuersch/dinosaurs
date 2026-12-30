@@ -1,4 +1,4 @@
-// The moments one can only hear at certain points of the story, each opened on its spot: the armoured one who makes room, the trunk that breaks, the children's laugh, the fisherman's splash, picking up and putting down, his snoring to the end of the pictures. One game window, about a minute. usage: cues [name]
+// The moments one can only hear at certain points of the story, each opened on its spot: the armoured one who makes room, the trunk that breaks, the totem that only cracks, the click of the menu, the children's laugh, the fisherman's splash, picking up and putting down, his snoring to the end of the pictures. One game window, about a minute. usage: cues [name]
 process.env.HEADLESS ??= '1';
 const { open } = await import('./lib.mjs');
 const only = process.argv[2];
@@ -49,23 +49,55 @@ if (!only || only === 'stump') {
   ok(r.all, `the stump: ${r.e.length} break, ${r.s.length} heard, it lies after ${fall.toFixed(1)} s`);
   await page.screenshot({ path: 'captures/moment_stump.png' });
 }
+if (!only || only === 'totem') {
+  /* the ram itself is played by slice.mjs: here it is about what is heard */ await at('friend', '&crack=867699');
+  const [whole, cracks] = await page.evaluate(async () => {
+    const s = dbg.game.sound,
+      h = s.ear,
+      out = [];
+    for (const falls of [true, false]) {
+      dbg.game.bus.emit('trunk.break', { x: h.x, z: h.z, falls });
+      await new Promise((f) => setTimeout(f, 300));
+      const v = s.voices.find((q) => q.src.buffer.duration > 7);
+      out.push(v ? v.end - s.ctx.currentTime + 0.3 : 0);
+      await new Promise((f) => setTimeout(f, 3000));
+    }
+    return out;
+  });
+  ok(whole > 2 && cracks > 0.4 && cracks < 0.8, `a trunk that falls is heard for ${whole.toFixed(1)} s, the totem cracks for ${cracks.toFixed(1)} s`);
+}
+if (!only || only === 'click') {
+  await at('friend');
+  for (const [key, wait] of [['Escape', 900], ['ArrowDown', 200], ['ArrowUp', 200], ['Enter', 900]]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(wait);
+  }
+  const s = (await got()).log.filter((q) => q.name === 'try.click');
+  ok(s.length === 1, `the menu: opened, down, up, Continue: ${s.length} click, ${s[0]?.level.toFixed(0)} LUFS`);
+  /* the very first touch is a click on Start */ await page.goto(new URL('/', page.url()).href);
+  await page.waitForFunction(() => window.dbg?.game?.session.front.menu.open, null, { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  await page.locator('nav button').first().click();
+  await page.waitForTimeout(900);
+  ok((await page.evaluate(() => dbg.game.sound.log.filter((q) => q.name === 'try.click').length)) === 1, 'and Start is heard, though nothing was touched before it');
+}
 if (!only || only === 'pick') {
-  await at('pick', '&pick=691906');
+  await at('pick');
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('KeyF', { delay: 120 });
     await page.waitForTimeout(1600);
   }
   const r = await got(),
-    up = fits(r, 'item.grab', 'try.pick'),
-    down = fits(r, 'item.place', 'try.pick');
+    up = fits(r, 'item.grab', 'try.grab'),
+    down = fits(r, 'item.place', 'try.place');
   ok(up.all && down.all, `picking up ${up.e.length}, heard ${up.s.length}; putting down ${down.e.length}, heard ${down.s.length}`);
 }
 if (!only || only === 'kids') {
-  await at('kids', '&laugh=872112');
+  await at('kids');
   await page.waitForTimeout(12000);
   const r = await got(),
     e = r.seen.filter((q) => q.k === 'kid.laugh'),
-    s = r.log.filter((q) => q.name === 'try.laugh');
+    s = r.log.filter((q) => q.name === 'laugh');
   ok(e.length > 3 && s.length === 1, `the children: ${e.length} hops in 12 s, ${s.length} laugh, ${s[0]?.level.toFixed(0)} LUFS`);
   await page.evaluate(() => {
     const c = dbg.game.session.regions.find((r) => r.kids);
@@ -73,7 +105,7 @@ if (!only || only === 'kids') {
     window.from = dbg.game.sound.log.length;
   });
   await page.waitForTimeout(5000);
-  ok((await got()).log.filter((q) => q.name === 'try.laugh').length >= 1, 'and one laughs as it runs past him to its mat');
+  ok((await got()).log.filter((q) => q.name === 'laugh').length >= 1, 'and one laughs as it runs past him to its mat');
 }
 if (!only || only === 'fisher') {
   await at('fisher');
