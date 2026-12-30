@@ -1,8 +1,8 @@
 # Progress
 
-**State (2026-12-30):** the game plays from waking up to the ending, and since version 1.0.0 it has its sounds (`SOUND.md`) and a new page Credits. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
+**State (2026-12-30):** the game plays from waking up to the ending, and since version 1.1.0 it has its sounds (`SOUND.md`) and a new page Credits. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
 
-Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the tag `v1.0.0` (2026-12-30), the first with the whole story.
+Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the tag `v1.0.0` (2026-12-30), the first with the whole story; 1.1.0 is the one with sound.
 
 ## Play
 `npm ci` once, then `npm run dev`. The dev server on port 5173 is usually the user's own: use it, don't stop it.
@@ -133,6 +133,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 
 ## Open
 - **Nobody new has played the whole chain in one go.** Of the four testers after run 7 none found the cave; the user leaves the way there as it is.
+- **Controller:** on the page Credits the browser blocks the new page when "All sounds and licences" is opened with it. Mouse and keys work; left as it is for now (user, 2026-12-30).
 - **Not tested:** a real iPad, a real touchpad (a two-finger swipe may make the browser go back a page), Linux, any machine but one M4. The tools run in Chrome only, Michael also plays in Safari.
 - **Frame time (2026-12-28):** the slowest spot 12.3 ms by day; at night 11.5 ms, and 15.3 ms on a laptop warm from measuring. The limit is 16.7.
 - **The camp by day:** does fetching the bread without the wig feel too hard? The script is caught several times on the way. The user plays it.
