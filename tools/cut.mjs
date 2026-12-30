@@ -21,7 +21,7 @@ import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
     { id: 479833, as: 'frog', takes: from(0.4, 0.04, 0.8, 1.99, 3.24, 5.35, 7.59, 9.91, 12.01), low: 150, fade: [0.02, 0.08] },
     { id: 870683, as: 'rumble', takes: [[4, 9], [34, 8], [83, 10]], low: 35, fade: [2.5, 4.5], rate: '24k' },
     { id: 321971, as: 'chase', takes: [[0, 2.84]], low: 100, fade: [0.01, 0.1] },
-    { id: 729396, as: 'fire', takes: [[60, 45]], low: 200, fade: [0.4, 0.6], air: true, level: -36, note: 'its loudest cracks rounded' },
+    { id: 729396, as: 'fire', takes: [[60, 45]], low: 200, fade: [0.4, 0.6], air: true, level: -36, note: 'only its very loudest cracks rounded' },
     { id: 877612, as: 'meow', takes: [[0.02, 0.76]], low: 250, fade: [0.01, 0.1] },
     { id: 659911, as: 'drum', takes: [[0, 1.05]], low: 35, fade: [0.001, 0.4] },
   ],
@@ -71,7 +71,7 @@ y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high'
     /* what goes on is levelled by its mean, what strikes by its loudest moment; the tops always stay whole */ const top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
       is = loudness(y, c.air && secs > 20),
       gain = c.level ? 10 ** ((c.level - is) / 20) : Math.min(10 ** ((LEVEL - is) / 20), 0.84 / top),
-      /* a crack here and there is far above the rest: it is bent over, not cut */ round = (v) => (c.level && Math.abs(v) > 0.08 ? Math.sign(v) * (0.08 + 0.14 * Math.tanh((Math.abs(v) - 0.08) / 0.14)) : v);
+      /* a crack here and there is far above the rest: it is bent over, not cut */ round = (v) => (c.level && Math.abs(v) > 0.25 ? Math.sign(v) * (0.25 + 0.25 * Math.tanh((Math.abs(v) - 0.25) / 0.25)) : v);
     whole.set(y.map((v) => round(v * gain)), Math.round(t * RATE));
     at.push([+t.toFixed(3), +(y.length / RATE).toFixed(3)]);
     told.push(`${(is + db(gain)).toFixed(0)}/${db(round(top * gain)).toFixed(0)}`);
