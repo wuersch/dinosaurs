@@ -23,11 +23,15 @@ const PAGES = [
       { what: 'Development', who: ['Claude Opus'] },
       { what: 'Planning & Review', who: ['Claude Fable, Claude Opus'] },
       { what: 'Scientific Advisor', who: ['Emily'] },
-      /* asked for by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md */ { what: 'Sounds', who: ['freesound.org, with thanks to', 'Bird_man, CHallSmith, Christopherderp, craigsmith,', 'Fission9, GaryBran, HECKFRICKER, hollandm,', 'Ineedfreesoundeffectspls, kyles, Nox_Sound,', 'ozymandias37, PanPiper5, ryansitz, simonlgr,', 'Vital_Sounds', 'AHHHHHHH GIBBERISH by xtrgamr, CC BY 4.0', 'Child Laughing by SergeQuadrado, CC BY-NC 4.0'] },
       { what: 'Testers', who: ['Claudine, Emily, Sarah', 'and many Claudes who had never seen it before'] },
       { what: 'Made with', who: ['Three.js, TypeScript, Vite'] },
     ],
     last: 'No dinosaurs and only a few cavemen were harmed during production.',
+    /* chosen by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md, and the file, which cut.mjs writes, says who made what and under which licence */ thanks: {
+      head: 'Sounds from freesound.org, with thanks to',
+      names: ['Bird_man', 'CHallSmith', 'Christopherderp', 'craigsmith', 'Fission9', 'GaryBran', 'HECKFRICKER', 'hollandm', 'Ineedfreesoundeffectspls', 'kyles', 'Nox_Sound', 'ozymandias37', 'PanPiper5', 'ryansitz', 'SergeQuadrado', 'simonlgr', 'Vital_Sounds', 'xtrgamr'],
+      more: { id: 'licences', text: 'All sounds and licences', href: '/licenses.txt' },
+    },
   },
   /** ms until the bare page has come over the picture, or gone from it */ TURN = 260;
 /**

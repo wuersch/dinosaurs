@@ -48,13 +48,13 @@ export class Portrait {
     this.hero.eyeTo.copy(this.cam.position);
     this.hero.update(dt, { moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: 0, camX: 0, camD: 0, act: false, own: true }, 0);
   }
-  /** upright: he stands above the words instead of beside them */
-  private frame(upright: boolean) {
+  /** upright: he stands above the words instead of beside them; else on the line that lies at `ground`, in parts of the window from the top */
+  private frame(upright: boolean, ground = 0.777) {
     const { cam } = this,
       aspect = innerWidth / innerHeight,
-      /* metres that the window is high */ H = upright ? Math.max(HIGH / 0.33, LONG / (0.86 * aspect)) : Math.max(HIGH / 0.56, LONG / (0.42 * aspect)),
+      /* metres that the window is high */ H = upright ? Math.max(HIGH / 0.33, LONG / (0.86 * aspect)) : Math.max(HIGH / (ground - 0.21), LONG / (0.42 * aspect)),
       x = AT.x + (upright ? 0 : (0.5 - 0.265) * H * aspect),
-      y = this.hero.pos.y + (upright ? -0.07 : 0.27) * H;
+      y = this.hero.pos.y + (upright ? -0.07 : ground - 0.507) * H;
     cam.fov = (2 * Math.atan(H / 2 / FAR) * 180) / Math.PI;
     cam.aspect = aspect;
     cam.position.set(x, y + Math.sin(ABOVE) * FAR, AT.z + Math.cos(ABOVE) * FAR);
@@ -62,8 +62,8 @@ export class Portrait {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
-  render(g: Game, upright: boolean) {
-    this.frame(upright);
+  render(g: Game, upright: boolean, ground: number) {
+    this.frame(upright, ground);
     g.pipe.portrait(this.scene, this.cam, HOUR);
   }
 }

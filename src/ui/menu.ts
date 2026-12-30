@@ -15,6 +15,7 @@ export interface Choice extends Entry {
 export interface Credits {
   lines: { what: string; who: string[] }[];
   last: string;
+  /** across the foot of the page, under the line he stands on: many names, and where all is written about them */ thanks: { head: string; names: string[]; more: { id: string; text: string; href: string } };
 }
 /** What stands on the paper: a line on top that cannot be chosen, what the page is about, the entries, and the secrets below. */
 export interface Sheet {
@@ -82,7 +83,7 @@ export class Menu {
     this.el.style.cssText =
       'position:fixed;z-index:2;display:flex;flex-direction:column;align-items:flex-start;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;user-select:none;-webkit-user-select:none';
     const css = document.createElement('style');
-    css.textContent = `nav button{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true]>canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .row{position:relative;cursor:pointer}nav .row button{position:absolute;top:0}`;
+    css.textContent = `nav button,nav a{all:unset;display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}nav canvas{display:block;position:relative;pointer-events:none}nav canvas.wash{position:absolute;left:0;top:0;clip-path:inset(0 100% 0 0)}nav [aria-current=true]>canvas.wash{clip-path:inset(0);transition:clip-path .16s ease-out}nav .row{position:relative;cursor:pointer}nav .row button{position:absolute;top:0}`;
     document.head.append(css);
     document.body.append(this.el);
     addEventListener('resize', () => this.open && this.draw());
@@ -93,7 +94,7 @@ export class Menu {
   /** How the paper is divided at this size of the window: the share of its width that belongs to the words, and how high a capital is, css px. */
   get plan() {
     const s = this.sheet;
-    if (s.credits) return { share: 0.5, size: this.creditSize(s.credits) };
+    if (s.credits) return { share: 0.5, size: this.creditPlan(s.credits).size };
     if (s.keys || s.groups) {
       const need = wide(s),
         size = Math.min(innerHeight * (s.keys ? 0.036 : 0.042), (innerHeight * 0.95) / tall(s), (innerWidth * 0.5) / need);
@@ -157,29 +158,34 @@ export class Menu {
   /** only a mouse that moves: not one that lies there while the words come to it */ private hover(el: HTMLElement, i: number) {
     el.addEventListener('pointermove', (p) => p.pointerType === 'mouse' && (p.movementX || p.movementY) && this.select(i));
   }
-  private entry(e: Entry, size: number, k = 0) {
+  /** href: a line that leads out of the game, to a page of its own. A pen has gone under it */ private entry(e: Entry, size: number, k = 0, href = '') {
     const i = this.items.length,
-      b = document.createElement('button'),
+      b = document.createElement(href ? 'a' : 'button'),
       row = size * 1.72,
       base = row * 0.66,
       pad = size * 0.4,
       w = spread(e.text, size),
       /* nobody writes in a straight column */ in_ = [0, 0.14, -0.06, 0.1, 0.02][k % 5]! * size,
       W = w + pad * 2.4;
-    b.type = 'button';
+    if (b instanceof HTMLAnchorElement) Object.assign(b, { href, target: '_blank', rel: 'noopener' });
+    else b.type = 'button';
     b.tabIndex = -1;
     b.setAttribute('aria-label', e.text);
     b.style.marginLeft = `${in_ + 0.06 * size}px`;
     b.append(
       this.canvas(W, row, (c) => swipe(c, pad * 0.2, base - size * 0.87, w + pad * 1.7, size * 1.06, OCHRE, 4 + k), 'wash'),
-      this.canvas(W, row, (c) => write(c, e.text, pad, base, size, size * 0.105, INK)),
+      this.canvas(W, row, (c) => {
+        write(c, e.text, pad, base, size, size * 0.105, INK);
+        if (href) under(c, pad - size * 0.1, base + size * 0.36, w + size * 0.2, size * 0.07, 7, OCHRE);
+      }),
     );
     this.hover(b, i);
+    const pick = () => this.onPick?.(e.id);
     b.onclick = () => {
       this.select(i);
-      this.pick();
+      if (this.open) pick();
     };
-    this.items.push({ id: e.id, el: b, focus: () => b, pick: () => this.onPick?.(e.id) });
+    /* a link is followed by the browser itself, so the keys press it like a finger */ this.items.push({ id: e.id, el: b, focus: () => b, pick: href ? () => b.click() : pick });
     return b;
   }
   /** One setting: its word, and beside it what it can be. A pen has gone round what holds now. */
@@ -364,15 +370,48 @@ export class Menu {
   private columns(q: Credits) {
     return [Math.max(...q.lines.map((l) => spread(l.what, 1))), Math.max(...q.lines.flatMap((l) => l.who.map((w) => spread(w, 1))))] as const;
   }
-  private creditSize(q: Credits) {
-    const [a, b] = this.columns(q);
-    return Math.min(innerHeight * 0.03, (innerWidth * (this.upright ? 0.9 : 0.455)) / (a + b + 1.4));
+  private planned = { of: '', size: 0, small: 0, rows: [] as string[][], foot: 0, ground: 0.777 };
+  /** How large the page Credits is written so that everything has room, how the names at its foot are broken into lines, and where the line lies that he stands on, in parts of the window from the top. */
+  private creditPlan(q: Credits) {
+    const { upright, planned } = this,
+      of = `${innerWidth} ${innerHeight} ${q.thanks.names.length}`;
+    if (planned.of === of) return planned;
+    const [a, b] = this.columns(q),
+      W = innerWidth,
+      H = innerHeight,
+      high = q.lines.reduce((n, l) => n + 2.45 + (l.who.length - 1) * 1.6, 0) + 2.6;
+    let size = Math.min(H * 0.03, (W * (upright ? 0.9 : 0.455)) / (a + b + 1.4));
+    for (; ; size *= 0.97) {
+      const small = size * (upright ? 0.86 : 0.75),
+        all = q.thanks.names,
+        wide = (r: string[]) => (r.reduce((n, s) => n + spread(s, 1) + 2, -2) * small) / (W * (upright ? 0.9 : 0.86));
+      /* as few lines as it takes, and those about equally long */ let rows: string[][] = [];
+      for (let n = 1; n <= all.length; n++) {
+        const each = wide(all) / n;
+        rows = [[]];
+        for (const s of all) {
+          const last = rows.at(-1)!;
+          if (last.length && rows.length < n && wide([...last, s]) > each + wide([s]) / 2) rows.push([s]);
+          else last.push(s);
+        }
+        if (rows.every((r) => wide(r) <= 1)) break;
+      }
+      const foot = size * 4.2 + small * (rows.length * 2 + 2.2),
+        ground = upright ? 1 - foot / H : Math.min(0.777, 1 - foot / H);
+      if (size < 4 || (upright ? 0.46 * H + high * size + foot < 0.99 * H : ground > 0.66 && high * size < ground * H * 0.95)) return (this.planned = { of, size, small, rows, foot, ground });
+    }
+  }
+  /** for the picture of him: where the ground is */ get ground() {
+    return this.sheet.credits ? this.creditPlan(this.sheet.credits).ground : 0.777;
   }
   private credits(q: Credits, size: number) {
     const [a] = this.columns(q),
+      { small, rows, ground } = this.creditPlan(q),
+      { upright } = this,
       row = size * 1.9,
       base = row * 0.66,
       block = document.createElement('div'),
+      foot = document.createElement('div'),
       place = (el: HTMLElement, css: string) => {
         el.style.cssText += `;position:absolute;${css}`;
         this.el.append(el);
@@ -390,12 +429,35 @@ export class Menu {
           }),
         ),
       );
-    place(block, this.upright ? `left:5%;top:47%` : `left:50%;top:46%;transform:translateY(-50%)`);
-    const s = Math.min(size, (innerWidth * 0.92) / spread(q.last, 1)),
-      last = this.said('p', q.last, '', this.canvas(spread(q.last, s) + s, s * 2, (c) => write(c, q.last, s * 0.4, s * 1.3, s, s * 0.095, INK)));
-    place(last, `left:50%;bottom:${innerHeight * 0.055}px;transform:translateX(-50%)`);
+    const s = size * 0.8;
+    block.append(this.said('p', q.last, `margin-top:${size * 0.8}px`, this.canvas(spread(q.last, s) + s, s * 2, (c) => write(c, q.last, size * 0.2, s * 1.3, s, s * 0.1, INK))));
+    place(block, upright ? `left:5%;top:46%` : `left:51%;top:${ground * 50 + 1}%;transform:translateY(-50%)`);
+    /* the line he stands on, and under it everybody whose sounds are heard */ const W = innerWidth,
+      mid = (c: CanvasRenderingContext2D, text: string, y: number, k: number, pen: number, ink: string) => write(c, text, (W - spread(text, k)) / 2, y, k, k * pen, ink);
+    foot.append(
+      this.said(
+        'p',
+        `${q.thanks.head} ${q.thanks.names.join(', ')}`,
+        '',
+        this.canvas(W, size * 3 + small * rows.length * 2, (c) => {
+          under(c, W * 0.07, size * 0.12, W * 0.86, size * 0.075, 4, FAINT);
+          mid(c, q.thanks.head, size * 1.9, size * 0.8, 0.09, FAINT);
+          rows.forEach((r, i) => {
+            const wide = r.reduce((n, t) => n + spread(t, small) + small * 2, -small * 2);
+            let x = (W - wide) / 2;
+            for (const t of r) {
+              write(c, t, x, size * 3.6 + i * small * 2, small, small * 0.105, INK);
+              x += spread(t, small) + small * 2;
+            }
+          });
+        }),
+      ),
+    );
+    place(foot, `left:0;top:${ground * innerHeight}px`);
     const back = this.entry(this.sheet.entries[0]!, innerHeight * 0.04);
-    place(back, this.upright ? `right:5%;top:3%` : `right:4%;top:5%`);
+    place(back, upright ? `right:5%;top:3%` : `right:4%;top:5%`);
+    const more = this.entry(q.thanks.more, small, 0, q.thanks.more.href);
+    place(more, `left:50%;transform:translateX(-50%);margin:0;top:${ground * innerHeight + size * 3 + small * rows.length * 2}px`);
   }
   // ---------------------------------------------------------------- choosing
   private mark() {

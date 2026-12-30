@@ -44,3 +44,77 @@ licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
 Not for commercial use.
 Changes: trimmed to four pieces, low frequencies removed, faded, levelled,
 converted to mono AAC.
+
+The others, all under CC0 1.0, with thanks to those who recorded them:
+
+sound/step-grass.m4a is
+"Hiking Boot Footsteps on Grass" by Fission9
+https://freesound.org/people/Fission9/sounds/521587/
+
+sound/step-forest.m4a is
+"HeavyFootStompsInForest.wav" by GaryBran
+https://freesound.org/people/GaryBran/sounds/75263/
+
+sound/step-stone.m4a is
+"Hiking Boot Footsteps on Stone" by Fission9
+https://freesound.org/people/Fission9/sounds/521590/
+
+sound/step-shallow.m4a is
+"Footsteps_Walk.wav" by Nox_Sound
+https://freesound.org/people/Nox_Sound/sounds/490951/
+
+sound/step-wade.m4a is
+"Wading in Shallow Water.wav" by ryansitz
+https://freesound.org/people/ryansitz/sounds/342932/
+
+sound/rustle.m4a is
+"Foley_Movement_High_Grass_Mono.wav" by Nox_Sound
+https://freesound.org/people/Nox_Sound/sounds/559082/
+
+sound/jungle-day.m4a is
+"SimSon_Hawaii2017_06.wav" by simonlgr
+https://freesound.org/people/simonlgr/sounds/517485/
+
+sound/jungle-night.m4a is
+"Amazon jungle night crickets awesome loop.flac" by kyles
+https://freesound.org/people/kyles/sounds/450537/
+
+sound/frog.m4a is
+"R28-18-Single Frog Chirps.wav" by craigsmith
+https://freesound.org/people/craigsmith/sounds/479833/
+
+sound/rumble.m4a is
+"Earthquake Rumble, Low Frequency" by CHallSmith
+https://freesound.org/people/CHallSmith/sounds/870683/
+
+sound/fire.m4a is
+"Campfire 02" by HECKFRICKER
+https://freesound.org/people/HECKFRICKER/sounds/729396/
+
+sound/meow.m4a is
+"tiny meow 2" by Ineedfreesoundeffectspls
+https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/
+
+sound/splash.m4a is
+"Big Splash.wav" by Bird_man
+https://freesound.org/people/Bird_man/sounds/316744/
+
+sound/crack.m4a is
+"Dead tree cracking & falling to the ground in forest #1" by ozymandias37
+https://freesound.org/people/ozymandias37/sounds/867699/
+
+sound/click.m4a is
+"Videogame Menu BUTTON CLICK" by Christopherderp
+https://freesound.org/people/Christopherderp/sounds/342200/
+
+sound/plop.m4a is
+"Mouth pop 1" by hollandm
+https://freesound.org/people/hollandm/sounds/691906/
+
+sound/snore.m4a is
+"snoring 1.wav" by Vital_Sounds
+https://freesound.org/people/Vital_Sounds/sounds/512982/
+
+sound/drum.m4a is
+"Djembe Bass.wav" by PanPiper5
+https://freesound.org/people/PanPiper5/sounds/659911/

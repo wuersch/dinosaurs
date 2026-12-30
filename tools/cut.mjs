@@ -102,4 +102,16 @@ const doc = root + 'docs/SOUND.md',
   [a, z] = ['<!-- ledger, written by tools/cut.mjs -->\n', '<!-- /ledger -->'];
 if (!text.includes(a) || !text.includes(z)) throw new Error('no ledger in docs/SOUND.md');
 writeFileSync(doc, text.slice(0, text.indexOf(a) + a.length) + `| File in the game | Number | Title, page | Author | Licence, as freesound reports it | Checked | Original file | Changed |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n` + text.slice(text.indexOf(z)));
+/* who plays the game finds everybody in the file that is published with it */ const pub = root + 'public/licenses.txt',
+  told = readFileSync(pub, 'utf8'),
+  head = 'The others, all under CC0 1.0, with thanks to those who recorded them:\n';
+if (!told.includes(head)) throw new Error('no place for the CC0 sounds in public/licenses.txt');
+writeFileSync(
+  pub,
+  told.slice(0, told.indexOf(head) + head.length) +
+    CUTS.filter((c) => table[c.as] && CC0.test(said.get(c.id).license))
+      .map((c) => ({ c, s: said.get(c.id) }))
+      .map(({ c, s }) => `\nsound/${c.as}.m4a is\n"${s.name}" by ${s.username}\nhttps://freesound.org/people/${s.username}/sounds/${s.id}/\n`)
+      .join(''),
+);
 console.log(`${readdirSync(out).reduce((n, f) => n + statSync(out + f).size, 0)} bytes in public/sound`);

@@ -275,6 +275,18 @@ const game = async () => {
     p0 = await shot('before');
   await k('Enter');
   check('Credits is open over the game', await page.evaluate(() => !!dbg.game.session.front.portrait));
+  for (const how of ['keys', 'mouse']) {
+    const other = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+    if (how === 'keys') await k('ArrowDown', 'Enter');
+    else await page.locator('nav a').click();
+    const p = await other,
+      text = p ? await p.waitForLoadState().then(() => p.evaluate(() => document.body.innerText)) : '';
+    check(`All sounds and licences opens beside the game, with the ${how}`, /xtrgamr[^]*SergeQuadrado[^]*PanPiper5/.test(text) && (await page.evaluate(() => !!dbg.game.session.front.portrait)), text.slice(0, 80));
+    await p?.close();
+    await page.bringToFront();
+    if (how === 'keys') await k('ArrowUp');
+  }
+  /* the mouse has left the link chosen */ await k('ArrowUp');
   await k('w', 'f', ' ');
   check('Space on Back leaves it', (await at()) === 'credits' && !(await page.evaluate(() => dbg.game.session.front.portrait)));
   await still();
