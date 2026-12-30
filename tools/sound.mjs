@@ -34,26 +34,19 @@ if (part('start')) {
 }
 if (part('ground')) {
   /* places by what one sees there, not by what the code says about them */ const SPOTS = [
-    ['the nest (he is longer than it)', 0, 0.9, 'twigs', 0.4, 0.4],
+    ['the nest (he is longer than it)', 0, 0.9, 'grass', 0.4, 0.4],
     ['the clearing', -3.6, 0.6, 'grass', 1.3],
-    ['the pond', 11.5, -3.5, 'water', 1],
-    ['the thicket north-west of the nest', -13, -9, 'leaves', 1.2],
-    ['the camp, before the fire', -23.2, -35.5, 'earth', 1],
-    ['the way into the swamp', 29.2, -9.6, 'mud', 1],
-    ['the swamp’s open water', 45.6, -13, 'deep', 1],
+    ['the pond', 11.5, -3.5, 'shallow', 1],
+    ['the thicket north-west of the nest', -13, -9, 'forest', 1.2],
+    ['the camp, before the fire', -23.2, -35.5, 'grass', 1],
+    ['the way into the swamp', 29.2, -9.6, 'grass', 1],
+    ['the swamp’s open water', 45.6, -13, 'wade', 1],
     ['the bare rock beside the waterfall', 21.6, -78.4, 'stone', 0.8],
     ['the lawn under the waterfall', 26.4, -78.2, 'grass', 0.6],
-    ['the hall', 20, -98.5, 'hall', 1],
-    ['the warm ground', 60.6, -100, 'crust', 1],
+    ['the hall', 20, -98.5, 'stone', 1],
+    ['the warm ground', 60.6, -100, 'stone', 1],
   ];
   await page.evaluate(() => dbg.setTime(10));
-  /* and one where the page ends, found by the line that is drawn there */ const end = await page.evaluate(async () => {
-    const O = await import('/src/world/outer.ts');
-    for (let x = -10; x > -80; x -= 0.5) if (O.pageDist(x, 8) < 0.5) return [x, 8];
-    return null;
-  });
-  if (end) SPOTS.push(['where the page ends (the line runs under his belly)', ...end, 'paper', 0.8, 0.4]);
-  else ok(false, 'no place found where the page ends');
   for (const [what, x, z, want, secs, least = 0.6] of SPOTS) {
     await put(x, z, 1.5);
     await page.evaluate(() => dbg.game.world.reveal.fill(1));
@@ -61,7 +54,7 @@ if (part('ground')) {
     cells.push({ png: await page.screenshot(), label: `${what}: ${want}` });
     const from = await size(),
       n0 = await page.evaluate(() => dbg.report().events.footstep ?? 0);
-    /* to and fro, so that he stays where he is */ for (const k of ['KeyD', 'KeyA']) {
+    /* to and fro, so that he stays where he is */ for (const k of ['KeyD', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA']) {
       await page.keyboard.down(k);
       await wait((secs * 1000) / 2);
       await page.keyboard.up(k);
@@ -72,7 +65,7 @@ if (part('ground')) {
       n = {};
     for (const e of l) n[e.name.slice(5)] = (n[e.name.slice(5)] ?? 0) + 1;
     const right = (n[want] ?? 0) / (l.length || 1);
-    ok(l.length > 1 && right >= least && l.length >= steps - 1, `${what}: ${want}? ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'} (${steps} steps in the game, ${l.length} heard, ${l.filter((e) => e.again).length} takes twice, ${Math.max(...l.map((e) => e.level)).toFixed(0)} LUFS)`);
+    ok(l.length > 0 && right >= least && l.length < steps * 0.5, `${what}: ${want}? ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'} (${steps} steps in the game, ${l.length} heard, ${Math.max(...l.map((e) => e.level)).toFixed(0)} LUFS)`);
   }
   await sheet(browser, cells, 4, 'captures/grounds.png', 1900);
   await put(-3, 0.5, 1.5);
@@ -81,7 +74,7 @@ if (part('ground')) {
     for (const q of ['KeyD', 'KeyA']) {
       if (k) await page.keyboard.down(k);
       await page.keyboard.down(q);
-      await wait(650);
+      await wait(1100);
       await page.keyboard.up(q);
       if (k) await page.keyboard.up(k);
     }
@@ -122,38 +115,55 @@ if (part('place')) {
   ok(seen.far.every((q, i, a) => !i || (q.gain <= a[i - 1].gain && q.dull < a[i - 1].dull)), `further is quieter and duller: ${seen.far.map((q) => `${q.far.toFixed(0)} m ${db(q.gain).toFixed(0)} dB, up to ${(q.dull / 1000).toFixed(1)} kHz`).join('; ')}`);
 }
 if (part('hours')) {
-  const at = async (h, x, z, secs) => {
-    await page.evaluate((h) => dbg.setTime(h), h);
-    await put(x, z, 0);
-    /* nobody waits for a bird here: everybody may begin soon */ await page.evaluate(() => dbg.game.sound.turns.forEach((q, i) => ((q.t = (i * 0.7) % 3), (q.left = 0))));
-    await wait(300);
-    const from = await size();
-    await wait(secs * 1000);
-    return (await log(from)).filter((e) => !e.name.startsWith('step.')).map((e) => e.name);
-  };
-  const has = (l, n) => l.some((e) => e.startsWith(n)),
-    tell = (l) => [...new Set(l)].join(', ') || 'nothing',
-    day = await at(10, 0, 0.5, 7),
-    night = await at(22.5, 0, 0.5, 7),
-    away = await at(10, -46, -23, 4);
-  ok(has(day, 'bird.') && !has(day, 'cricket') && !has(day, 'owl'), `the nest by day: ${tell(day)}`);
-  ok(has(night, 'cricket') && !has(night, 'bird.') && !has(night, 'bee'), `by night: ${tell(night)}`);
-  ok(has(night, 'drum') || has(day, 'drum'), 'the drum of the camp is heard at the nest');
-  ok(!has(away, 'bird') && !has(away, 'air'), `50 m away nothing of it is left: ${tell(away)}`);
-  await page.evaluate(() => dbg.setTime(22.5));
-  await put(-4.6, 0.6, 1.5);
-  await wait(200);
-  const hush = await page.evaluate(() => {
+  /* nobody waits for minutes here: whoever lives in a place may begin at once */ const at = async (h, x, z, secs) => {
+      await page.evaluate((h) => dbg.setTime(h), h);
+      await put(x, z, 0);
+      await page.evaluate(() => {
+        const s = dbg.game.sound;
+        s.rest.clear();
+        s.beats = 0;
+        s.beds.forEach((b) => b.sides.forEach((q) => (q.next = 0)));
+        s.turns.forEach((q) => ((q.met = true), (q.t = 1)));
+      });
+      const from = await size();
+      await wait(secs * 1000);
+      return (await log(from)).filter((e) => !e.name.startsWith('step.'));
+    },
+    has = (l, n) => l.some((e) => e.name === n),
+    tell = (l) => [...new Set(l.map((e) => `${e.name} ${e.level.toFixed(0)} LUFS`))].join(', ') || 'nothing',
+    nestDay = await at(10, 0, 0.5, 6.5),
+    nestNight = await at(23, 0, 0.5, 6.5),
+    campDay = await at(10, -20, -34, 3),
+    swamp = await at(23, 45.6, -13, 3),
+    hall = await at(10, 20, -98.5, 3),
+    warm = await at(10, 61, -101, 3);
+  ok(has(nestDay, 'jungle.day') && !has(nestDay, 'jungle.night') && !has(nestDay, 'drum'), `the nest by day, no drum: ${tell(nestDay)}`);
+  ok(has(nestNight, 'jungle.night') && !has(nestNight, 'jungle.day') && has(nestNight, 'drum'), `by night, the drum far away: ${tell(nestNight)}`);
+  ok(has(campDay, 'drum'), `the camp by day: ${tell(campDay)}`);
+  ok(has(swamp, 'frog'), `the swamp by night: ${tell(swamp)}`);
+  ok(!has(hall, 'jungle.day') && !has(hall, 'bird'), `no jungle in the hall: ${tell(hall)}`);
+  ok(has(warm, 'rumble'), `the warm ground: ${tell(warm)}`);
+  const drums = await page.evaluate(() => {
     const s = dbg.game.sound,
-      c = s.turns.filter((q) => q.s.name === 'cricket');
-    c.forEach((q) => (q.t = 0));
-    const near = (q) => Math.hypot(q.at.x - dbg.game.hero.pos.x, q.at.z - dbg.game.hero.pos.z) < q.s.shy;
-    s.step(dbg.game.hero.pos.x, dbg.game.hero.pos.z, 0.2);
-    const soft = c.filter(near).map((q) => q.t);
-    s.step(dbg.game.hero.pos.x, dbg.game.hero.pos.z, 0.9);
-    return [soft, c.filter(near).map((q) => q.t)];
+      real = s.ear;
+    s.ear = { ...real, x: -20, z: -34, clock: 23 };
+    const c = s.ctx,
+      t0 = c.currentTime,
+      n = s.log.length;
+    /* ten minutes of the chief's arm, with a clock of our own */ let t = t0;
+    s.ctx = new Proxy(c, { get: (o, k) => (k === 'currentTime' ? t : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
+    const play = s.play;
+    let beats = 0;
+    s.play = () => (beats++, null);
+    s.rest.clear();
+    for (let i = 0; i < 630; i++) (t += 0.95), s.drum({ x: -23, z: -42.4 });
+    s.ctx = c;
+    s.play = play;
+    s.ear = real;
+    s.rest.clear();
+    return beats;
   });
-  ok(hush[0].length && hush[0].every((t) => t === 0) && hush[1].every((t) => t >= 5), `a cricket close by goes quiet at a heavy step, not at a soft one: ${hush[1].map((t) => t.toFixed(0) + ' s')}`);
+  ok(drums > 20 && drums < 120, `in ten minutes beside the drum at night the chief beats it 630 times, and ${drums} are heard`);
 }
 if (part('menu')) {
   await page.evaluate(() => dbg.setTime(10));
@@ -173,7 +183,7 @@ if (part('menu')) {
   await click('High');
   await wait(700);
   const high = await g();
-  ok(high > behind * 1.5 && (await log(from)).some((e) => e.why === 'setting'), `louder at once, and a bird says how loud: ${high.toFixed(2)}`);
+  ok(high > behind * 1.5 && (await log(from)).some((e) => e.why === 'setting'), `louder at once, and a frog says how loud: ${high.toFixed(2)}`);
   await click('Off');
   await wait(600);
   from = await size();
@@ -229,10 +239,10 @@ if (part('cost')) {
 writeFileSync('captures/sound.log', (await log()).map((e) => `${e.t.toFixed(2).padStart(7)} s  ${e.clock.toFixed(1).padStart(4)} h  ${e.name.padEnd(13)} at ${e.x.toFixed(1)}, ${e.z.toFixed(1)}  ${e.far.toFixed(0).padStart(3)} m  ${e.level.toFixed(0)} LUFS  pan ${e.pan.toFixed(2).padStart(5)}  ${e.why}`).join('\n') + '\n');
 ok(!errors.length, `no errors: ${errors.join('; ')}`);
 if (part('blocked')) {
-  /* the same page, but the browser never gives a sound, has none, or cannot start the worker */ for (const [what, how] of [
+  /* the same page, but the browser never gives a sound, has none, or the files do not come */ for (const [what, how] of [
     ['never allowed', () => (AudioContext.prototype.resume = () => Promise.reject(new Error('no'))) && Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'suspended' })],
     ['no such thing in this browser', () => delete window.AudioContext],
-    ['no worker', () => (window.Worker = class { constructor() { throw new Error('no'); } })],
+    ['the files do not come', () => ((f) => (window.fetch = (u, ...a) => (String(u).startsWith('/sound/') ? Promise.reject(new TypeError('no')) : f(u, ...a))))(window.fetch)],
   ]) {
     const p = await browser.newPage({ viewport: { width: 640, height: 360 } }),
       e = [];

@@ -13,7 +13,7 @@ Tested on desktop Chrome on one MacBook Air (M4). An iPad needs a keyboard. The 
 
 ![The hero standing in his nest in the jungle](docs/stage.png)
 
-**Status:** [version 1.0.0](https://github.com/wuersch/dinosaurs/releases/tag/v1.0.0). There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. There is no sound yet.
+**Status:** [version 1.0.0](https://github.com/wuersch/dinosaurs/releases/tag/v1.0.0). There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. It has a few sounds and no music.
 
 | | |
 |---|---|
@@ -102,6 +102,8 @@ Michael directed; Claude wrote the code, planned and reviewed. The first commit 
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The hero character, the artwork and the documents are not: they are [all rights reserved](LICENSE-ARTWORK.md). That covers `blender/`, `public/assets/`, `docs/` and the paintings of him in `src/ui/loading/`.
+
+The sounds in `public/sound/` are neither: they are recordings by other people from [freesound.org](https://freesound.org), under [CC0](LICENSE-SOUND.md). The [ledger](docs/SOUND.md#ledger) names each one, its author and its page.
 
 The game contains [Three.js](https://threejs.org), under the MIT licence too; its notice is in [public/licenses.txt](public/licenses.txt) and is published with the game.
 

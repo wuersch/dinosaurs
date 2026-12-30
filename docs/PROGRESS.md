@@ -94,9 +94,10 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Sound** (what each one judges is in `SOUND.md`)
 | Tool | What it does |
 |---|---|
-| `listen` | `npm run listen`: the listening page, the candidates side by side and every sound of the game with a button |
+| `listen` | `npm run listen`: every sound of the game, every place by day and by night, and what is still to be chosen |
 | `ear <number ...>` | A recording from freesound.org measured, drawn, and named by a network. No game |
-| `places` | Records and measures the mix, four hours side by side, about a minute. No game |
+| `places` | Every place as it is heard, day and night, recorded for a while: how loud, how calm, whether anything comes back. No game |
+| `cut` | Makes `public/sound/` and the ledger out of the downloads in `sounds/`, and asks for each licence again |
 | `sound` | The right sound at the right moment in the running game, with real keys. `--only=cost` for the frame, with a window |
 
 **Measuring and making**

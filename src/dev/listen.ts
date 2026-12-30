@@ -1,11 +1,12 @@
 import { Sound, type Played } from '../audio/audio';
-import { SOUNDS } from '../audio/sounds';
+import { SOUNDS, type Name } from '../audio/sounds';
 import { Bus } from '../core/events';
 import { change, settings } from '../core/settings';
-import { HOME } from '../world/lines';
+import { CAMP, HOME, SWAMP, VIEW } from '../world/lines';
+import { DRUM } from '../game/layout';
 import { checked, entries } from './candidates.json';
 /** The listening page: the candidates side by side, and every sound of the game by itself, played by the game's own code. npm run listen */
-const NAMES = Object.keys(SOUNDS),
+const NAMES = Object.keys(SOUNDS) as Name[],
   bus = new Bus(),
   sound = new Sound(bus),
   main = document.querySelector('main')!,
@@ -31,10 +32,58 @@ const bar = document.querySelector<HTMLElement>('#meter i')!,
   now = document.querySelector('#now')!,
   buf = new Float32Array(2048);
 add(main, 'h1', 'Listening page');
-add(main, 'p', 'The made-up sounds are gone, and the game is silent until the recordings are chosen. Once with headphones, once with the speaker the game is played on: that is where the deep ones differ most.');
+add(main, 'p', 'Every sound of the game, every place by day and by night, and what is still to be chosen. Once with headphones, once with the speaker the game is played on: that is where the deep ones differ most.');
+// ---------------------------------------------------------------- what is in the game
+{
+  const row = add(main, 'div', '', 'row');
+  add(row, 'span', 'Volume');
+  const all = ['Low', 'Medium', 'High'].map((t, i) =>
+    button(row, t, '', (b) => {
+      change({ volume: i as 0 | 1 | 2, sound: true });
+      press(all, b);
+    }),
+  );
+  press(all, all[settings.volume]);
+  add(main, 'h2', 'In the game');
+  add(main, 'p', 'As loud as he hears them beside him, and each time another take. In the game they are heard seldom, and most of them from further away.');
+  const list = add(main, 'div', '', 'list');
+  for (const n of NAMES)
+    button(list, n, SOUNDS[n].is, (b) => {
+      const v = sound.play(n, { x: ear.x + 0.3, z: ear.z }, { why: 'page' });
+      b.classList.add('lit');
+      setTimeout(() => b.classList.remove('lit'), v ? (v.end - sound.ctx!.currentTime) * 1000 : 0);
+    });
+  add(main, 'h2', 'Places');
+  add(main, 'p', 'What he hears there when he stands still. Mostly the bed alone: give it two minutes. The first press only wakes the sound, so it may take a second.');
+  const places = add(main, 'div', '', 'list'),
+    out = { ...ear },
+    here: HTMLButtonElement[] = [];
+  for (const [n, at] of [
+    ['Nest', HOME],
+    ['Camp', { x: CAMP.x + 6, z: CAMP.z + 8 }],
+    ['Swamp', SWAMP],
+    ['Warm ground', VIEW],
+  ] as const)
+    for (const [when, clock] of [['day', 10], ['night', 23]] as const)
+      here.push(
+        button(places, `${n}, ${when}`, '', (b) => {
+          const go = b.getAttribute('aria-pressed') !== 'true';
+          Object.assign(ear, go ? { x: at.x, z: at.z, clock } : out);
+          press(here, go ? b : undefined);
+        }),
+      );
+  /* the chief drums on, as in the game: jungle.ts */ let next = 0;
+  setInterval(() => {
+    const t = performance.now(),
+      far = Math.hypot(ear.x - DRUM.x, ear.z - DRUM.z);
+    if (t < next || far > 200) return;
+    next = t + (far < 22 ? 950 : 5200);
+    bus.emit('camp.drum', { x: DRUM.x, z: DRUM.z });
+  }, 50);
+}
 // ---------------------------------------------------------------- the candidates
 {
-  add(main, 'p', `Three candidates for each sound, previews from freesound.org, all brought to the same loudness. All CC0, checked ${checked}. To choose one, open its page, download it there and put it into the folder sounds/ of the repository under the name it comes with. One, none or two for an entry: all are fine.`);
+  add(main, 'p', `Previews from freesound.org, all brought to the same loudness, checked ${checked}. "Try it in the game" opens the game with it, near the camp. To choose one, download it from its page into the folder sounds/ under the name it comes with.`);
   let heard: HTMLAudioElement | null = null,
     c: AudioContext | null = null;
   for (const e of entries) {
@@ -47,13 +96,12 @@ add(main, 'p', 'The made-up sounds are gone, and the game is silent until the re
         a = new Audio(`/captures/freesound/${s.id}.mp3`);
       link(s.name, s.url).className = 'name';
       add(card, 'small', `by ${s.author}, number ${s.id}, ${s.secs < 60 ? `${s.secs} s` : `${Math.floor(s.secs / 60)} min ${Math.round(s.secs % 60)} s`}, `);
-      link('CC0 1.0', s.license);
+      link(s.license.includes('/zero/') ? 'CC0 1.0' : 'NOT CC0: CC BY 4.0', s.license);
       const img = Object.assign(add(card, 'img'), { src: `/captures/freesound/${s.id}.png`, alt: '' });
       /* on a computer that has never judged them there is no picture */ img.onerror = () => img.remove();
       add(card, 'p', s.why);
       a.controls = true;
       a.preload = 'metadata';
-      if ('from' in s) a.addEventListener('loadedmetadata', () => (a.currentTime = s.from!), { once: true });
       a.onerror = () => add(card, 'small', 'The preview is missing: npm run listen fetches it.');
       let ready = false;
       a.onplay = () => {
@@ -75,28 +123,9 @@ add(main, 'p', 'The made-up sounds are gone, and the game is silent until the re
       };
       a.addEventListener('playing', () => (now.textContent = `${s.name}, ${s.author}`));
       card.append(a);
+      link('Try it in the game', `/?new&skip&try&${e.try}=${s.id}`).className = 'try';
     }
   }
-}
-// ---------------------------------------------------------------- what is in the game
-if (NAMES.length) {
-  add(main, 'h2', 'In the game');
-  const row = add(main, 'div', '', 'row');
-  add(row, 'span', 'Volume');
-  const all = ['Low', 'Medium', 'High'].map((t, i) =>
-    button(row, t, '', (b) => {
-      change({ volume: i as 0 | 1 | 2, sound: true });
-      press(all, b);
-    }),
-  );
-  press(all, all[settings.volume]);
-  const list = add(main, 'div', '', 'list');
-  for (const n of NAMES)
-    button(list, n, SOUNDS[n]!.is, (b) => {
-      const v = sound.play(n, { x: ear.x + 0.3, z: ear.z }, { why: 'page' });
-      b.classList.add('lit');
-      setTimeout(() => b.classList.remove('lit'), v ? (v.end - sound.ctx!.currentTime) * 1000 : 0);
-    });
 }
 // ---------------------------------------------------------------- always
 const loop = (t: number) => {

@@ -6,7 +6,7 @@ import { MOUTH } from './lib.mjs';
 import { player } from './bot.mjs';
 import { CROC, dodger, pups } from './bog.mjs';
 import { caves } from './den.mjs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { BOWL, CAMP, FERNWAY, FORK, GATE, INN, NEST_TRAIL, NODE, RUG as MAT, THROUGH_HALL, TO_CAVES } from '../src/world/lines.ts';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1],
   RATE = Number(arg('rate') ?? 2),
@@ -55,6 +55,22 @@ if (!FROM) {
   await page.keyboard.press('Enter');
 }
 await listen();
+/* what is heard, and how long he is where: captures/playthrough-sound.json. For sounds a minute use --rate=1, for the sound card's clock does not run faster */ await page.evaluate(async () => {
+  const [{ CAMP, SWAMP, VIEW, NORTH, HOME }, { darkAt, tunnelAt }] = await Promise.all([import('/src/world/lines.ts'), import('/src/world/stone.ts')]),
+    d = (p, x, z) => Math.hypot(x - p.x, z - p.z),
+    where = (x, z) => (darkAt(x, z) > 0.5 || tunnelAt(x, z) > 0.5 ? 'hall' : d(VIEW, x, z) < 28 ? 'warm ground' : d(CAMP, x, z) < CAMP.r + 3 ? 'camp' : d(SWAMP, x, z) < SWAMP.r + 3 ? 'swamp' : z < NORTH.z ? 'mountain' : d(HOME, x, z) < 14 ? 'nest' : 'forest'),
+    h = (globalThis.heard_ = { secs: {}, log: [] }),
+    s = dbg.game.sound;
+  let last = 0;
+  const now = () => `${where(dbg.game.hero.pos.x, dbg.game.hero.pos.z)}, ${dbg.game.clock > 19.6 || dbg.game.clock < 5.6 ? 'night' : 'day'}`;
+  const note = s.note.bind(s);
+  s.note = (...a) => (note(...a), h.log.push({ ...s.log.at(-1), place: now() }));
+  setInterval(() => {
+    const t = s.ctx?.currentTime ?? 0;
+    if (s.on) h.secs[now()] = (h.secs[now()] ?? 0) + t - last;
+    last = t;
+  }, 200);
+});
 let lastPos = null,
   shot = 0,
   done = false;
@@ -561,4 +577,5 @@ if (!FROM && (await has('done'))) {
   const q = await see();
   await say(`the morning after he walks ${Math.hypot(q.x - p.x, q.z - p.z).toFixed(1)} m`);
 }
+writeFileSync('captures/playthrough-sound.json', JSON.stringify(await page.evaluate(() => globalThis.heard_)));
 await finish((await has('done')) ? 'COMPLETE' : 'INCOMPLETE');

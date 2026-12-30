@@ -1,8 +1,8 @@
 // Everything that can be checked without playing: the rules, the tables, saves, and the same game twice. Exits with 1 if something is wrong. About 20 s.
-// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock|loader] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
+// usage: check [--only=trace|tables|saves|senses|walker|men|map|way|lines|rock|sound|loader] [--accept]   (--accept: the game was changed on purpose, store its new trace in tools/trace.json)
 import { chromium } from 'playwright-core';
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { MORE, URL_, readFileSync, writeFileSync } from './lib.mjs';
 import { landMoved, landNow, madeWith, rockKey } from './rockkey.mjs';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7),
@@ -572,6 +572,20 @@ const all = {
     const n = landMoved(of, await landNow(page, of));
     ok(`${of}.bin was made on the ground there is now (else: node tools/rock.mjs${how}, and compare pictures)`, !n, `${n} places differ`);
   }
+};
+/* every sound in the game has its entry in the ledger, and every entry its file */ all.sound = async () => {
+  const doc = readFileSync(new URL('../docs/SOUND.md', import.meta.url), 'utf8'),
+    rows = doc.slice(doc.indexOf('<!-- ledger'), doc.indexOf('<!-- /ledger')).split('\n').filter((l) => l.startsWith('| `')).map((l) => l.split('|').slice(1, -1).map((q) => q.trim())),
+    files = readdirSync(new URL('../public/sound/', import.meta.url)).filter((f) => !f.startsWith('.')),
+    used = new Set(Object.values(JSON.parse(readFileSync(new URL('../src/audio/takes.json', import.meta.url), 'utf8'))).map((t) => t.file)),
+    credits = readFileSync(new URL('../src/game/front.ts', import.meta.url), 'utf8'),
+    named = rows.map((q) => q[0].slice(1, -1));
+  ok(`ledger: every sound file has an entry (${files.length} files)`, files.every((f) => named.includes(f)), files.filter((f) => !named.includes(f)));
+  ok(`ledger: every entry has a file, once (${rows.length} entries)`, rows.length > 0 && named.every((f, i) => files.includes(f) && named.indexOf(f) === i), named.filter((f) => !files.includes(f)));
+  ok('ledger: the game plays these files and no others', files.every((f) => used.has(f)) && [...used].every((f) => files.includes(f)));
+  const fault = rows.filter(([, id, title, author, licence, date, from, changed]) => !(/^\d+$/.test(id) && title.includes(`/sounds/${id}/)`) && /\(https?:\/\/creativecommons\.org\/publicdomain\/zero\/1\.0\/\)/.test(licence) && /^20\d\d-\d\d-\d\d$/.test(date) && from.startsWith(`\`${id}__${author.toLowerCase()}__`) && changed));
+  ok('ledger: every entry is whole, CC0, and its original file bears its number and author', !fault.length, fault.map((q) => q[0]));
+  ok('credits: every author of a sound is named', rows.every((q) => credits.includes(q[3])), rows.filter((q) => !credits.includes(q[3])).map((q) => q[3]));
 };
 all.loader = async () => ok('the dinosaur on the loading page is the one in the game (else: node tools/loader.mjs)', ...(await painted));
 if (only && !all[only]) {

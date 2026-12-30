@@ -1,11 +1,11 @@
-// Records every place on the listening page as it is played, all hours side by side, and measures the mix: how loud, how calm, what sticks out, whether anything comes back. No game window. usage: places [--secs=60]
+// Records every place on the listening page as it is played, all side by side, and measures the mix: how loud, how calm, what sticks out, whether anything comes back. No game window. usage: places [--secs=60]
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { URL_, sheet } from './lib.mjs';
-import { RATE, SOUNDS, db, gram, loudness, picture, wav } from './soundlib.mjs';
+import { RATE, db, gram, loudness, picture, wav } from './soundlib.mjs';
 import { start, stop, tap } from './tap.mjs';
 const secs = Number(process.argv.find((a) => a.startsWith('--secs='))?.slice(7) ?? 60),
-  HOURS = ['morning', 'day', 'dusk', 'night'],
+  PLACES = ['Nest', 'Camp', 'Swamp', 'Warm ground'].flatMap((p) => [`${p}, day`, `${p}, night`]),
   b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] });
 let bad = 0;
 const ok = (good, text) => {
@@ -35,7 +35,7 @@ function returns(x) {
   return most;
 }
 const got = await Promise.all(
-  HOURS.map(async (name, i) => {
+  PLACES.map(async (name, i) => {
     const page = await (await b.newContext({ viewport: { width: 1000, height: 900 } })).newPage(),
       errors = [];
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text()));
@@ -44,7 +44,7 @@ const got = await Promise.all(
     await page.goto(URL_ + 'listen.html');
     await page.waitForFunction(() => window.listen);
     if (!i) await page.screenshot({ path: 'captures/listen.png', fullPage: true });
-    await page.locator('button', { hasText: `Nest, ${name}` }).click();
+    await page.locator('button', { hasText: name }).click();
     await page.waitForFunction(() => listen.sound.on);
     await start(page);
     await page.waitForTimeout(secs * 1000);
@@ -67,18 +67,19 @@ for (const { name, l, r, errors, log } of got) {
     /* the same recording as a real loop, so that one sees the measure works */ [loop] = returns(mono.map((_, i) => mono[RATE * 10 + (i % (RATE * 13))]));
   const n = {};
   for (const e of log) (n[e.name] ??= []).push(e);
-  console.log(`\nnest, ${name}: ${secs} s`);
+  console.log(`\n${name}: ${secs} s`);
   ok(peak < 0.9 && db(peak) < -6, `never cut off: peak ${db(peak).toFixed(1)} dB`);
   ok(first < -45, `no blast at the start: first half second peaks at ${first.toFixed(0)} dB`);
-  ok(whole > -46 && whole < -30, `loudness ${whole.toFixed(1)} LUFS, quiet moments ${low.toFixed(1)}, lively ones ${high.toFixed(1)}`);
-  ok(back < 0.5 && loop > 0.9, `nothing comes back: at most ${back.toFixed(2)}, after ${lag.toFixed(1)} s (the drum beats every 5.2); 13 s of it as a real loop: ${loop.toFixed(2)}`);
-  ok(!log.some((e) => e.again), `every take was new: ${log.length} played, ${log.filter((e) => e.again).length} heard before`);
+  ok(whole > -56 && whole < -28, `loudness ${whole.toFixed(1)} LUFS, quiet moments ${low.toFixed(1)}, lively ones ${high.toFixed(1)}`);
+  ok(back < 0.5 && loop > 0.9, `nothing comes back: at most ${back.toFixed(2)}, after ${lag.toFixed(1)} s; 13 s of it as a real loop: ${loop.toFixed(2)}`);
+  const single = log.filter((e) => e.why !== 'air');
+  console.log(`      single sounds: ${((single.length * 60) / secs).toFixed(1)} a minute`);
   ok(!errors.length, `console ${errors.join('; ')}`);
   const wide = db(Math.sqrt(l.reduce((s, v, i) => s + (v - r[i]) ** 2, 0) / l.length)) - db(Math.sqrt(l.reduce((s, v, i) => s + (v + r[i]) ** 2, 0) / l.length));
   console.log(`      left against right: ${wide.toFixed(1)} dB (0 = as wide as can be, -30 = all in the middle)`);
   for (const [k, v] of Object.entries(n)) console.log(`      ${k.padEnd(13)} ${String(v.length).padStart(3)} times  ${v.map((e) => e.level).reduce((a, q) => Math.max(a, q)).toFixed(0)} LUFS at most, ${Math.min(...v.map((e) => e.far)).toFixed(0)} to ${Math.max(...v.map((e) => e.far)).toFixed(0)} m, pan ${Math.min(...v.map((e) => e.pan)).toFixed(1)}..${Math.max(...v.map((e) => e.pan)).toFixed(1)}`);
-  cells.push({ png: picture(mono, secs, 1500, 190, 65), label: `nest, ${name}: ${secs} s, 50 Hz to 14 kHz` });
-  writeFileSync(`captures/nest-${name}.wav`, wav(mono));
+  cells.push({ png: picture(mono, secs, 1500, 190, 65), label: `${name}: ${secs} s, 50 Hz to 14 kHz` });
+  writeFileSync(`captures/place-${name.replace(/\W+/g, '-')}.wav`, wav(mono));
 }
 await sheet(b, cells, 1, 'captures/places.png', 1540);
 await b.close();

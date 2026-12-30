@@ -278,6 +278,11 @@ export function install(game: Game) {
   });
   /* M: which plant is that? */ installMarker(game);
   (window as unknown as { dbg: typeof api }).dbg = api;
+  /* ?new&skip&try&chase=<number>: by day at the gate of the camp, to hear a sound that is still on trial (tryout.ts). Nothing is saved */ if (new URLSearchParams(location.search).has('try')) {
+    api.story.noSave();
+    api.setTime(10);
+    api.teleport(-13.9, -26, 0.66 + Math.PI);
+  }
   /* ?skip&kitten: in the hall, three pictures on the wall, to try the kitten. Nothing is saved */ if (
     new URLSearchParams(location.search).has('kitten')
   ) {
