@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sauropod: listening page</title>
+<link rel="icon" href="data:," />
+<style>
+  body { margin: 0; background: #fbf6e7; color: #1b181d; font: 16px/1.45 Georgia, serif }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 90px }
+  h1 { font-size: 28px; margin: 0 0 4px } h2 { font-size: 20px; margin: 34px 0 4px; border-bottom: 2px solid #1b181d; display: inline-block }
+  p { margin: 6px 0 12px; max-width: 70ch }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px }
+  button { font: inherit; text-align: left; padding: 9px 13px; border: 1.5px solid #1b181d; border-radius: 9px 12px 8px 13px; background: #fffdf5; color: inherit; cursor: pointer }
+  button small { display: block; color: #5b545a } button[aria-pressed='true'], button.lit { background: #e8b04a }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #f3ecd6; border-top: 1.5px solid #1b181d; padding: 8px 20px; font-size: 14px; display: flex; gap: 14px; align-items: center }
+  #meter { width: 150px; height: 9px; background: #ddd3b6 } #meter i { display: block; height: 100%; width: 0; background: #1b181d } #now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+</style>
+<main></main>
+<footer><div id="meter"><i></i></div><span id="now">Press a button.</span></footer>
+<script type="module" src="/src/dev/listen.ts"></script>
+</html>

@@ -3,7 +3,8 @@ import { Rng } from './core/rng';
 import { loading } from './core/loading';
 import { loadModel } from './core/model';
 import { inSlices } from './core/work';
-import { Bus, NoopAudio } from './core/events';
+import { Bus } from './core/events';
+import { Sound } from './audio/audio';
 import { Input, type Intent } from './core/input';
 import { onSetting, settings } from './core/settings';
 import { Pipeline } from './render/pipeline';
@@ -22,6 +23,7 @@ const t0 = performance.now(),
   params = new URLSearchParams(location.search);
 export class Game {
   readonly bus = new Bus();
+  readonly sound = new Sound(this.bus);
   readonly r: THREE.WebGLRenderer;
   readonly pipe: Pipeline;
   readonly rig = new Rig();
@@ -56,7 +58,6 @@ export class Game {
     });
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.input = new Input(canvas);
-    new NoopAudio(this.bus);
     this.fit(false);
     this.pipe = new Pipeline(this.r);
     addEventListener('resize', () => this.fit(true));
@@ -215,6 +216,7 @@ export class Game {
           this.adapt(ms);
         }
       }
+      this.sound.frame(Math.min(ms / 1000, 0.5), { x: this.hero.pos.x, z: this.hero.pos.z, yaw: this.rig.yaw, clock: this.clock, still: this.session.paused });
       this.onFrame?.(ms);
     };
     requestAnimationFrame(loop);

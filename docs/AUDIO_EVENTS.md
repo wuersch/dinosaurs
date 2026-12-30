@@ -1,5 +1,5 @@
 # Events for audio
-Emitted on one bus (`src/core/events.ts`), consumed by a no-op audio service.
+Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is planned, is in `SOUND.md`; today `footstep`, `camp.drum` and `critter.flee`. The ground under a foot is worked out for the ear alone in `src/audio/ground.ts`: `surface` is what people go by.
 
 | Event | Payload | When |
 |---|---|---|

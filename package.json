@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "map": "node tools/atlas.mjs",
-    "walk": "node tools/walk.mjs"
+    "walk": "node tools/walk.mjs",
+    "listen": "node tools/listen.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

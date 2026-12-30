@@ -1,4 +1,4 @@
-/** Semantic gameplay events. Keep docs/AUDIO_EVENTS.md in step with this map. */
+/** Semantic gameplay events. Keep docs/AUDIO_EVENTS.md in step with this map. What is heard of them is in src/audio. */
 export interface GameEvents {
   footstep: { surface: 'earth' | 'water'; weight: number; x: number; z: number };
   'foliage.rustle': { strength: number; x: number; z: number };
@@ -57,12 +57,5 @@ export class Bus {
   emit<K extends keyof GameEvents>(k: K, e: GameEvents[K]) {
     this.counts[k] = (this.counts[k] ?? 0) + 1;
     this.m.get(k)?.forEach((f) => (f as Fn<K>)(e));
-  }
-}
-/** Ships silent: subscribed to everything, plays nothing. */
-export class NoopAudio {
-  constructor(bus: Bus) {
-    bus.on('footstep', () => {});
-    bus.on('foliage.rustle', () => {});
   }
 }

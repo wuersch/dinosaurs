@@ -55,7 +55,7 @@ export class Front {
       this.wipe = this.at === 'ask' && id === 'over';
       this.still = false;
     };
-    this.menu.onChoose = (id, n) => change(id === 'aa' ? { aa: AA[n]! } : { hints: n === 0 });
+    this.menu.onChoose = (id, n) => change(id === 'aa' ? { aa: AA[n]! } : id === 'sound' ? { sound: n === 0 } : id === 'volume' ? { volume: n as 0 | 1 | 2 } : { hints: n === 0 });
     this.menu.onBack = () => (this.at !== 'menu' ? this.back() : this.title || this.pick('go'));
     /* it is to be seen at once, also behind the menu, and what pops up on the picture takes a moment to be there */ onSetting(() => {
       this.still = false;
@@ -146,6 +146,13 @@ export class Front {
         head: 'Settings',
         groups: [
           { head: 'Graphics', choices: [{ id: 'aa', text: 'Antialiasing', options: AA.map((n) => `${n}x`), at: AA.indexOf(settings.aa) }] },
+          {
+            head: 'Sound',
+            choices: [
+              { id: 'sound', text: 'Sound', options: ['On', 'Off'], at: settings.sound ? 0 : 1 },
+              { id: 'volume', text: 'Volume', options: ['Low', 'Medium', 'High'], at: settings.volume },
+            ],
+          },
           { head: 'Gameplay', choices: [{ id: 'hints', text: 'Hints', options: ['Show', 'Hide'], at: settings.hints ? 0 : 1 }] },
         ],
         entries: BACK,
