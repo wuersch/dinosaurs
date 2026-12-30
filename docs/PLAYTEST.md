@@ -6,7 +6,7 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 |---|---|---|
 | 1 | Egg dropped with the neck up, no hatching | built, `ddf3c74` |
 | 2 | Croc cages: nobody knew what to do | built, `ddf3c74` |
-| 3 | The sneak symbol is confusing | **open**, a matter of look |
+| 3 | The sneak symbol is confusing | built, 2026-12-30: him standing, C, him sneaking (Michael's choice of three) |
 | 4 | The friend is blocked by the sauropod | built, `ddf3c74` |
 | 5 | Bread lost at the drum, save stuck | built, `ddf3c74` |
 | 6 | The drum snaps back when he walks off with it | built, `ddf3c74` |
@@ -20,7 +20,7 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 | + | Hints and the page Controls show the device used last | built, `41780ee`; Michael approved the drawings |
 
 ## Tested
-With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). Before that:
+With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). With the sneak symbol: `check`, `hints`, `touch`. Before that:
 
 On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`.
 
@@ -28,9 +28,8 @@ On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the sa
 - `menu --only=title` failed once on 2026-12-29 and passed every time after. Suspected, not proven: the test's browser saw Michael's real pad while he played. Since then `tools/lib.mjs` hides real pads from the tools.
 - Michael's screenshots of that day are from Safari; the tools run in Chrome only.
 
-## Next: sneak symbol and egg (3, 9)
+## Next: the egg (9)
 Look: two or three variants that differ in kind on one view, then Michael chooses.
-- **Sneak symbol.** The hint `sneak` in `Jungle.hint`: C, plus, mouse or hand, down, shut eye. The hand with the finger is the touch version of the mouse. C alone sneaks. Proposed: C and a sneaking sauropod, without hand or mouse. With a gamepad `Page.hint` turns the keys into its buttons (`ON_PAD` in `src/ui/icons.ts`): C becomes the pushed stick with L3 next to it, so the variants have to be shown for both. L3 stands next to the stick, not on it (Michael).
 - **Egg.** Small and brown on sand, and his own head can hide it. With hints hidden the mother's bubble shows three ticks and never the egg (`croc` bubble in `Swamp.draw`). Proposed: her bubble changes to egg and heart, and she nudges it now and then. A glow was Michael's first idea; the art bible keeps soft light for fireflies and glowcaps, so a drawn sign would fit better.
 
 ## Settled by Michael, 2026-12-29

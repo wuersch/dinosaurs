@@ -46,6 +46,17 @@ export class Pen2 {
     this.c.fillStyle = col;
     this.c.fill(new Path2D(d));
   }
+  /** an edge of bare paper round it, for what may lie on something of its own colour */ edge(d: string) {
+    const c = this.c,
+      p = new Path2D(d);
+    c.save();
+    c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = c.fillStyle = '#fbf6e8';
+    c.lineWidth = 15;
+    c.stroke(p);
+    c.fill(p);
+    c.restore();
+  }
   dot(x: number, y: number, r: number, col = '#1b181d') {
     this.c.fillStyle = col;
     this.c.beginPath();
@@ -74,7 +85,9 @@ const cap =
 const EGG = 'M50 10Q80 18 80 56Q78 90 50 90Q22 90 20 56Q20 18 50 10Z';
 const DRUM = 'M24 30Q50 18 76 30L70 80Q50 90 30 80Z',
   HERO =
-    'M8 70Q18 66 26 58Q34 46 50 46Q56 42 58 30Q60 14 74 14Q82 14 84 22L92 26Q92 33 82 33Q74 34 72 48Q72 62 68 66L68 84L58 84L57 70L42 70L41 84L31 84L30 68Q18 74 8 70Z';
+    'M8 70Q18 66 26 58Q34 46 50 46Q56 42 58 30Q60 14 74 14Q82 14 84 22L92 26Q92 33 82 33Q74 34 72 48Q72 62 68 66L68 84L58 84L57 70L42 70L41 84L31 84L30 68Q18 74 8 70Z',
+  /* knees bent, the neck no higher than his back */ LOW =
+    'M2 64Q13 64 21 53Q32 39 48 43Q60 48 72 46Q78 37 89 40Q93 41 93 45L98 49Q96 56 85 55Q76 57 70 60Q67 64 62 66L76 70L77 80L64 80L62 76L52 71L41 70L32 75L36 86L23 86L18 74L24 65Q12 70 2 64Z';
 export const ICONS = {
   fruit: (g) => {
     g.wash('#e07a35', 'M50 34Q82 26 82 58Q80 88 50 88Q20 88 18 58Q18 26 50 34Z');
@@ -408,6 +421,18 @@ export const ICONS = {
     g.wash('#d9482b', 'M50 74Q60 74 60 84Q60 93 50 93Q41 93 41 84Q41 74 50 74Z');
     g.ink('M50 74Q60 74 60 84Q60 93 50 93Q41 93 41 84Q41 74 50 74Z', 4);
   },
+  /* he as he stands, and as he sneaks: the key C turns one into the other (user, 2026-12-30) */ upright: (g) => {
+    g.edge(HERO);
+    g.wash('#b0677c', HERO);
+    g.ink(HERO, 4);
+  },
+  sneak: (g) => {
+    g.edge(LOW);
+    g.wash('#b0677c', LOW);
+    g.ink(LOW, 4);
+    g.dot(86, 46, 2.6);
+    g.ink('M18 94L40 94M60 89L80 89', 3);
+  },
   eyeOpen: (g) => {
     g.wash('#f3e9cf', 'M6 52Q50 8 94 52Q50 92 6 52Z');
     g.ink('M6 52Q50 8 94 52Q50 92 6 52Z');
@@ -599,6 +624,8 @@ export type Icon =
   | 'down'
   | 'ask'
   | 'bang'
+  | 'upright'
+  | 'sneak'
   | 'eyeOpen'
   | 'eyeShut'
   | 'eyeHalf'

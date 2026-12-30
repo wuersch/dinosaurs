@@ -1633,7 +1633,7 @@ export class Jungle implements Region {
         true,
       );
     if (!this.s.knows('sneak') && this.s.knows('act') && this.watch && !this.s.chased)
-      pg.hint('sneak', mid, ['keyC', 'plus', g.input.touch ? 'hand' : 'mouse', 'down', 'eyeShut'], dt, 74);
+      /* below his feet, not across them */ pg.hint('sneak', mid, ['upright', 'keyC', 'sneak'], dt, 122);
     if (this.s.grab?.by && !S.rope && this.s.grab.l.kind === 'drum')
       pg.hint(
         'lift',

@@ -23,7 +23,7 @@ const all = [];
         pg.log = [];
         const icon = P.icon;
         pg.icon = function (n, x, y, z, a, r) {
-          if (/^key|clock|sleep|chew|eyeShut/.test(n)) this.log.push({ n, x, y, z });
+          if (/^key|clock|sleep|chew|eyeShut|upright|sneak/.test(n)) this.log.push({ n, x, y, z });
           return icon.call(this, n, x, y, z, a, r);
         };
       }
@@ -55,7 +55,7 @@ const all = [];
         } else {
           pg.wasd(p, dt);
           if (kind === 'eat') pg.hint('eat', p, ['keyF', 'chew'], dt, 70, 0.6);
-          pg.hint('sneak', p, ['keyC', 'eyeShut'], dt, 74);
+          pg.hint('sneak', p, ['upright', 'keyC', 'sneak'], dt, 122);
           if (kind === 'run') pg.hint('run', p, ['keyShift'], dt, 74, 0, true);
         }
       }
