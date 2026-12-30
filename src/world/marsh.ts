@@ -13,8 +13,8 @@ export const CROC = at(0.6, -11.6),
   GALLERY = at(17.0, -1.6);
 export const TRAPS = [at(-7.2, 10.4), at(5.4, 0.6), at(9.2, -6.0)];
 export const PADS = [at(-13.0, -9.0), at(-11.5, -9.9), at(-9.6, -10.0), at(-8.1, -9.0)];
-/** where the croc mother puts the egg once her three are back */
-export const EGG = at(-1.0, -8.9),
+/** where the croc mother puts the egg once her three are back: before her right paw, so that she can push it */
+export const EGG = at(-0.55, -8.8),
   /** where it peeps out from under her as long as it is hers */ BROODED = at(-0.2, -10.25);
 /** the round of the raft; every leg stays in deep water */
 export const ROUND = [

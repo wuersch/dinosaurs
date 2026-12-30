@@ -12,7 +12,7 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 | 6 | The drum snaps back when he walks off with it | built, `ddf3c74` |
 | 7 | He sinks in at the ledge | built, 2026-12-30 |
 | 8 | A skeleton stands in a boulder | built, 2026-12-30 |
-| 9 | The egg at the crocodile is overlooked | **open**, a matter of look |
+| 9 | The egg at the crocodile is overlooked | built, 2026-12-30: she pushes it towards him with her paw; with the hints shown also a bubble (Michael's choice of three) |
 | 10 | Food dropped in the nest cannot be picked up, he naps instead (Michael) | built, `727259a` |
 | 11 | Raft, crocodile and traps stand in the nest after opening the game again (Michael) | built, `79081c8` |
 | + | Controller in the menu | built, `892c885` |
@@ -20,17 +20,13 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 | + | Hints and the page Controls show the device used last | built, `41780ee`; Michael approved the drawings |
 
 ## Tested
-With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). With the sneak symbol: `check`, `hints`, `touch`. Before that:
+With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). With the sneak symbol: `check`, `hints`, `touch`. With the egg: `check`, `story`, `swamp` and `slice` (whole game, COMPLETE; caught once, in the camp with the bread). Before that:
 
 On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`.
 
 - Hints and page switching between a real pad and the mouse: checked by Michael, 2026-12-30.
 - `menu --only=title` failed once on 2026-12-29 and passed every time after. Suspected, not proven: the test's browser saw Michael's real pad while he played. Since then `tools/lib.mjs` hides real pads from the tools.
 - Michael's screenshots of that day are from Safari; the tools run in Chrome only.
-
-## Next: the egg (9)
-Look: two or three variants that differ in kind on one view, then Michael chooses.
-- **Egg.** Small and brown on sand, and his own head can hide it. With hints hidden the mother's bubble shows three ticks and never the egg (`croc` bubble in `Swamp.draw`). Proposed: her bubble changes to egg and heart, and she nudges it now and then. A glow was Michael's first idea; the art bible keeps soft light for fireflies and glowcaps, so a drawn sign would fit better.
 
 ## Settled by Michael, 2026-12-29
 - With his neck up F puts nothing down, anywhere, also where nobody wants the thing.

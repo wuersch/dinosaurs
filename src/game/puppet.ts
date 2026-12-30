@@ -499,7 +499,7 @@ export class Puppet {
     this.apply(dt, x, y, z, yaw, o, P, G, rate);
   }
   /** The croc mother: nearly nothing moves, and it is a great deal when it does. sing 0..1 opens her mouth as far as it goes. */
-  croc(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number) {
+  croc(dt: number, x: number, y: number, z: number, yaw: number, act: string, sing: number, look: number, /** 0..1: her paw is out to the side */ push = 0) {
     const { t, c } = this.timing(act, dt, 0, 1),
       S = Math.sin,
       P: Record<string, E3> = {},
@@ -508,12 +508,12 @@ export class Puppet {
       joy = act === 'joy' ? Math.abs(S(t * 5)) : 0;
     /* the chin stays where it is, everything above it goes up */ P.head = [
       (act === 'sad' ? 0.03 * S(c * 0.7) : -0.04) - 0.52 * sing - 0.16 * joy,
-      look * 0.16,
+      look * 0.16 - 0.34 * push,
       act === 'joy' ? 0.1 * S(t * 5) : 0,
     ];
     P.throat = [0.02 * br + 0.56 * sing + 0.2 * joy + 0.02 * sing * S(c * 40), 0, 0];
     P.arm_L = [-0.5 * joy, 0, 0.12 * joy];
-    P.arm_R = [-0.5 * joy, 0, -0.12 * joy];
+    P.arm_R = [-0.5 * joy - 0.25 * push, -0.7 * push, -0.12 * joy];
     P.eyes_L = P.eyes_R = [0, look * 0.28, 0];
     const blink = S(c * 0.55) > 0.985 ? 1 : 0,
       lids = act === 'sad' ? 0.22 : act === 'joy' ? 0.8 : 0.42;

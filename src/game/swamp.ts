@@ -537,6 +537,29 @@ export class Swamp implements Region {
   /** nothing else going on that he should attend to */ private get quiet() {
     return !this.s.chased && !this.s.busy && !this.s.gray;
   }
+  /** seconds into her pushing the egg towards him; from 2.8 on it lies still */ private pushT = 9;
+  /** how far her paw and the egg are out, 0..1: the paw first, and the egg rocks back by itself */ private get push() {
+    const t = this.pushT;
+    return {
+      paw: smooth(0, 0.45, t) * (1 - smooth(1.0, 1.7, t)),
+      egg: smooth(0.2, 0.75, t) * (1 - smooth(1.2, 2.2, t)) - 0.12 * Math.sin((t - 2.2) * 10) * smooth(2.1, 2.2, t) * (1 - smooth(2.2, 2.8, t)),
+    };
+  }
+  /** Nobody has to be told what to do with it: now and then she pushes it towards him, until his mouth is there (user, 2026-12-30) */
+  private nudge(dt: number) {
+    const h = this.s.g.hero,
+      l = this.s.thing('stone').p;
+    this.pushT += dt;
+    if (
+      this.pushT > 5.5 &&
+      this.eggT > 3.5 &&
+      this.eggFree &&
+      this.eggHere &&
+      Math.hypot(h.pos.x - CROC.x, h.pos.z - CROC.z) < 14 &&
+      Math.hypot(h.headPos.x - l.x, h.headPos.z - l.z) > 1.8
+    )
+      this.pushT = 0;
+  }
   /** the egg is still with the croc mother */ private get eggHere() {
     return this.s.thing('stone').at === 'place';
   }
@@ -570,9 +593,10 @@ export class Swamp implements Region {
   private layEgg(p: THREE.Vector3) {
     const k = smooth(0.8, 2, this.eggT),
       { x, z } = BROODED;
-    p.set(x + (EGG.x - x) * k, 0, z + (EGG.z - z) * k);
+    const out = this.push.egg;
+    p.set(x + (EGG.x - x) * k - 0.7 * out, 0, z + (EGG.z - z) * k + 0.4 * out);
     p.y = Math.max(heightAt(p.x, p.z), SWAMP.level - 0.16) + 0.26 + 0.12 * Math.abs(Math.sin(k * 9)) * (1 - k);
-    return k * 7;
+    return k * 7 + 1.6 * out;
   }
   get watched() {
     return this.inside > 0.5 && !this.man.blind && this.man.dist(this.s.g.hero.pos.x, this.s.g.hero.pos.z) < 17;
@@ -631,6 +655,7 @@ export class Swamp implements Region {
   // ---------------------------------------------------------------- every frame
   update(dt: number, it: Intent) {
     const egg = this.s.thing('stone');
+    this.nudge(dt);
     if (egg.at === 'place') egg.yaw = this.layEgg(egg.p);
     this.live(dt, it, this.s.taken);
     this.frogs(dt);
@@ -1304,6 +1329,7 @@ export class Swamp implements Region {
         this.joy > 0 || this.cheer > 0 ? 'joy' : S.pups.every((t) => t === 2) ? 'calm' : 'sad',
         this.sing,
         clamp(Math.atan2(p.x - CROC.x, p.z - CROC.z + 0.01) - 0.62, -1, 1) * (td < 14 ? 1 : 0.2),
+        this.eggHere ? this.push.paw : 0,
       );
     TRAPS.forEach((q, i) => {
       const s = seen(q.x, q.z),
@@ -1540,7 +1566,7 @@ export class Swamp implements Region {
     if (td < 11) {
       const n = S.pups.filter((t) => t === 2).length,
         egg = this.eggHere;
-      /* what she wants, a tick for each that is back, and what it is worth */ if (n < 3 || egg)
+      /* what she wants, a tick for each that is back, and what it is worth */ if (n < 3)
         pg.bubble(
           'croc' + n,
           tt,
@@ -1552,6 +1578,8 @@ export class Swamp implements Region {
           false,
           52,
         );
+      /* and then that it is for him: with the hints shown in a picture, else only by her paw */ else if (this.s.hints && egg && this.eggFree)
+        pg.bubble('crocegg', tt, ['stone', 'arrow', 'me'], dt, false, 52);
       else if (this.joy > 0) pg.mark('crocj', tt, 'heart', dt, 1, 66);
     }
     // where to, at the margin
