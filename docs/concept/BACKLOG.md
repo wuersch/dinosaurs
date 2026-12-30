@@ -1,6 +1,6 @@
 # Backlog: Sauropod
 
-Status: 29 December 2026. Ideas and open work, collected from the chats. Items marked *(Claude)* are suggestions, not decisions.
+Status: 30 December 2026. Ideas and open work, collected from the chats. Items marked *(Claude)* are suggestions, not decisions.
 
 ## Done since the last version
 
@@ -17,7 +17,7 @@ Status: 29 December 2026. Ideas and open work, collected from the chats. Items m
 2. **Controls.** The current approach feels a bit clunky, which fits a sauropod. He is thinking of a World of Warcraft style all the same: mouse-look and mouse-steering, so the character can be aimed in a direction with the mouse.
 3. *(done)* **A game screen.** Start and restart instead of save-game management (keep it simple), settings (anti-aliasing 2x or 4x, difficulty and hints), the controls shown for viewing only, credits. With it, a loading bar at the beginning.
 4. *(begun)* **Sound.** What is there and what is planned: `../SOUND.md`.
-5. **A Monet or impressionism shader.** Only as an addition; the current look stays the default. Michael runs a test on a separate branch.
+5. *(settled)* A Monet or impressionism shader: tried on 30 December, not pursued. The trial and its assessment (`docs/IMPRESSIONISM.md`) are on the local branch `impressionism`.
 6. *(settled)* The cat stays as it is.
 7. *(done)* The bats go.
 
@@ -25,7 +25,6 @@ Status: 29 December 2026. Ideas and open work, collected from the chats. Items m
 
 - **Controls:** the largest item, with two things to settle first. The mouse is the neck today, which is the game's signature. And the camera looks north everywhere, with the world staged for that (the mountain's front, the cliff edges, roofs that lift off). Mouse-look in the World of Warcraft sense turns the camera. A version that fits both: the free cursor stays the neck, and holding the right button steers the body. Whether the camera may turn is the real decision. Try it as a spike with two variants in the gray room before deciding. The iPad with touch for the neck has to keep working.
 - **Sound:** the story is about a drum that keeps him awake, and the game is silent. A drum that gets louder towards the camp and stops at the end would carry the story more than any visual addition. `docs/AUDIO_EVENTS.md` exists, and footsteps already report their surface. Open: where the sounds come from, synthesized or licensed.
-- **Monet shader:** the riskiest for the look. The identity is ink lines with watercolour washes, and an impressionist filter works against the lines. If at all, as a spike with variants on one view, or as an optional mode in the settings.
 
 ## Parked earlier
 
@@ -49,4 +48,3 @@ Status: 29 December 2026. Ideas and open work, collected from the chats. Items m
 2. Controls spike, two variants, Michael decides
 3. Sound
 4. Volcano on the horizon, stump
-5. Monet shader: Michael's test on a separate branch, any time, since it doesn't touch `dev`
