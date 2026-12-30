@@ -1,7 +1,5 @@
 # Sauropod
-![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=code)
-![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=cocomo)
-![LOC](https://sloc.xyz/github/wuersch/dinosaurs?category=effort)
+![Lines of code](https://img.shields.io/badge/TypeScript-25k_lines-3178C6?logo=typescript&logoColor=fff)
 
 [![Claude](https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=fff)](#)
 
