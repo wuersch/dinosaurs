@@ -7,9 +7,9 @@ const made = await build({
   configFile: false,
   logLevel: 'error',
   publicDir: false,
-  build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('../src/audio/offline.ts', import.meta.url)), formats: ['es'] } },
+  build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('../src/audio/dsp.ts', import.meta.url)), formats: ['es'] } },
 });
-export const { SOUNDS, NAMES, render, RATE, loudness, filter } = await import('data:text/javascript;base64,' + Buffer.from([made].flat()[0].output[0].code).toString('base64'));
+export const { RATE, loudness, filter } = await import('data:text/javascript;base64,' + Buffer.from([made].flat()[0].output[0].code).toString('base64'));
 export const db = (v) => 20 * Math.log10(v + 1e-9);
 const turns = new Map();
 /** size of every frequency in one window of n samples */

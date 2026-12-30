@@ -1,92 +1,129 @@
 # Sound
 
-**State:** step 1 of 2 is built: the instruments, the listening page, his feet on every ground, the nest by day and by night, and the drum as it is heard there. The rest is the plan at the end, and waits for Michael's answer. `npm run listen` opens the listening page.
+**State, 2026-12-30:** the made-up sounds of step 1 are gone (they stand in git, commit `59a3c95`): they sounded artificial or noisy, and there were far too many. In their place come **a few real recordings, played sparingly**. Three candidates for each are on the listening page (`npm run listen`) and wait for Michael's choice. Until then the game is silent.
 
-## The idea
-No music. A big, gentle animal in a small world that goes about its business, and far away somebody drums. The drum is the only sound with a beat, and the only one that never rests as long as it hangs there: soft at the nest, every five seconds, just often enough that one waits for the next. When it is gone, the quiet should be the reward. Everything else comes in short turns with long rests.
+## Rules
+- Recordings from freesound.org under **CC0** only, and nothing that is made of a sound with another licence, even if its own page says CC0.
+- Previews are for judging. They stay in `captures/`, which git ignores.
+- Michael downloads what ships from the website into **`sounds/`**, under the name it comes with: it begins with the sound's number and its author. Git ignores the folder. The game's own small files go to `public/sound/`, apart from `public/assets/`, which is under the artwork's licence.
+- Before a file goes in, it is matched to its sound by the number and the licence is asked again. Not CC0, or no match: it stays out.
+- No sound beyond the ten entries below without Michael's word.
 
-- **His step has weight, but no boom.** He puts down seven feet a second when he walks. If all were alike he would patter, so one in each round carries his weight, one a part of it, two are only just heard.
-- **Those who live there notice him.** A cricket or a bird close by falls silent at a heavy step and takes a few seconds to dare again. Sneaking does not disturb them, just as the birds judge him by his speed.
-- **The page is paper.** Where the painted land ends, his feet crackle on the bare sheet.
+## Ledger
+One entry for every sound file in the game. **None yet.**
 
-## Where the sounds come from
-**None is a recording.** The game works every sound out itself, from noise and tones (`src/audio/sounds.ts`). So there is nothing to download, no foreign licence, and every take is a new one: once it has been heard the next is made, in a worker beside the game. Nothing loops, the wind neither: it is pieces of 11 and 13 seconds, each played once, that run into each other.
+| File in the game | Number | Title, page | Author | Licence, as freesound reports it | Checked | Original file | Changed |
+|---|---|---|---|---|---|---|---|
 
-Source of all of them: made for this game by Claude, in this repository. Licence: MIT like the rest of the code (`LICENSE`). Third-party sounds: none.
+## Candidates
+Licence of each asked at freesound on 2026-12-30.
 
-| Sound | What it is | When |
+**His footstep on soft ground**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 521587 | [Hiking Boot Footsteps on Grass](https://freesound.org/people/Fission9/sounds/521587/) | Fission9 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 4.4 s |
+| 584891 | [big log on dirt throwing.wav](https://freesound.org/people/KrystianPawlowski/sounds/584891/) | KrystianPawlowski | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 14.8 s |
+| 75263 | [HeavyFootStompsInForest.wav](https://freesound.org/people/GaryBran/sounds/75263/) | GaryBran | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 40 s |
+
+**His footstep on stone**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 521590 | [Hiking Boot Footsteps on Stone](https://freesound.org/people/Fission9/sounds/521590/) | Fission9 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 3.5 s |
+| 669719 | [heavy thumps on stone.wav](https://freesound.org/people/vestibule-door/sounds/669719/) | vestibule-door | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 7.1 s |
+| 369981 | [Stone dropping to ground_northern87](https://freesound.org/people/northern87/sounds/369981/) | northern87 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 27.1 s |
+
+**His footstep in water**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 342932 | [Wading in Shallow Water.wav](https://freesound.org/people/ryansitz/sounds/342932/) | ryansitz | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 26.4 s |
+| 861370 | [Splashing Stomps Impacts Shallow Water](https://freesound.org/people/ChristopherJngs/sounds/861370/) | ChristopherJngs | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 20 s |
+| 490951 | [Footsteps_Walk.wav](https://freesound.org/people/Nox_Sound/sounds/490951/) | Nox_Sound | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 34.8 s |
+
+**Rustling through plants**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 559082 | [Foley_Movement_High_Grass_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/559082/) | Nox_Sound | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 14.3 s |
+| 106114 | [bushmovement.wav](https://freesound.org/people/j1987/sounds/106114/) | j1987 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2.9 s |
+| 770112 | [Plants or ferns - Manipulation & Hit](https://freesound.org/people/Vrymaa/sounds/770112/) | Vrymaa | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 24.7 s |
+
+**The jungle by day**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 586171 | [ANMLBird_BR Serrinha do alambari calm atmosphere with turtledove and crickets_Melia Roger_ORTF Schoeps.wav](https://freesound.org/people/MeliaRoger/sounds/586171/) | MeliaRoger | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 170.9 s |
+| 177650 | [Thailand jungle calm morning with birds and crickets echo natural.flac](https://freesound.org/people/kyles/sounds/177650/) | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 55.7 s |
+| 517485 | [SimSon_Hawaii2017_06.wav](https://freesound.org/people/simonlgr/sounds/517485/) | simonlgr | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 179.4 s |
+
+**The jungle by night**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 450537 | [Amazon jungle night crickets awesome loop.flac](https://freesound.org/people/kyles/sounds/450537/) | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 229.3 s |
+| 475376 | [night_forest_owl.WAV](https://freesound.org/people/thom_cookes/sounds/475376/) | thom_cookes | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 68.4 s |
+| 670327 | [Forest clearing atmosphere at night with cricket, bird, distant frog, insect, recorded in Amazon rainforest](https://freesound.org/people/felix.blume/sounds/670327/) | felix.blume | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 177.1 s |
+
+**Frogs in the swamp**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 397568 | [Frog Croak Ambient](https://freesound.org/people/Sojan/sounds/397568/) | Sojan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 54.2 s |
+| 479833 | [R28-18-Single Frog Chirps.wav](https://freesound.org/people/craigsmith/sounds/479833/) | craigsmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 14.1 s |
+| 633207 | [frogs](https://freesound.org/people/suoguolh/sounds/633207/) | suoguolh | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 42.6 s |
+
+**A "hey" from a caveman**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 557375 | [Voice_Man_hey_calling_far_away_shout.wav](https://freesound.org/people/ValentinPetiteau/sounds/557375/) | ValentinPetiteau | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 16.8 s |
+| 843442 | [BHD-Hey](https://freesound.org/people/balloonhead/sounds/843442/) | balloonhead | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 9.8 s |
+| 697500 | [ugh.wav](https://freesound.org/people/kanyonwyvern/sounds/697500/) | kanyonwyvern | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1.2 s |
+
+**A rumble from the volcano**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 176589 | [YasurVolcanoe-Vanuatu-TannaIsland-SmallEruption.wav](https://freesound.org/people/Hendrik/sounds/176589/) | Hendrik | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 109.8 s |
+| 581122 | [Distant Thunder 1](https://freesound.org/people/Fission9/sounds/581122/) | Fission9 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 35.1 s |
+| 870683 | [Earthquake Rumble, Low Frequency](https://freesound.org/people/CHallSmith/sounds/870683/) | CHallSmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 121.4 s |
+
+**The drum**
+
+| Number | Title, page | Author | Licence | Length |
+|---|---|---|---|---|
+| 521586 | [bodhran hits.wav](https://freesound.org/people/Teh_Bucket/sounds/521586/) | Teh_Bucket | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 34.8 s |
+| 659911 | [Djembe Bass.wav](https://freesound.org/people/PanPiper5/sounds/659911/) | PanPiper5 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1.1 s |
+| 44572 | [zaboomba.aif](https://freesound.org/people/uiop/sounds/44572/) | uiop | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 23.8 s |
+
+**Thrown out, so that nobody picks them again:** 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
+
+## Plan for step 2
+| Sound | Where and when | How often |
 |---|---|---|
-| `step.earth` | trodden earth | the camp, the people's road |
-| `step.grass` | grass of a clearing | the nest's clearing, the lanes, the lawn at the caves |
-| `step.leaves` | undergrowth, fallen leaves | off the ways |
-| `step.twigs` | twigs that tick and snap | in the nest |
-| `step.stone` | bare rock, a little sand | foot of the mountain, the way to the caves |
-| `step.hall` | the same, and the hall gives it back | hall, passage, tunnel |
-| `step.crust` | crumbly, hollow underneath | the warm ground |
-| `step.mud` | squelches, and lets go with a smack | the way into the swamp, its hummocks |
-| `step.water` | a splash and drops | pond, stream, shallows, warm pools |
-| `step.deep` | a leg pushing through water | deeper than 0.6 m |
-| `step.paper` | a sheet that crackles | where the page ends |
-| `air.breeze` | low wind | nest, all day |
-| `air.leaves` | leaves in the trees, single ones too | nest, half as much at night |
-| `bird.tit` | two notes, over and over | nest, by day, less at noon; a second one answers from further off |
-| `bird.chirp` | one to three chirps | nest, by day, from the ground |
-| `bird.evening` | round whistles, a twitter at the end | nest, 17.2 to 20.8, and before sunrise |
-| `bird.wings` | a bird takes off | event `critter.flee` |
-| `cricket` | four of them, each with its own pitch and pace | nest, from 18.7 to 5.2 |
-| `owl` | a good way off in the west | nest, from 20.8 to 4.6, once or twice a minute at most |
-| `bee` | a fat one goes by | nest, 9 to 18.3, rarely |
-| `plip` | something small in the pond | nest, rarely |
-| `drum` | one beat, and the mountain gives it back | event `camp.drum`, heard everywhere |
+| Footstep, soft, stone, water | under him, by the ground he is on | a few heavy steps, not every foot; sneaking nearly silent |
+| Rustling | `foliage.rustle`, only when he really pushes through | one stroke, then a rest |
+| Jungle, day and night | a quiet bed out of doors, one fades into the other at dusk and dawn; nothing in the caves | the bed goes on softly, single calls are rare |
+| Frogs | swamp and ponds, `frog.croak` | rare; more at night |
+| "Hey" | `caveman.alarm`, from where he stands | once for each alarm, never two at once |
+| Rumble | from the volcano, louder on the warm ground | every few minutes |
+| Drum | `camp.drum`, camp and night; at the nest barely there, by day only near the camp | some beats, then a long rest, though the chief's arm goes on |
 
 ## How it works
-- `sounds.ts` the sounds, `dsp.ts` what they are made with, `ground.ts` what he walks on, `places.ts` what lives where and when, `audio.ts` plays it, `worker.ts` works it out.
+- `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.
 - The sound only listens, to the bus and to where he is. It sends no event, so the stored trace is the same with it and without.
 - **Ears** are beside him, with the camera's left and right. Twice as far is 6 dB softer, and duller.
-- **Loudness** is set for each sound in LUFS at a given distance (`level`, `near`) and every take is brought to it.
-- **The first touch** of a key, the mouse or the screen wakes the sound; before that nothing exists. It comes up over about two seconds. Off lets go of the sound card. In a hidden tab it is asleep.
-- **Without a sound**, because the browser has none, never allows it or can't start the worker, the game is silent, as it was before.
+- **The first touch** of a key, the mouse or the screen wakes the sound, and only then are the files fetched: the start of the game does not wait for them. It comes up over about two seconds. In a hidden tab it is asleep.
+- **Without a sound**, because the browser has none, never allows it or a file is missing, the game is silent.
 - On an iPad the sound obeys the mute switch, as games there do.
 - **Settings:** on or off, and low, medium, high. Behind the menu the world is further away.
 
 ## Instruments
 | Tool | What it judges |
 |---|---|
-| `hear` | Every sound by itself, no browser needed to make it: pitch, length, attack, rhythm, loudness, clicks, what a small speaker leaves of it, whether two takes are alike and grounds can be told apart. The limits were written down before the first measurement. Spectrograms in `captures/sounds.png` |
-| `ear` | Two networks trained on real recordings say what they hear, one freely, one from 32 sentences with ten decoys. They live in `captures/ear`, not in the repo |
-| `places` | Records the nest at four hours and measures the mix: peaks, start, calm and lively moments, whether anything comes back |
-| `sound` | The running game with real keys: the right ground under his feet with a photo of each, left and right, near and far, day and night, menu, off, blocked. `captures/sound.log` says what played when and where. `HEADLESS= node tools/sound.mjs --only=cost` measures the frame |
-| `listen` | Opens the listening page for Michael |
-
-## Plan for step 2
-**Places.** Each fades into the next over 10 to 20 m, like the nest does now.
-
-| Place | By day | At night |
-|---|---|---|
-| Forest and ways | the nest's wind, fewer birds and further away, a branch that creaks | wind, single crickets, the owl nearer |
-| Camp | fire, a murmur of voices without words, a knock on wood; the drum close | fire, snoring, the drum |
-| Granny's glade | her pot simmers, she hums two or three notes, never a tune | embers |
-| Swamp | a low hum of insects, frogs one by one, water at the trunks, bubbles | the frogs' choir, crickets, bubbles where the wisps are |
-| Stream and fall | water by its slope: a trickle, a gurgle, the fall; heard before it is seen | the same |
-| Caves | drops with an echo, the fire, wind in the mouth of the cave | the same, whatever the hour |
-| Warm ground | hiss of steam, mud that plops, the volcano's rumble from time to time | the same, fewer insects |
-| End of the page | the wind gets thin, and stops | the same |
-
-**What happens.** Everything on the bus gets a sound, or silence on purpose.
-
-| Who | Sound | Trigger |
-|---|---|---|
-| Him | sigh, blink (silent), bump and huff, chewing, a yawn, snoring in the nest, a belly that rumbles | `hero.sigh`, `hero.bump`, `item.eat`, `hero.sleep`, `belly.rumble` |
-| Him in plants | rustling by strength, reeds drier than ferns | `foliage.rustle` |
-| Him in water | going under dulls the whole world; coming up a gasp and drops | `hero.under`, `hero.gasp` |
-| His mouth | takes, puts down, hands over; each thing by what it is made of | `item.grab`, `item.place`, `item.give` |
-| Cavemen | "hm?", "hey!", a grumble when they give up; each man his own voice, made by mouth and never a word | `caveman.suspicious`, `.alarm`, `.giveup`; now and then in the routine |
-| Friend | short squeaks by mood, a small bonk | `friend.mood`, `friend.bonk` |
-| Swamp | the mother's song, her young, one frog and the choir, the fisherman's mutter, net and splash, the heron's wings | `croc.sing`, `pup.*`, `frog.croak`, `fisher.*`, `heron.*` |
-| Caves | the armoured one's yawn, the painter's brush, the kitten's pounce | `giant.yawn`, `mural.pose`, `kitten.pounce` |
-| Land | geyser, waterfall, the hammer on a sign | `geyser.blow`, `water.falls`, `sign.hammer` |
-| Found | no jingle: the world holds its breath for a moment, then one bird | `secret.found` |
-
-**The drum** is tamed near the camp (there it beats once a second), is covered by the mountain in the caves, and at the end it is not there any more: the nest's night goes on without it.
-
-**Then:** the whole mix while he plays through the chain with real keys, and a fresh subagent that judges the design from the evidence.
+| `listen` | Opens the listening page. Fetches a preview that is missing |
+| `ear` | A recording by its number: licence, picture, hiss in the pauses, cut tops, loudness, what a small speaker leaves of it, and what a network trained on real recordings hears in it |
+| `freesound` | Asks freesound.org, with the key in `.env`; part of the others |
+| `sound`, `places` | The running game and the mix of a place. Both still ask for the made-up sounds and are set to the new ones in step 2 |

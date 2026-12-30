@@ -94,8 +94,8 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Sound** (what each one judges is in `SOUND.md`)
 | Tool | What it does |
 |---|---|
-| `listen` | `npm run listen`: the listening page, every sound with a button, the nest at four hours |
-| `hear`, `ear` | Every sound measured by itself; two networks trained on real recordings say what they hear. No game |
+| `listen` | `npm run listen`: the listening page, the candidates side by side and every sound of the game with a button |
+| `ear <number ...>` | A recording from freesound.org measured, drawn, and named by a network. No game |
 | `places` | Records and measures the mix, four hours side by side, about a minute. No game |
 | `sound` | The right sound at the right moment in the running game, with real keys. `--only=cost` for the frame, with a window |
 
@@ -111,7 +111,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `loader` | Paints him for the loading page and stores it in `src/ui/loading`; the build fails without. `--check` only compares |
 | `poses` | Measures the three shadows, after the fire, the wall or `SPOTS` moved |
 
-`lib`, `bot`, `bog`, `den`, `rockkey`, `soundlib` and `tap` are parts of other tools.
+`lib`, `bot`, `bog`, `den`, `rockkey`, `freesound`, `soundlib` and `tap` are parts of other tools.
 
 ## Good to know
 - One game window at a time, headless ones included. The MacBook Air went down with three playthroughs at once on 2026-12-25 and with two on 2026-12-29. More than one also makes the bot late and the numbers wrong.

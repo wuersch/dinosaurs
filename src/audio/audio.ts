@@ -2,11 +2,9 @@ import { Rng, clamp, damp } from '../core/rng';
 import type { Bus } from '../core/events';
 import { onSetting, settings } from '../core/settings';
 import type { P2 } from '../world/ground';
-import { RATE } from './dsp';
 import { under, type Under } from './ground';
 import { PLACES, type Singer } from './places';
-import { NAMES, SOUNDS, type Name } from './sounds';
-import type { Order } from './worker';
+import { SOUNDS, type Name } from './sounds';
 /** Where one listens from: beside him, with the camera's left and right. */
 export interface Ear {
   x: number;
@@ -21,7 +19,6 @@ export interface Played {
   x: number;
   z: number;
   /** metres from him */ far: number;
-  /** this very take has been heard before */ again: boolean;
   /** LUFS as it arrives: its own loudness, less the way */ level: number;
   pan: number;
   clock: number;
@@ -68,16 +65,13 @@ export class Sound {
   /** for the tools and the listening page: the last things that were played */ readonly log: Played[] = [];
   /** everything goes through here */ out!: GainNode;
   private world!: GainNode;
-  private worker: Worker | null = null;
   private dead = false;
   private readonly r = new Rng((performance.timeOrigin + performance.now()) >>> 0);
-  /** takes that nobody has heard yet, and the last one that somebody has */ private fresh = new Map<string, AudioBuffer[]>();
-  private spare = new Map<string, AudioBuffer>();
-  private ordered = new Map<string, number>();
+  private bank = new Map<Name, AudioBuffer[]>();
+  private last = new Map<Name, AudioBuffer>();
   private voices: Voice[] = [];
   private beds: Bed[] = [];
   private turns: Turn[] = [];
-  private again = false;
   private wind = 0.4;
   private windTo = 0.4;
   private windT = 0;
@@ -117,22 +111,6 @@ export class Sound {
   }
   private build() {
     const c = new AudioContext({ latencyHint: 'interactive' });
-    this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onerror = (e) => {
-      e.preventDefault();
-      this.dead = true;
-      void c.close().catch(() => {});
-      this.ctx = null;
-    };
-    this.worker.onmessage = ({ data }: MessageEvent<Order & { x: Float32Array<ArrayBuffer> }>) => {
-      const key = data.name + data.who,
-        b = c.createBuffer(1, data.x.length, RATE);
-      b.copyToChannel(data.x, 0);
-      this.ordered.set(key, this.ordered.get(key)! - 1);
-      const l = this.fresh.get(key);
-      if (l) l.push(b);
-      else this.fresh.set(key, [b]);
-    };
     /* whatever happens, it gets round at the top and is never cut off: straight up to 0.6, then a bend that ends below 1 */ const soft = c.createWaveShaper(),
       curve = new Float32Array(2049);
     for (let i = 0; i < curve.length; i++) {
@@ -167,8 +145,7 @@ export class Sound {
       for (const s of p.singers) this.turns.push({ s, here: p.here, t: this.r.range(2, span(this.r, s.rest)), left: 0, at: s.spots[0]!, voice: null });
     }
     this.ctx = c;
-    /* what may be needed at once: the ground he stands on first */ const now = `step.${under(this.ear.x, this.ear.z)}`;
-    for (const n of [now, ...NAMES.filter((n) => n.startsWith('step.') && n !== now), 'drum', 'bird.chirp', 'bird.wings'] as Name[]) this.stock(n, 1);
+    for (const n of Object.keys(SOUNDS)) void this.fetch(n);
   }
   private set() {
     const { on, volume } = this.had;
@@ -181,29 +158,37 @@ export class Sound {
     }
     this.wake();
     this.level(0.05);
-    /* so that one hears how loud it is now */ setTimeout(() => this.play('bird.chirp', this.ear, { who: 1, why: 'setting' }), on ? 60 : 500);
+    /* so that one hears how loud it is now */ setTimeout(() => this.play('bird.chirp', this.ear, { why: 'setting' }), on ? 60 : 500);
   }
   private level(soon: number) {
     if (!this.ctx) return;
     this.out.gain.setTargetAtTime(settings.sound ? VOLUME[settings.volume]! * (this.ear.still ? BEHIND : 1) : 0, this.ctx.currentTime, soon);
   }
   // ---------------------------------------------------------------- takes
-  private stock(name: Name, who: number) {
-    const key = name + who,
-      want = name.startsWith('step.') ? 4 : 2;
-    for (let n = (this.fresh.get(key)?.length ?? 0) + (this.ordered.get(key) ?? 0); n < want; n++) {
-      this.ordered.set(key, (this.ordered.get(key) ?? 0) + 1);
-      this.worker?.postMessage({ name, who, seed: (this.r.next() * 2 ** 32) >>> 0 } satisfies Order);
-    }
+  /** Fetched when the sound wakes, never before: the start of the game does not wait for it. What does not arrive is silent. */
+  private async fetch(name: Name) {
+    const c = this.ctx!;
+    this.bank.set(
+      name,
+      (
+        await Promise.all(
+          SOUNDS[name]!.files.map((f) =>
+            fetch(`/sound/${f}`)
+              .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(f))))
+              .then((b) => c.decodeAudioData(b))
+              .catch(() => null),
+          ),
+        )
+      ).filter((b) => b !== null),
+    );
   }
-  /** Every take is heard once; as soon as it is, the next one is made. Only a step cannot wait: when he runs faster than that the last one comes again. Whatever else is not ready yet comes a moment later. */
-  private take(name: Name, who: number) {
-    const key = name + who,
-      b = this.fresh.get(key)?.shift();
-    this.stock(name, who);
-    if (b) this.spare.set(key, b);
-    this.again = !b;
-    return b ?? (name.startsWith('step.') ? this.spare.get(key) : undefined);
+  /** one of its takes, and not the one that was heard last */ private take(name: Name) {
+    const all = this.bank.get(name) ?? [],
+      others = all.length > 1 ? all.filter((b) => b !== this.last.get(name)) : all;
+    if (!others.length) return undefined;
+    const b = this.r.pick(others);
+    this.last.set(name, b);
+    return b;
   }
   // ---------------------------------------------------------------- playing
   /** how it arrives from there: quieter with the way, and duller, for air swallows what is high */
@@ -224,14 +209,15 @@ export class Sound {
       d = Math.hypot(dx, dz) || 1;
     return { x: (dx / d) * speed, z: (dz / d) * speed };
   }
-  play(name: Name, at: P2, { who = 1, size = 1, bright = 1, v = { x: 0, z: 0 }, why = '' } = {}): Voice | null {
+  play(name: Name, at: P2, { size = 1, bright = 1, v = { x: 0, z: 0 }, why = '' } = {}): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound) return null;
-    const s = SOUNDS[name],
-      f = this.from(at, s.near),
+    const s = SOUNDS[name];
+    if (!s) return null;
+    const f = this.from(at, s.near),
       g = f.gain * size;
     /* nobody would hear it */ if (s.level + dB(g) < -62 || this.voices.length >= MOST) return null;
-    const b = this.take(name, who);
+    const b = this.take(name);
     if (!b) return null;
     const src = c.createBufferSource(),
       gain = c.createGain(),
@@ -256,7 +242,7 @@ export class Sound {
     return voice;
   }
   private note(name: string, at: P2, far: number, level: number, pan: number, why: string) {
-    this.log.push({ t: this.ctx!.currentTime, again: this.again, name, x: at.x, z: at.z, far, level, pan, clock: this.ear.clock, why });
+    this.log.push({ t: this.ctx!.currentTime, name, x: at.x, z: at.z, far, level, pan, clock: this.ear.clock, why });
     if (this.log.length > 6000) this.log.splice(0, 1000);
   }
   /** He walks on four feet, that is seven steps a second. If all were alike he would patter like a small animal: one foot in every round carries his weight, one a part of it, the others are only just heard. */
@@ -309,7 +295,7 @@ export class Sound {
       v.at.x += v.v.x * d;
       v.at.z += v.v.z * d;
       if (v.end - now < 0.1) continue;
-      const f = this.from(v.at, SOUNDS[v.name].near);
+      const f = this.from(v.at, SOUNDS[v.name]!.near);
       v.gain.gain.setTargetAtTime(f.gain * v.size, now, 0.06);
       v.dull.frequency.setTargetAtTime(f.dull * v.bright, now, 0.06);
       v.pan.pan.setTargetAtTime(f.pan, now, 0.06);
@@ -330,7 +316,7 @@ export class Sound {
       if (k < 0.004) continue;
       for (const s of b.sides) {
         if (s.next > now + 0.6) continue;
-        const buf = this.take(b.name, 1);
+        const buf = this.take(b.name);
         if (!buf) continue;
         const src = this.ctx!.createBufferSource(),
           at = Math.max(now, s.next);
@@ -338,8 +324,8 @@ export class Sound {
         src.connect(s.pan);
         src.start(at);
         src.onended = () => src.disconnect();
-        /* the two sides never begin together */ s.next = at + buf.duration - SOUNDS[b.name].lap!;
-        this.note(b.name, this.ear, 0, SOUNDS[b.name].level + dB(k), s.pan.pan.value, 'air');
+        /* the two sides never begin together */ s.next = at + buf.duration - 3;
+        this.note(b.name, this.ear, 0, SOUNDS[b.name]!.level + dB(k), s.pan.pan.value, 'air');
       }
     }
   }
@@ -359,7 +345,7 @@ export class Sound {
       }
       const way = this.r.range(-0.6, 0.6) + (q.at.x > this.ear.x ? Math.PI : 0),
         v = s.flies ? { x: Math.cos(way) * s.flies, z: Math.sin(way) * s.flies } : undefined;
-      q.voice = this.play(s.name, q.at, { who: s.who, size: k * this.r.range(0.75, 1.1), v, why: 'nest' });
+      q.voice = this.play(s.name, q.at, { size: k * this.r.range(0.75, 1.1), v, why: 'nest' });
       if (!q.voice) {
         /* it is not made yet */ q.t = 0.4;
         continue;

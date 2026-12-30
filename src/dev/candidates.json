@@ -1,0 +1,367 @@
+{
+  "checked": "2026-12-30",
+  "entries": [
+    {
+      "entry": "His footstep on soft ground",
+      "wants": "one heavy foot, a few takes",
+      "sounds": [
+        {
+          "id": 521587,
+          "name": "Hiking Boot Footsteps on Grass",
+          "author": "Fission9",
+          "url": "https://freesound.org/people/Fission9/sounds/521587/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 4.4,
+          "lufs": -27.2,
+          "why": "Boots on grass with a thud laid under each step. Six clean steps with silence between: the easiest to use."
+        },
+        {
+          "id": 584891,
+          "name": "big log on dirt throwing.wav",
+          "author": "KrystianPawlowski",
+          "url": "https://freesound.org/people/KrystianPawlowski/sounds/584891/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 14.8,
+          "lufs": -21.9,
+          "why": "A very big log thrown on earth. No foot at all, but real weight, and dull like a padded sole."
+        },
+        {
+          "id": 75263,
+          "name": "HeavyFootStompsInForest.wav",
+          "author": "GaryBran",
+          "url": "https://freesound.org/people/GaryBran/sounds/75263/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 40,
+          "lufs": -19,
+          "why": "Somebody stomping through the forest: thud, leaves and twigs in one. The wildest of the three."
+        }
+      ]
+    },
+    {
+      "entry": "His footstep on stone",
+      "wants": "the same foot, harder",
+      "sounds": [
+        {
+          "id": 521590,
+          "name": "Hiking Boot Footsteps on Stone",
+          "author": "Fission9",
+          "url": "https://freesound.org/people/Fission9/sounds/521590/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 3.5,
+          "lufs": -29.5,
+          "why": "Boots on stone, six dry steps. Sharp and clear, so rather a small foot."
+        },
+        {
+          "id": 669719,
+          "name": "heavy thumps on stone.wav",
+          "author": "vestibule-door",
+          "url": "https://freesound.org/people/vestibule-door/sounds/669719/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 7.1,
+          "lufs": -27.8,
+          "why": "Something heavy thumped on stone, five times. The dullest and heaviest; a slight ring in the first three."
+        },
+        {
+          "id": 369981,
+          "name": "Stone dropping to ground_northern87",
+          "author": "northern87",
+          "url": "https://freesound.org/people/northern87/sounds/369981/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 27.1,
+          "lufs": -26,
+          "why": "A stone dropped on the ground, eleven times. The stone answers, not the foot."
+        }
+      ]
+    },
+    {
+      "entry": "His footstep in water",
+      "wants": "a leg that goes in and comes out",
+      "sounds": [
+        {
+          "id": 342932,
+          "name": "Wading in Shallow Water.wav",
+          "author": "ryansitz",
+          "url": "https://freesound.org/people/ryansitz/sounds/342932/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 26.4,
+          "lufs": -18.3,
+          "why": "Wading in shallow water: in, out, and the drops that fall from the foot. Slow like him."
+        },
+        {
+          "id": 861370,
+          "name": "Splashing Stomps Impacts Shallow Water",
+          "author": "ChristopherJngs",
+          "url": "https://freesound.org/people/ChristopherJngs/sounds/861370/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 20,
+          "lufs": -25.2,
+          "why": "Stomps in a puddle: one hard slap each. The heaviest."
+        },
+        {
+          "id": 490951,
+          "name": "Footsteps_Walk.wav",
+          "author": "Nox_Sound",
+          "url": "https://freesound.org/people/Nox_Sound/sounds/490951/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 34.8,
+          "lufs": -22,
+          "from": 11.4,
+          "why": "Made close to the microphone. It starts at the steps that count: five of a bare foot in shallow water, then five in deeper water. Small and very clean."
+        }
+      ]
+    },
+    {
+      "entry": "Rustling through plants",
+      "wants": "one brush past, not a hiss that goes on",
+      "sounds": [
+        {
+          "id": 559082,
+          "name": "Foley_Movement_High_Grass_Mono.wav",
+          "author": "Nox_Sound",
+          "url": "https://freesound.org/people/Nox_Sound/sounds/559082/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 14.3,
+          "lufs": -34.6,
+          "why": "High grass, nine single strokes with silence between. Soft, airy."
+        },
+        {
+          "id": 106114,
+          "name": "bushmovement.wav",
+          "author": "j1987",
+          "url": "https://freesound.org/people/j1987/sounds/106114/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 2.9,
+          "lufs": -23.6,
+          "why": "One bush, shaken for three seconds: leaves and small twigs. Drier, with more grip."
+        },
+        {
+          "id": 770112,
+          "name": "Plants or ferns - Manipulation & Hit",
+          "author": "Vrymaa",
+          "url": "https://freesound.org/people/Vrymaa/sounds/770112/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 24.7,
+          "lufs": -25,
+          "why": "Ferns handled close by, juicy leaves. Take the first eleven seconds; after that they are beaten."
+        }
+      ]
+    },
+    {
+      "entry": "The jungle by day",
+      "wants": "a quiet bed",
+      "sounds": [
+        {
+          "id": 586171,
+          "name": "ANMLBird_BR Serrinha do alambari calm atmosphere with turtledove and crickets_Melia Roger_ORTF Schoeps.wav",
+          "author": "MeliaRoger",
+          "url": "https://freesound.org/people/MeliaRoger/sounds/586171/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 170.9,
+          "lufs": -36,
+          "why": "Brazil, early morning: turtledoves far apart, crickets soft behind them. The calmest."
+        },
+        {
+          "id": 177650,
+          "name": "Thailand jungle calm morning with birds and crickets echo natural.flac",
+          "author": "kyles",
+          "url": "https://freesound.org/people/kyles/sounds/177650/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 55.7,
+          "lufs": -31.1,
+          "why": "Thailand, morning: many small birds and insects at once. The fullest, what one expects of a jungle."
+        },
+        {
+          "id": 517485,
+          "name": "SimSon_Hawaii2017_06.wav",
+          "author": "simonlgr",
+          "url": "https://freesound.org/people/simonlgr/sounds/517485/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 179.4,
+          "lufs": -39.1,
+          "why": "A cloud forest in Hawaii: cool and nearly empty, now and then one bird that trills."
+        }
+      ]
+    },
+    {
+      "entry": "The jungle by night",
+      "wants": "a quiet bed",
+      "sounds": [
+        {
+          "id": 450537,
+          "name": "Amazon jungle night crickets awesome loop.flac",
+          "author": "kyles",
+          "url": "https://freesound.org/people/kyles/sounds/450537/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 229.3,
+          "lufs": -24.4,
+          "why": "Amazon: crickets, and one animal that calls again and again. A tune one remembers, which may tire."
+        },
+        {
+          "id": 475376,
+          "name": "night_forest_owl.WAV",
+          "author": "thom_cookes",
+          "url": "https://freesound.org/people/thom_cookes/sounds/475376/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 68.4,
+          "lufs": -40.6,
+          "why": "Australia: nearly silent, a deep owl calls a few times. Recorded softly, so listen for hiss."
+        },
+        {
+          "id": 670327,
+          "name": "Forest clearing atmosphere at night with cricket, bird, distant frog, insect, recorded in Amazon rainforest",
+          "author": "felix.blume",
+          "url": "https://freesound.org/people/felix.blume/sounds/670327/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 177.1,
+          "lufs": -30.1,
+          "why": "Amazon: an even carpet of crickets, no voice in front. The most jungle, and the busiest."
+        }
+      ]
+    },
+    {
+      "entry": "Frogs in the swamp",
+      "wants": "single calls, seldom",
+      "sounds": [
+        {
+          "id": 397568,
+          "name": "Frog Croak Ambient",
+          "author": "Sojan",
+          "url": "https://freesound.org/people/Sojan/sounds/397568/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 54.2,
+          "lufs": -10.4,
+          "why": "One frog, one croak every two seconds, silence between. Clear and high."
+        },
+        {
+          "id": 479833,
+          "name": "R28-18-Single Frog Chirps.wav",
+          "author": "craigsmith",
+          "url": "https://freesound.org/people/craigsmith/sounds/479833/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 14.1,
+          "lufs": -28.6,
+          "why": "One frog with a croak in two halves, lower and a bit comical. An old recording."
+        },
+        {
+          "id": 633207,
+          "name": "frogs",
+          "author": "suoguolh",
+          "url": "https://freesound.org/people/suoguolh/sounds/633207/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 42.6,
+          "lufs": -20.7,
+          "why": "A whole pond in chorus that breaks off after half a minute, frog by frog."
+        }
+      ]
+    },
+    {
+      "entry": "A \"hey\" from a caveman",
+      "wants": "one shout, not a conversation",
+      "sounds": [
+        {
+          "id": 557375,
+          "name": "Voice_Man_hey_calling_far_away_shout.wav",
+          "author": "ValentinPetiteau",
+          "url": "https://freesound.org/people/ValentinPetiteau/sounds/557375/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 16.8,
+          "lufs": -13.8,
+          "why": "A man calls \"hey\" to somebody far off, five different ways. Friendly. Its rating is low (2.8 of 5), but it is clean."
+        },
+        {
+          "id": 843442,
+          "name": "BHD-Hey",
+          "author": "balloonhead",
+          "url": "https://freesound.org/people/balloonhead/sounds/843442/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 9.8,
+          "lufs": -16.3,
+          "why": "A man says \"hey\" six times in six moods, close by. More like today than like a cave."
+        },
+        {
+          "id": 697500,
+          "name": "ugh.wav",
+          "author": "kanyonwyvern",
+          "url": "https://freesound.org/people/kanyonwyvern/sounds/697500/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 1.2,
+          "lufs": -13,
+          "why": "Not a \"hey\" but an \"ugh\", by its author \"from a caveman\". The funniest on paper, but there is only one of it."
+        }
+      ]
+    },
+    {
+      "entry": "A rumble from the volcano",
+      "wants": "from afar, seldom",
+      "sounds": [
+        {
+          "id": 176589,
+          "name": "YasurVolcanoe-Vanuatu-TannaIsland-SmallEruption.wav",
+          "author": "Hendrik",
+          "url": "https://freesound.org/people/Hendrik/sounds/176589/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 109.8,
+          "lufs": -6.8,
+          "from": 25,
+          "why": "A real volcano, Yasur in Vanuatu: the lava simmers, and at 29 seconds it erupts. The page starts shortly before that."
+        },
+        {
+          "id": 581122,
+          "name": "Distant Thunder 1",
+          "author": "Fission9",
+          "url": "https://freesound.org/people/Fission9/sounds/581122/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 35.1,
+          "lufs": -28.3,
+          "why": "Distant thunder that rolls away slowly. Soft and round. Its author calls the quality low."
+        },
+        {
+          "id": 870683,
+          "name": "Earthquake Rumble, Low Frequency",
+          "author": "CHallSmith",
+          "url": "https://freesound.org/people/CHallSmith/sounds/870683/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 121.4,
+          "lufs": -13,
+          "why": "An even, very deep rumble like an earthquake. A laptop or tablet speaker lets little of it through (13 dB are lost)."
+        }
+      ]
+    },
+    {
+      "entry": "The drum",
+      "wants": "one single beat",
+      "sounds": [
+        {
+          "id": 521586,
+          "name": "bodhran hits.wav",
+          "author": "Teh_Bucket",
+          "url": "https://freesound.org/people/Teh_Bucket/sounds/521586/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 34.8,
+          "lufs": -17,
+          "why": "A frame drum struck in many ways, skin and wood. Reaches small speakers well."
+        },
+        {
+          "id": 659911,
+          "name": "Djembe Bass.wav",
+          "author": "PanPiper5",
+          "url": "https://freesound.org/people/PanPiper5/sounds/659911/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 1.1,
+          "lufs": -15.1,
+          "why": "One hit with the flat hand on the bass of a djembe. Warm, short, close."
+        },
+        {
+          "id": 44572,
+          "name": "zaboomba.aif",
+          "author": "uiop",
+          "url": "https://freesound.org/people/uiop/sounds/44572/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 23.8,
+          "lufs": -10,
+          "why": "A big Brazilian bass drum with a mallet, slow. The deepest, a real drum from afar, but a laptop or tablet speaker lets hardly any of it through (23 dB are lost): judge it with headphones too."
+        }
+      ]
+    }
+  ]
+}

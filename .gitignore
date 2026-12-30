@@ -1,3 +1,4 @@
+.env
 node_modules
 dist/
 .DS_Store
@@ -6,3 +7,6 @@ captures/
 
 # Reference pictures are not ours to publish
 docs/concept/*-reference*
+
+# Recordings as Michael downloads them; what the game needs of them is cut out into public/sound
+/sounds/
