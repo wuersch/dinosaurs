@@ -6,9 +6,9 @@ export interface Sound {
   /** where in the file each take of it begins, and how long it is, seconds */ takes: readonly (readonly number[])[];
   /** how loud its loudest 0.4 s are at `near` metres or closer, LUFS */ level: number;
   near: number;
+  /** how loud the file itself is, as tools/cut.mjs made it, LUFS */ cut: number;
 }
-/** what every take was brought to by tools/cut.mjs, LUFS */ export const CUT = -23;
-const of = (file: keyof typeof takes, is: string, level: number, near: number, a = 0, b = 99): Sound => ({ is, level, near, file: takes[file].file, takes: takes[file].takes.slice(a, b) });
+const of = (file: keyof typeof takes, is: string, level: number, near: number, a = 0, b = 99): Sound => ({ is, level, near, cut: takes[file].level, file: takes[file].file, takes: takes[file].takes.slice(a, b) });
 export const SOUNDS = {
   'step.grass': of('step-grass', 'his foot on grass, earth and mud', -28, 6),
   'step.forest': of('step-forest', 'his foot in the undergrowth', -29, 6),
@@ -21,6 +21,8 @@ export const SOUNDS = {
   'jungle.night': of('jungle-night', 'the jungle by night', -42, 1),
   frog: of('frog', 'a frog in the swamp', -31, 5),
   rumble: of('rumble', 'the volcano', -27, 45),
+  fire: of('fire', 'a camp fire', -35, 2.5),
+  meow: of('meow', 'the kitten has caught his shadow', -27, 7),
   chase: of('chase', 'a caveman who starts after him', -24, 7),
   drum: of('drum', 'the drum of the camp', -23, 11),
 } satisfies Record<string, Sound>;

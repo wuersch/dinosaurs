@@ -37,33 +37,6 @@
           "why": "A caveman's bellow. The strongest of the three, perhaps too angry."
         }
       ]
-    },
-    {
-      "entry": "The kitten (Michael's finds)",
-      "wants": "a meow now and then when it has pounced on his shadow. Move the neck to move the shadow",
-      "try": "cat",
-      "sounds": [
-        {
-          "id": 879510,
-          "name": "Cat Meow",
-          "author": "willswats",
-          "url": "https://freesound.org/people/willswats/sounds/879510/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.9,
-          "lufs": -20,
-          "why": "One clean meow of a grown cat, a little demanding."
-        },
-        {
-          "id": 877612,
-          "name": "tiny meow 2",
-          "author": "Ineedfreesoundeffectspls",
-          "url": "https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 0.8,
-          "lufs": -24,
-          "why": "A real little kitten, higher and shorter. By its picture and size the better match for the one in the cave."
-        }
-      ]
     }
   ]
 }

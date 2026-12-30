@@ -3,9 +3,9 @@ import type { Bus } from '../core/events';
 import { onSetting, settings } from '../core/settings';
 import type { P2 } from '../world/ground';
 import { under, type Under } from './ground';
-import { PLACES, type Singer } from './places';
+import { FIRES, PLACES, type Singer } from './places';
 import { darkness } from '../core/clock';
-import { CUT, SOUNDS, type Name } from './sounds';
+import { SOUNDS, type Name } from './sounds';
 /** Where one listens from: beside him, with the camera's left and right. */
 export interface Ear {
   x: number;
@@ -43,12 +43,16 @@ interface Take {
   from: number;
   secs: number;
 }
+/** something that goes on, piece after piece */ interface Side {
+  pan: StereoPannerNode;
+  next: number;
+}
 interface Bed {
   name: Name;
   when: (clock: number) => number;
   here: (x: number, z: number) => number;
   gain: GainNode;
-  /** left and right have their own pieces, so that it is wide */ sides: { pan: StereoPannerNode; next: number }[];
+  /** left and right have their own pieces, so that it is wide */ sides: Side[];
 }
 interface Turn {
   s: Singer;
@@ -83,6 +87,7 @@ export class Sound {
   private voices: Voice[] = [];
   private beds: Bed[] = [];
   private turns: Turn[] = [];
+  /** the fire that is nearest */ private fire: (Side & { gain: GainNode; dull: BiquadFilterNode }) | null = null;
   private wind = 0.4;
   private windTo = 0.4;
   private windT = 0;
@@ -107,6 +112,9 @@ export class Sound {
       const { x, z } = this.ear,
         d = Math.hypot(x - e.x, z - e.z) || 1;
       if (this.trial !== 'chase' && this.may('chase', 12, 12)) this.play('chase', e, { v: { x: ((x - e.x) / d) * 3, z: ((z - e.z) / d) * 3 }, why: 'caveman.alarm' });
+    });
+    bus.on('kitten.pounce', (e) => {
+      if (this.may('meow', 7, 12)) this.play('meow', e, { why: 'kitten.pounce' });
     });
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
@@ -160,6 +168,14 @@ export class Sound {
       }
       for (const s of p.singers) this.turns.push({ s, here: p.here, t: 0, met: false });
     }
+    const pan = c.createStereoPanner(),
+      gain = c.createGain(),
+      dull = c.createBiquadFilter();
+    gain.gain.value = 0;
+    dull.type = 'lowpass';
+    dull.Q.value = 0.4;
+    pan.connect(dull).connect(gain).connect(this.world);
+    this.fire = { pan, gain, dull, next: 0 };
     this.ctx = c;
     for (const f of new Set(Object.values(SOUNDS).map((q) => q.file))) void this.fetch(f);
   }
@@ -225,7 +241,7 @@ export class Sound {
       loud = s.level + dB(this.from(at, s.near).gain * size);
     /* nobody would hear it */ if (loud < -62) return null;
     const b = this.take(name);
-    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - CUT) / 20), near: s.near, bright, v, why, loud }) : null;
+    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, v, why, loud }) : null;
   }
   /** a take that may be of the game or, for trying out, from anywhere */
   sound(name: string, b: Take, at: P2, { size, near, bright = 1, v = { x: 0, z: 0 }, why, loud }: { size: number; near: number; bright?: number; v?: P2; why: string; loud: number }): Voice | null {
@@ -318,6 +334,7 @@ export class Sound {
       v.pan.pan.setTargetAtTime(f.pan, now, 0.06);
     }
     this.breathe(d, now);
+    this.burn(now);
     if (!ear.still) this.sing(d);
   }
   /** Ferns and what is larger rustle as long as he pushes through them: one stroke over the other, never the same twice running. */
@@ -336,29 +353,45 @@ export class Sound {
     this.wind = damp(this.wind, this.windTo, 0.35, d);
     for (const b of this.beds) {
       const k = b.here(this.ear.x, this.ear.z) * b.when(this.ear.clock) * (0.25 + 0.9 * this.wind);
-      b.gain.gain.setTargetAtTime(k * 10 ** ((SOUNDS[b.name].level - CUT) / 20), now, 1);
+      b.gain.gain.setTargetAtTime(k * 10 ** ((SOUNDS[b.name].level - SOUNDS[b.name].cut) / 20), now, 1);
       if (k < 0.004) continue;
-      for (const s of b.sides) {
-        if (s.next > now + 0.6) continue;
-        const all = this.take(b.name);
-        if (!all) continue;
-        /* any piece of it, so long as chance will have it: the two sides are never together, and no turn is like the last */ const c = this.ctx!,
-          src = c.createBufferSource(),
-          fade = c.createGain(),
-          at = Math.max(now, s.next),
-          secs = this.r.range(0.3, 0.6) * all.secs;
-        src.buffer = all.buf;
-        fade.gain.setValueAtTime(0, at);
-        fade.gain.linearRampToValueAtTime(1, at + LAP);
-        fade.gain.setValueAtTime(1, at + secs - LAP);
-        fade.gain.linearRampToValueAtTime(0, at + secs);
-        src.connect(fade).connect(s.pan);
-        src.start(at, all.from + this.r.range(0, all.secs - secs), secs);
-        src.onended = () => fade.disconnect();
-        s.next = at + secs - LAP;
-        this.note(b.name, this.ear, 0, SOUNDS[b.name].level + dB(k), s.pan.pan.value, 'air');
-      }
+      for (const s of b.sides) if (this.more(b.name, s, now)) this.note(b.name, this.ear, 0, SOUNDS[b.name].level + dB(k), s.pan.pan.value, 'air');
     }
+  }
+  /** The next piece of what goes on, when it is time for it: any piece of the recording, so long as chance will have it, and faded into the last. No turn is like another. */
+  private more(name: Name, s: Side, now: number) {
+    if (s.next > now + 0.6) return false;
+    const all = this.take(name);
+    if (!all) return false;
+    const c = this.ctx!,
+      src = c.createBufferSource(),
+      fade = c.createGain(),
+      at = Math.max(now, s.next),
+      secs = this.r.range(0.3, 0.6) * all.secs;
+    src.buffer = all.buf;
+    fade.gain.setValueAtTime(0, at);
+    fade.gain.linearRampToValueAtTime(1, at + LAP);
+    fade.gain.setValueAtTime(1, at + secs - LAP);
+    fade.gain.linearRampToValueAtTime(0, at + secs);
+    src.connect(fade).connect(s.pan);
+    src.start(at, all.from + this.r.range(0, all.secs - secs), secs);
+    src.onended = () => fade.disconnect();
+    s.next = at + secs - LAP;
+    return true;
+  }
+  /** The nearest fire crackles, from where it is: softly from some way off, and up close it is all there. */
+  private burn(now: number) {
+    const f = this.fire!,
+      { level, cut, near } = SOUNDS.fire;
+    let at = FIRES[0]!;
+    for (const q of FIRES) if (this.from(q, 1).far < this.from(at, 1).far) at = q;
+    const way = this.from(at, near),
+      k = way.gain * (1 - smooth(8, 14, way.far)) * at.k;
+    f.gain.gain.setTargetAtTime(k * 10 ** ((level - cut) / 20), now, 0.25);
+    if (k < 0.004) return;
+    /* from one fire to the next it glides */ f.pan.pan.setTargetAtTime(way.pan, now, 0.25);
+    f.dull.frequency.setTargetAtTime(way.dull, now, 0.25);
+    if (this.more('fire', f, now)) this.note('fire', at, way.far, level + dB(k), way.pan, 'fire');
   }
   private sing(d: number) {
     for (const q of this.turns) {

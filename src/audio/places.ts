@@ -1,9 +1,10 @@
 import { darkness } from '../core/clock';
 import { smooth } from '../core/rng';
 import type { P2 } from '../world/ground';
-import { CAMP, HOME, NORTH, SWAMP, VIEW } from '../world/lines';
+import { CORNER, FIRE, PITS } from '../game/layout';
+import { CAMP, EMBERS, HOME, NORTH, SWAMP, VIEW } from '../world/lines';
 import { PADS } from '../world/marsh';
-import { darkAt, tunnelAt } from '../world/stone';
+import { FIRE as HALL_FIRE, darkAt, tunnelAt } from '../world/stone';
 import type { Name } from './sounds';
 type Hours = (clock: number) => number;
 type Span = readonly [number, number];
@@ -27,6 +28,7 @@ const day: Hours = (t) => 1 - darkness(t),
   /** under the open sky, and not in the caves */ sky = (x: number, z: number) => (1 - darkAt(x, z)) * (1 - tunnelAt(x, z)),
   /** in the forest 1, less among the people, up at the rock and most of all on the warm ground */
   green = (x: number, z: number) => sky(x, z) * (1 - 0.5 * (1 - smooth(CAMP.r - 5, CAMP.r + 5, from(CAMP, x, z)))) * (1 - 0.4 * (1 - smooth(NORTH.z - 8, NORTH.z + 8, z))) * (1 - 0.6 * (1 - smooth(22, 34, from(VIEW, x, z))));
+/** every open fire, and how big it is, 1 the great ones of the camp and the hall */ export const FIRES: readonly (P2 & { k: number })[] = [{ ...FIRE, k: 1 }, { ...HALL_FIRE, k: 1 }, ...PITS.map((p) => ({ ...p, k: 0.75 })), { ...CORNER.fire, k: 0.75 }, { ...EMBERS, k: 0.6 }];
 export const PLACES: Place[] = [
   {
     id: 'jungle',

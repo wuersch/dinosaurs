@@ -13,7 +13,6 @@ export async function tryout(sound: Sound, bus: Bus) {
   for (const [what, event, rest] of [
     ['chase', 'caveman.alarm', 12],
     ['hey', 'caveman.suspicious', 10],
-    ['cat', 'kitten.pounce', 7],
   ] as const) {
     const id = q.get(what),
       c = entries.find((s) => String(s.id) === id);
@@ -29,7 +28,7 @@ export async function tryout(sound: Sound, bus: Bus) {
       if (!sound.may(what, rest, rest)) return;
       const d = Math.hypot(sound.ear.x - e.x, sound.ear.z - e.z) || 1,
         /* he runs after him while he shouts */ v = what === 'chase' ? { x: ((sound.ear.x - e.x) / d) * 3, z: ((sound.ear.z - e.z) / d) * 3 } : undefined;
-      void get().then((b) => sound.sound(`try.${what}`, { buf: b, from: 0, secs: Math.min(b.duration, 5) - (what === 'cat' ? 0.09 : 0) }, e, { size: 10 ** ((-24 - c.lufs) / 20), near: 7, v, why: event, loud: -24 - 20 * Math.log10(Math.max(1, d / 7)) }));
+      void get().then((b) => sound.sound(`try.${what}`, { buf: b, from: 0, secs: Math.min(b.duration, 5) }, e, { size: 10 ** ((-24 - c.lufs) / 20), near: 7, v, why: event, loud: -24 - 20 * Math.log10(Math.max(1, d / 7)) }));
     });
   }
 }

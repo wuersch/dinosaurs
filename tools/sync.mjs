@@ -21,7 +21,7 @@ await page.evaluate(() => {
   setInterval(() => s.on && push.push([now(), g.world.brush.k]), 50);
 });
 await page.keyboard.press('KeyW');
-await page.waitForFunction(() => dbg.game.sound.bank.size > 11, null, { timeout: 8000 });
+await page.waitForFunction(() => dbg.game.sound.bank.size > 13, null, { timeout: 8000 });
 const go = async (x, z, keys, ms) => {
   await page.evaluate(([x, z]) => {
     dbg.teleport(x, z, 0);
@@ -55,6 +55,18 @@ await page.evaluate(() => (dbg.teleport(5, 0.5, 0), (window.croaks = 0), (window
 await page.waitForTimeout(14000);
 const [rings, frogs] = await page.evaluate(() => [croaks, dbg.game.sound.log.slice(window.from).filter((e) => e.why === 'frog.croak').length]);
 ok(rings > 1 && rings === frogs, `beside the frog: ${rings} rings, ${frogs} sounds`);
+/* every few metres by itself, with time for the ear to settle */ const fire = [];
+for (const d of [16, 12, 9, 6, 4, 2.5]) {
+  fire.push(await page.evaluate(async (d) => {
+    const s = dbg.game.sound,
+      f = s.frame;
+    /* he stays where he is, only the ear goes there: nobody in the camp shall chase him */ s.frame = (dt, e) => f.call(s, dt, { ...e, x: -23.2 + d * 0.6, z: -39.7 + d * 0.8 });
+    await new Promise((r) => setTimeout(r, 1300));
+    s.frame = f;
+    return [20 * Math.log10(s.fire.gain.gain.value + 1e-6), s.fire.pan.pan.value];
+  }, d));
+}
+ok(fire.every((v, i) => !i || v[0] > fire[i - 1][0] + 1) && fire[0][0] < -45, `16, 12, 9, 6, 4 and 2.5 m from the camp's fire: ${fire.map((v) => v[0].toFixed(0)).join(', ')} dB`);
 /* how long after its start a take strikes, as this browser decodes it */ const strike = await page.evaluate(async () => {
   const { SOUNDS } = await import('/src/audio/sounds.ts'),
     s = dbg.game.sound;

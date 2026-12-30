@@ -21,6 +21,8 @@ import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
     { id: 479833, as: 'frog', takes: from(0.4, 0.04, 0.8, 1.99, 3.24, 5.35, 7.59, 9.91, 12.01), low: 150, fade: [0.02, 0.08] },
     { id: 870683, as: 'rumble', takes: [[4, 9], [34, 8], [83, 10]], low: 35, fade: [2.5, 4.5], rate: '24k' },
     { id: 321971, as: 'chase', takes: [[0, 2.84]], low: 100, fade: [0.01, 0.1] },
+    { id: 729396, as: 'fire', takes: [[60, 45]], low: 200, fade: [0.4, 0.6], air: true, level: -36, note: 'its loudest cracks rounded' },
+    { id: 877612, as: 'meow', takes: [[0.02, 0.76]], low: 250, fade: [0.01, 0.1] },
     { id: 659911, as: 'drum', takes: [[0, 1.05]], low: 35, fade: [0.001, 0.4] },
   ],
   files = readdirSync(root + 'sounds').filter((f) => !f.startsWith('.')),
@@ -31,14 +33,16 @@ import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
 for (const f of files)
   if (!CUTS.some((c) => f.startsWith(c.id + '__'))) {
     const n = f.match(/^(\d+)__/)?.[1],
-      s = n && (await sound(n).catch(() => null));
+      s = n && (await sound(n).catch((e) => (e.message.endsWith('404') ? null : Promise.reject(e))));
     console.log(`OUT  ${f}: ${s ? (CC0.test(s.license) ? 'CC0, but no place for it in the game yet' : 'NOT CC0: ' + s.license) : 'no such number at freesound'}`);
   }
+/* everything is asked before anything is thrown away */ const said = new Map();
+for (const c of CUTS) if (files.some((q) => q.startsWith(c.id + '__'))) said.set(c.id, await sound(c.id));
 mkdirSync(out, { recursive: true });
 for (const f of readdirSync(out)) rmSync(out + f);
 for (const c of CUTS) {
   const f = files.find((q) => q.startsWith(c.id + '__')),
-    s = f && (await sound(c.id)),
+    s = said.get(c.id),
     fault = !f ? 'not in sounds/' : !may(s) ? 'NOT CC0: ' + s.license : f.split('__')[1] !== s.username.toLowerCase() ? 'by somebody else' : statSync(root + 'sounds/' + f).size !== s.filesize ? 'not the size freesound says' : '';
   if (fault) {
     console.log(`OUT  ${c.id}: ${fault}`);
@@ -66,10 +70,11 @@ y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high'
     for (let k = 0; k < y.length; k++) y[k] *= Math.sin((Math.PI / 2) * Math.min(1, k / up)) * Math.sin((Math.PI / 2) * Math.min(1, (y.length - 1 - k) / down));
     /* what goes on is levelled by its mean, what strikes by its loudest moment; the tops always stay whole */ const top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
       is = loudness(y, c.air && secs > 20),
-      gain = Math.min(10 ** ((LEVEL - is) / 20), 0.84 / top);
-    whole.set(y.map((v) => v * gain), Math.round(t * RATE));
+      gain = c.level ? 10 ** ((c.level - is) / 20) : Math.min(10 ** ((LEVEL - is) / 20), 0.84 / top),
+      /* a crack here and there is far above the rest: it is bent over, not cut */ round = (v) => (c.level && Math.abs(v) > 0.08 ? Math.sign(v) * (0.08 + 0.14 * Math.tanh((Math.abs(v) - 0.08) / 0.14)) : v);
+    whole.set(y.map((v) => round(v * gain)), Math.round(t * RATE));
     at.push([+t.toFixed(3), +(y.length / RATE).toFixed(3)]);
-    told.push(`${(is + db(gain)).toFixed(0)}/${db(top * gain).toFixed(0)}`);
+    told.push(`${(is + db(gain)).toFixed(0)}/${db(round(top * gain)).toFixed(0)}`);
     t += secs + gap;
   }
   const tmp = `${tmpdir()}/${c.as}.wav`,
@@ -77,7 +82,7 @@ y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high'
   writeFileSync(tmp, wav(whole));
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-map_metadata', '-1', '-c:a', 'aac_at', '-b:a', c.rate ?? (c.air ? '32k' : '56k'), '-movflags', '+faststart', out + file]);
   rmSync(tmp);
-  table[c.as] = { file, takes: at };
+  table[c.as] = { file, level: c.level ?? LEVEL, takes: at };
   const n = c.takes.length;
   rows.push(`| \`${file}\` | ${s.id} | [${s.name}](${s.url}) | ${s.username} | [${CC0.test(s.license) ? 'CC0 1.0' : 'CC BY 4.0'}](${s.license}) | ${today} | \`${f}\` | trimmed to ${n === 1 ? 'one piece' : n + ' pieces'}${c.note ? ` (${c.note})` : ''}, below ${c.low} Hz taken away, faded, levelled, mono, AAC |`);
   console.log(`ok   ${file.padEnd(18)} ${String(statSync(out + file).size).padStart(7)} bytes  ${n} takes, LUFS/peak ${told.join(' ')}  <- ${f}`);

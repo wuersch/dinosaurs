@@ -12,6 +12,10 @@ export async function ask(path, query = {}, tries = 3) {
   next = at + 1050;
   await new Promise((r) => setTimeout(r, at - Date.now()));
   const r = await fetch(u, { headers: { Authorization: `Token ${key}` } });
+  if (r.status >= 500 && tries) {
+    /* it has its moments */ next = Math.max(next, Date.now() + 5000);
+    return ask(path, query, tries - 1);
+  }
   if (r.status === 429 && tries) {
     next = Math.max(next, Date.now() + 1000 * Math.min(65, Number(r.headers.get('retry-after')) || 30));
     return ask(path, query, tries - 1);

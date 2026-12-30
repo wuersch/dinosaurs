@@ -1,13 +1,13 @@
 # Sound
 
-**State, 2026-12-30:** twelve recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Open are the "hey" and the kitten's meow: two are on trial, and the one he wants has to be downloaded. The made-up sounds of step 1 stand in git, commit `59a3c95`.
+**State, 2026-12-30:** fourteen recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire and the kitten. Open is the "hey". The made-up sounds of step 1 stand in git, commit `59a3c95`.
 
 ## Rules
 - Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **One exception by Michael's word (2026-12-30):** 321971, the shout of the chase, under CC BY 4.0. Its author, page, licence and what was changed stand in the credits, in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`. `cut` and `check` let no other one through.
 - Previews are for judging. They stay in `captures/`, which git ignores.
 - Michael downloads what ships from the website into **`sounds/`**, under the name it comes with: it begins with the sound's number and its author. Git ignores the folder. The game's own small files go to `public/sound/`, apart from `public/assets/`, which is under the artwork's licence.
 - Before a file goes in, it is matched to its sound by the number and the licence is asked again. Not CC0, or no match: it stays out.
-- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, the chase and the kitten.
+- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, the chase, the kitten and the fires.
 
 ## Ledger
 One entry for every sound file in the game. `node tools/cut.mjs` writes it, `check` compares it with the files.
@@ -26,21 +26,21 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 | `frog.m4a` | 479833 | [R28-18-Single Frog Chirps.wav](https://freesound.org/people/craigsmith/sounds/479833/) | craigsmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `479833__craigsmith__r28-18-single-frog-chirps.wav` | trimmed to 7 pieces, below 150 Hz taken away, faded, levelled, mono, AAC |
 | `rumble.m4a` | 870683 | [Earthquake Rumble, Low Frequency](https://freesound.org/people/CHallSmith/sounds/870683/) | CHallSmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `870683__challsmith__earthquake-rumble-low-frequency.wav` | trimmed to 3 pieces, below 35 Hz taken away, faded, levelled, mono, AAC |
 | `chase.m4a` | 321971 | [AHHHHHHH GIBBERISH.wav](https://freesound.org/people/xtrgamr/sounds/321971/) | xtrgamr | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2026-12-30 | `321971__xtrgamr__ahhhhhhh-gibberish.wav` | trimmed to one piece, below 100 Hz taken away, faded, levelled, mono, AAC |
+| `fire.m4a` | 729396 | [Campfire 02](https://freesound.org/people/HECKFRICKER/sounds/729396/) | HECKFRICKER | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `729396__heckfricker__campfire-02.wav` | trimmed to one piece (its loudest cracks rounded), below 200 Hz taken away, faded, levelled, mono, AAC |
+| `meow.m4a` | 877612 | [tiny meow 2](https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/) | Ineedfreesoundeffectspls | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `877612__ineedfreesoundeffectspls__tiny-meow-2.wav` | trimmed to one piece, below 250 Hz taken away, faded, levelled, mono, AAC |
 | `drum.m4a` | 659911 | [Djembe Bass.wav](https://freesound.org/people/PanPiper5/sounds/659911/) | PanPiper5 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `659911__panpiper5__djembe-bass.wav` | trimmed to one piece, below 35 Hz taken away, faded, levelled, mono, AAC |
 <!-- /ledger -->
 
 ## Still open
-Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&hey=<number>`, or `?new&skip&kitten&cat=<number>`, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
+Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&hey=<number>`, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
 
 | For | Number | Title, page | Author | Licence | Length |
 |---|---|---|---|---|---|
 | "hey" | 572631 | [Itsatsutsots-AR03-0_01](https://freesound.org/people/AngeloRizzo/sounds/572631/) | AngeloRizzo | CC0 1.0 | 1.8 s |
 | "hey" | 343977 | [strained gibberish.wav](https://freesound.org/people/Reitanna/sounds/343977/) | Reitanna | CC0 1.0 | 0.8 s |
 | "hey" | 867185 | [caveman scream](https://freesound.org/people/riippumattog/sounds/867185/) | riippumattog | CC0 1.0 | 1.9 s |
-| kitten | 879510 | [Cat Meow](https://freesound.org/people/willswats/sounds/879510/) | willswats | CC0 1.0 | 0.9 s |
-| kitten | 877612 | [tiny meow 2](https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/) | Ineedfreesoundeffectspls | CC0 1.0 | 0.8 s |
 
-**Thrown out, so that nobody picks them again:** 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
+**Thrown out, so that nobody picks them again:** 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
 
 ## What is heard when
 | Sound | Where and when | How often |
@@ -53,7 +53,9 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | Rumble | from behind the edge of the warm ground, and only there | soon after he comes, then every 100 to 220 s |
 | Drum | `camp.drum`: near the camp at any hour, at night as far as the nest | 3 to 5 beats, then 35 to 75 s of rest; from far 2 or 3, then 50 to 110 s |
 | Chase | `caveman.alarm`, from where he starts, and he runs while he shouts | once for each alarm, at least 12 s apart |
-| "Hey", kitten | `caveman.suspicious`, `kitten.pounce` | not in the game yet |
+| Fire | the nearest of the six open fires: three in the camp, the big one in the hall, the old woman's by her tent in the forest, the fisherman's embers | from about 13 m on, louder with every step, full beside it. It goes on, but its pieces never come in the same order |
+| Meow | `kitten.pounce`, where the kitten lands | at most every 7 to 12 s |
+| "Hey" | `caveman.suspicious` | not in the game yet |
 
 ## How it works
 - `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.

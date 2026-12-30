@@ -278,9 +278,9 @@ export function install(game: Game) {
   });
   /* M: which plant is that? */ installMarker(game);
   (window as unknown as { dbg: typeof api }).dbg = api;
-  /* ?new&skip&try&chase=<number>: by day at the gate of the camp, to hear a sound that is still on trial (tryout.ts), or try=dusk, dawn, hall, volcano, ferns. Nothing is saved */ if (new URLSearchParams(location.search).has('try')) {
+  /* ?new&skip&try&chase=<number>: by day at the gate of the camp, to hear a sound that is still on trial (tryout.ts), or try=dusk, dawn, fire, tent, hall, volcano, ferns. Nothing is saved */ if (new URLSearchParams(location.search).has('try')) {
     api.story.noSave();
-    const [hour, x, z, yaw] = ({ dusk: [18.4, 0, 0.5, 0], dawn: [4.6, 0, 0.5, 0], hall: [10, 20, -98.5, 1.5], volcano: [10, 58, -100, 1.5], ferns: [10, -13, -9, 0] } as Record<string, number[]>)[new URLSearchParams(location.search).get('try')!] ?? [10, -13.9, -26, 0.66 + Math.PI];
+    const [hour, x, z, yaw] = ({ dusk: [18.4, 0, 0.5, 0], dawn: [4.6, 0, 0.5, 0], tent: [10, -38.3, 21, 2], fire: [21, -23.2, -29, Math.PI], hall: [10, 20, -98.5, 1.5], volcano: [10, 58, -100, 1.5], ferns: [10, -13, -9, 0] } as Record<string, number[]>)[new URLSearchParams(location.search).get('try')!] ?? [10, -13.9, -26, 0.66 + Math.PI];
     api.setTime(hour!);
     api.teleport(x!, z!, yaw);
   }
