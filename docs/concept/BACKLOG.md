@@ -17,7 +17,7 @@ Status: 30 December 2026. Ideas and open work, collected from the chats. Items m
 2. **Controls.** The current approach feels a bit clunky, which fits a sauropod. He is thinking of a World of Warcraft style all the same: mouse-look and mouse-steering, so the character can be aimed in a direction with the mouse.
 3. *(done)* **A game screen.** Start and restart instead of save-game management (keep it simple), settings (anti-aliasing 2x or 4x, difficulty and hints), the controls shown for viewing only, credits. With it, a loading bar at the beginning.
 4. *(begun)* **Sound.** What is there and what is planned: `../SOUND.md`.
-5. *(settled)* A Monet or impressionism shader: tried on 30 December, not pursued. The trial and its assessment (`docs/IMPRESSIONISM.md`) are on the local branch `impressionism`.
+5. *(settled)* A Monet or impressionism shader: tried on 30 December, not pursued. The trial and its assessment (`docs/IMPRESSIONISM.md`) are on the branch `impressionism`, also on GitHub.
 6. *(settled)* The cat stays as it is.
 7. *(done)* The bats go.
 
