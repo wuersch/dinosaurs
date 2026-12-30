@@ -36,6 +36,7 @@ class Written extends Pen2 {
 }
 /** how much room a button of a gamepad takes on that page */ const PART = 1.75;
 /** the widest line there is in the menu, for the width of the paper */ const WIDEST = 'Start all over?';
+/** he on the page Credits, metres: from the ground to the top of his head, and from tail to nose with some room */ export const HIM = { tall: 3.94, long: 5.4 };
 const OCHRE = '#e8b04a',
   INK = '#1b181d',
   /** what stands back: not grey, thinner ink */ FAINT = '#2b262b';
@@ -370,8 +371,11 @@ export class Menu {
   private columns(q: Credits) {
     return [Math.max(...q.lines.map((l) => spread(l.what, 1))), Math.max(...q.lines.flatMap((l) => l.who.map((w) => spread(w, 1))))] as const;
   }
-  private planned = { of: '', size: 0, small: 0, rows: [] as string[][], foot: 0, ground: 0.777 };
-  /** How large the page Credits is written so that everything has room, how the names at its foot are broken into lines, and where the line lies that he stands on, in parts of the window from the top. */
+  private planned = { of: '', size: 0, small: 0, rows: [] as string[][], pitch: 0, pad: 0, top: 0, line: 0, head: 0, names: 0, more: 0, line2: 0, last: 0, tall: 0 };
+  /**
+   * The page Credits as one composition, in css px. Three groups: he and who made the game; the sounds, between two lines; the last word. The paper is as wide above the first as below the last.
+   * One measure, `pad`, lies between every line and what is next to it, and it is larger than any gap within a group. The list is as high as he is: it begins level with his head and ends over the ground, its rows evenly apart. Nothing reaches beyond the ends of the two lines.
+   */
   private creditPlan(q: Credits) {
     const { upright, planned } = this,
       of = `${innerWidth} ${innerHeight} ${q.thanks.names.length}`;
@@ -379,12 +383,13 @@ export class Menu {
     const [a, b] = this.columns(q),
       W = innerWidth,
       H = innerHeight,
-      high = q.lines.reduce((n, l) => n + 2.45 + (l.who.length - 1) * 1.6, 0) + 2.6;
-    let size = Math.min(H * 0.03, (W * (upright ? 0.9 : 0.455)) / (a + b + 1.4));
-    for (; ; size *= 0.97) {
+      all = q.thanks.names,
+      more = q.lines.reduce((n, l) => n + l.who.length - 1, 0) * 1.6 + 1,
+      gaps = q.lines.length - 1,
+      /* as high as he may be, for the window's height and for its width */ most = Math.min(0.53 * H, (HIM.tall / HIM.long) * 0.42 * W);
+    for (let size = Math.min(H * 0.03, (W * (0.93 - (upright ? 0.07 : 0.485))) / (a + b + 1.4)); ; size *= 0.97) {
       const small = size * (upright ? 0.86 : 0.75),
-        all = q.thanks.names,
-        wide = (r: string[]) => (r.reduce((n, s) => n + spread(s, 1) + 2, -2) * small) / (W * (upright ? 0.9 : 0.86));
+        wide = (r: string[]) => (r.reduce((n, s) => n + spread(s, 1) + 2, -2) * small) / (W * 0.86);
       /* as few lines as it takes, and those about equally long */ let rows: string[][] = [];
       for (let n = 1; n <= all.length; n++) {
         const each = wide(all) / n;
@@ -396,22 +401,47 @@ export class Menu {
         }
         if (rows.every((r) => wide(r) <= 1)) break;
       }
-      const foot = size * 4.2 + small * (rows.length * 2 + 2.2),
-        ground = upright ? 1 - foot / H : Math.min(0.777, 1 - foot / H);
-      if (size < 4 || (upright ? 0.46 * H + high * size + foot < 0.99 * H : ground > 0.66 && high * size < ground * H * 0.95)) return (this.planned = { of, size, small, rows, foot, ground });
+      const band = size * 2.45 + small * (2 * (rows.length - 1) + 2.65),
+        foot = (pad: number) => band + 3 * pad + size * 0.8,
+        /* the list with its rows as close as they may be */ least = (more + gaps * 2.3) * size;
+      let pad = size * 1.5,
+        tall = most,
+        top: number,
+        line: number;
+      if (upright) {
+        const edge = H * 0.045;
+        top = H * 0.46;
+        line = H - edge - foot(pad);
+        if (size > 4 && line - top < least + pad * 1.3) continue;
+      } else {
+        const least2 = H * 0.085,
+          spare = (H - tall - foot(pad)) / 2;
+        if (spare < least2) tall -= 2 * (least2 - spare);
+        /* in a high window the paper goes between the groups too, not only to its edges */ else pad = Math.min(size * 2.4, pad + Math.max(0, spare - H * 0.115) / 2.5);
+        if (size > 4 && tall < Math.max(least + pad * 1.3, 0.36 * most)) continue;
+        top = (H - tall - foot(pad)) / 2;
+        line = top + tall;
+      }
+      const pitch = clamp(((line - top - pad * 1.3) / size - more) / gaps, 2.3, 3),
+        head = line + pad + size * 0.8,
+        names = head + size * 1.65,
+        link = names + small * (2 * (rows.length - 1) + 2.25),
+        line2 = link + small * 0.4 + pad;
+      return (this.planned = { of, size, small, rows, pitch, pad, top, line, head, names, more: link, line2, last: line2 + pad + size * 0.8, tall });
     }
   }
-  /** for the picture of him: where the ground is */ get ground() {
-    return this.sheet.credits ? this.creditPlan(this.sheet.credits).ground : 0.777;
+  /** for the picture of him: where the ground is, and how high he is, in parts of the window */ get stand() {
+    const { line, tall } = this.creditPlan(this.sheet.credits!);
+    return { ground: line / innerHeight, tall: tall / innerHeight };
   }
   private credits(q: Credits, size: number) {
     const [a] = this.columns(q),
-      { small, rows, ground } = this.creditPlan(q),
+      p = this.creditPlan(q),
+      { small, rows } = p,
       { upright } = this,
       row = size * 1.9,
       base = row * 0.66,
       block = document.createElement('div'),
-      foot = document.createElement('div'),
       place = (el: HTMLElement, css: string) => {
         el.style.cssText += `;position:absolute;${css}`;
         this.el.append(el);
@@ -422,42 +452,44 @@ export class Menu {
         this.said(
           'p',
           `${l.what}: ${l.who.join(' ')}`,
-          `margin-bottom:${size * 0.55}px`,
+          `margin-bottom:${(p.pitch - 1.9) * size}px`,
           this.canvas((a + 1.4 + Math.max(...l.who.map((w) => spread(w, 1)))) * size + size, row + (l.who.length - 1) * size * 1.6, (c) => {
             write(c, l.what, size * 0.2, base, size, size * 0.085, FAINT);
             l.who.forEach((w, i) => write(c, w, (a + 1.4) * size, base + i * size * 1.6, size, size * 0.105, INK));
           }),
         ),
       );
-    const s = size * 0.8;
-    block.append(this.said('p', q.last, `margin-top:${size * 0.8}px`, this.canvas(spread(q.last, s) + s, s * 2, (c) => write(c, q.last, size * 0.2, s * 1.3, s, s * 0.1, INK))));
-    place(block, upright ? `left:5%;top:46%` : `left:51%;top:${ground * 50 + 1}%;transform:translateY(-50%)`);
-    /* the line he stands on, and under it everybody whose sounds are heard */ const W = innerWidth,
-      mid = (c: CanvasRenderingContext2D, text: string, y: number, k: number, pen: number, ink: string) => write(c, text, (W - spread(text, k)) / 2, y, k, k * pen, ink);
-    foot.append(
+    /* its edges are those of the lines */ place(block, `left:${innerWidth * (upright ? 0.07 : 0.485) - size * 0.2}px;top:${p.top - base + size}px`);
+    /* everybody whose sounds are heard, between the line he stands on and a second one */ const W = innerWidth,
+      s = size * 0.8,
+      over = size * 0.2,
+      mid = (c: CanvasRenderingContext2D, text: string, y: number, pen: number, ink: string) => write(c, text, (W - spread(text, s)) / 2, y, s, s * pen, ink);
+    place(
       this.said(
         'p',
         `${q.thanks.head} ${q.thanks.names.join(', ')}`,
         '',
-        this.canvas(W, size * 3 + small * rows.length * 2, (c) => {
-          under(c, W * 0.07, size * 0.12, W * 0.86, size * 0.075, 4, FAINT);
-          mid(c, q.thanks.head, size * 1.9, size * 0.8, 0.09, FAINT);
+        this.canvas(W, p.line2 - p.line + over * 2, (c) => {
+          c.translate(0, over - p.line);
+          under(c, W * 0.07, p.line, W * 0.86, size * 0.075, 4, FAINT);
+          under(c, W * 0.07, p.line2, W * 0.86, size * 0.075, 9, FAINT);
+          mid(c, q.thanks.head, p.head, 0.09, FAINT);
           rows.forEach((r, i) => {
-            const wide = r.reduce((n, t) => n + spread(t, small) + small * 2, -small * 2);
-            let x = (W - wide) / 2;
+            let x = (W - r.reduce((n, t) => n + spread(t, small) + small * 2, -small * 2)) / 2;
             for (const t of r) {
-              write(c, t, x, size * 3.6 + i * small * 2, small, small * 0.105, INK);
+              write(c, t, x, p.names + i * small * 2, small, small * 0.105, INK);
               x += spread(t, small) + small * 2;
             }
           });
         }),
       ),
+      `left:0;top:${p.line - over}px`,
     );
-    place(foot, `left:0;top:${ground * innerHeight}px`);
+    place(this.said('p', q.last, '', this.canvas(W, s * 2, (c) => mid(c, q.last, s * 1.3, 0.1, INK))), `left:0;top:${p.last - s * 1.3}px`);
     const back = this.entry(this.sheet.entries[0]!, innerHeight * 0.04);
     place(back, upright ? `right:5%;top:3%` : `right:4%;top:5%`);
     const more = this.entry(q.thanks.more, small, 0, q.thanks.more.href);
-    place(more, `left:50%;transform:translateX(-50%);margin:0;top:${ground * innerHeight + size * 3 + small * rows.length * 2}px`);
+    place(more, `left:50%;transform:translateX(-50%);margin:0;top:${p.more - small * 1.72 * 0.66}px`);
   }
   // ---------------------------------------------------------------- choosing
   private mark() {

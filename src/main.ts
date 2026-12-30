@@ -160,7 +160,7 @@ export class Game {
   render() {
     const { front } = this.session;
     if (front.portrait) {
-      front.portrait.render(this, front.menu.upright, front.menu.ground);
+      front.portrait.render(this, front.menu.upright, front.menu.stand);
       this.frames++;
       return;
     }

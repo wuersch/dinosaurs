@@ -4,10 +4,11 @@ import type { Game } from '../main';
 import { Bus } from '../core/events';
 import { Rng } from '../core/rng';
 import { Hero } from '../hero/hero';
+import { HIM } from '../ui/menu';
 /** He on the page Credits: a second one of him with bones of his own, so that the one in the game stays exactly as he stands. Plain paper, always the same light, seen from the side and from level with him. */
 const HOUR = 10,
   /** level ground in the middle of the clearing, where nothing is drawn */ AT = { x: 0, z: 0.5 },
-  /** metres: how long he is from tail to nose with some room, how high, and how far off he is seen from */ LONG = 5.4,
+  /** metres: how long he is from tail to nose with some room, how high, and how far off he is seen from */ LONG = HIM.long,
   HIGH = 4.1,
   FAR = 60,
   /** radians that the eye is above him: just enough to tell the near legs from the far ones */ ABOVE = 0.045;
@@ -48,11 +49,11 @@ export class Portrait {
     this.hero.eyeTo.copy(this.cam.position);
     this.hero.update(dt, { moveX: 0, moveY: 0, run: false, sneak: false, neckX: 0, neckY: 0, camX: 0, camD: 0, act: false, own: true }, 0);
   }
-  /** upright: he stands above the words instead of beside them; else on the line that lies at `ground`, in parts of the window from the top */
-  private frame(upright: boolean, ground = 0.777) {
+  /** upright: he stands above the words instead of beside them; else on the line that lies at `ground` from the top, and `tall`, both in parts of the window */
+  private frame(upright: boolean, ground = 0.73, tall = 0.52) {
     const { cam } = this,
       aspect = innerWidth / innerHeight,
-      /* metres that the window is high */ H = upright ? Math.max(HIGH / 0.33, LONG / (0.86 * aspect)) : Math.max(HIGH / (ground - 0.21), LONG / (0.42 * aspect)),
+      /* metres that the window is high */ H = upright ? Math.max(HIGH / 0.33, LONG / (0.86 * aspect)) : Math.max(HIM.tall / tall, LONG / (0.42 * aspect)),
       x = AT.x + (upright ? 0 : (0.5 - 0.265) * H * aspect),
       y = this.hero.pos.y + (upright ? -0.07 : ground - 0.507) * H;
     cam.fov = (2 * Math.atan(H / 2 / FAR) * 180) / Math.PI;
@@ -62,8 +63,8 @@ export class Portrait {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
-  render(g: Game, upright: boolean, ground: number) {
-    this.frame(upright, ground);
+  render(g: Game, upright: boolean, { ground, tall }: { ground: number; tall: number }) {
+    this.frame(upright, ground, tall);
     g.pipe.portrait(this.scene, this.cam, HOUR);
   }
 }
