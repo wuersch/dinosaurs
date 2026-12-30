@@ -18,7 +18,7 @@ const HOURS: [number, Light][] = [
   [8, { sun: '#fff0c0', shade: '#4a78bd', sky: '#8fbfe0', low: '#fbe9c0', veil: 0.14 }],
   [12, { sun: '#fff8dc', shade: '#4577c4', sky: '#86bdea', low: '#f4f0d4', veil: 0.1 }],
   [16, { sun: '#ffe6a4', shade: '#4170ba', sky: '#8dbbe0', low: '#ffe2a6', veil: 0.18 }],
-  [19, { sun: '#ffb45e', shade: '#2f55a4', sky: '#6f9ccb', low: '#ffc06a', veil: 0.34 }],
+  [19, { sun: '#ffa552', shade: '#2a4f9f', sky: '#6f9ccb', low: '#ffbe70', veil: 0.4 }],
   [21, { sun: '#7f97b8', shade: '#1d3568', sky: '#31508a', low: '#8a9fae', veil: 0.55 }],
   [24, { sun: '#6f93c4', shade: '#14264f', sky: '#223a70', low: '#4a78a8', veil: 0.62 }],
 ];
@@ -88,7 +88,7 @@ void main(){ float z=texture(tDepth,vUv).r; vec4 I=texture(tInk,vUv); float his=
     vec3 wc=mix(refl,deep,(.12+.26*dark)*(1.-.6*cloud*(1.-wood)*(1.-hit))); wc=mix(wc,wc*mix(vec3(1.),uShadeC*1.25,.7),sh*.5); float mauve=smoothstep(.015,.04,k.y)*smoothstep(.02,-.01,k.z); c=mix(wc,mix(c,vec3(.70,.78,.30),.35)*mix(vec3(1.),uShadeC*1.5,sh*.6),weed); c=mix(c,vec3(.74,.45,.60),mauve*.8); k=toLab(c); k.yz*=1.18; k=mix(k,notHis(k,0.),1.-mauve); c=toRgb(k);
   } else {
     /* light is warm and shade is blue: not darker, but another colour */ float lum=k.x, deepK=smoothstep(.62,.30,lum); k.yz*=mix(1.40,1.02,his); k.yz+=vec2(.000,-.022)*his; k.x-=.015*his; k.x=.5+(k.x-.5)*1.16+mix(.02,.0,his); vec3 lit=toRgb(k)*mix(vec3(1.),uSunC,(.34+.36*uVeil)*(1.-.62*his))*1.06; lit+=(uSunC-.5)*.05;
-    vec3 sd=toRgb(vec3(k.x*.86,k.yz*.85))*mix(vec3(1.),uShadeC*1.55,mix(.78,.35,his)); sd=mix(sd,uShadeC,.16*(1.-his)); float dk=max(sh,deepK*mix(.42,.75,his)); c=mix(lit,sd,dk);
+    vec3 q=toLab(uShadeC); vec3 sd=toRgb(vec3(k.x*mix(.76,.80,his)-.02,k.yz*mix(.74,.95,his)+q.yz*mix(.62,.22,his))); float dk=max(sh,deepK*mix(.42,.75,his)); c=mix(lit,sd,dk);
     /* eyes, mouth and what else must be read: a touch of the darkest blue */ float mark=ink*smoothstep(.15,.25,I.a)*mix(.75*smoothstep(.62,.40,lum),.92,his); c=mix(c,mix(vec3(.13,.15,.30),vec3(.24,.10,.25),his),mark);
     k=notHis(toLab(c),his); c=toRgb(k); }
   /* air: distance is light and blue, not empty */ vec3 air=mix(uLow,uSky,.45+.2*(n.b-.5)); c=mix(c,air,.62*smoothstep(9.,34.,far)*(1.-his)); c=mix(c,air,mist(w)*.45);
@@ -105,7 +105,7 @@ const BREAK = /* glsl */ `vec3 broken(vec3 c,vec4 r,float his,float wet){ vec3 k
 const PASS = /* glsl */ `precision highp sampler2DArray; uniform sampler2D tCol,tDepth,tFlow; uniform sampler2DArray tHair; uniform mat4 uInv; uniform vec3 uRight,uUp; in vec2 vUv; out vec4 o; ${LAB} ${BREAK}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx);}
 void main(){ float K=uRes.y/1080.; vec4 p=uInv*vec4(vec3(vUv,texture(tDepth,vUv).r)*2.-1.,1.); vec3 w=p.xyz/p.w; float px=pxAt(w); vec2 at=vec2(dot(w,uRight),dot(w,uUp)), pix=vUv*uRes; vec4 base=textureLod(tCol,vUv,3.); vec3 c=base.rgb; float thick=.25;
-  for(int l=0;l<3;l++){ float want=(l==0?46.:l==1?27.:15.)*K, s=exp2(floor(log2(want/px)+.5)); vec2 g=at/s+float(l)*17.3, id=floor(g); float best=-1.; vec4 bh=vec4(0.); vec2 bc=vec2(0.); vec3 bt=vec3(0.);
+  for(int l=0;l<3;l++){ float want=(l==0?46.:l==1?27.:15.)*mix(1.,.5,step(.5,base.a))*K, s=exp2(floor(log2(want/px)+.5)); vec2 g=at/s+float(l)*17.3, id=floor(g); float best=-1.; vec4 bh=vec4(0.); vec2 bc=vec2(0.); vec3 bt=vec3(0.);
     for(int i=0;i<9;i++){ vec2 q=id+vec2(float(i%3),float(i/3))-1.; vec4 r=h4(q+float(l)*61.); vec2 ce=q+.5+(r.xy-.5)*.7, d=g-ce, u=(pix-d*s*px)/uRes; vec3 f=textureLod(tFlow,u,1.).rgb; float a=.5*atan(f.y*2.-1.,f.x*2.-1.)+(r.z-.5)*mix(.75,.12,f.z); vec2 e=vec2(cos(a),sin(a)); vec2 b=vec2(dot(d,e),dot(d,vec2(-e.y,e.x)))/vec2(1.02,mix(.36,.22,f.z)); if(max(abs(b.x),abs(b.y))>1.||r.w<best) continue;
       vec4 t=textureGrad(tHair,vec3(b*.5+.5,floor(r.x*7.99)),vec2(1./(s*px*2.),0.),vec2(0.,1./(s*px*.7))); if(t.r<.5) continue; best=r.w; bh=vec4(r.yzx,fract(r.w*7.7)); bc=u; bt=t.rgb; }
     if(best<0.) continue; vec4 k=textureLod(tCol,bc,float(2-l)*1.1*(1.-.5*base.a)); /* a small brush only where there is something small to paint */ if(l==2){ float d=distance(textureLod(tCol,bc,1.).rgb,textureLod(tCol,bc,4.).rgb)+k.a*.1; if(d<.055+.05*bh.x) continue; }
