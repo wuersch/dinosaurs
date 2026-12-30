@@ -99,10 +99,10 @@ export class Sound {
     onSetting(() => this.set());
     bus.on('footstep', (e) => this.step(e.x, e.z, e.weight));
     bus.on('foliage.rustle', (e) => {
-      if (e.strength > 0.4 && this.may('rustle', 4, 9)) this.play('rustle', e, { size: 0.5 + 0.5 * e.strength, why: 'foliage.rustle' });
+      if (e.strength > 0.4 && this.may('rustle', 14, 32)) this.play('rustle', e, { size: 0.5 + 0.5 * e.strength, why: 'foliage.rustle' });
     });
     bus.on('frog.croak', (e) => {
-      /* the same frog holds his peace for a while, another may answer */ if (this.may(this.from(e, 1).far < 4 ? 'frog in his mouth' : `frog ${e.x.toFixed(0)} ${e.z.toFixed(0)}`, 25, 50)) this.play('frog', e, { why: 'frog.croak' });
+      /* the same frog holds his peace for a while, another may answer; and none is heard through half the world */ if (this.from(e, 1).far < 28 && this.may(this.from(e, 1).far < 4 ? 'frog in his mouth' : `frog ${e.x.toFixed(0)} ${e.z.toFixed(0)}`, 25, 50)) this.play('frog', e, { why: 'frog.croak' });
     });
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
@@ -257,7 +257,7 @@ export class Sound {
   /** He walks on four feet, seven steps a second. Heard are only a few of them, the heavy ones: a big animal that takes its time. */
   private step(x: number, z: number, weight: number) {
     const t = this.ctx?.currentTime ?? 0;
-    if (!this.on || t - this.trod < (weight > 0.95 ? 0.62 : weight > 0.4 ? 0.95 : 1.4)) return;
+    if (!this.on || t - this.trod < (weight > 0.95 ? 0.85 : weight > 0.4 ? 1.25 : 1.7)) return;
     if (this.tread(under(x, z), x, z, weight)) this.trod = t;
   }
   /** the same on a ground of one's own choice, for the listening page */ tread(ground: Under, x: number, z: number, weight: number) {

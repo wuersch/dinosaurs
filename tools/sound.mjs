@@ -133,7 +133,7 @@ if (part('hours')) {
     tell = (l) => [...new Set(l.map((e) => `${e.name} ${e.level.toFixed(0)} LUFS`))].join(', ') || 'nothing',
     nestDay = await at(10, 0, 0.5, 6.5),
     nestNight = await at(23, 0, 0.5, 6.5),
-    campDay = await at(10, -20, -34, 3),
+    campDay = await at(10, -20, -34, 6.5),
     swamp = await at(23, 45.6, -13, 3),
     hall = await at(10, 20, -98.5, 3),
     warm = await at(10, 61, -101, 3);

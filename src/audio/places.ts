@@ -44,8 +44,8 @@ export const PLACES: Place[] = [
     singers: [{ name: 'frog', when: (t) => 0.45 + 0.55 * darkness(t), first: [4, 12], rest: [18, 55], spots: [...PADS, { x: SWAMP.x + 9, z: SWAMP.z + 7 }, { x: SWAMP.x - 6, z: SWAMP.z + 10 }] }],
   },
   {
-    /* it lies behind the edge of the page, and through the rock one hears it only faintly */ id: 'volcano',
-    here: (x, z) => (1 - smooth(26, 56, from(VIEW, x, z))) * (0.35 + 0.65 * sky(x, z)),
+    /* it lies behind the edge of the page, and is heard on the warm ground alone: it greets him there */ id: 'volcano',
+    here: (x, z) => (1 - smooth(24, 38, from(VIEW, x, z))) * (0.35 + 0.65 * sky(x, z)),
     air: [],
     singers: [{ name: 'rumble', when: () => 1, first: [6, 14], rest: [100, 220], spots: [{ x: VIEW.x + 8, z: VIEW.z - 45 }] }],
   },

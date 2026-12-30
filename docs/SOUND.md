@@ -46,12 +46,12 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 ## What is heard when
 | Sound | Where and when | How often |
 |---|---|---|
-| His foot: grass, undergrowth, rock, shallow water, wading | under him, by the ground he is on | about one a second when he walks, not every foot; running a little more, sneaking softer and less |
-| Rustling | `foliage.rustle`, when he really pushes through | one stroke, then 4 to 9 s of rest |
+| His foot: grass, undergrowth, rock, shallow water, wading | under him, by the ground he is on | about every 1.3 s when he walks, not every foot; running a little more often, sneaking softer and less |
+| Rustling | `foliage.rustle`, when he really pushes through | one stroke, then 14 to 32 s of rest |
 | Jungle, day and night | a quiet bed out of doors that comes and goes; one turns into the other at dusk and dawn; half of it in the camp, less at the mountain and on the warm ground, none in the hall | always, and seldom noticed |
 | The bird out of the day's recording | five spots in the forest, by day | every 50 to 130 s |
-| Frogs | from the swamp's pads, more at night, and each `frog.croak` of the story's own frogs | every 18 to 55 s; the same frog rests 25 to 50 s |
-| Rumble | from behind the edge of the warm ground; faint in the hall | soon after he comes, then every 100 to 220 s |
+| Frogs | from the swamp's pads, more at night, and each `frog.croak` of the story's own frogs | every 18 to 55 s; the same frog rests 25 to 50 s, and beyond 28 m he is not heard |
+| Rumble | from behind the edge of the warm ground, and only there | soon after he comes, then every 100 to 220 s |
 | Drum | `camp.drum`: near the camp at any hour, at night as far as the nest | 3 to 5 beats, then 35 to 75 s of rest; from far 2 or 3, then 50 to 110 s |
 | "Hey", chase | `caveman.suspicious`, `caveman.alarm` | not chosen; the cavemen are silent |
 
