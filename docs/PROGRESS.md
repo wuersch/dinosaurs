@@ -110,6 +110,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 - A laptop that falls asleep makes long tools look as if they hang: put `caffeinate -ims` before them.
 - An edit in `src` reloads every page on the dev server, also a running test. To compare with another version, give it a server of its own: `git worktree`, `npx vite --port 5190`, then `URL=http://localhost:5190/ node tools/...`.
 - Two `shots` of the same code are not the same to the pixel, `exact` is.
+- `gaps` names unseen borders that are none (66 on 2026-12-30): a push that ends at the end of the page leaves him looking out, and the next begins standing still. With `h.peerT = -1; h.peerK = 0; h.peerArmed = true; h.sideT = 0;` after its `h.teleport` there were 0. `gaps` and `ring` also open two windows at once.
 - The bot sometimes prints STUCK and goes on. How often it is caught varies from run to run on the same code.
 - The loading picture: `node tools/loader.mjs` has the game paint him for `index.html`. Run it again after a change to his model, his paint or his line. `check` paints him anew each time and fails when he no longer looks like the stored pictures.
 - Saves: `src/game/save.ts` checks every field when loading. When a field changes its meaning, raise `VERSION` and add a step to `MIGRATE`. A save that is replaced or unreadable is kept under `sauropod.save.aside`.
@@ -119,7 +120,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 
 ## Open
 - **Nobody new has played the whole chain in one go.** Of the four testers after run 7 none found the cave; the user leaves the way there as it is.
-- **Not tested:** a real iPad, a real touchpad (a two-finger swipe may make the browser go back a page), Linux, any machine but one M4.
+- **Not tested:** a real iPad, a real touchpad (a two-finger swipe may make the browser go back a page), Linux, any machine but one M4. The tools run in Chrome only, Michael also plays in Safari.
 - **Frame time (2026-12-28):** the slowest spot 12.3 ms by day; at night 11.5 ms, and 15.3 ms on a laptop warm from measuring. The limit is 16.7.
 - **The camp by day:** does fetching the bread without the wig feel too hard? The script is caught several times on the way. The user plays it.
 - **Neck in the camp:** the reeds stay up (option A). If the neck still feels thin after playing, head height counts in the open as well (option B).
