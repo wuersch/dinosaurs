@@ -9,7 +9,7 @@ for (const m of marks.split(',')) {
     const L = ['ink', 'pass', 'strokes'], t = L.map(() => []), g = dbg.game, gl = g.r.getContext(), px = new Uint8Array(4);
     dbg.freeze(true);
     dbg.jump(m);
-    const ten = (l) => { g.pipe.look = l === 'ink' ? null : l; const a = performance.now(); for (let i = 0; i < 10; i++) { g.step(1 / 60); g.render(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / 10; };
+    const ten = (l) => { g.pipe.look = l === 'ink' ? null : l; /* the change itself is not counted */ g.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const a = performance.now(); for (let i = 0; i < 10; i++) { g.step(1 / 60); g.render(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / 10; };
     const first = L.map((l) => { const a = performance.now(); ten(l); return performance.now() - a; });
     for (const l of L) ten(l), ten(l);
     for (let r = 0; r < rounds; r++) { for (let i = 0; i < 3; i++) t[(i + r) % 3].push(ten(L[(i + r) % 3])); await new Promise((q) => setTimeout(q)); }

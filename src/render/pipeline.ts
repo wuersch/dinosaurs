@@ -175,6 +175,7 @@ export class Pipeline {
       this.oil.resize(this.g.width, this.g.height, this.samples);
     }
     if (this.oil) {
+      if (!k && this.oil.kind) this.oil.stop();
       this.oil.kind = k;
       this.oil.setTime(this.hour);
     }

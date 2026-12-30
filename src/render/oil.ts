@@ -87,7 +87,7 @@ void main(){ float z=texture(tDepth,vUv).r; vec4 I=texture(tInk,vUv); float his=
     float weed=smoothstep(.02,.07,k.z)*smoothstep(.58,.72,k.x); /* duckweed lies on it and is no mirror */ float dark=smoothstep(.62,.30,k.x);
     vec3 wc=mix(refl,deep,(.12+.26*dark)*(1.-.6*cloud*(1.-wood)*(1.-hit))); wc=mix(wc,wc*mix(vec3(1.),uShadeC*1.25,.7),sh*.5); float mauve=smoothstep(.015,.04,k.y)*smoothstep(.02,-.01,k.z); c=mix(wc,mix(c,vec3(.70,.78,.30),.35)*mix(vec3(1.),uShadeC*1.5,sh*.6),weed); c=mix(c,vec3(.74,.45,.60),mauve*.8); k=toLab(c); k.yz*=1.18; k=mix(k,notHis(k,0.),1.-mauve); c=toRgb(k);
   } else {
-    /* light is warm and shade is blue: not darker, but another colour */ float lum=k.x, deepK=smoothstep(.62,.30,lum); k.yz*=mix(1.40,1.02,his); k.yz+=vec2(.000,-.022)*his; k.x-=.015*his; k.x=.5+(k.x-.5)*1.16+mix(.02,.0,his); vec3 lit=toRgb(k)*mix(vec3(1.),uSunC,(.34+.36*uVeil)*(1.-.62*his))*1.06; lit+=(uSunC-.5)*.05;
+    /* light is warm and shade is blue: not darker, but another colour */ float lum=k.x, deepK=smoothstep(.62,.30,lum); k.yz*=mix(1.40,1.02,his); k.yz+=vec2(.000,-.022)*his; k.x-=.015*his; k.x=.5+(k.x-.5)*mix(1.16,.98,his)+mix(.02,.01,his); k.x-=his*.6*max(0.,k.x-.74); vec3 lit=toRgb(k)*mix(vec3(1.),uSunC,(.34+.36*uVeil)*(1.-.62*his))*1.06; lit+=(uSunC-.5)*.05;
     vec3 q=toLab(uShadeC); vec3 sd=toRgb(vec3(k.x*mix(.76,.80,his)-.02,k.yz*mix(.74,.95,his)+q.yz*mix(.62,.22,his))); float dk=max(sh,deepK*mix(.42,.75,his)); c=mix(lit,sd,dk);
     /* eyes, mouth and what else must be read: a touch of the darkest blue */ float mark=ink*smoothstep(.15,.25,I.a)*mix(.75*smoothstep(.62,.40,lum),.92,his); c=mix(c,mix(vec3(.13,.15,.30),vec3(.24,.10,.25),his),mark);
     k=notHis(toLab(c),his); c=toRgb(k); }
@@ -100,7 +100,7 @@ const FLOW = /* glsl */ `uniform sampler2D tCol,tDepth; uniform mat4 uInv; in ve
 /** broken colour: what one stroke makes of the colour it found. r: four random numbers of its own */
 const BREAK = /* glsl */ `vec3 broken(vec3 c,vec4 r,float his,float wet){ vec3 k=toLab(c); float a=(r.x-.5)*mix(.72,.30,his), s=sin(a),q=cos(a); k.yz=mat2(q,s,-s,q)*k.yz; k.x+=(r.y-.5)*mix(.13,.09,his); k.yz*=1.+(r.z-.35)*.5;
   /* now and then a colour that is not there at all: cobalt and emerald in the dark, lemon and peach in the light */ float odd=step(.90,r.w)*(1.-his), lg=smoothstep(.45,.75,k.x); vec2 warm=r.z>.5?vec2(.02,.13):vec2(.05,.08), cool=r.z>.4?vec2(-.01,-.13):vec2(-.11,.03); k.yz=mix(k.yz,mix(cool,warm,lg*step(wet,.5)),odd*.5); k.x+=odd*mix(.07,.02,lg);
-  float ho=step(.84,r.w)*his; k.yz+=ho*(r.z>.5?vec2(.02,-.05):vec2(.03,.035)); { float C=length(k.yz), m=mix(.155,.17,his); k.yz*=C>.10?(.10+(m-.10)*(1.-exp(-(C-.10)/(m-.10))))/C:1.; } k=notHis(k,his); return toRgb(k); }
+  float ho=step(.76,r.w)*his; k.yz+=ho*(r.z>.6?vec2(-.01,-.06):r.z>.3?vec2(.015,.065):vec2(-.07,.03))*mix(1.,.5,lg); /* the grass and the sky shine back at him */ { float C=length(k.yz), m=mix(.155,.17,his); k.yz*=C>.10?(.10+(m-.10)*(1.-exp(-(C-.10)/(m-.10))))/C:1.; } k=notHis(k,his); return toRgb(k); }
 /* no line goes round him, so what stands next to him steps back: lighter, and towards the yellow green that makes his mauve glow */ vec3 beside(vec3 c,float near,float his){ return mix(c,c*vec3(.93,1.05,.86)+vec3(.10,.115,.05),.75*smoothstep(.02,.45,near)*(1.-his)); }`;
 const PASS = /* glsl */ `precision highp sampler2DArray; uniform sampler2D tCol,tDepth,tFlow; uniform sampler2DArray tHair; uniform mat4 uInv; uniform vec3 uRight,uUp; in vec2 vUv; out vec4 o; ${LAB} ${BREAK}
 vec4 h4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx);}
@@ -185,7 +185,7 @@ function sow(g: THREE.BufferGeometry, dens: number, least: number, most: number,
 }
 const upright = (n: THREE.Vector3) => { const d = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y); return d.lengthSq() < 0.05 ? new THREE.Vector3(1, 0, 0.3).normalize() : d.normalize(); };
 /** along his long wash: up the neck, along the back, down the legs */
-const alongHim = (n: THREE.Vector3, p: THREE.Vector3) => { const f = p.y > 3.02 ? new THREE.Vector3(0, -0.25, 1) : p.y > 1.7 && p.z > 0.4 ? new THREE.Vector3(0, 1, 0.35) : p.y < 0.75 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0.25, 1); f.addScaledVector(n, -n.dot(f)); return f.lengthSq() < 0.02 ? upright(n) : f.normalize(); };
+const alongHim = (n: THREE.Vector3, p: THREE.Vector3) => { const f = p.y > 3.02 ? new THREE.Vector3(0, -0.25, 1) : p.y > 1.7 && p.z > 0.4 ? new THREE.Vector3(0, 1, 0.35) : p.z > -1.3 && p.y < 0.75 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0.25, 1); f.addScaledVector(n, -n.dot(f)); return f.lengthSq() < 0.02 ? upright(n) : f.normalize(); };
 interface Laid { from: THREE.Mesh; mesh: THREE.Mesh; n: number }
 const GRID = 288, STEP = 0.15,
   /** the same again, coarser, for what lies further off */ WIDE = 0.5;
@@ -206,6 +206,8 @@ export class OilPainter {
   private laid: Laid[] = [];
   private hulls: THREE.Material[] = [];
   private known = -1;
+  /** the ink look's materials: while this one paints they are compiled with OIL, and without it again when it stops, so that the ink look's shaders stay what they were */ private shared = new Set<THREE.ShaderMaterial>();
+  private sown = -1;
   private fields: { mesh: THREE.Mesh; step: number }[] = [];
   private dome: THREE.Mesh | null = null;
   private land: THREE.WebGLRenderTarget | null = null;
@@ -239,23 +241,27 @@ export class OilPainter {
   }
   /** the lines round things are not drawn at all; undone right after, so the ink look never notices */ before(scene: THREE.Scene) {
     if (this.known !== scene.children.length) this.learn(scene);
-    U.uFull.value = 1;
     for (const m of this.hulls) m.visible = false;
   }
+  stop() {
+    for (const m of this.shared) { delete m.defines.OIL; m.needsUpdate = true; }
+    this.shared.clear();
+    this.known = -1;
+  }
   after() {
-    U.uFull.value = 0;
     for (const m of this.hulls) m.visible = true;
   }
   private learn(scene: THREE.Scene) {
     this.known = scene.children.length;
     this.hulls = [];
-    scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uHull && m.uniforms.uHull.value > 0) this.hulls.push(m); });
+    scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.fragmentShader?.includes('washFade')) { this.shared.add(m); if (!('OIL' in m.defines)) { m.defines.OIL = 1; m.needsUpdate = true; } } if (m?.uniforms?.uHull && m.uniforms.uHull.value > 0) this.hulls.push(m); });
   }
   private material(v: string, u: Record<string, THREE.IUniform>, size: THREE.Vector4, kind: number, defines: Record<string, unknown> = {}) {
     return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: LAID, defines, uniforms: { ...U, ...u, ...this.t, oSize: { value: size }, oKind: { value: kind } }, side: THREE.DoubleSide });
   }
   /** Every thing in the scene gets its strokes. The lie of the land comes from looking straight down on it, once. */
   private sow(scene: THREE.Scene) {
+    this.sown = scene.children.length;
     const have = new Set(this.laid.map((l) => l.from)), rng = new Rng(4711), flat: THREE.Mesh[] = [];
     scene.traverse((o) => {
       const s = o as THREE.SkinnedMesh, m = s.material as THREE.ShaderMaterial | undefined;
@@ -264,10 +270,10 @@ export class OilPainter {
       if (A.aGround || f.includes('uPond') || A.aDepth) { flat.push(s); return; }
       /* lines, hulls, smoke, footprints: what the strokes beneath them pick up is enough */ if (m.transparent || (m.uniforms.uHull?.value ?? 0) > 0 || m.polygonOffset || f.includes('vThin') || !A.position || !/void main\(\)/.test(m.vertexShader)) return;
       const him = !!m.uniforms.uPart, part = him ? (m.uniforms.uPart!.value as number) : 0, cast = !him && !!A._tint, plant = !!A.aLeaf, tall = (m.uniforms.uTall?.value as number) ?? 1,
-        [len, wid, top, lift, dens, least, most, kind] = him ? (part === 0 ? [0.125, 0.032, 22, 0.05, 480, 60, 12000, 0] : [0.03, 0.012, 7, 0.09, 9000, 80, 900, 0]) : cast ? [0.10, 0.030, 18, 0.05, 420, 60, 3000, 1] : plant ? (tall > 4 ? [0.27, 0.08, 34, 0.12, 34, 60, 3600, 1] : (m.uniforms.uVeins?.value ?? 0) > 0 ? [0.17, 0.05, 27, 0.08, 210, 20, 900, 1] : [0.15, 0.044, 24, 0.08, 95, 14, 420, 1]) : [0.2, 0.06, 28, 0.08, 45, 10, 60000, 1],
+        [len, wid, top, lift, dens, least, most, kind] = him ? (part === 0 ? [0.185, 0.050, 32, 0.05, 330, 60, 9000, 0] : [0.03, 0.012, 7, 0.09, 9000, 80, 900, 0]) : cast ? [0.10, 0.030, 18, 0.05, 420, 60, 3000, 1] : plant ? (tall > 4 ? [0.27, 0.08, 34, 0.12, 34, 60, 3600, 1] : (m.uniforms.uVeins?.value ?? 0) > 0 ? [0.17, 0.05, 27, 0.08, 210, 20, 900, 1] : [0.15, 0.044, 24, 0.08, 95, 14, 420, 1]) : [0.2, 0.06, 28, 0.08, 45, 10, 60000, 1],
       /* rock is stored in parts of its own size */ k = (m.uniforms.uSize?.value as number) ?? 1,
         { geo, n } = sow(s.geometry, dens! * k * k, least!, most!, rng, him ? alongHim : upright),
-        src = m.vertexShader.replace(/\bposition\b/g, 'POS_').replace(/void main\(\)\s*\{/, 'vec3 POS_; void base(){') + LAY + `void main(){ POS_=position; base(); vec4 c=gl_Position; ${him && part === 0 ? 'fine=mix(1.,.62,smoothstep(2.85,3.1,POS_.y));' : ''} POS_=position+aWay*${(0.06 / k).toFixed(5)}; base(); vec4 d=gl_Position; lay(c,d,aLot,1.); }`,
+        src = m.vertexShader.replace(/\bposition\b/g, 'POS_').replace(/void main\(\)\s*\{/, 'vec3 POS_; void base(){') + LAY + `void main(){ POS_=position; base(); vec4 c=gl_Position; ${him && part === 0 ? 'fine=mix(1.,.44,smoothstep(2.75,3.05,POS_.y));' : ''} POS_=position+aWay*${(0.06 / k).toFixed(5)}; base(); vec4 d=gl_Position; lay(c,d,aLot,1.); }`,
         mat = this.material(src, m.uniforms, new THREE.Vector4(len, wid, top, lift), kind!, m.defines ?? {}),
         mesh = s.isSkinnedMesh ? new THREE.SkinnedMesh(geo, mat) : new THREE.Mesh(geo, mat);
       if (s.isSkinnedMesh) { (mesh as unknown as THREE.SkinnedMesh).skeleton = s.skeleton; (mesh as unknown as THREE.SkinnedMesh).bindMatrix.copy(s.bindMatrix); (mesh as unknown as THREE.SkinnedMesh).bindMatrixInverse.copy(s.bindMatrixInverse); }
@@ -320,7 +326,7 @@ export class OilPainter {
       t.tFlow.value = this.flow.texture;
       this.go(this.pass, this.out);
     } else {
-      if (!this.laid.length || this.known !== scene.children.length) this.sow(scene);
+      if (!this.laid.length || this.sown !== scene.children.length) this.sow(scene);
       for (const { from, mesh } of this.laid) {
         const a = from.geometry as THREE.InstancedBufferGeometry;
         mesh.visible = from.visible && (!a.isInstancedBufferGeometry || a.instanceCount > 0);

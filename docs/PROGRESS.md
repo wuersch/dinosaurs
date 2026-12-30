@@ -18,6 +18,7 @@ Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the 
 | `/?seed=` | another planting |
 | `/?rate=2` | double speed (dev only) |
 | `/?coloured` | everything painted (dev only) |
+| `/?skip&look=strokes`, `look=pass` | the trial of an impressionist look (dev only, `IMPRESSIONISM.md`); keys 7 ink, 8 pass, 9 strokes. Its tools: `looks` side by side, `lookstrip` him walking, `lookscost` ms a frame, `looksmove` whether strokes go with the world |
 | `/?skip&kitten` | in the hall with the three pictures done; nothing is saved (dev only) |
 | `/gray.html` | mountain, land and rock face in plain gray, to work on their form: move, turn and scale stones, copy the changes as text |
 
