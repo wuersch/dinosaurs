@@ -111,6 +111,12 @@ Licence of each asked at freesound on 2026-12-30.
 | Rumble | from the volcano, louder on the warm ground | every few minutes |
 | Drum | `camp.drum`, camp and night; at the nest barely there, by day only near the camp | some beats, then a long rest, though the chief's arm goes on |
 
+**To do with it, before any sound ships:**
+- [ ] The credits in the menu thank freesound.org and name the authors of the sounds used.
+- [ ] A licence file of its own for the sounds, `LICENSE-SOUND.md`, beside `LICENSE` (code) and `LICENSE-ARTWORK.md`: recordings by others under CC0, with a pointer to the ledger above.
+- [ ] The README and `LICENSE-ARTWORK.md` point to it, so that nobody takes the sounds for part of the code or the artwork.
+- [ ] `check` compares the ledger with the files in `public/sound/`, both ways.
+
 ## How it works
 - `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.
 - The sound only listens, to the bus and to where he is. It sends no event, so the stored trace is the same with it and without.
