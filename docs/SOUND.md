@@ -81,7 +81,7 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 - `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.
 - The sound only listens, to the bus and to where he is. It sends no event, so the stored trace is the same with it and without.
 - **Ears** are beside him, with the camera's left and right. Twice as far is 6 dB softer, and duller.
-- **The first touch** of a key, the mouse or the screen wakes the sound, and only then are the files fetched: the start of the game does not wait for them. It comes up over about two seconds. In a hidden tab it is asleep.
+- **The first touch** of a key, the mouse or the screen wakes the sound, and only then are the files fetched: the start of the game does not wait for them. It begins softly and is up after about a second and a half. In a hidden tab it is asleep.
 - **Without a sound**, because the browser has none, never allows it or a file is missing, the game is silent.
 - On an iPad the sound obeys the mute switch, as games there do.
 - **Settings:** on or off, and low, medium, high. Behind the menu the world is further away.

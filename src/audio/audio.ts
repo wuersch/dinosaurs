@@ -88,9 +88,10 @@ export class Sound {
   private beds: Bed[] = [];
   private turns: Turn[] = [];
   /** the fire that is nearest */ private fire: (Side & { gain: GainNode; dull: BiquadFilterNode }) | null = null;
-  private wind = 0.4;
-  private windTo = 0.4;
-  private windT = 0;
+  /** it blows when the game begins, so that one hears at once that there is sound */ private wind = 0.8;
+  private windTo = 0.8;
+  private windT = 8;
+  /** when the sound last woke, on its own clock */ private woke = 0;
   private tick = 0;
   /** which feet are heard, the first the heaviest, and in every how many strides. All four would patter: they come down nine times a second */ walk = { feet: [0], every: 1 };
   /** 1 = as recorded, less is deeper */ snoring = 1;
@@ -201,9 +202,13 @@ export class Sound {
     this.level(0.05);
     /* so that one hears how loud it is now */ setTimeout(() => this.play('frog', this.ear, { why: 'setting' }), on ? 60 : 500);
   }
+  private loud() {
+    return settings.sound ? VOLUME[settings.volume]! * (this.ear.still ? BEHIND : 1) : 0;
+  }
   private level(soon: number) {
     if (!this.ctx) return;
-    this.out.gain.setTargetAtTime(settings.sound ? VOLUME[settings.volume]! * (this.ear.still ? BEHIND : 1) : 0, this.ctx.currentTime, soon);
+    this.out.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.out.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, soon);
   }
   // ---------------------------------------------------------------- takes
   /** Fetched when the sound wakes, never before: the start of the game does not wait for it. What does not arrive is silent. */
@@ -323,9 +328,14 @@ export class Sound {
     }
     /* it comes up slowly, also after a pause */ if (!this.began) {
       this.began = true;
+      this.woke = this.ctx!.currentTime;
       this.out.gain.cancelScheduledValues(0);
       this.out.gain.value = 0;
-      this.level(0.9);
+      /* half a second so softly that nothing can startle, then up quickly */ const t = this.woke,
+        to = this.loud();
+      this.out.gain.setValueAtTime(0, t);
+      this.out.gain.linearRampToValueAtTime(0.06 * to, t + 0.5);
+      this.out.gain.setTargetAtTime(to, t + 0.5, 0.35);
     } else if (was !== ear.still) this.level(0.35);
     this.push(ear);
     if ((this.tick += dt) < 0.1) return;
@@ -362,7 +372,7 @@ export class Sound {
     this.wind = damp(this.wind, this.windTo, 0.35, d);
     for (const b of this.beds) {
       const k = b.here(this.ear.x, this.ear.z) * b.when(this.ear.clock) * (0.25 + 0.9 * this.wind);
-      b.gain.gain.setTargetAtTime(k * 10 ** ((SOUNDS[b.name].level - SOUNDS[b.name].cut) / 20), now, 1);
+      b.gain.gain.setTargetAtTime(k * 10 ** ((SOUNDS[b.name].level - SOUNDS[b.name].cut) / 20), now, now - this.woke < 1 ? 0.05 : 1);
       if (k < 0.004) continue;
       for (const s of b.sides) if (this.more(b.name, s, now)) this.note(b.name, this.ear, 0, SOUNDS[b.name].level + dB(k), s.pan.pan.value, 'air');
     }
@@ -376,10 +386,11 @@ export class Sound {
       src = c.createBufferSource(),
       fade = c.createGain(),
       at = Math.max(now, s.next),
+      /* only what follows on something is faded into it for so long: the first piece is there at once, and the whole comes up slowly anyway */ up = s.next < now ? 0.3 : LAP,
       secs = this.r.range(0.3, 0.6) * all.secs;
     src.buffer = all.buf;
     fade.gain.setValueAtTime(0, at);
-    fade.gain.linearRampToValueAtTime(1, at + LAP);
+    fade.gain.linearRampToValueAtTime(1, at + up);
     fade.gain.setValueAtTime(1, at + secs - LAP);
     fade.gain.linearRampToValueAtTime(0, at + secs);
     src.connect(fade).connect(s.pan);
