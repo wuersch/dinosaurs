@@ -96,6 +96,6 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | `check --only=sound` | Ledger, files, credits and game against each other. Part of `check` |
 | `sound` | The running game with real keys: which ground, near and far, day and night, menu, mute, blocked |
 | `sync` | Whether what is heard fits what is seen: foot and step, plants and rustling, ring and frog |
-| `moments` | What is heard only at certain points of the story: the small one, the armoured one, the trunk, picking up, the children, the end |
+| `cues` | What is heard only at certain points of the story: the small one, the armoured one, the trunk, picking up, the children, the end |
 | `places` | Records each place as it is heard, day and night, and measures the mix |
 | `slice --rate=1` | The whole chain, and what was heard where: `captures/playthrough-sound.json` |
