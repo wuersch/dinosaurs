@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { CC0, sound } from './freesound.mjs';
-import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
+import { RATE, db, high, loudness, wav } from './soundlib.mjs';
 /* Michael, 2026-12-30: these two may ship although they are not CC0, with their authors named. The second one only as long as the game earns nothing */ const BY = {
     321971: { is: 'CC BY 4.0', at: /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/ },
     636955: { is: 'CC BY-NC 4.0', at: /^https?:\/\/creativecommons\.org\/licenses\/by-nc\/4\.0\/$/ },
@@ -69,12 +69,11 @@ for (const c of CUTS) {
     let i = Math.max(0, Math.round(a * RATE));
     /* what strikes begins just before it does: nothing may come between his foot and its sound */ if (c.strike) {
       const run = Math.min(i, 0.05 * RATE),
-        y = filter(Float32Array.from(x.subarray(i - run, i + secs * RATE)), 'high', c.low).subarray(run),
+        y = high(Float32Array.from(x.subarray(i - run, i + secs * RATE)), c.low).subarray(run),
         top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
       i += Math.max(0, y.findIndex((v) => Math.abs(v) > 0.42 * top) - Math.round(c.strike * RATE));
     }
-    const
-y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high', c.low),
+    const y = high(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), c.low),
       [up, down] = c.fade.map((q) => q * RATE);
     for (let k = 0; k < y.length; k++) y[k] *= Math.sin((Math.PI / 2) * Math.min(1, k / up)) * Math.sin((Math.PI / 2) * Math.min(1, (y.length - 1 - k) / down));
     /* what goes on is levelled by its mean, what strikes by its loudest moment; the tops always stay whole */ const top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0),

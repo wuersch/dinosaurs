@@ -1,5 +1,5 @@
 # Events for audio
-Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is planned, is in `SOUND.md`; today `footstep`, `frog.croak`, `caveman.alarm` and `camp.drum`; the rustling follows `World.brush`. The ground under a foot is worked out for the ear alone in `src/audio/ground.ts`: `surface` is what people go by.
+Emitted on one bus (`src/core/events.ts`). What is heard, and on which of them, is in `SOUND.md`. The rustling follows `World.brush`, and the menu tells the sound directly, so that it leaves no trace in the game. The ground under a foot is worked out for the ear alone in `src/audio/ground.ts`: `surface` is what people go by.
 
 | Event | Payload | When |
 |---|---|---|

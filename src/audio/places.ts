@@ -17,7 +17,7 @@ export interface Singer {
   spots: readonly P2[];
 }
 /** How a place sounds. Places lie over each other where they meet, as the colours do. */
-export interface Place {
+interface Place {
   id: string;
   /** 1 in it .. 0 where nothing of it is left */ here(x: number, z: number): number;
   air: { name: Name; when: Hours }[];

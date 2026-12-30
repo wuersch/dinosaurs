@@ -8,7 +8,7 @@ import { darkness } from '../core/clock';
 import { darkAt, tunnelAt } from '../world/stone';
 import { SOUNDS, type Name } from './sounds';
 /** Where one listens from: beside him, with the camera's left and right. */
-export interface Ear {
+interface Ear {
   x: number;
   z: number;
   yaw: number;
@@ -66,6 +66,7 @@ const /** the volume's three steps */ VOLUME = [0.5, 1.4, 2.6] as const,
   /** never more at once */ MOST = 12,
   /** two pieces of the air lie over each other for so long, seconds */ LAP = 4,
   FILES = [...new Set(Object.values(SOUNDS).map((q) => q.file))],
+  /** what one hears in the first moments, behind the title and in the nest. With the air of that hour it is a third of all */ SOON: Name[] = ['click', 'drum', 'step.grass', 'step.forest', 'rustle'],
   /** a twentieth of a second of nothing, as a WAV */ HUSH = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${'gICA'.repeat(133)}`,
   dB = (v: number) => 20 * Math.log10(v + 1e-9),
   some = (r: Rng, a: number, b: number) => Math.floor(r.range(a, b + 0.999)),
@@ -78,12 +79,12 @@ export class Sound {
   ctx: AudioContext | null = null;
   /** for the tools and the listening page: the last things that were played */ readonly log: Played[] = [];
   /** everything goes through here */ out!: GainNode;
-  /** the dev server tries another sound in its place: tryout.ts */ trial = '';
   private world!: GainNode;
   /** the paper of the menu: no part of the world, so neither the open menu nor the slow beginning softens it */ private paper!: GainNode;
   private dead = false;
   private readonly r = new Rng((performance.timeOrigin + performance.now()) >>> 0);
   private bank = new Map<string, AudioBuffer>();
+  /** done when what is heard first is here, or will not come */ private first: Promise<unknown> | null = null;
   /** on their way, or here and not yet unpacked */ private files = new Map<string, Promise<ArrayBuffer | null>>();
   private met = false;
   private last = new Map<string, number>();
@@ -97,8 +98,6 @@ export class Sound {
   private windT = 8;
   /** when the sound last woke, on its own clock */ private woke = 0;
   private tick = 0;
-  /** which feet are heard, the first the heaviest, and in every how many strides. All four would patter: they come down nine times a second */ walk = { feet: [0], every: 1 };
-  private strides = 0;
   private rustled = 0;
   private had = { on: settings.sound, volume: settings.volume };
   private began = false;
@@ -117,7 +116,7 @@ export class Sound {
     /* one outburst for each chase, and he runs after him while he shouts */ bus.on('caveman.alarm', (e) => {
       const { x, z } = this.ear,
         d = Math.hypot(x - e.x, z - e.z) || 1;
-      if (this.trial !== 'chase' && this.may('chase', 12, 12)) this.play('chase', e, { v: { x: ((x - e.x) / d) * 3, z: ((z - e.z) / d) * 3 }, why: 'caveman.alarm' });
+      if (this.may('chase', 12, 12)) this.play('chase', e, { v: { x: ((x - e.x) / d) * 3, z: ((z - e.z) / d) * 3 }, why: 'caveman.alarm' });
     });
     bus.on('kitten.pounce', (e) => {
       if (this.may('meow', 7, 12)) this.play('meow', e, { why: 'kitten.pounce' });
@@ -133,7 +132,6 @@ export class Sound {
     bus.on('item.place', () => this.play('place', this.ear, { why: 'item.place' }));
     bus.on('item.give', () => this.play('place', this.ear, { why: 'item.give' }));
     bus.on('camp.drum', (e) => this.drum(e));
-    if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
   }
   get on() {
     return this.ctx?.state === 'running';
@@ -236,13 +234,16 @@ export class Sound {
   }
   // ---------------------------------------------------------------- takes
   /** Fetched when the world is there, never before: the start of the game does not wait for it. What does not arrive is asked for again when the sound wakes, and else it is silent. */
-  private get(file: string) {
+  private get(file: string): Promise<ArrayBuffer | null> {
     let q = this.files.get(file);
     if (!q) {
-      q = fetch(`/sound/${file}`).then(
-        (r) => (r.ok ? r.arrayBuffer() : null),
-        () => null,
-      );
+      const soon = [...SOON, darkness(this.ear.clock) > 0.5 ? 'jungle.night' : 'jungle.day'].map((n) => SOUNDS[n as Name].file),
+        ask = () =>
+          fetch(`/sound/${file}`).then(
+            (r) => (r.ok ? r.arrayBuffer() : null),
+            () => null,
+          );
+      /* on a slow line all at once would share it, and the drum come among the last */ q = soon.includes(file) ? ask() : (this.first ??= Promise.all(soon.map((f) => this.get(f)))).then(ask);
       this.files.set(file, q);
       void q.then((b) => b || this.files.delete(file));
     }
@@ -266,7 +267,7 @@ export class Sound {
     this.last.set(name, i);
     return { buf, from: takes[i]![0]!, secs: takes[i]![1]! };
   }
-  /** not again before a while has passed */ may(what: string, least: number, most: number) {
+  /** not again before a while has passed */ private may(what: string, least: number, most: number) {
     const t = this.ctx?.currentTime ?? 0;
     if (!this.on || t < (this.rest.get(what) ?? 0)) return false;
     this.rest.set(what, t + this.r.range(least, most));
@@ -312,8 +313,7 @@ export class Sound {
     while (!this.bank.has(SOUNDS.click.file) && performance.now() - t < 400) await new Promise((r) => setTimeout(r, 20));
     if (performance.now() - t < 400) this.play('click', this.ear, { paper: true, why: 'menu' });
   }
-  /** a take that may be of the game or, for trying out, from anywhere */
-  sound(name: string, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, paper = false, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; /** heard on the menu's paper, not in the world */ paper?: boolean; why: string; loud: number }): Voice | null {
+  private sound(name: Name, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, paper = false, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; /** heard on the menu's paper, not in the world */ paper?: boolean; why: string; loud: number }): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound || this.voices.length >= MOST) return null;
     const f = this.from(at, near),
@@ -343,16 +343,13 @@ export class Sound {
     this.log.push({ t: this.ctx!.currentTime, name, x: at.x, z: at.z, far, level, pan, clock: this.ear.clock, why });
     if (this.log.length > 6000) this.log.splice(0, 1000);
   }
-  /** Always the same foot, at the moment it comes down: that fits what one sees, and is slow enough for a big animal. */
+  /** Always the same foot, at the moment it comes down: that fits what one sees, and is slow enough for a big animal. All four would patter: they come down nine times a second. */
   private step(x: number, z: number, weight: number, foot: number) {
-    const i = this.walk.feet.indexOf(foot);
-    if (!this.on || i < 0) return;
-    if (!i) this.strides++;
-    if (this.strides % this.walk.every === 0) this.tread(under(x, z), x, z, weight, i ? 0.55 : 1);
+    if (this.on && !foot) this.tread(under(x, z), x, z, weight);
   }
-  /** the same on a ground of one's own choice, for the listening page */ tread(ground: Under, x: number, z: number, weight: number, part = 1) {
+  private tread(ground: Under, x: number, z: number, weight: number) {
     const w = clamp(weight);
-    return this.play(`step.${ground}`, { x, z }, { size: part * 10 ** ((-14 * (1 - w)) / 20) * this.r.range(0.8, 1.1), bright: clamp(0.25 + 0.75 * w), why: `footstep ${w.toFixed(2)}` });
+    return this.play(`step.${ground}`, { x, z }, { size: 10 ** ((-14 * (1 - w)) / 20) * this.r.range(0.8, 1.1), bright: clamp(0.25 + 0.75 * w), why: `footstep ${w.toFixed(2)}` });
   }
   /** What keeps him awake: every beat that draws a ring, from the camp over the whole jungle and the swamp, louder the nearer he is and a little louder by night. Inside the mountain it is quiet, and on the warm ground it is gone. */
   private drum(at: P2) {

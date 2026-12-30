@@ -371,7 +371,7 @@ export class Menu {
   private columns(q: Credits) {
     return [Math.max(...q.lines.map((l) => spread(l.what, 1))), Math.max(...q.lines.flatMap((l) => l.who.map((w) => spread(w, 1))))] as const;
   }
-  private planned = { of: '', size: 0, small: 0, rows: [] as string[][], pitch: 0, pad: 0, top: 0, line: 0, head: 0, names: 0, more: 0, line2: 0, last: 0, tall: 0 };
+  private planned = { of: '', size: 0, small: 0, rows: [] as string[][], pitch: 0, top: 0, line: 0, head: 0, names: 0, more: 0, line2: 0, last: 0, tall: 0 };
   /**
    * The page Credits as one composition, in css px. Three groups: he and who made the game; the sounds, between two lines; the last word. The paper is as wide above the first as below the last.
    * One measure, `pad`, lies between every line and what is next to it, and it is larger than any gap within a group. The list is as high as he is: it begins level with his head and ends over the ground, its rows evenly apart. Nothing reaches beyond the ends of the two lines.
@@ -427,7 +427,7 @@ export class Menu {
         names = head + size * 1.65,
         link = names + small * (2 * (rows.length - 1) + 2.25),
         line2 = link + small * 0.4 + pad;
-      return (this.planned = { of, size, small, rows, pitch, pad, top, line, head, names, more: link, line2, last: line2 + pad + size * 0.8, tall });
+      return (this.planned = { of, size, small, rows, pitch, top, line, head, names, more: link, line2, last: line2 + pad + size * 0.8, tall });
     }
   }
   /** for the picture of him: where the ground is, and how high he is, in parts of the window */ get stand() {

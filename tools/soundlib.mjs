@@ -1,19 +1,73 @@
-/* Part of the sound tools: loads the game's own sounds into Node, and measures them. */
-import { build } from 'vite';
+/* Part of the sound tools: measures sounds and draws them. */
 import { deflateSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
-const made = await build({
-  root: fileURLToPath(new URL('..', import.meta.url)),
-  configFile: false,
-  logLevel: 'error',
-  publicDir: false,
-  build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('../src/audio/dsp.ts', import.meta.url)), formats: ['es'] } },
-});
-export const { RATE, loudness, filter } = await import('data:text/javascript;base64,' + Buffer.from([made].flat()[0].output[0].code).toString('base64'));
+/** samples a second the tools work at */ export const RATE = 32000;
+/** What is deeper than f goes, on the spot. */
+export function high(x, f, q = 0.7) {
+  const w = (2 * Math.PI * Math.min(RATE * 0.47, Math.max(15, f))) / RATE,
+    c = Math.cos(w),
+    al = Math.sin(w) / (2 * q),
+    a0 = 1 + al,
+    a1 = (-2 * c) / a0,
+    a2 = (1 - al) / a0,
+    b0 = (1 + c) / 2 / a0,
+    b1 = -2 * b0;
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const s = x[i],
+      y = b0 * s + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = s;
+    y2 = y1;
+    y1 = y;
+    x[i] = y;
+  }
+  return x;
+}
+/** How loud it is to an ear, LUFS (ITU-R BS.1770): the loudest 0.4 s. A step is shorter than that, and counts for as much as it fills. */
+export function loudness(x, all = false) {
+  const y = Float32Array.from(x);
+  /* the head lifts what is high by 4 dB */ const A = 10 ** (4 / 40),
+    w = (2 * Math.PI * 1500) / RATE,
+    c = Math.cos(w),
+    al = Math.sin(w) / Math.SQRT2,
+    s = 2 * Math.sqrt(A) * al,
+    a0 = A + 1 - (A - 1) * c + s,
+    B = [(A * (A + 1 + (A - 1) * c + s)) / a0, (-2 * A * (A - 1 + (A + 1) * c)) / a0, (A * (A + 1 + (A - 1) * c - s)) / a0],
+    D = [(2 * (A - 1 - (A + 1) * c)) / a0, (A + 1 - (A - 1) * c - s) / a0];
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
+  for (let i = 0; i < y.length; i++) {
+    const v = y[i],
+      o = B[0] * v + B[1] * x1 + B[2] * x2 - D[0] * y1 - D[1] * y2;
+    x2 = x1;
+    x1 = v;
+    y2 = y1;
+    y1 = o;
+    y[i] = o;
+  }
+  high(y, 38, 0.5);
+  const W = 0.4 * RATE,
+    H = W / 4;
+  let sum = 0,
+    top = 0;
+  for (let i = 0; i < y.length; i++) sum += y[i] ** 2;
+  if (all) return -0.691 + 10 * Math.log10(sum / y.length + 1e-12);
+  for (let a = 0; a === 0 || a + W <= y.length + H; a += H) {
+    let e = 0;
+    for (let i = a; i < Math.min(y.length, a + W); i++) e += y[i] ** 2;
+    top = Math.max(top, e / W);
+  }
+  return -0.691 + 10 * Math.log10(top + 1e-12);
+}
 export const db = (v) => 20 * Math.log10(v + 1e-9);
 const turns = new Map();
 /** size of every frequency in one window of n samples */
-export function fft(re, im = new Float64Array(re.length)) {
+function fft(re, im = new Float64Array(re.length)) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let b = n >> 1;
@@ -60,7 +114,7 @@ export function gram(x, { win = 1024, hop = 256, bands = 64, lo = 50, hi = 14000
   return out;
 }
 /** size of the sound every `ms` */
-export const envelope = (x, ms = 4) => {
+const envelope = (x, ms = 4) => {
   const n = Math.round((RATE * ms) / 1000);
   return Array.from({ length: Math.ceil(x.length / n) }, (_, i) => Math.sqrt(x.subarray(i * n, (i + 1) * n).reduce((s, v) => s + v * v, 0) / n));
 };
@@ -84,7 +138,7 @@ export function measure(x) {
     const m = Math.hypot(c, s);
     if (m > best) [best, beat] = [m, f];
   }
-  const small = filter(filter(Float32Array.from(x), 'high', 180, 0.7), 'high', 180, 0.7);
+  const small = high(high(Float32Array.from(x), 180), 180);
   return {
     secs: x.length / RATE,
     peak: db(x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)),

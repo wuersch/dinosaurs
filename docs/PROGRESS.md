@@ -1,6 +1,6 @@
 # Progress
 
-**State (2026-12-29, branch `dev`):** the game plays from waking up to the ending. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
+**State (2026-12-30):** the game plays from waking up to the ending, and since version 1.0.0 it has its sounds (`SOUND.md`) and a new page Credits. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
 
 Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the tag `v1.0.0` (2026-12-30), the first with the whole story.
 
@@ -19,6 +19,8 @@ Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the 
 | `/?rate=2` | double speed (dev only) |
 | `/?coloured` | everything painted (dev only) |
 | `/?skip&kitten` | in the hall with the three pictures done; nothing is saved (dev only) |
+| `/?new&skip&try=stump` | a moment one hears seldom, on its spot; the others are named in `src/dev/debug.ts`, and `/listen.html` links to them; nothing is saved (dev only) |
+| `/listen.html` | the listening page (dev only) |
 | `/gray.html` | mountain, land and rock face in plain gray, to work on their form: move, turn and scale stones, copy the changes as text |
 
 Dev keys: 2 and 4 switch the anti-aliasing until the next reload, past the setting. M marks where he stands and numbers the plants round him; the list is copied.
@@ -94,11 +96,11 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 **Sound** (what each one judges is in `SOUND.md`)
 | Tool | What it does |
 |---|---|
-| `listen` | `npm run listen`: every sound of the game, every place by day and by night, and what is still to be chosen |
+| `listen` | `npm run listen`: every sound of the game, every place by day and by night, and links to the moments one hears seldom |
 | `ear <number ...>` | A recording from freesound.org measured, drawn, and named by a network. No game |
 | `places` | Every place as it is heard, day and night, recorded for a while: how loud, how calm, whether anything comes back. No game |
 | `sync` | Foot and step, plants and rustling, ring and frog: heard when it is seen |
-| `cues` | The sounds of certain points of the story: the armoured one, the trunk, picking up, the children, the end |
+| `cues` | The sounds of certain points of the story: the armoured one, the trunk, the totem, picking up, the children, the fisherman, the end; and the click of the menu |
 | `cut` | Makes `public/sound/`, the ledger and the list in `public/licenses.txt` out of the downloads in `sounds/`, and asks for each licence again |
 | `sound` | The right sound at the right moment in the running game, with real keys. `--only=cost` for the frame, with a window |
 

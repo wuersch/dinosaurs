@@ -1,6 +1,6 @@
 # Sound
 
-**State, 2026-12-30:** twenty recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire, the kitten, his snoring at the end, the fisherman's splash and, after his playthrough, the laughing children, the breaking trunk, the click of the menu, which is also heard when he picks something up, and a plop when he puts it down. Nothing is open. The made-up sounds of step 1 stand in git, commit `59a3c95`.
+**State, 2026-12-30:** done. Twenty recordings chosen by Michael are in the game, and nothing is open. How they were chosen is in git: the made-up sounds of step 1 in commit `59a3c95`, the candidates and how one was tried in the running game in `e94da9d` and `8039e36`.
 
 ## Rules
 - Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **Two exceptions by Michael's word (2026-12-30):** 321971, the shout of the chase, under CC BY 4.0, and 636955, the laughing children, under CC BY-NC 4.0. Author, page, licence and what was changed stand in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`. The page Credits names every author and links to `licenses.txt`, where every file stands with author and page; `cut` writes the CC0 part of it. `cut` and `check` let no other one through. CC BY-NC forbids commercial use, for everybody who takes the game further too: nothing here is commercial, and should that ever change, `laugh.m4a` goes first.
@@ -37,9 +37,7 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 | `drum.m4a` | 659911 | [Djembe Bass.wav](https://freesound.org/people/PanPiper5/sounds/659911/) | PanPiper5 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `659911__panpiper5__djembe-bass.wav` | trimmed to one piece, below 35 Hz taken away, faded, levelled, mono, AAC |
 <!-- /ledger -->
 
-## Trying out
-Nothing is open. A new candidate gets an entry in `src/dev/candidates.json` and a line in `src/dev/tryout.ts`; then it stands on the listening page and can be heard in the running dev game: `?new&skip&try&<name>=<number>`. The dev server takes the preview out of `captures/`; nothing of it is in the build. What the first rounds looked like is in git, commits `e94da9d` and `8039e36`.
-
+## Not in the game
 **Thrown out, so that nobody picks them again:** 572631, 343977 and 867185, a "hey" for a caveman who grows suspicious: none worked, so he says nothing and only the shout of the chase stays. 872112 and 616085, laughing children: they do not fit the three. 354096 and 452109, breaking trunks. 822565 and 495645, picking up and putting down. 535220 and 535222, steps for the small one: tried in the game, did not work. 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
 
 ## What is heard when
@@ -66,10 +64,11 @@ Nothing is open. A new candidate gets an entry in `src/dev/candidates.json` and 
 | Tick | `Sound.move`: from one line of the menu to the next, with keys, mouse or gamepad. The same recording, 10 dB softer, higher and duller | each time, but not together with a click |
 
 ## How it works
-- `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.
+- `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when.
 - The sound only listens, to the bus and to where he is. It sends no event, so the stored trace is the same with it and without.
 - **Ears** are beside him, with the camera's left and right. Twice as far is 6 dB softer, and duller.
 - **The first touch** of a key, the mouse, the screen or a gamepad's button (its stick does not count) wakes the sound, for no browser plays before it. The files are fetched when the first picture is there, so the start of the game does not wait for them and the first touch is heard at once. A browser that allows this page to play anyway begins behind the title. It begins softly and is up after about a second and a half. In a hidden tab it is asleep.
+- **Loading:** 1.3 MB beside the 6.5 MB of the game, and none of it before the menu is there. What is heard first comes first, a third of it: the click, the drum, his steps in the green, the rustling and the air of that hour. The rest follows. AAC, mono, 32 kHz: 32 kbit/s for what goes on, 56 for what is short, 24 for the rumble.
 - **Without a sound**, because the browser has none, never allows it or a file is missing, the game is silent.
 - On an iPad the sound obeys the mute switch, as games there do.
 - **Settings:** on or off, and low, medium, high. Behind the menu the world is further away.
@@ -77,10 +76,10 @@ Nothing is open. A new candidate gets an entry in `src/dev/candidates.json` and 
 ## Instruments
 | Tool | What it judges |
 |---|---|
-| `listen` | Opens the listening page. Fetches a preview that is missing |
+| `listen` | Opens the listening page: every sound, every place by day and by night, and links to the moments one hears seldom |
 | `ear` | A recording by its number: licence, picture, hiss in the pauses, cut tops, loudness, what a small speaker leaves of it, and what a network trained on real recordings hears in it |
 | `freesound` | Asks freesound.org, with the key in `.env`; part of the others |
-| `cut` | Makes `public/sound/`, `src/audio/takes.json` and the ledger out of `sounds/`. Matches number, author and size, and asks for the licence again |
+| `cut` | Makes `public/sound/`, `src/audio/takes.json`, the ledger and the CC0 part of `public/licenses.txt` out of `sounds/`. Matches number, author and size, and asks for the licence again |
 | `check --only=sound` | Ledger, files, credits and game against each other. Part of `check` |
 | `sound` | The running game with real keys: which ground, near and far, day and night, menu, mute, blocked |
 | `sync` | Whether what is heard fits what is seen: foot and step, plants and rustling, ring and frog |

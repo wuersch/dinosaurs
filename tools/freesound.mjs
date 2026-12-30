@@ -23,7 +23,7 @@ export async function ask(path, query = {}, tries = 3) {
   if (!r.ok) throw new Error(`freesound ${path}: ${r.status}`);
   return r.json();
 }
-export const FIELDS = 'id,name,username,license,url,tags,description,duration,samplerate,channels,type,filesize,avg_rating,num_ratings,num_downloads,created,previews';
+const FIELDS = 'id,name,username,license,url,tags,description,duration,samplerate,channels,type,filesize,avg_rating,num_ratings,num_downloads,created,previews';
 /** what freesound says about one sound today */ export const sound = (id) => ask(`sounds/${id}/`, { fields: FIELDS });
 export const search = async (query, secs, more = {}) =>
   (await ask('search/text/', { query, filter: `license:"Creative Commons 0" duration:[${secs[0]} TO ${secs[1]}]`, fields: FIELDS, page_size: 15, ...more })).results.filter((s) => CC0.test(s.license));
