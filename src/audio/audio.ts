@@ -371,7 +371,7 @@ export class Sound {
       /* half a second so softly that nothing can startle, then up quickly */ const t = this.woke,
         to = this.loud();
       this.out.gain.setValueAtTime(0, t);
-      this.out.gain.linearRampToValueAtTime(0.06 * to, t + 0.5);
+      this.out.gain.linearRampToValueAtTime(0.025 * to, t + 0.5);
       this.out.gain.setTargetAtTime(to, t + 0.5, 0.35);
     } else if (was !== ear.still) this.level(0.35);
     this.push(ear);

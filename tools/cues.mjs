@@ -106,6 +106,7 @@ if (!only || only === 'pad') {
   await p.addInitScript(() => {
     window.pad_ = { id: 'test', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     navigator.getGamepads = () => [window.pad_];
+    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('', 'NotAllowedError'));
     window.hand = false;
     Object.defineProperty(navigator, 'userActivation', { get: () => ({ hasBeenActive: window.hand }) });
   });

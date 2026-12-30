@@ -5,7 +5,7 @@ export const MOUTH = 'f',
   SNEAK = 'c';
 export const URL_ = process.env.URL ?? 'http://localhost:5173/';
 /** more for the address, for every tool that opens the game: MORE='&coloured' node tools/ring.mjs */ export const MORE = process.env.MORE ?? '';
-export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false, /* the title scene or the menu first, as a player gets them; else straight into the game */ title = false } = {}) {
+export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady = false, strict = false, /* the title scene or the menu first, as a player gets them; else straight into the game */ title = false } = {}) {
   const browser = await chromium.launch({
     channel: 'chrome',
     /* HEADLESS=1: no window, for when the screen is locked or asleep; macOS draws none then and the game would stand still */ headless: !!process.env.HEADLESS,
@@ -26,6 +26,8 @@ export async function open({ w = 1920, h = 1080, query = '', url = URL_, steady 
   });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   /* whoever plays with a real gamepad meanwhile does not play in here too */ await page.addInitScript(() => (navigator.getGamepads = () => []));
+  /* as with a browser that plays nothing before it has seen a hand. A tool's own questions to the page count as one, so it could not tell */ if (strict)
+    await page.addInitScript(() => (HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('', 'NotAllowedError'))));
   /* the first pictures, before a tool takes over, come at exactly 60 a second and stop after the fourth: the same start every time */ if (
     steady
   )

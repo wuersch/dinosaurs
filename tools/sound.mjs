@@ -12,7 +12,7 @@ const ok = (good, text) => {
   if (!good) bad++;
   console.log(good ? 'ok  ' : 'BAD ', text);
 };
-const { browser, page, errors } = await open({ w: 960, h: 540, query: '?new&skip' }),
+const { browser, page, errors } = await open({ w: 960, h: 540, query: '?new&skip', strict: true }),
   wait = (ms) => page.waitForTimeout(ms),
   log = (from = 0) => page.evaluate((n) => dbg.game.sound.log.slice(n), from),
   size = () => page.evaluate(() => dbg.game.sound.log.length),
@@ -261,5 +261,34 @@ if (part('blocked')) {
   }
 }
 await browser.close();
+if (part('title')) {
+  const { chromium } = await import('playwright-core');
+  /* behind the title, with the browser's real rules. The page keeps its own record: whatever is asked of it from here counts as a touch */ for (const [what, rule, plays] of [
+    ['forbids sound before a touch', 'document-user-activation-required', false],
+    ['allows it', 'no-user-gesture-required', true],
+  ]) {
+    const b = await chromium.launch({ channel: 'chrome', headless: true, args: [`--autoplay-policy=${rule}`] }),
+      p = await b.newPage(),
+      e = [];
+    p.on('console', (m) => ['error', 'warning'].includes(m.type()) && e.push(m.text()));
+    p.on('pageerror', (q) => e.push(q.message));
+    await p.addInitScript(() => {
+      window.kept = [];
+      setInterval(() => {
+        const s = window.dbg?.game?.sound;
+        if (s && window.dbg.game.frames > 2) kept.push({ touched: navigator.userActivation.hasBeenActive, on: s.on, files: Math.max(s.files.size, s.bank.size), played: s.log.length });
+      }, 100);
+    });
+    await p.goto(process.env.URL ?? 'http://localhost:5173/');
+    await p.waitForTimeout(6500);
+    await p.mouse.click(200, 200);
+    await p.waitForTimeout(600);
+    const all = await p.evaluate(() => kept),
+      before = all.filter((q) => !q.touched).at(-1),
+      after = all.at(-1);
+    ok(!e.length && before && before.on === plays && before.played > 0 === plays && before.files > 17 && after.on && after.played > 0, `the title, in a browser that ${what}: ${plays ? 'plays' : 'silent'} untouched, ${before?.files} files ready, after a click it plays. ${e.join('; ')}`);
+    await b.close();
+  }
+}
 console.log(bad ? `${bad} BAD` : 'all good');
 process.exit(bad ? 1 : 0);
