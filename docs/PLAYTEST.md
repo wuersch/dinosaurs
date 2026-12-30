@@ -20,7 +20,7 @@ Nine reports from human testers, played on the live version (`ffadea0`), and two
 | + | Hints and the page Controls show the device used last | built, `41780ee`; Michael approved the drawings |
 
 ## Tested
-With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). With the sneak symbol: `check`, `hints`, `touch`. With the egg: `check`, `story`, `swamp` and `slice` (whole game, COMPLETE; caught once, in the camp with the bread). Before that:
+With ledge and skeleton, 2026-12-30: `slice` (whole game at `--rate=2`, no window, COMPLETE), `check` (trace unchanged), `reach`, `ring`, `camp`, `exact` (31 pictures the same), and `gaps` round the face and the skeleton only. On `ee66f17`: `cheat` (all shut) and `swamp` (COMPLETE; the bot was netted twice). With the sneak symbol: `check`, `hints`, `touch`. With the egg: `check`, `story`, `swamp` and `slice` (whole game, COMPLETE; caught once, in the camp with the bread). On `c04a9ae`: `gaps` over the whole world, no unseen border. As it is the tool names 66 that are none: a push that ends at the end of the page leaves him looking out, and the next begins standing still. With that cleared before each push there are 0. Before that:
 
 On `41780ee`: `slice` (whole game at `--rate=2`, no window, COMPLETE). On the same code just before the commit: `check` (trace unchanged), `menu` (all parts), `hints`, `steer`, `touch`. `story` ran on `79081c8`, `frog` on `727259a`.
 
