@@ -1,6 +1,6 @@
 # Sound
 
-**State, 2026-12-30:** seventeen recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire, the kitten, his snoring at the end, the fisherman's splash and, after his playthrough, the laughing children. The breaking trunk and the click of the menu are chosen and wait for their files. For picking up Michael wants to try the same click, for putting down the plop of a mouth. All of these can be heard in the dev server. The made-up sounds of step 1 stand in git, commit `59a3c95`.
+**State, 2026-12-30:** twenty recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire, the kitten, his snoring at the end, the fisherman's splash and, after his playthrough, the laughing children, the breaking trunk, the click of the menu, which is also heard when he picks something up, and a plop when he puts it down. Nothing is open. The made-up sounds of step 1 stand in git, commit `59a3c95`.
 
 ## Rules
 - Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **Two exceptions by Michael's word (2026-12-30):** 321971, the shout of the chase, under CC BY 4.0, and 636955, the laughing children, under CC BY-NC 4.0. Author, page, licence and what was changed stand in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`; author and licence in the credits too. `cut` and `check` let no other one through. CC BY-NC forbids commercial use, for everybody who takes the game further too: nothing here is commercial, and should that ever change, `laugh.m4a` goes first.
@@ -30,22 +30,17 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 | `meow.m4a` | 877612 | [tiny meow 2](https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/) | Ineedfreesoundeffectspls | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `877612__ineedfreesoundeffectspls__tiny-meow-2.wav` | trimmed to one piece, below 250 Hz taken away, faded, levelled, mono, AAC |
 | `splash.m4a` | 316744 | [Big Splash.wav](https://freesound.org/people/Bird_man/sounds/316744/) | Bird_man | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `316744__bird_man__big-splash.wav` | trimmed to one piece, below 60 Hz taken away, faded, levelled, mono, AAC |
 | `laugh.m4a` | 636955 | [Child Laughing](https://freesound.org/people/SergeQuadrado/sounds/636955/) | SergeQuadrado | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) | 2026-12-30 | `636955__sergequadrado__child-laughing.wav` | trimmed to 4 pieces, below 150 Hz taken away, faded, levelled, mono, AAC |
+| `crack.m4a` | 867699 | [Dead tree cracking & falling to the ground in forest #1](https://freesound.org/people/ozymandias37/sounds/867699/) | ozymandias37 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `867699__ozymandias37__dead-tree-cracking-falling-to-the-ground-in-forest-1.wav` | trimmed to 2 pieces (the whole fall, and the cracking before it by itself), below 40 Hz taken away, faded, levelled, mono, AAC |
+| `click.m4a` | 342200 | [Videogame Menu BUTTON CLICK](https://freesound.org/people/Christopherderp/sounds/342200/) | Christopherderp | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `342200__christopherderp__videogame-menu-button-click.wav` | trimmed to one piece, below 100 Hz taken away, faded, levelled, mono, AAC |
+| `plop.m4a` | 691906 | [Mouth pop 1](https://freesound.org/people/hollandm/sounds/691906/) | hollandm | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `691906__hollandm__mouth-pop-1.wav` | trimmed to one piece, below 80 Hz taken away, faded, levelled, mono, AAC |
 | `snore.m4a` | 512982 | [snoring 1.wav](https://freesound.org/people/Vital_Sounds/sounds/512982/) | Vital_Sounds | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `512982__vital_sounds__snoring-1.wav` | trimmed to 4 pieces, below 60 Hz taken away, faded, levelled, mono, AAC |
 | `drum.m4a` | 659911 | [Djembe Bass.wav](https://freesound.org/people/PanPiper5/sounds/659911/) | PanPiper5 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `659911__panpiper5__djembe-bass.wav` | trimmed to one piece, below 35 Hz taken away, faded, levelled, mono, AAC |
 <!-- /ledger -->
 
-## Still open
-Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&grab=<number>`, likewise `place`, `crack` and `click`. Of each the chosen or likeliest one plays in the dev server without being asked for (`guess` in `candidates.json`), but in no build, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
+## Trying out
+Nothing is open. A new candidate gets an entry in `src/dev/candidates.json` and a line in `src/dev/tryout.ts`; then it stands on the listening page and can be heard in the running dev game: `?new&skip&try&<name>=<number>`. The dev server takes the preview out of `captures/`; nothing of it is in the build. What the first rounds looked like is in git, commits `e94da9d` and `8039e36`.
 
-| For | Number | Title, page | Author | Licence | Length |
-|---|---|---|---|---|---|
-| putting down, on trial | 691906 | [Mouth pop 1](https://freesound.org/people/hollandm/sounds/691906/) | hollandm | CC0 1.0 | 0.5 s |
-| picking up, instead of the click | 822565 | [Picking Up A Small Item](https://freesound.org/people/qubodup/sounds/822565/) | qubodup | CC0 1.0 | 0.3 s |
-| putting down, instead of the plop | 495645 | [mug_wood1.wav](https://freesound.org/people/robbeman/sounds/495645/) | robbeman | CC0 1.0 | 0.2 s |
-| click in the menu, chosen; picking up, on trial | 342200 | [Videogame Menu BUTTON CLICK](https://freesound.org/people/Christopherderp/sounds/342200/) | Christopherderp | CC0 1.0 | 0.1 s |
-| breaking trunk, chosen | 867699 | [Dead tree cracking & falling to the ground in forest #1](https://freesound.org/people/ozymandias37/sounds/867699/) | ozymandias37 | CC0 1.0 | 7.6 s |
-
-**Thrown out, so that nobody picks them again:** 572631, 343977 and 867185, a "hey" for a caveman who grows suspicious: none worked, so he says nothing and only the shout of the chase stays. 872112 and 616085, laughing children: they do not fit the three. 354096 and 452109, breaking trunks. 535220 and 535222, steps for the small one: tried in the game, did not work. 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
+**Thrown out, so that nobody picks them again:** 572631, 343977 and 867185, a "hey" for a caveman who grows suspicious: none worked, so he says nothing and only the shout of the chase stays. 872112 and 616085, laughing children: they do not fit the three. 354096 and 452109, breaking trunks. 822565 and 495645, picking up and putting down. 535220 and 535222, steps for the small one: tried in the game, did not work. 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
 
 ## What is heard when
 | Sound | Where and when | How often |
@@ -63,11 +58,12 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | The armoured one | `giant.step`: the big one's step on rock, a little deeper | eleven times, once in the game |
 | Snoring | `hero.snore`, at the end from the first Z until the pictures of everybody are over | every 4.4 s, 7 times |
 | Splash | `fisher.dunked`: the raft turns over and the fisherman goes in | each time |
-| Picking up | `item.grab`: the click of the menu | on trial |
-| Putting down | `item.place`, `item.give`: a plop, as his mouth lets go | on trial |
-| Breaking trunk | `trunk.break`: the stump cracks and crashes down; the totem only cracks, for it does not fall | on trial, twice in the game |
+| Picking up | `item.grab`: the click of the menu | each time |
+| Putting down | `item.place`, `item.give`: a plop, as his mouth lets go | each time |
+| Breaking trunk | `trunk.break`: the stump cracks and crashes down; the totem only cracks, for it does not fall | twice in the game |
 | Children | `kid.laugh`: as one runs past him, and now and then while they poke | each time one runs past; else every 14 to 28 s |
-| Click | `Sound.click`, straight from the menu and not over the bus, for the menu leaves no trace in the game: whatever is chosen in the menu, and going back. Not moving up and down, and not the sound's own settings, which answer with a frog. As loud with the world waiting as without | on trial, each time |
+| Click | `Sound.click`, straight from the menu and not over the bus, for the menu leaves no trace in the game: whatever is chosen in the menu, and going back. Not the sound's own settings, which answer with a frog. As loud with the world waiting as without | each time |
+| Tick | `Sound.move`: from one line of the menu to the next, with keys, mouse or gamepad. The same recording, 10 dB softer, higher and duller | each time, but not together with a click |
 
 ## How it works
 - `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.

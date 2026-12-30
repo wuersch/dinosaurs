@@ -79,7 +79,6 @@ export class Sound {
   /** for the tools and the listening page: the last things that were played */ readonly log: Played[] = [];
   /** everything goes through here */ out!: GainNode;
   /** the dev server tries another sound in its place: tryout.ts */ trial = '';
-  /** and so far the click comes from there too */ clicked?: () => void;
   private world!: GainNode;
   /** the paper of the menu: no part of the world, so neither the open menu nor the slow beginning softens it */ private paper!: GainNode;
   private dead = false;
@@ -129,6 +128,10 @@ export class Sound {
     /* poking they hop every second or two: only now and then one laughs over it. Who runs past him always does */ bus.on('kid.laugh', (e) => {
       if (e.glad || this.may('laugh', 14, 28)) this.play('laugh', e, { why: 'kid.laugh' });
     });
+    bus.on('trunk.break', (e) => this.play(e.falls ? 'fall' : 'crack', e, { why: 'trunk.break' }));
+    /* what he does with his mouth is where he is */ bus.on('item.grab', () => this.play('grab', this.ear, { why: 'item.grab' }));
+    bus.on('item.place', () => this.play('place', this.ear, { why: 'item.place' }));
+    bus.on('item.give', () => this.play('place', this.ear, { why: 'item.give' }));
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
   }
@@ -282,17 +285,32 @@ export class Sound {
       pan: (0.85 * (dx * Math.cos(this.ear.yaw) - dz * Math.sin(this.ear.yaw))) / (far + 3),
     };
   }
-  play(name: Name, at: P2, { size = 1, bright = 1, rate = 1, v = { x: 0, z: 0 }, why = '' } = {}): Voice | null {
+  play(name: Name, at: P2, { size = 1, bright = 1, rate = 1, v = { x: 0, z: 0 }, paper = false, why = '' } = {}): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound) return null;
     const s = SOUNDS[name],
       loud = s.level + dB(this.from(at, s.near).gain * size);
     /* nobody would hear it */ if (loud < -62) return null;
     const b = this.take(name);
-    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, rate, v, why, loud }) : null;
+    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, rate, v, paper, why, loud }) : null;
   }
-  /** something was chosen in the menu */ click() {
-    this.clicked?.();
+  private clicked = 0;
+  private ticked = 0;
+  /** From one line of the menu to the next: the click again, far softer, a little higher and duller. */
+  async move() {
+    /* a finger or a mouse that chooses a line at once moves to it first: then only the click is heard */ await Promise.resolve();
+    const t = performance.now();
+    if (t - this.clicked < 60 || t - this.ticked < 45) return;
+    this.ticked = t;
+    this.play('tick', this.ear, { rate: 1.25, bright: 0.5, paper: true, why: 'menu' });
+  }
+  /** Something was chosen in the menu. The very first click also wakes the sound, and is heard as soon as that is awake, or not at all. */
+  async click() {
+    if (!settings.sound || !this.ctx) return;
+    const t = (this.clicked = performance.now());
+    await this.ctx.resume().catch(() => {});
+    while (!this.bank.has(SOUNDS.click.file) && performance.now() - t < 400) await new Promise((r) => setTimeout(r, 20));
+    if (performance.now() - t < 400) this.play('click', this.ear, { paper: true, why: 'menu' });
   }
   /** a take that may be of the game or, for trying out, from anywhere */
   sound(name: string, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, paper = false, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; /** heard on the menu's paper, not in the world */ paper?: boolean; why: string; loud: number }): Voice | null {

@@ -17,7 +17,7 @@ const at = async (name, more = '') => {
       for (const k of ['giant.step', 'trunk.break', 'hero.snore', 'item.grab', 'item.place', 'kid.laugh', 'fisher.dunked']) g.bus.on(k, (e) => seen.push({ k, t: g.sound.ctx?.currentTime ?? 0, ...e }));
     });
     /* any key wakes the sound; F would lay him down in his nest */ await page.keyboard.press('KeyP');
-    await page.waitForFunction(() => dbg.game.sound.bank.size > 15, null, { timeout: 8000 });
+    await page.waitForFunction(() => dbg.game.sound.bank.size > 18, null, { timeout: 8000 });
     await page.evaluate(() => (seen.length = 0, (window.from = dbg.game.sound.log.length)));
   },
   got = () => page.evaluate(() => ({ seen, log: dbg.game.sound.log.slice(window.from), t: dbg.game.sound.ctx.currentTime })),
@@ -37,7 +37,7 @@ if (!only || only === 'giant') {
   await page.screenshot({ path: 'captures/moment_giant.png' });
 }
 if (!only || only === 'stump') {
-  await at('stump', '&crack=867699');
+  await at('stump', '');
   await page.waitForFunction(() => seen.some((e) => e.k === 'trunk.break'), null, { timeout: 20000 }).catch(() => {});
   const fall = await page.evaluate(async () => {
     const c = dbg.game.session.regions.find((r) => r.fall),
@@ -45,26 +45,16 @@ if (!only || only === 'stump') {
     while (c.jungle.felled && c.fall.v >= 0 && performance.now() - t < 5000) await new Promise(requestAnimationFrame);
     return (performance.now() - t) / 1000;
   });
-  const r = fits(await got(), 'trunk.break', 'try.crack');
+  const r = fits(await got(), 'trunk.break', 'fall');
   ok(r.all, `the stump: ${r.e.length} break, ${r.s.length} heard, it lies after ${fall.toFixed(1)} s`);
   await page.screenshot({ path: 'captures/moment_stump.png' });
 }
 if (!only || only === 'totem') {
-  /* the ram itself is played by slice.mjs: here it is about what is heard */ await at('friend', '&crack=867699');
-  const [whole, cracks] = await page.evaluate(async () => {
-    const s = dbg.game.sound,
-      h = s.ear,
-      out = [];
-    for (const falls of [true, false]) {
-      dbg.game.bus.emit('trunk.break', { x: h.x, z: h.z, falls });
-      await new Promise((f) => setTimeout(f, 300));
-      const v = s.voices.find((q) => q.src.buffer.duration > 7);
-      out.push(v ? v.end - s.ctx.currentTime + 0.3 : 0);
-      await new Promise((f) => setTimeout(f, 3000));
-    }
-    return out;
-  });
-  ok(whole > 2 && cracks > 0.4 && cracks < 0.8, `a trunk that falls is heard for ${whole.toFixed(1)} s, the totem cracks for ${cracks.toFixed(1)} s`);
+  /* the ram itself is played by slice.mjs: here it is about what is heard */ await at('friend', '');
+  await page.evaluate(() => { const g = dbg.game, { x, z } = g.sound.ear; g.bus.emit('trunk.break', { x, z, falls: false }); });
+  await page.waitForTimeout(200);
+  const s = (await got()).log.filter((q) => q.why === 'trunk.break');
+  ok(s.length === 1 && s[0].name === 'crack', `the totem: ${s.map((q) => q.name)}, and nothing falls`);
 }
 if (!only || only === 'click') {
   await at('friend');
@@ -72,14 +62,16 @@ if (!only || only === 'click') {
     await page.keyboard.press(key);
     await page.waitForTimeout(wait);
   }
-  const s = (await got()).log.filter((q) => q.name === 'try.click');
-  ok(s.length === 1, `the menu: opened, down, up, Continue: ${s.length} click, ${s[0]?.level.toFixed(0)} LUFS`);
+  const l = (await got()).log,
+    s = l.filter((q) => q.name === 'click'),
+    m = l.filter((q) => q.name === 'tick');
+  ok(s.length === 1 && m.length === 2, `the menu: opened, down, up, Continue: ${s.length} click, ${s[0]?.level.toFixed(0)} LUFS, and ${m.length} ticks, ${m[0]?.level.toFixed(0)} LUFS`);
   /* the very first touch is a click on Start */ await page.goto(new URL('/', page.url()).href);
   await page.waitForFunction(() => window.dbg?.game?.session.front.menu.open, null, { timeout: 20000 });
   await page.waitForTimeout(1500);
   await page.locator('nav button').first().click();
   await page.waitForTimeout(900);
-  ok((await page.evaluate(() => dbg.game.sound.log.filter((q) => q.name === 'try.click').length)) === 1, 'and Start is heard, though nothing was touched before it');
+  ok((await page.evaluate(() => dbg.game.sound.log.filter((q) => q.name === 'click').length)) === 1, 'and Start is heard, though nothing was touched before it');
 }
 if (!only || only === 'pick') {
   await at('pick');
@@ -88,8 +80,8 @@ if (!only || only === 'pick') {
     await page.waitForTimeout(1600);
   }
   const r = await got(),
-    up = fits(r, 'item.grab', 'try.grab'),
-    down = fits(r, 'item.place', 'try.place');
+    up = fits(r, 'item.grab', 'grab'),
+    down = fits(r, 'item.place', 'place');
   ok(up.all && down.all, `picking up ${up.e.length}, heard ${up.s.length}; putting down ${down.e.length}, heard ${down.s.length}`);
 }
 if (!only || only === 'kids') {

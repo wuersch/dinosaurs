@@ -4,7 +4,8 @@ import { Bus } from '../core/events';
 import { change, settings } from '../core/settings';
 import { CAMP, HOME, SWAMP, VIEW } from '../world/lines';
 import { DRUM } from '../game/layout';
-import { checked, entries } from './candidates.json';
+import { checked, entries as all } from './candidates.json';
+import type { Entry } from './tryout';
 /** The listening page: the candidates side by side, and every sound of the game by itself, played by the game's own code. npm run listen */
 const NAMES = Object.keys(SOUNDS) as Name[],
   bus = new Bus(),
@@ -91,11 +92,12 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
     for (const [text, q] of all) Object.assign(add(row, 'a', text), { href: `/?new&skip&${q}`, target: '_blank' });
   };
   go('Places', [['Ferns', 'try=ferns'], ['Camp gate, for the chase', 'try'], ['By the camp fire, evening', 'try=fire'], ["The old woman's fire", 'try=tent'], ['Hall and its fire', 'try=hall'], ['The kitten: move the neck', 'kitten'], ['Warm ground and volcano', 'try=volcano'], ['Dusk falls', 'try=dusk'], ['Dawn breaks', 'try=dawn']]);
-  go('New', [['The armoured one makes room', 'try=giant'], ['The fisherman: G to dive, then T under his raft', 'try=fisher'], ['The end, with his snoring', 'try=end'], ['The laughing children', 'try=kids'], ['The menu and its click: press Esc', 'try=friend']]);
+  go('New', [['The armoured one makes room', 'try=giant'], ['The fisherman: G to dive, then T under his raft', 'try=fisher'], ['The end, with his snoring', 'try=end'], ['The laughing children', 'try=kids'], ['The burnt trunk falls', 'try=stump'], ['Picking up and putting down: F', 'try=pick'], ['The menu and its click: press Esc', 'try=friend']]);
   go('His steps', [['One foot in every stride (as it is)', 'try=ferns'], ['In every other stride', 'try=ferns&steps=2'], ['Both forefeet', 'try=ferns&steps=4']]);
 }
 // ---------------------------------------------------------------- the candidates
-{
+const entries = all as Entry[];
+if (entries.length) {
   add(main, 'p', `Previews from freesound.org, all brought to the same loudness, checked ${checked}. "Try it in the game" opens the game with it, at the right place. To choose one, download it from its page into the folder sounds/ under the name it comes with.`);
   let heard: HTMLAudioElement | null = null,
     c: AudioContext | null = null;
@@ -136,7 +138,7 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
       };
       a.addEventListener('playing', () => (now.textContent = `${s.name}, ${s.author}`));
       card.append(a);
-      link('Try it in the game', `/?new&skip&try=${'at' in e ? e.at : ''}&${e.try}=${s.id}`).className = 'try';
+      link('Try it in the game', `/?new&skip&try=${e.at ?? ''}&${e.try}=${s.id}`).className = 'try';
     }
   }
 }
