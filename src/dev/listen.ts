@@ -77,7 +77,7 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
     const t = performance.now(),
       far = Math.hypot(ear.x - DRUM.x, ear.z - DRUM.z);
     if (t < next || far > 200) return;
-    next = t + (far < 22 ? 950 : 5200);
+    next = t + 950 * (far < 22 ? 1 : far < 40 ? 2 : 4);
     bus.emit('camp.drum', { x: DRUM.x, z: DRUM.z });
   }, 50);
 }
@@ -91,7 +91,7 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
     for (const [text, q] of all) Object.assign(add(row, 'a', text), { href: `/?new&skip&${q}`, target: '_blank' });
   };
   go('Places', [['Ferns', 'try=ferns'], ['Camp gate, for the chase', 'try'], ['By the camp fire, evening', 'try=fire'], ["The old woman's fire", 'try=tent'], ['Hall and its fire', 'try=hall'], ['The kitten: move the neck', 'kitten'], ['Warm ground and volcano', 'try=volcano'], ['Dusk falls', 'try=dusk'], ['Dawn breaks', 'try=dawn']]);
-  go('New', [['The small one walks with him', 'try=friend'], ['The armoured one makes room', 'try=giant'], ['The fisherman: G to dive, then T under his raft', 'try=fisher'], ['The end, with his snoring', 'try=end'], ['The same, snoring deeper', 'try=end&deep']]);
+  go('New', [['The armoured one makes room', 'try=giant'], ['The fisherman: G to dive, then T under his raft', 'try=fisher'], ['The end, with his snoring', 'try=end'], ['The same, snoring deeper', 'try=end&deep']]);
   go('His steps', [['One foot in every stride (as it is)', 'try=ferns'], ['In every other stride', 'try=ferns&steps=2'], ['Both forefeet', 'try=ferns&steps=4']]);
 }
 // ---------------------------------------------------------------- the candidates

@@ -88,6 +88,7 @@ export const U = {
   /** how dark it is where the camera looks: 1 in the hall */ uCave: { value: 0 },
   /** the stove in the kitchen: 1 it burns, 0 out for the night */ uStove: { value: 1 },
   /** 1 while the camera stands far back before the mountain: nothing may stand near the lens */ uAwe: { value: 0 },
+  /** the small one's middle, and 1 while he is there: rock in front of him gives way too */ uPal: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** 1 once he is behind the cliff: whatever stands in front of him there lifts off the page */ uGone: { value: 0 },
   /** the flame that throws his shadow: x, y, z, how strongly; what it sees of him */ uFire: {
     value: new THREE.Vector4(0, 0, 0, 0),
@@ -100,7 +101,7 @@ export const U = {
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uStove,uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uStove,uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire,uPal; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -132,7 +133,8 @@ float mist(vec3 w){float k=marsh(w.xz)*uSwamp.z; if(k<=0.)return 0.; float b=tex
 /* uRevealAll: ?coloured, to look at a place with all its paint */
 /* before it ends the paint gets thin */ float washFade(vec3 w,float n){return (.30+.70*smoothstep(3.,9.,paintAt(w.xz)))*max(uRevealAll,1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
 /* the cone from the camera to him: not even a faint outline crosses it */
-bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
+bool thru(vec3 w,vec3 b,float r,float n){vec3 a=uCam,d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(r+(n-.5)*.7)*smoothstep(.95,.8,t);}
+bool peek(vec3 w,float n){return thru(w,uSph[1].xyz+vec3(0.,.6,0.),1.75,n)||(uPal.w>.5&&thru(w,uPal.xyz,1.45,n));}
 /* and what stands right behind him is kept pale, so his outline always has rest around it */
 float behind1(vec3 w,float n,vec3 b,float r){vec3 a=uCam,d=b-a; float t=dot(w-a,d)/dot(d,d); if(t<1.02)return 0.; return (1.-smoothstep(r*.38,r,length(w-a-d*t)/t+(n-.5)*1.4))*smoothstep(1.02,1.12,t);}
 float behind(vec3 w,float n){return max(behind1(w,n,uSph[1].xyz+vec3(0.,.9,0.),3.4),behind1(w,n,uSph[5].xyz,2.6));}

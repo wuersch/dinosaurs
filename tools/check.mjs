@@ -580,13 +580,13 @@ const all = {
     used = new Set(Object.values(JSON.parse(readFileSync(new URL('../src/audio/takes.json', import.meta.url), 'utf8'))).map((t) => t.file)),
     credits = readFileSync(new URL('../src/game/front.ts', import.meta.url), 'utf8'),
     named = rows.map((q) => q[0].slice(1, -1)),
-    /* the exceptions to CC0, by Michael's word */ by = ['321971', '535220', '535222'],
+    /* the exceptions to CC0, by Michael's word */ by = ['321971'],
     notice = readFileSync(new URL('../public/licenses.txt', import.meta.url), 'utf8');
   ok(`ledger: every sound file has an entry (${files.length} files)`, files.every((f) => named.includes(f)), files.filter((f) => !named.includes(f)));
   ok(`ledger: every entry has a file, once (${rows.length} entries)`, rows.length > 0 && named.every((f, i) => files.includes(f) && named.indexOf(f) === i), named.filter((f) => !files.includes(f)));
   ok('ledger: the game plays these files and no others', files.every((f) => used.has(f)) && [...used].every((f) => files.includes(f)));
   const fault = rows.filter(([, id, title, author, licence, date, from, changed]) => !(/^\d+$/.test(id) && title.includes(`/sounds/${id}/)`) && (/\(https?:\/\/creativecommons\.org\/publicdomain\/zero\/1\.0\/\)/.test(licence) || (by.includes(id) && /\(https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/\)/.test(licence))) && /^20\d\d-\d\d-\d\d$/.test(date) && from.startsWith(`\`${id}__${author.toLowerCase()}__`) && changed));
-  ok('ledger: every entry is whole, CC0 or one of the CC BY that Michael allowed, and its original file bears its number and author', !fault.length, fault.map((q) => q[0]));
+  ok('ledger: every entry is whole, CC0 or the one CC BY that Michael allowed, and its original file bears its number and author', !fault.length, fault.map((q) => q[0]));
   ok('CC BY: author, page and licence stand in the notice that is published with the game, and in the credits', rows.filter((q) => q[4].includes('/by/')).every(([, id, , author]) => notice.includes(`by ${author}`) && notice.includes(`/sounds/${id}/`) && notice.includes('creativecommons.org/licenses/by/4.0') && new RegExp(`${author}.*CC BY 4\\.0`).test(credits)));
   ok('credits: every author of a sound is named', rows.every((q) => credits.includes(q[3])), rows.filter((q) => !credits.includes(q[3])).map((q) => q[3]));
 };

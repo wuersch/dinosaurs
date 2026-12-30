@@ -1,4 +1,4 @@
-// The moments one can only hear at certain points of the story, each opened on its spot: the small one's feet, the armoured one who makes room, the trunk that breaks, the children's laugh, the fisherman's splash, picking up and putting down, his snoring to the end of the pictures. One game window, about a minute. usage: cues [name]
+// The moments one can only hear at certain points of the story, each opened on its spot: the armoured one who makes room, the trunk that breaks, the children's laugh, the fisherman's splash, picking up and putting down, his snoring to the end of the pictures. One game window, about a minute. usage: cues [name]
 process.env.HEADLESS ??= '1';
 const { open } = await import('./lib.mjs');
 const only = process.argv[2];
@@ -14,10 +14,10 @@ const at = async (name, more = '') => {
     await page.evaluate(() => {
       window.seen = [];
       const g = dbg.game;
-      for (const k of ['friend.step', 'giant.step', 'trunk.break', 'hero.snore', 'item.grab', 'item.place', 'kid.laugh', 'fisher.dunked']) g.bus.on(k, (e) => seen.push({ k, t: g.sound.ctx?.currentTime ?? 0, ...e }));
+      for (const k of ['giant.step', 'trunk.break', 'hero.snore', 'item.grab', 'item.place', 'kid.laugh', 'fisher.dunked']) g.bus.on(k, (e) => seen.push({ k, t: g.sound.ctx?.currentTime ?? 0, ...e }));
     });
     /* any key wakes the sound; F would lay him down in his nest */ await page.keyboard.press('KeyP');
-    await page.waitForFunction(() => dbg.game.sound.bank.size > 17, null, { timeout: 8000 });
+    await page.waitForFunction(() => dbg.game.sound.bank.size > 15, null, { timeout: 8000 });
     await page.evaluate(() => (seen.length = 0, (window.from = dbg.game.sound.log.length)));
   },
   got = () => page.evaluate(() => ({ seen, log: dbg.game.sound.log.slice(window.from), t: dbg.game.sound.ctx.currentTime })),
@@ -26,15 +26,6 @@ const at = async (name, more = '') => {
       s = r.log.filter((q) => q.name.startsWith(name) && q.why === event);
     return { e, s, all: e.length > 0 && Math.abs(e.length - s.length) <= 1 && s.every((q) => e.some((p) => Math.abs(p.t - q.t) < 0.03)) };
   };
-if (!only || only === 'friend') {
-  await at('friend');
-  await page.keyboard.down('KeyA');
-  await page.waitForTimeout(5000);
-  await page.keyboard.up('KeyA');
-  const r = fits(await got(), 'friend.step', '');
-  ok(r.all, `the small one: ${r.e.length} feet in 5 s, ${r.s.length} heard, ${(r.e.length / (r.e.at(-1).t - r.e[0].t)).toFixed(1)} a second, ${[...new Set(r.s.map((q) => q.name))].join(', ')}, ${Math.min(...r.s.map((q) => q.level)).toFixed(0)} to ${Math.max(...r.s.map((q) => q.level)).toFixed(0)} LUFS`);
-  ok(r.e.every((q, i) => !i || q.foot !== r.e[i - 1].foot), 'left and right take turns');
-}
 if (!only || only === 'giant') {
   await at('giant');
   await page.keyboard.down('KeyD');

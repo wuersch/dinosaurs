@@ -52,7 +52,8 @@
           "license": "http://creativecommons.org/publicdomain/zero/1.0/",
           "secs": 0.5,
           "lufs": -24,
-          "why": "A round \"plop\" made with the mouth. He takes everything with his mouth, so it is the nearest to him, and the funniest."
+          "why": "A round \"plop\" made with the mouth. He takes everything with his mouth, so it is the nearest to him, and the funniest.",
+          "guess": true
         },
         {
           "id": 822565,
@@ -96,7 +97,8 @@
               2.35,
               2.6
             ]
-          ]
+          ],
+          "guess": true
         },
         {
           "id": 354096,
@@ -180,7 +182,8 @@
               0,
               1.2
             ]
-          ]
+          ],
+          "guess": true
         },
         {
           "id": 616085,

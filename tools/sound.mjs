@@ -118,14 +118,13 @@ if (part('hours')) {
   /* nobody waits for minutes here: whoever lives in a place may begin at once */ const at = async (h, x, z, secs) => {
       await page.evaluate((h) => dbg.setTime(h), h);
       await put(x, z, 0);
-      await page.evaluate(() => {
+      /* counted from this very moment: the next picture may already begin a piece */ const from = await page.evaluate(() => {
         const s = dbg.game.sound;
         s.rest.clear();
-        s.beats = 0;
         s.beds.forEach((b) => b.sides.forEach((q) => (q.next = 0)));
         s.turns.forEach((q) => ((q.met = true), (q.t = 1)));
+        return s.log.length;
       });
-      const from = await size();
       await wait(secs * 1000);
       return (await log(from)).filter((e) => !e.name.startsWith('step.'));
     },
@@ -137,33 +136,28 @@ if (part('hours')) {
     swamp = await at(23, 45.6, -13, 3),
     hall = await at(10, 20, -98.5, 3),
     warm = await at(10, 61, -101, 3);
-  ok(has(nestDay, 'jungle.day') && !has(nestDay, 'jungle.night') && !has(nestDay, 'drum'), `the nest by day, no drum: ${tell(nestDay)}`);
+  ok(has(nestDay, 'jungle.day') && !has(nestDay, 'jungle.night') && has(nestDay, 'drum'), `the nest by day, the drum far away: ${tell(nestDay)}`);
   ok(has(nestNight, 'jungle.night') && !has(nestNight, 'jungle.day') && has(nestNight, 'drum'), `by night, the drum far away: ${tell(nestNight)}`);
   ok(has(campDay, 'drum'), `the camp by day: ${tell(campDay)}`);
   ok(has(swamp, 'frog'), `the swamp by night: ${tell(swamp)}`);
   ok(!has(hall, 'jungle.day') && !has(hall, 'bird'), `no jungle in the hall: ${tell(hall)}`);
   ok(has(warm, 'rumble'), `the warm ground: ${tell(warm)}`);
-  const drums = await page.evaluate(() => {
-    const s = dbg.game.sound,
-      real = s.ear;
-    s.ear = { ...real, x: -20, z: -34, clock: 23 };
-    const c = s.ctx,
-      t0 = c.currentTime,
-      n = s.log.length;
-    /* ten minutes of the chief's arm, with a clock of our own */ let t = t0;
-    s.ctx = new Proxy(c, { get: (o, k) => (k === 'currentTime' ? t : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
-    const play = s.play;
-    let beats = 0;
-    s.play = () => (beats++, null);
-    s.rest.clear();
-    for (let i = 0; i < 630; i++) (t += 0.95), s.drum({ x: -23, z: -42.4 });
-    s.ctx = c;
-    s.play = play;
-    s.ear = real;
-    s.rest.clear();
-    return beats;
-  });
-  ok(drums > 20 && drums < 120, `in ten minutes beside the drum at night the chief beats it 630 times, and ${drums} are heard`);
+  /* the same beat from the camp to the swamp: every ring is heard, and softer the further off */ const heard = async (x, z, secs) => {
+      await page.evaluate(([x, z]) => {
+        dbg.setTime(10);
+        dbg.teleport(x, z, 0);
+        window.rings = 0;
+        window.count ??= dbg.game.bus.on('camp.drum', () => window.rings++);
+      }, [x, z]);
+      const from = await size();
+      await wait(secs * 1000);
+      const l = (await log(from)).filter((e) => e.name === 'drum');
+      return { rings: await page.evaluate(() => window.rings), n: l.length, level: l.reduce((n, e) => n + e.level, 0) / l.length };
+    },
+    drums = [await heard(-20, -34, 5), await heard(0, 0.5, 9), await heard(45.6, -13, 9)];
+  ok(drums.every((d) => d.n > 1 && Math.abs(d.n - d.rings) <= 1), `the drum in the camp, at the nest, in the swamp: ${drums.map((d) => `${d.rings} rings ${d.n} heard`).join(', ')}`);
+  ok(drums.every((d, i) => !i || d.level < drums[i - 1].level - 2) && drums[2].level > -42, `and softer the further off: ${drums.map((d) => d.level.toFixed(0)).join(', ')} LUFS`);
+  ok(!has(hall, 'drum') && !has(warm, 'drum'), 'not in the hall and not on the warm ground');
 }
 if (part('menu')) {
   await page.evaluate(() => dbg.setTime(10));
@@ -286,7 +280,7 @@ if (part('title')) {
     const all = await p.evaluate(() => kept),
       before = all.filter((q) => !q.touched).at(-1),
       after = all.at(-1);
-    ok(!e.length && before && before.on === plays && before.played > 0 === plays && before.files > 17 && after.on && after.played > 0, `the title, in a browser that ${what}: ${plays ? 'plays' : 'silent'} untouched, ${before?.files} files ready, after a click it plays. ${e.join('; ')}`);
+    ok(!e.length && before && before.on === plays && before.played > 0 === plays && before.files > 15 && after.on && after.played > 0, `the title, in a browser that ${what}: ${plays ? 'plays' : 'silent'} untouched, ${before?.files} files ready, after a click it plays. ${e.join('; ')}`);
     await b.close();
   }
 }

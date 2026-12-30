@@ -34,7 +34,7 @@ function returns(x) {
   }
   return most;
 }
-const got = await Promise.all(
+/* the second time without the drum: a beat has to come back, and only what lies around it must not */ const take = (drum) => Promise.all(
   PLACES.map(async (name, i) => {
     const page = await (await b.newContext({ viewport: { width: 1000, height: 900 } })).newPage(),
       errors = [];
@@ -43,17 +43,27 @@ const got = await Promise.all(
     await tap(page);
     await page.goto(URL_ + 'listen.html');
     await page.waitForFunction(() => window.listen);
-    if (!i) await page.screenshot({ path: 'captures/listen.png', fullPage: true });
+    if (!drum)
+      await page.evaluate(() => {
+        const s = listen.sound,
+          play = s.play;
+        s.play = (name, ...q) => (name === 'drum' ? null : play.call(s, name, ...q));
+      });
+    if (!i && drum) await page.screenshot({ path: 'captures/listen.png', fullPage: true });
     await page.locator('button', { hasText: name }).click();
     await page.waitForFunction(() => listen.sound.on);
     await start(page);
     await page.waitForTimeout(secs * 1000);
     const [l, r] = await stop(page);
-    return { name, l, r, errors, log: await page.evaluate(() => listen.sound.log) };
+    const log = await page.evaluate(() => listen.sound.log);
+    await page.close();
+    return { name, l, r, errors, log };
   }),
 );
+const got = await take(true),
+  calm = await take(false);
 const cells = [];
-for (const { name, l, r, errors, log } of got) {
+for (const [i, { name, l, r, errors, log }] of got.entries()) {
   const mono = l.map((v, i) => (v + r[i]) / 2),
     whole = loudness(mono.subarray(5 * RATE), true),
     parts = [];
@@ -63,15 +73,16 @@ for (const { name, l, r, errors, log } of got) {
     high = sorted[Math.floor(parts.length * 0.95)],
     peak = Math.max(...[l, r].map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0))),
     first = Math.max(...[0, 0.25].map((t) => db(mono.subarray(t * RATE, (t + 0.25) * RATE).reduce((m, v) => Math.max(m, Math.abs(v)), 0))));
-  const [back, lag] = returns(mono),
-    /* the same recording as a real loop, so that one sees the measure works */ [loop] = returns(mono.map((_, i) => mono[RATE * 10 + (i % (RATE * 13))]));
+  const alone = calm[i].l.map((v, k) => (v + calm[i].r[k]) / 2),
+    [back, lag] = returns(alone),
+    /* the same recording as a real loop, so that one sees the measure works */ [loop] = returns(alone.map((_, i) => alone[RATE * 10 + (i % (RATE * 13))]));
   const n = {};
   for (const e of log) (n[e.name] ??= []).push(e);
   console.log(`\n${name}: ${secs} s`);
   ok(peak < 0.9 && db(peak) < -6, `never cut off: peak ${db(peak).toFixed(1)} dB`);
   ok(first < -45, `no blast at the start: first half second peaks at ${first.toFixed(0)} dB`);
   ok(whole > -56 && whole < -28, `loudness ${whole.toFixed(1)} LUFS, quiet moments ${low.toFixed(1)}, lively ones ${high.toFixed(1)}`);
-  ok(back < 0.5 && loop > 0.9, `nothing comes back: at most ${back.toFixed(2)}, after ${lag.toFixed(1)} s; 13 s of it as a real loop: ${loop.toFixed(2)}`);
+  ok(back < 0.5 && loop > 0.9, `nothing but the drum comes back: at most ${back.toFixed(2)}, after ${lag.toFixed(1)} s; 13 s of it as a real loop: ${loop.toFixed(2)}`);
   const single = log.filter((e) => e.why !== 'air');
   console.log(`      single sounds: ${((single.length * 60) / secs).toFixed(1)} a minute`);
   ok(!errors.length, `console ${errors.join('; ')}`);

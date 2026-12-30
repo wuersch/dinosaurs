@@ -5,6 +5,7 @@ import type { P2 } from '../world/ground';
 import { under, type Under } from './ground';
 import { FIRES, PLACES, type Singer } from './places';
 import { darkness } from '../core/clock';
+import { darkAt, tunnelAt } from '../world/stone';
 import { SOUNDS, type Name } from './sounds';
 /** Where one listens from: beside him, with the camera's left and right. */
 export interface Ear {
@@ -86,8 +87,6 @@ export class Sound {
   private met = false;
   private last = new Map<string, number>();
   /** when what may not nag may be heard again, on the sound card's clock */ private rest = new Map<string, number>();
-  /** beats left before the drum rests, and when the last one came */ private beats = 0;
-  private beat = -99;
   private voices: Voice[] = [];
   private beds: Bed[] = [];
   private turns: Turn[] = [];
@@ -122,11 +121,6 @@ export class Sound {
     });
     bus.on('kitten.pounce', (e) => {
       if (this.may('meow', 7, 12)) this.play('meow', e, { why: 'kitten.pounce' });
-    });
-    bus.on('friend.step', (e) => {
-      const on = under(e.x, e.z),
-        /* small feet: on rock and in water they are his own steps, only quicker and much softer */ hard = on !== 'grass' && on !== 'forest';
-      this.play(hard ? `step.${on}` : e.foot ? 'little.right' : 'little.left', e, { size: (hard ? 0.35 : 1) * this.r.range(0.75, 1.1), rate: hard ? 1.35 : 1, why: 'friend.step' });
     });
     /* as heavy as he is himself, and on the same rock */ bus.on('giant.step', (e) => this.play('step.stone', e, { size: this.r.range(1, 1.3), rate: 0.9, why: 'giant.step' }));
     bus.on('fisher.dunked', (e) => this.play('splash', e, { why: 'fisher.dunked' }));
@@ -331,23 +325,11 @@ export class Sound {
     const w = clamp(weight);
     return this.play(`step.${ground}`, { x, z }, { size: part * 10 ** ((-14 * (1 - w)) / 20) * this.r.range(0.8, 1.1), bright: clamp(0.25 + 0.75 * w), why: `footstep ${w.toFixed(2)}` });
   }
-  /** The chief drums day and night, but it is heard only for a few beats, and then for a good while not: at night as far as the nest and no further, by day only near the camp. */
+  /** What keeps him awake: every beat that draws a ring, from the camp over the whole jungle and the swamp, louder the nearer he is and a little louder by night. Inside the mountain it is quiet, and on the warm ground it is gone. */
   private drum(at: P2) {
-    if (!this.on) return;
-    const t = this.ctx!.currentTime,
-      far = this.from(at, 1).far,
-      night = darkness(this.ear.clock),
-      size = Math.max(night * (1 - smooth(50, 64, far)), 0.7 * (1 - smooth(16, 32, far)));
-    if (size < 0.05) return;
-    if (this.beats < 1 || t - this.beat > 12) {
-      const few = far > 22;
-      if (!this.may('drum', 1, 1)) return;
-      this.beats = few ? some(this.r, 2, 3) : some(this.r, 3, 5);
-    }
-    this.beats--;
-    this.beat = t;
-    /* and the rest begins only after the last beat */ if (this.beats < 1) this.rest.set('drum', t + (far > 22 ? this.r.range(50, 110) : this.r.range(35, 75)));
-    this.play('drum', at, { size: size * this.r.range(0.7, 1), why: 'camp.drum' });
+    const { x, z, clock } = this.ear,
+      size = (0.75 + 0.25 * darkness(clock)) * (1 - Math.max(darkAt(x, z), tunnelAt(x, z))) * (1 - smooth(82, 100, this.from(at, 1).far));
+    if (size > 0.03) this.play('drum', at, { size: size * this.r.range(0.8, 1), bright: 1.6, why: 'camp.drum' });
   }
   // ---------------------------------------------------------------- all the time
   /** Once for every picture, whether the world moves or not. */

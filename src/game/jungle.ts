@@ -687,7 +687,7 @@ export class Jungle implements Region {
     }
     this.ringT -= dt;
     if (drums && this.intro < 0 && this.ringT < 0) {
-      this.ringT = far < 22 ? 0.95 : 5.2;
+      /* the same beat everywhere: beside him each one arrives, further off every second, and at last every fourth */ this.ringT = 0.95 * (far < 22 ? 1 : far < 40 ? 2 : 4);
       this.boom();
     }
     this.bake(dt);
@@ -1314,7 +1314,7 @@ export class Jungle implements Region {
         f.w.speed,
         0,
       );
-    if (on && this.pal.puppet.landed >= 0) this.s.g.bus.emit('friend.step', { foot: this.pal.puppet.landed, x: f.w.x, z: f.w.z });
+    U.uPal.value.set(f.w.x, f.w.y + 0.9, f.w.z, on ? 1 : 0);
     const dark = this.s.night() > 0.5;
     for (const t of this.tools) {
       const m = this.men[t.man]!,

@@ -14,7 +14,6 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `caveman.suspicious`, `caveman.alarm`, `caveman.giveup` | id, x, z (`giveup`: id) | a caveman wonders, shouts, stops looking |
 | `camp.drum` | x, z | a beat of the drum |
 | `friend.mood` | mode | the friend starts doing something else |
-| `friend.step` | foot 0-1, x, z | the friend puts a foot down |
 | `trunk.break` | x, z | the burnt stump breaks, or the totem gives way |
 | `hero.snore` | x, z | the ending: he sleeps, until the pictures of everybody are over |
 | `friend.bonk` | x, z | the friend headbutts something |

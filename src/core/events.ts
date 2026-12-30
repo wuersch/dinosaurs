@@ -14,7 +14,6 @@ export interface GameEvents {
   'sign.hammer': { x: number; z: number };
   'camp.drum': { x: number; z: number };
   'friend.mood': { mode: string };
-  /** the small one puts a foot down: 0 left, 1 right */ 'friend.step': { foot: number; x: number; z: number };
   'friend.bonk': { x: number; z: number };
   'item.grab': { kind: string };
   'item.give': { kind: string; to: string };

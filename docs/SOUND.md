@@ -1,13 +1,13 @@
 # Sound
 
-**State, 2026-12-30:** eighteen recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire, the kitten, the steps of the small one his snoring at the end and the fisherman's splash. Open are the "hey", picking up and putting down, the breaking trunk and the laughing children: each has its moment in the game, and candidates that can be tried there. The made-up sounds of step 1 stand in git, commit `59a3c95`.
+**State, 2026-12-30:** sixteen recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Then came the camp fire, the kitten, his snoring at the end and the fisherman's splash. Open are the "hey", picking up and putting down, the breaking trunk and the laughing children: each has its moment in the game, and candidates that can be tried there. The made-up sounds of step 1 stand in git, commit `59a3c95`.
 
 ## Rules
-- Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **Three exceptions by Michael's word (2026-12-30), all CC BY 4.0:** 321971, the shout of the chase, and 535220 and 535222, the steps of the small one. Their authors, pages, licences and what was changed stand in the credits, in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`. `cut` and `check` let no other one through. CC BY-NC is no exception of that kind: it forbids commercial use, for everybody who takes the game further too.
+- Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **One exception by Michael's word (2026-12-30):** 321971, the shout of the chase, under CC BY 4.0. Its author, page, licence and what was changed stand in the credits, in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`. `cut` and `check` let no other one through. CC BY-NC is no exception of that kind: it forbids commercial use, for everybody who takes the game further too.
 - Previews are for judging. They stay in `captures/`, which git ignores.
 - Michael downloads what ships from the website into **`sounds/`**, under the name it comes with: it begins with the sound's number and its author. Git ignores the folder. The game's own small files go to `public/sound/`, apart from `public/assets/`, which is under the artwork's licence.
 - Before a file goes in, it is matched to its sound by the number and the licence is asked again. Not CC0, or no match: it stays out.
-- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, the chase, the kitten, the fires, the small one's steps, the armoured one's, his snoring, picking up and putting down, breaking trunks, the children in the hall and the fisherman in the water.
+- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, the chase, the kitten, the fires, the armoured one's steps, his snoring, picking up and putting down, breaking trunks, the children in the hall and the fisherman in the water.
 
 ## Ledger
 One entry for every sound file in the game. `node tools/cut.mjs` writes it, `check` compares it with the files.
@@ -20,8 +20,6 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 | `step-stone.m4a` | 521590 | [Hiking Boot Footsteps on Stone](https://freesound.org/people/Fission9/sounds/521590/) | Fission9 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `521590__fission9__hiking-boot-footsteps-on-stone.wav` | trimmed to 6 pieces, below 40 Hz taken away, faded, levelled, mono, AAC |
 | `step-shallow.m4a` | 490951 | [Footsteps_Walk.wav](https://freesound.org/people/Nox_Sound/sounds/490951/) | Nox_Sound | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `490951__nox_sound__footsteps_walk.wav` | trimmed to 5 pieces (only its steps with bare feet in water), below 60 Hz taken away, faded, levelled, mono, AAC |
 | `step-wade.m4a` | 342932 | [Wading in Shallow Water.wav](https://freesound.org/people/ryansitz/sounds/342932/) | ryansitz | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `342932__ryansitz__wading-in-shallow-water.wav` | trimmed to 6 pieces, below 80 Hz taken away, faded, levelled, mono, AAC |
-| `step-little-left.m4a` | 535220 | [Grass Step Left](https://freesound.org/people/spycrah/sounds/535220/) | spycrah | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2026-12-30 | `535220__spycrah__grass-step-left.wav` | trimmed to one piece, below 100 Hz taken away, faded, levelled, mono, AAC |
-| `step-little-right.m4a` | 535222 | [Grass Step Right](https://freesound.org/people/spycrah/sounds/535222/) | spycrah | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2026-12-30 | `535222__spycrah__grass-step-right.wav` | trimmed to one piece, below 100 Hz taken away, faded, levelled, mono, AAC |
 | `rustle.m4a` | 559082 | [Foley_Movement_High_Grass_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/559082/) | Nox_Sound | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `559082__nox_sound__foley_movement_high_grass_mono.wav` | trimmed to 9 pieces, below 100 Hz taken away, faded, levelled, mono, AAC |
 | `jungle-day.m4a` | 517485 | [SimSon_Hawaii2017_06.wav](https://freesound.org/people/simonlgr/sounds/517485/) | simonlgr | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `517485__simonlgr__simson_hawaii2017_06.wav` | trimmed to 4 pieces (a calm minute as the bed, and three calls of its bird by themselves), below 150 Hz taken away, faded, levelled, mono, AAC |
 | `jungle-night.m4a` | 450537 | [Amazon jungle night crickets awesome loop.flac](https://freesound.org/people/kyles/sounds/450537/) | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `450537__kyles__amazon-jungle-night-crickets-awesome-loop.flac` | trimmed to one piece, below 150 Hz taken away, faded, levelled, mono, AAC |
@@ -36,7 +34,7 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 <!-- /ledger -->
 
 ## Still open
-Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&hey=<number>`, likewise `pick`, `crack` and `laugh`, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
+Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&hey=<number>`, likewise `pick`, `crack` and `laugh`. Of these three the likeliest one plays in the dev server without being asked for (`guess` in `candidates.json`), but in no build, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
 
 | For | Number | Title, page | Author | Licence | Length |
 |---|---|---|---|---|---|
@@ -53,7 +51,7 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | children in the hall | 872112 | [Child Laughing sound Effects-13](https://freesound.org/people/SignatureSoundsOrg/sounds/872112/) | SignatureSoundsOrg | CC0 1.0 | 2 s |
 | children in the hall | 616085 | [Child's laugh 4 - medyk3D.wav](https://freesound.org/people/medyk3D/sounds/616085/) | medyk3D | CC0 1.0 | 4.5 s |
 
-**Thrown out, so that nobody picks them again:** 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
+**Thrown out, so that nobody picks them again:** 535220 and 535222, steps for the small one: tried in the game, did not work. 619040, a camp fire with a steady hiss (its crackling stands 10 dB over it; in 729396 it is 25), and 879510, a grown cat. 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
 
 ## What is heard when
 | Sound | Where and when | How often |
@@ -64,11 +62,10 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | The bird out of the day's recording | five spots in the forest, by day | every 50 to 130 s |
 | Frogs | every `frog.croak`: wherever a ring is drawn. Besides, unseen ones in the swamp, more at night | as often as the rings; the unseen ones every 18 to 55 s |
 | Rumble | from behind the edge of the warm ground, and only there | soon after he comes, then every 100 to 220 s |
-| Drum | `camp.drum`: near the camp at any hour, at night as far as the nest | 3 to 5 beats, then 35 to 75 s of rest; from far 2 or 3, then 50 to 110 s |
+| Drum | every `camp.drum`, so every ring one sees, by day and a little louder by night: in the camp, all over the jungle and in the swamp, softer the further off. Not inside the mountain, and gone on the warm ground | one beat, 0.95 s apart: beside him each one arrives, from 22 m every second, from 40 m every fourth |
 | Chase | `caveman.alarm`, from where he starts, and he runs while he shouts | once for each alarm, at least 12 s apart |
 | Fire | the nearest of the six open fires: three in the camp, the big one in the hall, the old woman's by her tent in the forest, the fisherman's embers | from about 13 m on, louder with every step, full beside it. It goes on, but its pieces never come in the same order |
 | Meow | `kitten.pounce`, where the kitten lands | at most every 7 to 12 s |
-| The small one | `friend.step`, each of his two feet, left and right with their own recording; on rock and in water the big one's steps, quicker and much softer | about 4 a second as he runs along |
 | The armoured one | `giant.step`: the big one's step on rock, a little deeper | eleven times, once in the game |
 | Snoring | `hero.snore`, at the end from the first Z until the pictures of everybody are over | every 4.4 s, 7 times |
 | Splash | `fisher.dunked`: the raft turns over and the fisherman goes in | each time |
@@ -96,6 +93,6 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | `check --only=sound` | Ledger, files, credits and game against each other. Part of `check` |
 | `sound` | The running game with real keys: which ground, near and far, day and night, menu, mute, blocked |
 | `sync` | Whether what is heard fits what is seen: foot and step, plants and rustling, ring and frog |
-| `cues` | What is heard only at certain points of the story: the small one, the armoured one, the trunk, picking up, the children, the end |
+| `cues` | What is heard only at certain points of the story: the armoured one, the trunk, picking up, the children, the end |
 | `places` | Records each place as it is heard, day and night, and measures the mix |
 | `slice --rate=1` | The whole chain, and what was heard where: `captures/playthrough-sound.json` |

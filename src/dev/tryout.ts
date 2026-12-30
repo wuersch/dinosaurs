@@ -15,6 +15,7 @@ interface Entry {
   id: number;
   lufs: number;
   /** pieces of it, [from, how long], seconds */ takes?: number[][];
+  /** heard in the dev server without being asked for, until Michael has chosen */ guess?: boolean;
 }
 export async function tryout(sound: Sound, bus: Bus) {
   const q = new URLSearchParams(location.search),
@@ -22,19 +23,24 @@ export async function tryout(sound: Sound, bus: Bus) {
   /* 2: the same foot in every other stride. 4: both forefeet, the right one lighter */ if (steps === '2') sound.walk = { feet: [0], every: 2 };
   if (steps === '4') sound.walk = { feet: [0, 1], every: 1 };
   if (q.has('deep')) sound.snoring = 0.75;
-  const entries = (await import('./candidates.json')).entries.flatMap((e) => e.sounds as Entry[]);
+  const { entries: all } = await import('./candidates.json'),
+    entries = all.flatMap((e) => e.sounds as Entry[]);
   for (const [what, m] of Object.entries(MOMENTS)) {
-    const id = q.get(what),
+    const id = q.get(what) ?? String((all.find((e) => e.try === what)?.sounds as Entry[] | undefined)?.find((s) => s.guess)?.id ?? ''),
       c = entries.find((s) => String(s.id) === id);
     if (!id || !c) continue;
-    sound.trial = what;
+    if (q.has(what)) sound.trial = what;
     let buf: Promise<AudioBuffer> | null = null,
       n = 0;
     /* fetched with the first touch, like the game's own */ const get = () =>
       (buf ??= fetch(`/captures/freesound/${id}.mp3`)
         .then((r) => r.arrayBuffer())
         .then((b) => sound.ctx!.decodeAudioData(b)));
-    for (const e of ['keydown', 'pointerup']) addEventListener(e, () => sound.ctx && void get(), { passive: true });
+    const wait = setInterval(() => {
+      if (!sound.ctx) return;
+      clearInterval(wait);
+      void get();
+    }, 300);
     for (const event of m.on)
       bus.on(event, (e) => {
         if (!sound.on || (m.rest && !('glad' in e && e.glad) && !sound.may(what, m.rest, m.rest * 2))) return;

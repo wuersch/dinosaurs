@@ -4,8 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { CC0, sound } from './freesound.mjs';
 import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
-/* Michael, 2026-12-30: these may ship although they are CC BY, with their authors named */ const BY4 = /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/,
-  BY = { 321971: BY4, 535220: BY4, 535222: BY4 },
+/* Michael, 2026-12-30: this one may ship although it is CC BY, with its author named */ const BY = { 321971: /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/ },
   may = (s) => CC0.test(s.license) || !!BY[s.id]?.test(s.license),
   root = new URL('..', import.meta.url).pathname,
   /** every take is brought to this, LUFS; how loud it is in the game says sounds.ts */ LEVEL = -23,
@@ -16,8 +15,6 @@ import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
     { id: 521590, as: 'step-stone', takes: from(0.42, 0.02, 0.1, 0.69, 1.26, 1.81, 2.4, 3.01), low: 40, fade: [0.003, 0.15], strike: 0.004 },
     { id: 490951, as: 'step-shallow', takes: from(0.5, 0.03, 11.5, 12.74, 13.99, 15.35, 16.53), low: 60, fade: [0.008, 0.15], strike: 0.012, note: 'only its steps with bare feet in water' },
     { id: 342932, as: 'step-wade', takes: from(0.85, 0.05, 12.47, 13.5, 16.67, 18.88, 21.55, 24.28), low: 80, fade: [0.01, 0.4], strike: 0.015 },
-    { id: 535220, as: 'step-little-left', takes: [[0, 0.32]], low: 100, fade: [0.003, 0.18], strike: 0.004 },
-    { id: 535222, as: 'step-little-right', takes: [[0, 0.32]], low: 100, fade: [0.003, 0.18], strike: 0.004 },
     { id: 559082, as: 'rustle', takes: from(1, 0.1, 0.1, 2.03, 3.89, 5.63, 7.06, 8.66, 10.22, 11.61, 13.11), low: 100, fade: [0.08, 0.3] },
     { id: 517485, as: 'jungle-day', takes: [[104, 60], [11.5, 3], [39.5, 2.8], [45.3, 3]], low: 150, fade: [0.4, 0.6], air: true, note: 'a calm minute as the bed, and three calls of its bird by themselves' },
     { id: 450537, as: 'jungle-night', takes: [[99, 60]], low: 150, fade: [0.4, 0.6], air: true },

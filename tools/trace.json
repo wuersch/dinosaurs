@@ -9,7 +9,7 @@
    -21.66038066083962
   ],
   "events": {
-   "camp.drum": 2,
+   "camp.drum": 6,
    "footstep": 89,
    "hero.gait": 2,
    "foliage.rustle": 21,
@@ -314,7 +314,7 @@
    -24.674870192076167
   ],
   "events": {
-   "camp.drum": 6,
+   "camp.drum": 13,
    "footstep": 153,
    "hero.gait": 11,
    "foliage.rustle": 34,
@@ -626,7 +626,7 @@
    14.146112035751944
   ],
   "events": {
-   "camp.drum": 10,
+   "camp.drum": 18,
    "footstep": 244,
    "hero.gait": 13,
    "foliage.rustle": 62,
@@ -939,7 +939,7 @@
    -29.989274843133703
   ],
   "events": {
-   "camp.drum": 17,
+   "camp.drum": 27,
    "footstep": 301,
    "hero.gait": 14,
    "foliage.rustle": 94,
@@ -1252,7 +1252,7 @@
    -15.315091459450738
   ],
   "events": {
-   "camp.drum": 19,
+   "camp.drum": 30,
    "footstep": 378,
    "hero.gait": 16,
    "foliage.rustle": 114,
@@ -1568,7 +1568,7 @@
    -25.03958107776963
   ],
   "events": {
-   "camp.drum": 20,
+   "camp.drum": 31,
    "footstep": 410,
    "hero.gait": 17,
    "foliage.rustle": 121,
@@ -1885,7 +1885,7 @@
    -35.26923401743911
   ],
   "events": {
-   "camp.drum": 22,
+   "camp.drum": 34,
    "footstep": 516,
    "hero.gait": 18,
    "foliage.rustle": 149,
@@ -2202,7 +2202,7 @@
    -24.756154841049565
   ],
   "events": {
-   "camp.drum": 26,
+   "camp.drum": 40,
    "footstep": 599,
    "hero.gait": 27,
    "foliage.rustle": 168,
