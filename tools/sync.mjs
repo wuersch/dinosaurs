@@ -21,7 +21,7 @@ await page.evaluate(() => {
   setInterval(() => s.on && push.push([now(), g.world.brush.k]), 50);
 });
 await page.keyboard.press('KeyW');
-await page.waitForFunction(() => dbg.game.sound.bank.size > 13, null, { timeout: 8000 });
+await page.waitForFunction(() => dbg.game.sound.bank.size > 17, null, { timeout: 8000 });
 const go = async (x, z, keys, ms) => {
   await page.evaluate(([x, z]) => {
     dbg.teleport(x, z, 0);

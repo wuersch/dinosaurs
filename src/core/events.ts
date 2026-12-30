@@ -14,6 +14,7 @@ export interface GameEvents {
   'sign.hammer': { x: number; z: number };
   'camp.drum': { x: number; z: number };
   'friend.mood': { mode: string };
+  /** the small one puts a foot down: 0 left, 1 right */ 'friend.step': { foot: number; x: number; z: number };
   'friend.bonk': { x: number; z: number };
   'item.grab': { kind: string };
   'item.give': { kind: string; to: string };
@@ -31,11 +32,15 @@ export interface GameEvents {
   'pup.home': { n: number };
   'fisher.mood': { mode: string };
   'fisher.net': { hit: boolean };
-  'fisher.dunked': Record<string, never>;
+  'fisher.dunked': { x: number; z: number };
   'heron.land': Record<string, never>;
   'heron.leave': Record<string, never>;
   'geyser.blow': { x: number; z: number };
   'water.falls': { x: number; z: number };
+  /** a child in the hall has its fun. glad: with him, as it runs past; else with the one it pokes */ 'kid.laugh': { glad: boolean; x: number; z: number };
+  /** the armoured one comes down again as he shuffles aside */ 'giant.step': { x: number; z: number };
+  /** the burnt stump breaks, or the totem gives way */ 'trunk.break': { x: number; z: number };
+  /** at the very end, as long as he sleeps and the pictures go by */ 'hero.snore': { x: number; z: number };
   'giant.yawn': { x: number; z: number };
   'belly.rumble': { x: number; z: number };
   'mural.pose': { n: number };

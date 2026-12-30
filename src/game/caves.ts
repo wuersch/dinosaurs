@@ -604,6 +604,7 @@ export class Caves implements Region {
           k.t = 0;
           turn(0);
           this.s.page.puff('heart', V(k.x, FLOOR + 1.7, k.z), 1.2);
+          this.s.g.bus.emit('kid.laugh', { glad: true, x: k.x, z: k.z });
         }
         k.leg++;
         return;
@@ -611,7 +612,9 @@ export class Caves implements Region {
       k.t = 99;
       if (!come) {
         turn(Math.atan2(PLUG.x - k.x, PLUG.z - k.z));
+        const was = k.act;
         k.act = (T * 0.35 + i * 0.37) % 1 < 0.72 ? 'poke' : 'hop';
+        if (was === 'poke' && k.act === 'hop') this.s.g.bus.emit('kid.laugh', { glad: false, x: k.x, z: k.z });
         return;
       }
       const awake = !S.told || (i === 2 && !this.cosy);
@@ -1225,6 +1228,7 @@ export class Caves implements Region {
         q.fear,
         clamp(wrapAngle(Math.atan2(p.x - q.x, p.z - q.z) - q.yaw), -1, 1),
       );
+    if (dq < 36 && this.ank.puppet.landed >= 0) this.s.g.bus.emit('giant.step', { x: q.x, z: q.z });
     const c = this.cat,
       dc = d(c);
     /* asleep beside the smallest it throws none: so near the fire it was a black wedge right over the children */ this.kit.show(lit && dc < 34, dc < 14 && !(this.cosy && c.mode === 'nap'));

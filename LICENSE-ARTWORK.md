@@ -11,7 +11,7 @@ The MIT licence in [LICENSE](LICENSE) covers the code only. It does **not** cove
 - `docs/`, including the concept drawing
 
 The recordings in `public/sound/` are not covered here either. They are by other people,
-under CC0, one of them under CC BY: see [LICENSE-SOUND.md](LICENSE-SOUND.md).
+under CC0, three of them under CC BY: see [LICENSE-SOUND.md](LICENSE-SOUND.md).
 
 You may view these files, and run the game with them on your own machine to try it
 out. Any other use, such as redistributing them, changing them or using them in

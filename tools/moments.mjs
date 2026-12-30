@@ -1,93 +1,118 @@
-// Three moments of the story as strips, stepped at a fixed rate: the hatchling and the burnt stump (no key is pressed), the totem when it is hit, the loop that comes off over its top.
-// usage: moments <outdir> [--only=stump,totem,loop]   writes captures/<outdir>/<moment>.png and prints what the game says at each picture
-import { open, sheet, mkdirSync } from './lib.mjs';
-import { BOWL, CAMP } from '../src/world/lines.ts';
-const out = process.argv[2] ?? 'moments',
-  only = process.argv
-    .find((a) => a.startsWith('--only='))
-    ?.slice(7)
-    .split(','),
-  dir = `captures/${out}`,
-  { browser, page, errors } = await open({ query: '?new&skip', w: 1280, h: 720 }),
-  C = (x, z) => [CAMP.x + x, CAMP.z + z];
-mkdirSync(dir, { recursive: true });
-/** hero: where he stands; act: what is set before; input(i): what is held during picture i */
-const M = {
-  stump: {
-    hero: [BOWL.x - 2.75, BOWL.z, 1.57],
-    set: { pal: 'none', bowl: 'hatched' },
-    hour: 14.5,
-    every: [50, 50, 30, 22, 14, 14, 14, 14, 30, 60, 120, 120],
-  },
-  totem: {
-    hero: [...C(3.6, 3.9), -2.6],
-    set: { pal: 'ally', rope: true, frog: true, bowl: 'hatched' },
-    hour: 17,
-    bonk: true,
-    every: [1, 30, 20, 16, 10, 8, 20, 60],
-  },
-  loop: {
-    hero: [...C(-2.3, -1.7), 1.95],
-    set: { pal: 'ally', rope: false, empty: true, frog: true, bowl: 'hatched' },
-    hour: 17,
-    grab: true,
-    neck: [0, 0, 0.3, 0.45, 0.6, 0.8, 1, 1, 1, 1, 0.5, 0],
-    every: [6, 30, 30, 30, 30, 30, 30, 30, 20, 20, 40, 40],
-  },
+// The moments one can only hear at certain points of the story, each opened on its spot: the small one's feet, the armoured one who makes room, the trunk that breaks, the children's laugh, the fisherman's splash, picking up and putting down, his snoring to the end of the pictures. One game window, about a minute. usage: moments [name]
+process.env.HEADLESS ??= '1';
+const { open } = await import('./lib.mjs');
+const only = process.argv[2];
+let bad = 0;
+const ok = (good, text) => {
+  if (!good) bad++;
+  console.log(good ? 'ok  ' : 'BAD ', text);
 };
-for (const [n, m] of Object.entries(M)) {
-  if (only && !only.includes(n)) continue;
-  await page.evaluate((m) => {
-    const s = dbg.story,
-      j = dbg.game.session.regions.find((r) => r.name === 'jungle');
-    s.noSave();
-    dbg.freeze();
-    dbg.trial(m.hero[0], m.hero[1]);
-    dbg.setTime(m.hour);
-    dbg.teleport(...m.hero);
-    s.S.learn = ['move', 'neck', 'aim', 'act', 'act2', 'sneak', 'run', 'eat', 'put', 'give', 'hat', '=stone', '=bowl', '=brood'];
-    const { bowl, ...own } = m.set;
-    Object.assign(s.S.jungle, { ate: true, turned: true, hat: 'worn', given: ['fruit', 'corn'], naps: 1, ...own });
-    s.walked = 9;
-    s.caves.stage({ met: true, fed: true, entered: true, poses: 3, told: true, open: true, seen: true, bowl });
-    s.loot.find((l) => l.spot.id === 'stone').at = 'gone';
-    j.settle();
-    s.caves.settle();
-    dbg.game.rig.snap(dbg.game.hero);
-    dbg.reveal(1);
-  }, m);
-  const cells = [];
-  for (let i = 0; i < m.every.length; i++) {
-    const r = await page.evaluate(
-      ([m, i]) => {
-        const g = dbg.game,
-          s = dbg.story,
-          N = {
-            moveX: 0,
-            moveY: 0,
-            neckX: 0,
-            neckY: m.neck?.[i] ?? 0,
-            run: false,
-            sneak: false,
-            camX: 0,
-            act: false,
-            own: false,
-          };
-        for (let k = 0; k < m.every[i]; k++) {
-          dbg.force({ ...N, act: !!(m.grab || m.bonk) && i === 1 && k < 4 });
-          g.step(1 / 60);
-          dbg.game.session.draw(1 / 60);
-        }
-        g.render();
-        const h = g.hero;
-        return `${s.friend.mode} | neck ${h.neckY.toFixed(2)}, mouth ${(h.headPos.y - h.pos.y).toFixed(1)} m | drum ${s.loot.find((l) => l.kind === 'drum').at} | ${s.steps.at(-1) ?? ''}`;
-      },
-      [m, i],
-    );
-    cells.push({ png: await page.screenshot(), label: `${n} ${i}: ${r}` });
-    console.log(n, i, r);
-  }
-  await sheet(browser, cells, n === 'totem' ? 2 : 3, `${dir}/${n}.png`, 1900);
+const { browser, page, errors } = await open({ w: 960, h: 540, query: '?new&skip&try=friend' });
+const at = async (name, more = '') => {
+    await page.goto(new URL(`/?new&skip&steer=screen&play&try=${name}${more}`, page.url()).href);
+    await page.waitForFunction(() => window.dbg?.game?.sound && dbg.game.firstFrame, null, { timeout: 20000 });
+    await page.evaluate(() => {
+      window.seen = [];
+      const g = dbg.game;
+      for (const k of ['friend.step', 'giant.step', 'trunk.break', 'hero.snore', 'item.grab', 'item.place', 'kid.laugh', 'fisher.dunked']) g.bus.on(k, (e) => seen.push({ k, t: g.sound.ctx?.currentTime ?? 0, ...e }));
+    });
+    /* any key wakes the sound; F would lay him down in his nest */ await page.keyboard.press('KeyP');
+    await page.waitForFunction(() => dbg.game.sound.bank.size > 17, null, { timeout: 8000 });
+    await page.evaluate(() => (seen.length = 0, (window.from = dbg.game.sound.log.length)));
+  },
+  got = () => page.evaluate(() => ({ seen, log: dbg.game.sound.log.slice(window.from), t: dbg.game.sound.ctx.currentTime })),
+  /** every event has its sound, at once */ fits = (r, event, name) => {
+    const e = r.seen.filter((q) => q.k === event),
+      s = r.log.filter((q) => q.name.startsWith(name) && q.why === event);
+    return { e, s, all: e.length > 0 && Math.abs(e.length - s.length) <= 1 && s.every((q) => e.some((p) => Math.abs(p.t - q.t) < 0.03)) };
+  };
+if (!only || only === 'friend') {
+  await at('friend');
+  await page.keyboard.down('KeyA');
+  await page.waitForTimeout(5000);
+  await page.keyboard.up('KeyA');
+  const r = fits(await got(), 'friend.step', '');
+  ok(r.all, `the small one: ${r.e.length} feet in 5 s, ${r.s.length} heard, ${(r.e.length / (r.e.at(-1).t - r.e[0].t)).toFixed(1)} a second, ${[...new Set(r.s.map((q) => q.name))].join(', ')}, ${Math.min(...r.s.map((q) => q.level)).toFixed(0)} to ${Math.max(...r.s.map((q) => q.level)).toFixed(0)} LUFS`);
+  ok(r.e.every((q, i) => !i || q.foot !== r.e[i - 1].foot), 'left and right take turns');
 }
-console.log('console errors', errors.length, errors.slice(0, 3).join('\n'));
+if (!only || only === 'giant') {
+  await at('giant');
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(3000);
+  await page.keyboard.up('KeyD');
+  await page.waitForTimeout(6000);
+  const r = fits(await got(), 'giant.step', 'step.stone');
+  ok(r.all && r.e.length > 8, `the armoured one: comes down ${r.e.length} times, ${r.s.length} heard, ${Math.max(...r.s.map((q) => q.level)).toFixed(0)} LUFS`);
+  await page.screenshot({ path: 'captures/moment_giant.png' });
+}
+if (!only || only === 'stump') {
+  await at('stump', '&crack=867699');
+  await page.waitForFunction(() => seen.some((e) => e.k === 'trunk.break'), null, { timeout: 20000 }).catch(() => {});
+  const fall = await page.evaluate(async () => {
+    const c = dbg.game.session.regions.find((r) => r.fall),
+      t = performance.now();
+    while (c.jungle.felled && c.fall.v >= 0 && performance.now() - t < 5000) await new Promise(requestAnimationFrame);
+    return (performance.now() - t) / 1000;
+  });
+  const r = fits(await got(), 'trunk.break', 'try.crack');
+  ok(r.all, `the stump: ${r.e.length} break, ${r.s.length} heard, it lies after ${fall.toFixed(1)} s`);
+  await page.screenshot({ path: 'captures/moment_stump.png' });
+}
+if (!only || only === 'pick') {
+  await at('pick', '&pick=691906');
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('KeyF', { delay: 120 });
+    await page.waitForTimeout(1600);
+  }
+  const r = await got(),
+    up = fits(r, 'item.grab', 'try.pick'),
+    down = fits(r, 'item.place', 'try.pick');
+  ok(up.all && down.all, `picking up ${up.e.length}, heard ${up.s.length}; putting down ${down.e.length}, heard ${down.s.length}`);
+}
+if (!only || only === 'kids') {
+  await at('kids', '&laugh=872112');
+  await page.waitForTimeout(12000);
+  const r = await got(),
+    e = r.seen.filter((q) => q.k === 'kid.laugh'),
+    s = r.log.filter((q) => q.name === 'try.laugh');
+  ok(e.length > 3 && s.length === 1, `the children: ${e.length} hops in 12 s, ${s.length} laugh, ${s[0]?.level.toFixed(0)} LUFS`);
+  await page.evaluate(() => {
+    const c = dbg.game.session.regions.find((r) => r.kids);
+    c.S.poses = 2;
+    window.from = dbg.game.sound.log.length;
+  });
+  await page.waitForTimeout(5000);
+  ok((await got()).log.filter((q) => q.name === 'try.laugh').length >= 1, 'and one laughs as it runs past him to its mat');
+}
+if (!only || only === 'fisher') {
+  await at('fisher');
+  await page.keyboard.down('KeyG');
+  await page.waitForTimeout(1500);
+  /* the raft is put over his head: here it is about the sound, the way there is played by swamp.mjs */ await page.evaluate(() => {
+    const s = dbg.game.session.regions.find((r) => r.name === 'swamp'),
+      f = Object.values(s).find((q) => q && typeof q.shove === 'function');
+    window.over = setInterval(() => !seen.some((e) => e.k === 'fisher.dunked') && ((f.x = dbg.game.hero.headPos.x), (f.z = dbg.game.hero.headPos.z)), 10);
+  });
+  await page.keyboard.up('KeyG');
+  await page.keyboard.down('KeyT');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('KeyT');
+  const r = fits(await got(), 'fisher.dunked', 'splash');
+  ok(r.all, `the fisherman: in the water ${r.e.length} times, ${r.s.length} heard, ${r.s[0]?.level.toFixed(0)} LUFS`);
+  await page.screenshot({ path: 'captures/moment_fisher.png' });
+}
+if (!only || only === 'end') {
+  await at('end');
+  const start = Date.now();
+  await page.waitForFunction(() => dbg.game.session.front.resting, null, { timeout: 70000 });
+  const r = await got(),
+    q = fits(r, 'hero.snore', 'snore'),
+    last = q.s.at(-1).t;
+  ok(q.all && q.s.length > 5 && r.t - last < 7, `the end: ${q.s.length} snores in ${((Date.now() - start) / 1000).toFixed(0)} s, every ${((last - q.s[0].t) / (q.s.length - 1)).toFixed(1)} s, the last ${(r.t - last).toFixed(1)} s before the page Credits`);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'captures/moment_credits.png' });
+}
+ok(!errors.length, `no errors ${errors.join('; ')}`);
 await browser.close();
+console.log(bad ? `${bad} BAD` : 'all good');
+process.exit(bad ? 1 : 0);

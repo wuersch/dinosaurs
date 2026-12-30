@@ -278,11 +278,30 @@ export function install(game: Game) {
   });
   /* M: which plant is that? */ installMarker(game);
   (window as unknown as { dbg: typeof api }).dbg = api;
-  /* ?new&skip&try&chase=<number>: by day at the gate of the camp, to hear a sound that is still on trial (tryout.ts), or try=dusk, dawn, fire, tent, hall, volcano, ferns. Nothing is saved */ if (new URLSearchParams(location.search).has('try')) {
+  /* ?new&skip&try&chase=<number>: by day at the gate of the camp, to hear a sound that is still on trial (tryout.ts), or try=dusk, dawn, fire, tent, hall, volcano, ferns, friend, stump, giant, end, pick, kids, fisher. Nothing is saved */ if (new URLSearchParams(location.search).has('try')) {
     api.story.noSave();
-    const [hour, x, z, yaw] = ({ dusk: [18.4, 0, 0.5, 0], dawn: [4.6, 0, 0.5, 0], tent: [10, -38.3, 21, 2], fire: [21, -23.2, -29, Math.PI], hall: [10, 20, -98.5, 1.5], volcano: [10, 58, -100, 1.5], ferns: [10, -13, -9, 0] } as Record<string, number[]>)[new URLSearchParams(location.search).get('try')!] ?? [10, -13.9, -26, 0.66 + Math.PI];
+    const [hour, x, z, yaw] = ({ dusk: [18.4, 0, 0.5, 0], dawn: [4.6, 0, 0.5, 0], tent: [10, -38.3, 21, 2], fire: [21, -23.2, -29, Math.PI], hall: [10, 20, -98.5, 1.5], volcano: [10, 58, -100, 1.5], ferns: [10, -13, -9, 0], friend: [10, 0, 2.5, 0], stump: [10, 62.5, -98, 1.5], giant: [10, 27.5, -98, 1.5], kids: [10, 27.5, -99, 1.5], end: [21.5, 0, 0.5, 0], pick: [10, 0, 2.5, 0], fisher: [10, 48, -14, 1.5] } as Record<string, number[]>)[new URLSearchParams(location.search).get('try')!] ?? [10, -13.9, -26, 0.66 + Math.PI];
     api.setTime(hour!);
     api.teleport(x!, z!, yaw);
+    const at = new URLSearchParams(location.search).get('try'),
+      { session } = game,
+      caves = session.regions.find((r) => r instanceof Caves)!,
+      small = session.regions.find((r) => 'fin' in r) as unknown as { fin: number; S: { pal: string }; settle: () => void; mute: () => void; friend: { w: { x: number; z: number }; set: (m: 'follow') => void } };
+    /* stump: he is about to look out of his egg. giant: the children have had their story, and the one in the way makes room */ if (at === 'stump' || at === 'giant') caves.stage({ met: true, fed: true, entered: true, told: true, seen: true, cat: true, poses: 3, open: false, bowl: at === 'stump' ? 'hatched' : 'none' });
+    /* two of the three still poke him */ if (at === 'kids') caves.stage({ met: true, fed: true, entered: true, told: false, seen: false, poses: 1, open: false });
+    if (at === 'friend' || at === 'end') {
+      small.S.pal = 'ally';
+      small.settle();
+      small.mute();
+      Object.assign(small.friend.w, { x: x! + 2, z: z! + 1 });
+      small.friend.set('follow');
+    }
+    /* something lies in front of him */ if (at === 'pick') {
+      const l = session.loot.find((q) => q.kind === 'gourd' || q.kind === 'berries' || q.kind === 'melon')!;
+      l.at = 'ground';
+      l.p.set(x! + 0.4, game.hero.pos.y + l.rest, z! + 3.6);
+    }
+    /* the ending begins */ if (at === 'end') small.fin = 0;
   }
   /* ?skip&kitten: in the hall, three pictures on the wall, to try the kitten. Nothing is saved */ if (
     new URLSearchParams(location.search).has('kitten')

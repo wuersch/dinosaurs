@@ -143,6 +143,7 @@ export class Jungle implements Region {
   private noise = 0;
   private zz = 0;
   private shakeT = 0;
+  /** until his next snore, s */ private snore = 0;
   /** seconds after being thrown out in which nobody bothers */ private grace = 0;
   private tm = new THREE.Matrix4();
   private tv = new THREE.Vector3();
@@ -202,6 +203,7 @@ export class Jungle implements Region {
       this.s.page.puff('boom', this.tv, 0.7);
       this.knock = { x: t.x, z: t.z, t: 7 };
       if (this.S.rope && Math.hypot(t.x - POST.x, t.z - POST.z) < 1) {
+        bus.emit('trunk.break', { x: t.x, z: t.z });
         this.S.rope = false;
         this.friend.rouse = true;
         this.rout();
@@ -209,6 +211,7 @@ export class Jungle implements Region {
         this.s.save();
       }
       if (t === STUMP) {
+        bus.emit('trunk.break', { x: t.x, z: t.z });
         this.felled = { yaw: Math.atan2(t.x - this.friend.w.x, t.z - this.friend.w.z) };
         this.keyT = 16;
         this.s.step('stump');
@@ -1170,6 +1173,11 @@ export class Jungle implements Region {
     }
     if (t > 1.5) h.lie = 1;
     if (t > 2 && t < 13) g.clock += dt * Math.min(1.2, Math.max(0, (g.clock < 6 ? 0 : 22.4) - g.clock));
+    /* he snores from the first Z on, and on through the pictures of everybody he met */ if (t < 3.4) this.snore = 0;
+    else if (!this.dawn && t < over - 1.5 && (this.snore -= dt) <= 0) {
+      this.snore = 4.4;
+      g.bus.emit('hero.snore', { x: h.pos.x, z: h.pos.z });
+    }
     this.zz -= dt;
     if (t > 3.4 && this.zz < 0 && pg.blank === 0 && !this.dawn) {
       this.zz = 1.1;
@@ -1306,6 +1314,7 @@ export class Jungle implements Region {
         f.w.speed,
         0,
       );
+    if (on && this.pal.puppet.landed >= 0) this.s.g.bus.emit('friend.step', { foot: this.pal.puppet.landed, x: f.w.x, z: f.w.z });
     const dark = this.s.night() > 0.5;
     for (const t of this.tools) {
       const m = this.men[t.man]!,

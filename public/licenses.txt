@@ -28,7 +28,7 @@ THE SOFTWARE.
 ----------------------------------------------------------------------
 
 The sounds are recordings by other people from https://freesound.org, trimmed,
-levelled and converted for this game. All but one are under CC0 1.0
+levelled and converted for this game. All but three are under CC0 1.0
 (https://creativecommons.org/publicdomain/zero/1.0/).
 
 The shout of the cavemen (sound/chase.m4a) is
@@ -36,3 +36,10 @@ The shout of the cavemen (sound/chase.m4a) is
 https://freesound.org/people/xtrgamr/sounds/321971/
 licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Changes: low frequencies removed, faded, levelled, converted to mono AAC.
+
+The steps of the small dinosaur (sound/step-little-left.m4a, sound/step-little-right.m4a) are
+"Grass Step Left" and "Grass Step Right" by spycrah
+https://freesound.org/people/spycrah/sounds/535220/
+https://freesound.org/people/spycrah/sounds/535222/
+licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: trimmed, low frequencies removed, faded, levelled, converted to mono AAC.

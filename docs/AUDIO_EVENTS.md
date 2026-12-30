@@ -14,6 +14,9 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `caveman.suspicious`, `caveman.alarm`, `caveman.giveup` | id, x, z (`giveup`: id) | a caveman wonders, shouts, stops looking |
 | `camp.drum` | x, z | a beat of the drum |
 | `friend.mood` | mode | the friend starts doing something else |
+| `friend.step` | foot 0-1, x, z | the friend puts a foot down |
+| `trunk.break` | x, z | the burnt stump breaks, or the totem gives way |
+| `hero.snore` | x, z | the ending: he sleeps, until the pictures of everybody are over |
 | `friend.bonk` | x, z | the friend headbutts something |
 | `item.grab`, `item.eat`, `item.place` | kind | his mouth takes, eats or puts down |
 | `item.give` | kind, to `rug`/`nest`/`hungry`/`bowl` | he hands something over |
@@ -27,11 +30,13 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `pup.free`, `pup.home` | n | a little crocodile leaves its trap; it reaches its mother |
 | `fisher.mood` | mode | the fisherman starts doing something else |
 | `fisher.net` | hit | the net lands |
-| `fisher.dunked` | | the raft goes over |
+| `fisher.dunked` | x, z | the raft goes over |
 | `heron.land`, `heron.leave` | | on his head |
 | `secret.found` | id | one of the four of the swamp or the four of the caves |
 | `geyser.blow` | x, z | a geyser begins, about four seconds of it |
 | `water.falls` | x, z | the waterfall by the caves, heard at home as a ring on the page |
+| `kid.laugh` | glad, x, z | a child hops: glad as it runs past him, else while it pokes the armoured one |
+| `giant.step` | x, z | the armoured one comes down as he shuffles aside |
 | `giant.yawn` | x, z | the armoured one yawns, gets up and makes room |
 | `belly.rumble` | x, z | the hungry one at the cave |
 | `mural.pose` | n | the painter has finished a picture |

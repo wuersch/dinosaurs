@@ -93,6 +93,7 @@ export class Sound {
   private windT = 0;
   private tick = 0;
   /** which feet are heard, the first the heaviest, and in every how many strides. All four would patter: they come down nine times a second */ walk = { feet: [0], every: 1 };
+  /** 1 = as recorded, less is deeper */ snoring = 1;
   private strides = 0;
   private rustled = 0;
   private had = { on: settings.sound, volume: settings.volume };
@@ -116,6 +117,14 @@ export class Sound {
     bus.on('kitten.pounce', (e) => {
       if (this.may('meow', 7, 12)) this.play('meow', e, { why: 'kitten.pounce' });
     });
+    bus.on('friend.step', (e) => {
+      const on = under(e.x, e.z),
+        /* small feet: on rock and in water they are his own steps, only quicker and much softer */ hard = on !== 'grass' && on !== 'forest';
+      this.play(hard ? `step.${on}` : e.foot ? 'little.right' : 'little.left', e, { size: (hard ? 0.35 : 1) * this.r.range(0.75, 1.1), rate: hard ? 1.35 : 1, why: 'friend.step' });
+    });
+    /* as heavy as he is himself, and on the same rock */ bus.on('giant.step', (e) => this.play('step.stone', e, { size: this.r.range(1, 1.3), rate: 0.9, why: 'giant.step' }));
+    bus.on('fisher.dunked', (e) => this.play('splash', e, { why: 'fisher.dunked' }));
+    bus.on('hero.snore', (e) => this.play('snore', e, { size: this.r.range(0.8, 1.1), rate: this.snoring, why: 'hero.snore' }));
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
   }
@@ -234,17 +243,17 @@ export class Sound {
       pan: (0.85 * (dx * Math.cos(this.ear.yaw) - dz * Math.sin(this.ear.yaw))) / (far + 3),
     };
   }
-  play(name: Name, at: P2, { size = 1, bright = 1, v = { x: 0, z: 0 }, why = '' } = {}): Voice | null {
+  play(name: Name, at: P2, { size = 1, bright = 1, rate = 1, v = { x: 0, z: 0 }, why = '' } = {}): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound) return null;
     const s = SOUNDS[name],
       loud = s.level + dB(this.from(at, s.near).gain * size);
     /* nobody would hear it */ if (loud < -62) return null;
     const b = this.take(name);
-    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, v, why, loud }) : null;
+    return b ? this.sound(name, b, at, { size: size * 10 ** ((s.level - s.cut) / 20), near: s.near, bright, rate, v, why, loud }) : null;
   }
   /** a take that may be of the game or, for trying out, from anywhere */
-  sound(name: string, b: Take, at: P2, { size, near, bright = 1, v = { x: 0, z: 0 }, why, loud }: { size: number; near: number; bright?: number; v?: P2; why: string; loud: number }): Voice | null {
+  sound(name: string, b: Take, at: P2, { size, near, bright = 1, rate = 1, v = { x: 0, z: 0 }, why, loud }: { size: number; near: number; bright?: number; rate?: number; v?: P2; why: string; loud: number }): Voice | null {
     const c = this.ctx;
     if (!c || !this.on || !settings.sound || this.voices.length >= MOST) return null;
     const f = this.from(at, near),
@@ -253,7 +262,7 @@ export class Sound {
       dull = c.createBiquadFilter(),
       pan = c.createStereoPanner();
     src.buffer = b.buf;
-    src.playbackRate.value = this.r.range(0.965, 1.035);
+    src.playbackRate.value = rate * this.r.range(0.965, 1.035);
     gain.gain.value = f.gain * size;
     dull.type = 'lowpass';
     dull.Q.value = 0.4;

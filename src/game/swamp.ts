@@ -954,7 +954,7 @@ export class Swamp implements Region {
       f.set('dunked');
       this.counts.dunks++;
       S.dunks++;
-      g.bus.emit('fisher.dunked', {});
+      g.bus.emit('fisher.dunked', { x: f.x, z: f.z });
       this.s.step('dunk');
       for (let i = 0; i < 4; i++) {
         page.puff(i % 2 ? 'sweat' : 'star', V(f.x + (i - 1.5) * 0.6, 1.2, f.z), 1.1);

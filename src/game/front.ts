@@ -23,7 +23,7 @@ const PAGES = [
       { what: 'Development', who: ['Claude Opus'] },
       { what: 'Planning & Review', who: ['Claude Fable, Claude Opus'] },
       { what: 'Scientific Advisor', who: ['Emily'] },
-      /* asked for by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md */ { what: 'Sounds', who: ['freesound.org, with thanks to', 'CHallSmith, craigsmith, Fission9, GaryBran,', 'HECKFRICKER, Ineedfreesoundeffectspls,', 'kyles, Nox_Sound, PanPiper5,', 'ryansitz, simonlgr', 'AHHHHHHH GIBBERISH by xtrgamr, CC BY 4.0'] },
+      /* asked for by the user, 2026-12-30; the names are those of the ledger in docs/SOUND.md */ { what: 'Sounds', who: ['freesound.org, with thanks to', 'Bird_man, CHallSmith, craigsmith, Fission9, GaryBran,', 'HECKFRICKER, Ineedfreesoundeffectspls,', 'kyles, Nox_Sound, PanPiper5,', 'ryansitz, simonlgr, Vital_Sounds', 'AHHHHHHH GIBBERISH by xtrgamr, CC BY 4.0', 'Grass Step Left and Right by spycrah, CC BY 4.0'] },
       { what: 'Testers', who: ['Claudine, Emily, Sarah', 'and many Claudes who had never seen it before'] },
       { what: 'Made with', who: ['Three.js, TypeScript, Vite'] },
     ],

@@ -111,6 +111,7 @@ export class Puppet {
       .premultiply(this.root)
       .multiply(off);
   }
+  /** which foot came down in this picture: 0 left, 1 right, -1 none */ landed = -1;
   private timing(act: string, dt: number, speed: number, stride: number) {
     if (act !== this.last) {
       this.last = act;
@@ -590,6 +591,7 @@ export class Puppet {
       shiver = fear * 0.02 * S(c * 46),
       br = S(c * (sleep ? 1.1 : 2.3)),
       blink = !sleep && S(c * 0.7) > 0.98 ? 1 : 0;
+    /* he sways from side to side, and at each turn he comes down */ this.landed = go && Math.floor((t * 6) / Math.PI) > Math.floor(((t - dt) * 6) / Math.PI) ? Math.floor((t * 6) / Math.PI) % 2 : -1;
     this.apply(
       dt,
       x + shiver,
@@ -684,7 +686,8 @@ export class Puppet {
   }
   /** The friend: bounces, leads with his head, never stands still for long. */
   pal(dt: number, x: number, y: number, z: number, yaw: number, act: string, speed: number, look: number) {
-    const { t, c, w } = this.timing(act, dt, speed, 1.15),
+    const was = this.phase % 1,
+      { t, c, w } = this.timing(act, dt, speed, 1.15),
       S = Math.sin,
       P: Record<string, E3> = {},
       G: Record<string, E3> = {},
@@ -698,6 +701,8 @@ export class Puppet {
       P[n + '_L'] = [a, 0, cc];
       P[n + '_R'] = [a, 0, -cc];
     };
+    /* a foot is flat on the ground again a little after the top of its swing */ const past = (at: number) => (this.phase % 1 >= at && was < at) || (this.phase % 1 < was && (was < at || this.phase % 1 >= at));
+    this.landed = speed <= 0.12 || act === 'tumble' || act === 'hop' ? -1 : past(0.31) ? 0 : past(0.81) ? 1 : -1;
     both('arm', 0.2 * S(c * 4));
     P.tail1 = [0, 0.18 * S(c * 3.4), 0];
     P.tail2 = [0, 0.24 * S(c * 3.4 - 0.7), 0];
