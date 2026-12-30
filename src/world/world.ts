@@ -44,6 +44,7 @@ interface Batch {
   x: Float32Array;
   z: Float32Array;
   r: Float32Array;
+  /** as high as a fern or higher, and so heard when he pushes through */ big: boolean[];
   soft: boolean;
   still: boolean;
   awake: boolean;
@@ -60,6 +61,7 @@ export class World {
   /** the first so many are not his own, and stay */ private old = 0;
   private rip = 0;
   private rustleAt = 0;
+  /** how hard he pushes through large plants just now, 0..1, and where. For the ear alone */ readonly brush = { k: 0, x: 0, z: 0 };
   private revT = 0;
   constructor(
     private pipe: Pipeline,
@@ -205,6 +207,7 @@ export class World {
       x: Float32Array.from(it, (i) => i.x),
       z: Float32Array.from(it, (i) => i.z),
       r: Float32Array.from(it, (i) => sp.radius * i.k),
+      big: it.map((i) => sp.look.tall * i.k > 0.65),
       soft: sp.look.stiff < 0.5 || !!sp.push,
       still: !!sp.still,
       awake: true,
@@ -379,6 +382,7 @@ export class World {
     let shook = 0,
       sx = 0,
       sz = 0;
+    this.brush.k = 0;
     for (const b of this.batches) {
       if (!b.soft) continue;
       const a = b.bend;
@@ -404,6 +408,11 @@ export class World {
               hit = Math.max(hit, q);
             }
           }
+        if (hit > this.brush.k && b.big[i]) {
+          this.brush.k = hit;
+          this.brush.x = px;
+          this.brush.z = pz;
+        }
         const j = i * 4,
           x = a[j]!,
           z = a[j + 1]!,
@@ -439,6 +448,7 @@ export class World {
         b.vel[i * 2 + 1] = B;
       }
     }
+    this.brush.k = clamp(this.brush.k * 2.5) * clamp(sp / 2);
     if (shook > 1.6 && time > this.rustleAt) {
       this.rustleAt = time + 0.25;
       this.bus.emit('foliage.rustle', { strength: clamp(shook / 5), x: sx, z: sz });

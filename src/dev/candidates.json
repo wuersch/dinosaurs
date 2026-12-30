@@ -39,49 +39,29 @@
       ]
     },
     {
-      "entry": "The chase (Michael's idea, on trial)",
-      "wants": "one outburst when they start after him",
-      "try": "chase",
+      "entry": "The kitten (Michael's finds)",
+      "wants": "a meow now and then when it has pounced on his shadow. Move the neck to move the shadow",
+      "try": "cat",
       "sounds": [
         {
-          "id": 321971,
-          "name": "AHHHHHHH GIBBERISH.wav",
-          "author": "xtrgamr",
-          "url": "https://freesound.org/people/xtrgamr/sounds/321971/",
-          "license": "https://creativecommons.org/licenses/by/4.0/",
-          "secs": 2.8,
+          "id": 879510,
+          "name": "Cat Meow",
+          "author": "willswats",
+          "url": "https://freesound.org/people/willswats/sounds/879510/",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "secs": 0.9,
           "lufs": -20,
-          "why": "Michael's choice. CC BY 4.0, not CC0: it can be tried here and in the dev game, and does not ship."
+          "why": "One clean meow of a grown cat, a little demanding."
         },
         {
-          "id": 447213,
-          "name": "Agudo Corriendo.wav",
-          "author": "Gamba_04",
-          "url": "https://freesound.org/people/Gamba_04/sounds/447213/",
+          "id": 877612,
+          "name": "tiny meow 2",
+          "author": "Ineedfreesoundeffectspls",
+          "url": "https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/",
           "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 3.2,
-          "lufs": -33,
-          "why": "\"A high voiced caveman running\": he pants and squeaks. Closest to the chase itself."
-        },
-        {
-          "id": 613987,
-          "name": "Mad Husband",
-          "author": "vikuserro",
-          "url": "https://freesound.org/people/vikuserro/sounds/613987/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 3.5,
-          "lufs": -9,
-          "why": "A man who scolds in a language that does not exist. The author would like a message if it is used."
-        },
-        {
-          "id": 353086,
-          "name": "Weirdo Scream.wav",
-          "author": "GreatNate98",
-          "url": "https://freesound.org/people/GreatNate98/sounds/353086/",
-          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
-          "secs": 2.8,
-          "lufs": -7,
-          "why": "A comic scream, meant to be funny. The most like Michael's choice."
+          "secs": 0.8,
+          "lufs": -24,
+          "why": "A real little kitten, higher and shorter. By its picture and size the better match for the one in the cave."
         }
       ]
     }

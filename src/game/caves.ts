@@ -966,7 +966,7 @@ export class Caves implements Region {
         if (c.t > 1.5) {
           c.n++;
           this.counts.pounces++;
-          this.s.g.bus.emit('kitten.pounce', { n: c.n });
+          this.s.g.bus.emit('kitten.pounce', { n: c.n, x: c.x, z: c.z });
           this.s.page.puff(c.n % 2 ? 'star' : 'ask', V(c.x, 1.5, c.z), 1);
           if (c.n >= DEN.catches && !this.S.cat) {
             this.S.cat = true;

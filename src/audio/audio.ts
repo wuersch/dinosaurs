@@ -13,6 +13,7 @@ export interface Ear {
   yaw: number;
   clock: number;
   /** the menu is open and the world waits */ still: boolean;
+  /** how hard he pushes through large plants, 0..1, and where */ brush?: { k: number; x: number; z: number };
 }
 export interface Played {
   /** s on the sound card's own clock */ t: number;
@@ -70,6 +71,7 @@ export class Sound {
   ctx: AudioContext | null = null;
   /** for the tools and the listening page: the last things that were played */ readonly log: Played[] = [];
   /** everything goes through here */ out!: GainNode;
+  /** the dev server tries another sound in its place: tryout.ts */ trial = '';
   private world!: GainNode;
   private dead = false;
   private readonly r = new Rng((performance.timeOrigin + performance.now()) >>> 0);
@@ -85,7 +87,9 @@ export class Sound {
   private windTo = 0.4;
   private windT = 0;
   private tick = 0;
-  private trod = -9;
+  /** which feet are heard, the first the heaviest, and in every how many strides. All four would patter: they come down nine times a second */ walk = { feet: [0], every: 1 };
+  private strides = 0;
+  private rustled = 0;
   private had = { on: settings.sound, volume: settings.volume };
   private began = false;
   ear: Ear = { x: 0, z: 0, yaw: 0, clock: 9, still: false };
@@ -97,12 +101,12 @@ export class Sound {
       else if (this.ctx && settings.sound) void this.ctx.resume().catch(() => {});
     });
     onSetting(() => this.set());
-    bus.on('footstep', (e) => this.step(e.x, e.z, e.weight));
-    bus.on('foliage.rustle', (e) => {
-      if (e.strength > 0.4 && this.may('rustle', 14, 32)) this.play('rustle', e, { size: 0.5 + 0.5 * e.strength, why: 'foliage.rustle' });
-    });
-    bus.on('frog.croak', (e) => {
-      /* the same frog holds his peace for a while, another may answer; and none is heard through half the world */ if (this.from(e, 1).far < 28 && this.may(this.from(e, 1).far < 4 ? 'frog in his mouth' : `frog ${e.x.toFixed(0)} ${e.z.toFixed(0)}`, 25, 50)) this.play('frog', e, { why: 'frog.croak' });
+    bus.on('footstep', (e) => this.step(e.x, e.z, e.weight, e.foot));
+    /* every ring one sees is heard */ bus.on('frog.croak', (e) => this.play('frog', e, { why: 'frog.croak' }));
+    /* one outburst for each chase, and he runs after him while he shouts */ bus.on('caveman.alarm', (e) => {
+      const { x, z } = this.ear,
+        d = Math.hypot(x - e.x, z - e.z) || 1;
+      if (this.trial !== 'chase' && this.may('chase', 12, 12)) this.play('chase', e, { v: { x: ((x - e.x) / d) * 3, z: ((z - e.z) / d) * 3 }, why: 'caveman.alarm' });
     });
     bus.on('camp.drum', (e) => this.drum(e));
     if (import.meta.env.DEV) void import('../dev/tryout').then((q) => q.tryout(this, bus)).catch(() => {});
@@ -254,15 +258,16 @@ export class Sound {
     this.log.push({ t: this.ctx!.currentTime, name, x: at.x, z: at.z, far, level, pan, clock: this.ear.clock, why });
     if (this.log.length > 6000) this.log.splice(0, 1000);
   }
-  /** He walks on four feet, seven steps a second. Heard are only a few of them, the heavy ones: a big animal that takes its time. */
-  private step(x: number, z: number, weight: number) {
-    const t = this.ctx?.currentTime ?? 0;
-    if (!this.on || t - this.trod < (weight > 0.95 ? 0.85 : weight > 0.4 ? 1.25 : 1.7)) return;
-    if (this.tread(under(x, z), x, z, weight)) this.trod = t;
+  /** Always the same foot, at the moment it comes down: that fits what one sees, and is slow enough for a big animal. */
+  private step(x: number, z: number, weight: number, foot: number) {
+    const i = this.walk.feet.indexOf(foot);
+    if (!this.on || i < 0) return;
+    if (!i) this.strides++;
+    if (this.strides % this.walk.every === 0) this.tread(under(x, z), x, z, weight, i ? 0.55 : 1);
   }
-  /** the same on a ground of one's own choice, for the listening page */ tread(ground: Under, x: number, z: number, weight: number) {
+  /** the same on a ground of one's own choice, for the listening page */ tread(ground: Under, x: number, z: number, weight: number, part = 1) {
     const w = clamp(weight);
-    return this.play(`step.${ground}`, { x, z }, { size: 10 ** ((-14 * (1 - w)) / 20) * this.r.range(0.8, 1.1), bright: clamp(0.25 + 0.75 * w), why: `footstep ${w.toFixed(2)}` });
+    return this.play(`step.${ground}`, { x, z }, { size: part * 10 ** ((-14 * (1 - w)) / 20) * this.r.range(0.8, 1.1), bright: clamp(0.25 + 0.75 * w), why: `footstep ${w.toFixed(2)}` });
   }
   /** The chief drums day and night, but it is heard only for a few beats, and then for a good while not: at night as far as the nest and no further, by day only near the camp. */
   private drum(at: P2) {
@@ -297,6 +302,7 @@ export class Sound {
       this.out.gain.value = 0;
       this.level(0.9);
     } else if (was !== ear.still) this.level(0.35);
+    this.push(ear);
     if ((this.tick += dt) < 0.1) return;
     const d = Math.min(this.tick, 0.5),
       c = this.ctx!,
@@ -313,6 +319,13 @@ export class Sound {
     }
     this.breathe(d, now);
     if (!ear.still) this.sing(d);
+  }
+  /** Ferns and what is larger rustle as long as he pushes through them: one stroke over the other, never the same twice running. */
+  private push({ brush, still }: Ear) {
+    const t = this.ctx!.currentTime;
+    if (!brush || still || brush.k < 0.12 || t < this.rustled) return;
+    this.rustled = t + this.r.range(0.32, 0.55);
+    this.play('rustle', brush, { size: (0.3 + 0.7 * brush.k) * this.r.range(0.7, 1.1), why: `plants ${brush.k.toFixed(2)}` });
   }
   /** the air: one wind for all of it, that comes and goes */
   private breathe(d: number, now: number) {

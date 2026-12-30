@@ -104,6 +104,12 @@
    [17.36, 10]
   ]
  },
+ "chase": {
+  "file": "chase.m4a",
+  "takes": [
+   [0.12, 2.84]
+  ]
+ },
  "drum": {
   "file": "drum.m4a",
   "takes": [

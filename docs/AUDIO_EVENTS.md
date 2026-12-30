@@ -1,9 +1,9 @@
 # Events for audio
-Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is planned, is in `SOUND.md`; today `footstep`, `foliage.rustle`, `frog.croak` and `camp.drum`. The ground under a foot is worked out for the ear alone in `src/audio/ground.ts`: `surface` is what people go by.
+Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is planned, is in `SOUND.md`; today `footstep`, `frog.croak`, `caveman.alarm` and `camp.drum`; the rustling follows `World.brush`. The ground under a foot is worked out for the ear alone in `src/audio/ground.ts`: `surface` is what people go by.
 
 | Event | Payload | When |
 |---|---|---|
-| `footstep` | surface `earth`/`water`, weight 0-1, x, z | a foot lands |
+| `footstep` | surface `earth`/`water`, weight 0-1, x, z, which foot | a foot lands |
 | `foliage.rustle` | strength 0-1, x, z | he pushes through plants (max 4/s) |
 | `hero.gait` | gait | idle/sneak/walk/run changes |
 | `hero.blink`, `hero.sigh` | | |
@@ -35,4 +35,4 @@ Emitted on one bus (`src/core/events.ts`). What is heard of them, and what is pl
 | `giant.yawn` | x, z | the armoured one yawns, gets up and makes room |
 | `belly.rumble` | x, z | the hungry one at the cave |
 | `mural.pose` | n | the painter has finished a picture |
-| `kitten.pounce` | n | the kitten lands on his shadow |
+| `kitten.pounce` | n, x, z | the kitten lands on his shadow |

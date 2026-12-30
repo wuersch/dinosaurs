@@ -10,17 +10,18 @@ export interface Sound {
 /** what every take was brought to by tools/cut.mjs, LUFS */ export const CUT = -23;
 const of = (file: keyof typeof takes, is: string, level: number, near: number, a = 0, b = 99): Sound => ({ is, level, near, file: takes[file].file, takes: takes[file].takes.slice(a, b) });
 export const SOUNDS = {
-  'step.grass': of('step-grass', 'his foot on grass, earth and mud', -27, 6),
-  'step.forest': of('step-forest', 'his foot in the undergrowth', -28, 6),
-  'step.stone': of('step-stone', 'his foot on rock and in the hall', -30, 6),
+  'step.grass': of('step-grass', 'his foot on grass, earth and mud', -28, 6),
+  'step.forest': of('step-forest', 'his foot in the undergrowth', -29, 6),
+  'step.stone': of('step-stone', 'his foot on rock and in the hall', -31, 6),
   'step.shallow': of('step-shallow', 'his foot in shallow water', -30, 6),
   'step.wade': of('step-wade', 'wading, up to the belly', -29, 6),
-  rustle: of('rustle', 'pushing through plants', -34, 6),
+  rustle: of('rustle', 'pushing through plants', -33, 6),
   'jungle.day': of('jungle-day', 'the jungle by day', -41, 1, 0, 1),
   bird: of('jungle-day', 'one bird, now and then', -36, 14, 1),
   'jungle.night': of('jungle-night', 'the jungle by night', -42, 1),
   frog: of('frog', 'a frog in the swamp', -31, 5),
   rumble: of('rumble', 'the volcano', -27, 45),
+  chase: of('chase', 'a caveman who starts after him', -24, 7),
   drum: of('drum', 'the drum of the camp', -23, 11),
 } satisfies Record<string, Sound>;
 export type Name = keyof typeof SOUNDS;

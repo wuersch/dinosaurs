@@ -1,6 +1,6 @@
 /** Semantic gameplay events. Keep docs/AUDIO_EVENTS.md in step with this map. What is heard of them is in src/audio. */
 export interface GameEvents {
-  footstep: { surface: 'earth' | 'water'; weight: number; x: number; z: number };
+  footstep: { surface: 'earth' | 'water'; weight: number; x: number; z: number; /** 0 left fore, 1 right fore, 2 left hind, 3 right hind */ foot: number };
   'foliage.rustle': { strength: number; x: number; z: number };
   'hero.gait': { gait: 'idle' | 'sneak' | 'walk' | 'run' };
   'hero.bump': { speed: number; x: number; z: number };
@@ -39,7 +39,7 @@ export interface GameEvents {
   'giant.yawn': { x: number; z: number };
   'belly.rumble': { x: number; z: number };
   'mural.pose': { n: number };
-  'kitten.pounce': { n: number };
+  'kitten.pounce': { n: number; x: number; z: number };
   'region.enter': { region: string };
   'secret.found': { id: string };
   'quest.step': { step: string };

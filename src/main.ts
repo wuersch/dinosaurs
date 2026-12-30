@@ -216,7 +216,7 @@ export class Game {
           this.adapt(ms);
         }
       }
-      this.sound.frame(Math.min(ms / 1000, 0.5), { x: this.hero.pos.x, z: this.hero.pos.z, yaw: this.rig.yaw, clock: this.clock, still: this.session.paused });
+      this.sound.frame(Math.min(ms / 1000, 0.5), { x: this.hero.pos.x, z: this.hero.pos.z, yaw: this.rig.yaw, clock: this.clock, still: this.session.paused, brush: this.world.brush });
       this.onFrame?.(ms);
     };
     requestAnimationFrame(loop);

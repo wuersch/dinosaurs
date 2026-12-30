@@ -24,3 +24,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+----------------------------------------------------------------------
+
+The sounds are recordings by other people from https://freesound.org, trimmed,
+levelled and converted for this game. All but one are under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/).
+
+The shout of the cavemen (sound/chase.m4a) is
+"AHHHHHHH GIBBERISH.wav" by xtrgamr
+https://freesound.org/people/xtrgamr/sounds/321971/
+licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: low frequencies removed, faded, levelled, converted to mono AAC.

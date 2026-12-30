@@ -4,20 +4,23 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { CC0, sound } from './freesound.mjs';
 import { RATE, db, filter, loudness, wav } from './soundlib.mjs';
-const root = new URL('..', import.meta.url).pathname,
+/* Michael, 2026-12-30: this one may ship although it is CC BY, with its author named */ const BY = { 321971: /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/$/ },
+  may = (s) => CC0.test(s.license) || !!BY[s.id]?.test(s.license),
+  root = new URL('..', import.meta.url).pathname,
   /** every take is brought to this, LUFS; how loud it is in the game says sounds.ts */ LEVEL = -23,
   from = (secs, before, ...at) => at.map((t) => [t - before, secs]),
   /* number, the game's file, seconds [from, how long] of each take; low: what is deeper goes; fade in and out */ CUTS = [
-    { id: 521587, as: 'step-grass', takes: from(0.5, 0.02, 0.11, 0.81, 1.49, 2.28, 3.06, 3.8), low: 40, fade: [0.004, 0.15] },
-    { id: 75263, as: 'step-forest', takes: from(0.5, 0.06, 2.54, 6.01, 7.48, 11.66, 17.37, 20.86, 25.82, 27.22), low: 70, fade: [0.03, 0.3] },
-    { id: 521590, as: 'step-stone', takes: from(0.42, 0.02, 0.1, 0.69, 1.26, 1.81, 2.4, 3.01), low: 40, fade: [0.004, 0.15] },
-    { id: 490951, as: 'step-shallow', takes: from(0.5, 0.03, 11.5, 12.74, 13.99, 15.35, 16.53), low: 60, fade: [0.01, 0.15], note: 'only its steps with bare feet in water' },
-    { id: 342932, as: 'step-wade', takes: from(0.85, 0.05, 12.47, 13.5, 16.67, 18.88, 21.55, 24.28), low: 80, fade: [0.03, 0.4] },
+    { id: 521587, as: 'step-grass', takes: from(0.5, 0.02, 0.11, 0.81, 1.49, 2.28, 3.06, 3.8), low: 40, fade: [0.003, 0.15], strike: 0.004 },
+    { id: 75263, as: 'step-forest', takes: from(0.5, 0.06, 2.54, 6.01, 7.48, 11.66, 17.37, 20.86, 25.82, 27.22), low: 70, fade: [0.008, 0.3], strike: 0.01 },
+    { id: 521590, as: 'step-stone', takes: from(0.42, 0.02, 0.1, 0.69, 1.26, 1.81, 2.4, 3.01), low: 40, fade: [0.003, 0.15], strike: 0.004 },
+    { id: 490951, as: 'step-shallow', takes: from(0.5, 0.03, 11.5, 12.74, 13.99, 15.35, 16.53), low: 60, fade: [0.008, 0.15], strike: 0.012, note: 'only its steps with bare feet in water' },
+    { id: 342932, as: 'step-wade', takes: from(0.85, 0.05, 12.47, 13.5, 16.67, 18.88, 21.55, 24.28), low: 80, fade: [0.01, 0.4], strike: 0.015 },
     { id: 559082, as: 'rustle', takes: from(1, 0.1, 0.1, 2.03, 3.89, 5.63, 7.06, 8.66, 10.22, 11.61, 13.11), low: 100, fade: [0.08, 0.3] },
     { id: 517485, as: 'jungle-day', takes: [[104, 60], [11.5, 3], [39.5, 2.8], [45.3, 3]], low: 150, fade: [0.4, 0.6], air: true, note: 'a calm minute as the bed, and three calls of its bird by themselves' },
     { id: 450537, as: 'jungle-night', takes: [[99, 60]], low: 150, fade: [0.4, 0.6], air: true },
     { id: 479833, as: 'frog', takes: from(0.4, 0.04, 0.8, 1.99, 3.24, 5.35, 7.59, 9.91, 12.01), low: 150, fade: [0.02, 0.08] },
     { id: 870683, as: 'rumble', takes: [[4, 9], [34, 8], [83, 10]], low: 35, fade: [2.5, 4.5], rate: '24k' },
+    { id: 321971, as: 'chase', takes: [[0, 2.84]], low: 100, fade: [0.01, 0.1] },
     { id: 659911, as: 'drum', takes: [[0, 1.05]], low: 35, fade: [0.001, 0.4] },
   ],
   files = readdirSync(root + 'sounds').filter((f) => !f.startsWith('.')),
@@ -36,7 +39,7 @@ for (const f of readdirSync(out)) rmSync(out + f);
 for (const c of CUTS) {
   const f = files.find((q) => q.startsWith(c.id + '__')),
     s = f && (await sound(c.id)),
-    fault = !f ? 'not in sounds/' : !CC0.test(s.license) ? 'NOT CC0: ' + s.license : f.split('__')[1] !== s.username.toLowerCase() ? 'by somebody else' : statSync(root + 'sounds/' + f).size !== s.filesize ? 'not the size freesound says' : '';
+    fault = !f ? 'not in sounds/' : !may(s) ? 'NOT CC0: ' + s.license : f.split('__')[1] !== s.username.toLowerCase() ? 'by somebody else' : statSync(root + 'sounds/' + f).size !== s.filesize ? 'not the size freesound says' : '';
   if (fault) {
     console.log(`OUT  ${c.id}: ${fault}`);
     process.exitCode = 1;
@@ -50,8 +53,15 @@ for (const c of CUTS) {
     told = [];
   let t = gap;
   for (const [a, secs] of c.takes) {
-    const i = Math.max(0, Math.round(a * RATE)),
-      y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high', c.low),
+    let i = Math.max(0, Math.round(a * RATE));
+    /* what strikes begins just before it does: nothing may come between his foot and its sound */ if (c.strike) {
+      const run = Math.min(i, 0.05 * RATE),
+        y = filter(Float32Array.from(x.subarray(i - run, i + secs * RATE)), 'high', c.low).subarray(run),
+        top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      i += Math.max(0, y.findIndex((v) => Math.abs(v) > 0.42 * top) - Math.round(c.strike * RATE));
+    }
+    const
+y = filter(Float32Array.from(x.subarray(i, i + Math.round(secs * RATE))), 'high', c.low),
       [up, down] = c.fade.map((q) => q * RATE);
     for (let k = 0; k < y.length; k++) y[k] *= Math.sin((Math.PI / 2) * Math.min(1, k / up)) * Math.sin((Math.PI / 2) * Math.min(1, (y.length - 1 - k) / down));
     /* what goes on is levelled by its mean, what strikes by its loudest moment; the tops always stay whole */ const top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
@@ -69,7 +79,7 @@ for (const c of CUTS) {
   rmSync(tmp);
   table[c.as] = { file, takes: at };
   const n = c.takes.length;
-  rows.push(`| \`${file}\` | ${s.id} | [${s.name}](${s.url}) | ${s.username} | [CC0 1.0](${s.license}) | ${today} | \`${f}\` | trimmed to ${n === 1 ? 'one piece' : n + ' pieces'}${c.note ? ` (${c.note})` : ''}, below ${c.low} Hz taken away, faded, levelled, mono, AAC |`);
+  rows.push(`| \`${file}\` | ${s.id} | [${s.name}](${s.url}) | ${s.username} | [${CC0.test(s.license) ? 'CC0 1.0' : 'CC BY 4.0'}](${s.license}) | ${today} | \`${f}\` | trimmed to ${n === 1 ? 'one piece' : n + ' pieces'}${c.note ? ` (${c.note})` : ''}, below ${c.low} Hz taken away, faded, levelled, mono, AAC |`);
   console.log(`ok   ${file.padEnd(18)} ${String(statSync(out + file).size).padStart(7)} bytes  ${n} takes, LUFS/peak ${told.join(' ')}  <- ${f}`);
 }
 writeFileSync(root + 'src/audio/takes.json', JSON.stringify(table, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]') + '\n');

@@ -81,9 +81,21 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
     bus.emit('camp.drum', { x: DRUM.x, z: DRUM.z });
   }, 50);
 }
+// ---------------------------------------------------------------- straight into the game
+{
+  add(main, 'h2', 'In the running game');
+  add(main, 'p', 'Each opens the game there, by day unless it says otherwise. Nothing is saved, and a game that was begun stays as it is.');
+  const go = (title: string, all: [string, string][]) => {
+    const row = add(main, 'div', '', 'row');
+    add(row, 'span', title);
+    for (const [text, q] of all) Object.assign(add(row, 'a', text), { href: `/?new&skip&${q}`, target: '_blank' });
+  };
+  go('Places', [['Ferns', 'try=ferns'], ['Camp gate, for the chase', 'try'], ['Hall', 'try=hall'], ['Warm ground and volcano', 'try=volcano'], ['Dusk falls', 'try=dusk'], ['Dawn breaks', 'try=dawn']]);
+  go('His steps', [['One foot in every stride (as it is)', 'try=ferns'], ['In every other stride', 'try=ferns&steps=2'], ['Both forefeet', 'try=ferns&steps=4']]);
+}
 // ---------------------------------------------------------------- the candidates
 {
-  add(main, 'p', `Previews from freesound.org, all brought to the same loudness, checked ${checked}. "Try it in the game" opens the game with it, near the camp. To choose one, download it from its page into the folder sounds/ under the name it comes with.`);
+  add(main, 'p', `Previews from freesound.org, all brought to the same loudness, checked ${checked}. "Try it in the game" opens the game with it, near the camp or the kitten. To choose one, download it from its page into the folder sounds/ under the name it comes with.`);
   let heard: HTMLAudioElement | null = null,
     c: AudioContext | null = null;
   for (const e of entries) {
@@ -123,7 +135,7 @@ add(main, 'p', 'Every sound of the game, every place by day and by night, and wh
       };
       a.addEventListener('playing', () => (now.textContent = `${s.name}, ${s.author}`));
       card.append(a);
-      link('Try it in the game', `/?new&skip&try&${e.try}=${s.id}`).className = 'try';
+      link('Try it in the game', `/?new&skip&${e.try === 'cat' ? 'kitten' : 'try'}&${e.try}=${s.id}`).className = 'try';
     }
   }
 }

@@ -1,13 +1,13 @@
 # Sound
 
-**State, 2026-12-30:** eleven recordings chosen by Michael are in the game. Open are the "hey" (none of the first three pleased) and a shout for the chase, his idea, on trial. The made-up sounds of step 1 stand in git, commit `59a3c95`.
+**State, 2026-12-30:** twelve recordings chosen by Michael are in the game. After his first round of listening in it, his steps follow one foot, large plants rustle all the way, every ring of a frog sounds, and his shout for the chase is in. Open are the "hey" and the kitten's meow: two are on trial, and the one he wants has to be downloaded. The made-up sounds of step 1 stand in git, commit `59a3c95`.
 
 ## Rules
-- Recordings from freesound.org under **CC0** only, and nothing that is made of a sound with another licence, even if its own page says CC0.
+- Recordings from freesound.org under **CC0**, and nothing that is made of a sound with another licence, even if its own page says CC0. **One exception by Michael's word (2026-12-30):** 321971, the shout of the chase, under CC BY 4.0. Its author, page, licence and what was changed stand in the credits, in `public/licenses.txt`, which is published with the game, and in `LICENSE-SOUND.md`. `cut` and `check` let no other one through.
 - Previews are for judging. They stay in `captures/`, which git ignores.
 - Michael downloads what ships from the website into **`sounds/`**, under the name it comes with: it begins with the sound's number and its author. Git ignores the folder. The game's own small files go to `public/sound/`, apart from `public/assets/`, which is under the artwork's licence.
 - Before a file goes in, it is matched to its sound by the number and the licence is asked again. Not CC0, or no match: it stays out.
-- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, and on trial the chase.
+- No sound beyond those Michael has named: his foot, rustling, jungle by day and by night, frogs, a "hey", a rumble, the drum, the chase and the kitten.
 
 ## Ledger
 One entry for every sound file in the game. `node tools/cut.mjs` writes it, `check` compares it with the files.
@@ -25,35 +25,35 @@ One entry for every sound file in the game. `node tools/cut.mjs` writes it, `che
 | `jungle-night.m4a` | 450537 | [Amazon jungle night crickets awesome loop.flac](https://freesound.org/people/kyles/sounds/450537/) | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `450537__kyles__amazon-jungle-night-crickets-awesome-loop.flac` | trimmed to one piece, below 150 Hz taken away, faded, levelled, mono, AAC |
 | `frog.m4a` | 479833 | [R28-18-Single Frog Chirps.wav](https://freesound.org/people/craigsmith/sounds/479833/) | craigsmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `479833__craigsmith__r28-18-single-frog-chirps.wav` | trimmed to 7 pieces, below 150 Hz taken away, faded, levelled, mono, AAC |
 | `rumble.m4a` | 870683 | [Earthquake Rumble, Low Frequency](https://freesound.org/people/CHallSmith/sounds/870683/) | CHallSmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `870683__challsmith__earthquake-rumble-low-frequency.wav` | trimmed to 3 pieces, below 35 Hz taken away, faded, levelled, mono, AAC |
+| `chase.m4a` | 321971 | [AHHHHHHH GIBBERISH.wav](https://freesound.org/people/xtrgamr/sounds/321971/) | xtrgamr | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2026-12-30 | `321971__xtrgamr__ahhhhhhh-gibberish.wav` | trimmed to one piece, below 100 Hz taken away, faded, levelled, mono, AAC |
 | `drum.m4a` | 659911 | [Djembe Bass.wav](https://freesound.org/people/PanPiper5/sounds/659911/) | PanPiper5 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2026-12-30 | `659911__panpiper5__djembe-bass.wav` | trimmed to one piece, below 35 Hz taken away, faded, levelled, mono, AAC |
 <!-- /ledger -->
 
 ## Still open
-Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&chase=<number>` or `&hey=<number>`, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
+Licence of each asked at freesound on 2026-12-30. The first round of candidates is in git, commit `e94da9d`. To try one in the running dev game: `?new&skip&try&hey=<number>`, or `?new&skip&kitten&cat=<number>`, the links are on the listening page. The dev server takes the preview out of `captures/`; nothing of it is in the build.
 
 | For | Number | Title, page | Author | Licence | Length |
 |---|---|---|---|---|---|
 | "hey" | 572631 | [Itsatsutsots-AR03-0_01](https://freesound.org/people/AngeloRizzo/sounds/572631/) | AngeloRizzo | CC0 1.0 | 1.8 s |
 | "hey" | 343977 | [strained gibberish.wav](https://freesound.org/people/Reitanna/sounds/343977/) | Reitanna | CC0 1.0 | 0.8 s |
 | "hey" | 867185 | [caveman scream](https://freesound.org/people/riippumattog/sounds/867185/) | riippumattog | CC0 1.0 | 1.9 s |
-| chase | 321971 | [AHHHHHHH GIBBERISH.wav](https://freesound.org/people/xtrgamr/sounds/321971/) | xtrgamr | **CC BY 4.0, may not ship** under the rule above | 2.8 s |
-| chase | 447213 | [Agudo Corriendo.wav](https://freesound.org/people/Gamba_04/sounds/447213/) | Gamba_04 | CC0 1.0 | 3.2 s |
-| chase | 613987 | [Mad Husband](https://freesound.org/people/vikuserro/sounds/613987/) | vikuserro | CC0 1.0, asks for a message if used | 3.5 s |
-| chase | 353086 | [Weirdo Scream.wav](https://freesound.org/people/GreatNate98/sounds/353086/) | GreatNate98 | CC0 1.0 | 2.8 s |
+| kitten | 879510 | [Cat Meow](https://freesound.org/people/willswats/sounds/879510/) | willswats | CC0 1.0 | 0.9 s |
+| kitten | 877612 | [tiny meow 2](https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/) | Ineedfreesoundeffectspls | CC0 1.0 | 0.8 s |
 
 **Thrown out, so that nobody picks them again:** 588655 *Giant Approaches in Forest* says CC0, but is made with 316690, which is CC BY 4.0. Its other half, 75263, is CC0 and among the candidates. 346225 has voices, 417635 and 804838 a low rumble of wind or a village, 583756 hiss, and 385098, 273805 and 737428 are so deep that a laptop plays nearly nothing of them.
 
 ## What is heard when
 | Sound | Where and when | How often |
 |---|---|---|
-| His foot: grass, undergrowth, rock, shallow water, wading | under him, by the ground he is on | about every 1.3 s when he walks, not every foot; running a little more often, sneaking softer and less |
-| Rustling | `foliage.rustle`, when he really pushes through | one stroke, then 14 to 32 s of rest |
+| His foot: grass, undergrowth, rock, shallow water, wading | under him, by the ground he is on | each time his left forefoot comes down, 2.3 times a second when he walks. All four come down nine times a second and would patter |
+| Rustling | as long as he pushes through plants of a fern's height or more; softer when he sneaks | one stroke over the other. Grass and standing still are silent |
 | Jungle, day and night | a quiet bed out of doors that comes and goes; one turns into the other at dusk and dawn; half of it in the camp, less at the mountain and on the warm ground, none in the hall | always, and seldom noticed |
 | The bird out of the day's recording | five spots in the forest, by day | every 50 to 130 s |
-| Frogs | from the swamp's pads, more at night, and each `frog.croak` of the story's own frogs | every 18 to 55 s; the same frog rests 25 to 50 s, and beyond 28 m he is not heard |
+| Frogs | every `frog.croak`: wherever a ring is drawn. Besides, unseen ones in the swamp, more at night | as often as the rings; the unseen ones every 18 to 55 s |
 | Rumble | from behind the edge of the warm ground, and only there | soon after he comes, then every 100 to 220 s |
 | Drum | `camp.drum`: near the camp at any hour, at night as far as the nest | 3 to 5 beats, then 35 to 75 s of rest; from far 2 or 3, then 50 to 110 s |
-| "Hey", chase | `caveman.suspicious`, `caveman.alarm` | not chosen; the cavemen are silent |
+| Chase | `caveman.alarm`, from where he starts, and he runs while he shouts | once for each alarm, at least 12 s apart |
+| "Hey", kitten | `caveman.suspicious`, `kitten.pounce` | not in the game yet |
 
 ## How it works
 - `audio.ts` plays it, `sounds.ts` says which files and how loud, `ground.ts` what he walks on, `places.ts` what lives where and when. `dsp.ts` holds what the tools measure with.
@@ -73,5 +73,6 @@ Licence of each asked at freesound on 2026-12-30. The first round of candidates 
 | `cut` | Makes `public/sound/`, `src/audio/takes.json` and the ledger out of `sounds/`. Matches number, author and size, and asks for the licence again |
 | `check --only=sound` | Ledger, files, credits and game against each other. Part of `check` |
 | `sound` | The running game with real keys: which ground, near and far, day and night, menu, mute, blocked |
+| `sync` | Whether what is heard fits what is seen: foot and step, plants and rustling, ring and frog |
 | `places` | Records each place as it is heard, day and night, and measures the mix |
 | `slice --rate=1` | The whole chain, and what was heard where: `captures/playthrough-sound.json` |

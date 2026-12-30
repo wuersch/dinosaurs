@@ -97,6 +97,7 @@ Run with `node tools/<name>.mjs`. Most need the dev server; set `URL` for anothe
 | `listen` | `npm run listen`: every sound of the game, every place by day and by night, and what is still to be chosen |
 | `ear <number ...>` | A recording from freesound.org measured, drawn, and named by a network. No game |
 | `places` | Every place as it is heard, day and night, recorded for a while: how loud, how calm, whether anything comes back. No game |
+| `sync` | Foot and step, plants and rustling, ring and frog: heard when it is seen |
 | `cut` | Makes `public/sound/` and the ledger out of the downloads in `sounds/`, and asks for each licence again |
 | `sound` | The right sound at the right moment in the running game, with real keys. `--only=cost` for the frame, with a window |
 

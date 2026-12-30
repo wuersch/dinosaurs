@@ -460,6 +460,7 @@ export class Hero {
           this.bus.emit('footstep', {
             surface: pondDist(f.pos.x, f.pos.z) < 0.1 || depthAt(f.pos.x, f.pos.z) > 0.05 ? 'water' : 'earth',
             weight: w,
+            foot: i,
             x: f.pos.x,
             z: f.pos.z,
           });
