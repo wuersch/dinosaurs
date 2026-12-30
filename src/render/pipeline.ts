@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { settings } from '../core/settings';
 import { U, COMMON } from './glsl';
+import { OilPainter, type Oil } from './oil';
 const QUAD = 'out vec2 vUv; void main(){vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}';
 export interface Mood {
   paper: string;
@@ -38,6 +39,8 @@ const DEN = {
   deep: new THREE.Color('#7b5444').convertLinearToSRGB(),
 };
 export class Pipeline {
+  /** the second way of painting, on trial; it does not exist until somebody asks for it */ oil: OilPainter | null = null;
+  private hour = 12;
   /** a flame that throws his shadow, or null */ fire: THREE.Vector3 | null = null;
   private shF: THREE.WebGLRenderTarget;
   private fireCam = new THREE.PerspectiveCamera(128, 1, 0.35, 60);
@@ -166,6 +169,16 @@ export class Pipeline {
     );
     this.resize();
   }
+  /** null: ink and watercolour */ set look(k: Oil | null) {
+    if (k && !this.oil) {
+      this.oil = new OilPainter(this.r);
+      this.oil.resize(this.g.width, this.g.height, this.samples);
+    }
+    if (this.oil) {
+      this.oil.kind = k;
+      this.oil.setTime(this.hour);
+    }
+  }
   resize() {
     const w = Math.round(innerWidth * this.r.getPixelRatio() * this.scale),
       h = Math.round(innerHeight * this.r.getPixelRatio() * this.scale);
@@ -182,8 +195,11 @@ export class Pipeline {
     this.h1 = half();
     this.h2 = half();
     U.uRes.value.set(w, h);
+    this.oil?.resize(w, h, this.samples);
   }
   setTime(h: number) {
+    this.hour = h;
+    this.oil?.setTime(h);
     h = ((h % 24) + 24) % 24;
     let i = 0;
     while (i < MOODS.length - 2 && MOODS[i + 1]![0] <= h) i++;
@@ -361,13 +377,22 @@ export class Pipeline {
   }
   private noShade: THREE.WebGLRenderTarget | null = null;
   /** from the scene to the finished sheet */ private paint(scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
-    const { r } = this;
+    const { r } = this,
+      oil = this.oil?.kind ? this.oil : null;
+    oil?.before(scene);
     r.setRenderTarget(this.g);
     r.setClearColor(0x000000, 0);
     r.clear();
     (r.getContext() as WebGL2RenderingContext).clearBufferfv(0x1800, 1, [1, 0.5, 0.5, 0]);
     /* no ink, no wobble: bare sheet */ r.render(scene, cam);
     const [wash, ink] = this.g.textures;
+    if (oil) {
+      oil.after();
+      oil.render(scene, cam, { wash: wash!, ink: ink!, depth: this.g.depthTexture! }, new THREE.Vector4(this.paperOff.x, this.paperOff.y, this.paperScale, 0));
+      this.stats.calls = r.info.render.calls;
+      this.stats.tris = r.info.render.triangles;
+      return;
+    }
     const pass = (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) => {
       this.q.material = m;
       r.setRenderTarget(t);

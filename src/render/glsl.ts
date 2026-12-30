@@ -68,6 +68,7 @@ export const U = {
   uRevealSize: { value: SHEET.size },
   uRevealMid: { value: new THREE.Vector2(SHEET.x, SHEET.z) },
   uRevealAll: { value: 0 },
+  /** 1 while the second way of painting is drawn (oil.ts): distance then keeps its colour, the air is put in afterwards. 0 leaves the ink look as it is */ uFull: { value: 0 },
   /** how far it is to where the page ends */ uPage: { value: pageMap({ x: SHEET.x, y: SHEET.z }, SHEET.size) as THREE.Texture },
   uSun: { value: new THREE.Vector3(-0.5, 0.78, 0.38).normalize() },
   uShadow: { value: null as THREE.Texture | null },
@@ -100,7 +101,7 @@ export const U = {
 };
 export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
-uniform vec2 uRevealMid; uniform float uStove,uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
+uniform vec2 uRevealMid; uniform float uFull,uStove,uTime,uRevealSize,uRevealAll,uPx,uWind; uniform sampler3D uNoise; uniform sampler2D uPage,uReveal,uShadow,uShadowH; uniform mat4 uShadowM,uShadowHM; uniform vec3 uSun,uFocus,uCam; uniform vec2 uRes; uniform vec4 uSph[12]; uniform vec4 uRip[10]; uniform vec3 uSwamp; uniform float uCave,uGone,uAwe; uniform vec4 uFire; uniform sampler2D uShadowF; uniform mat4 uShadowFM; uniform vec4 uLens,uNeck,uBeam; uniform vec2 uBeamR;
 /* rotated, so the noise lattice never lines up with the world and blots stay blot-shaped */
 const mat3 NR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); vec4 nz(vec3 p){return texture(uNoise,NR*p);}
 float sat(float x){return clamp(x,0.,1.);}
@@ -130,7 +131,7 @@ float marsh(vec2 p){float k=1.-smoothstep(${RIM[0].toFixed(1)},${RIM[1].toFixed(
 /* mist over the swamp is bare paper: banks that lie low, drift, and leave him alone */
 float mist(vec3 w){float k=marsh(w.xz)*uSwamp.z; if(k<=0.)return 0.; float b=texture(uNoise,vec3(w.x*.021+uTime*.0035,.37+uTime*.002,w.z*.062)).b, e=texture(uNoise,vec3(w.x*.09-uTime*.004,.6,w.y*.16+w.z*.12)).a; return min(k,1.)*smoothstep(.44,.60,b+(e-.5)*.24+(k-1.)*.2)*smoothstep(7.,13.,farAt(w))*(1.-smoothstep(1.4,3.6,w.y+(e-.5)*2.));}
 /* uRevealAll: ?coloured, to look at a place with all its paint */
-/* before it ends the paint gets thin */ float washFade(vec3 w,float n){return (.30+.70*smoothstep(3.,9.,paintAt(w.xz)))*max(uRevealAll,1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
+/* before it ends the paint gets thin */ float washFade(vec3 w,float n){if(uFull>.5) return smoothstep(-1.,3.,paintAt(w.xz)); return (.30+.70*smoothstep(3.,9.,paintAt(w.xz)))*max(uRevealAll,1.-smoothstep(9.2,22.,farAt(w)*(1.-.16*marsh(w.xz))+(n-.5)*10.))*(1.-.80*mist(w));}
 /* the cone from the camera to him: not even a faint outline crosses it */
 bool peek(vec3 w,float n){vec3 a=uCam,b=uSph[1].xyz+vec3(0.,.6,0.),d=b-a; float t=dot(w-a,d)/dot(d,d); if(t>.90||t<0.)return false; return length(w-a-d*t)<(1.75+(n-.5)*.7)*smoothstep(.95,.8,t);}
 /* and what stands right behind him is kept pale, so his outline always has rest around it */

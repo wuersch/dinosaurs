@@ -245,6 +245,10 @@ export function install(game: Game) {
       game.pipe.samples = n;
       game.pipe.resize();
     },
+    /** 'pass', 'strokes', or null for the ink look: the trial of a second way of painting */ look: (k: 'pass' | 'strokes' | null) => {
+      game.pipe.look = k;
+      game.render();
+    },
     story: probe(game.session),
     trial: (x: number, z: number) => game.session.trial(x, z, Math.atan2(CAMP.x - x, CAMP.z - z)),
     report: () => {
@@ -275,6 +279,12 @@ export function install(game: Game) {
   addEventListener('keydown', (e) => {
     if (e.code === 'Digit2') api.aa(2);
     if (e.code === 'Digit4') api.aa(4);
+  });
+  /* ?look=pass or ?look=strokes, or the keys 7 (ink), 8 (pass), 9 (strokes) */ const look = new URLSearchParams(location.search).get('look');
+  if (look === 'pass' || look === 'strokes') game.pipe.look = look;
+  addEventListener('keydown', (e) => {
+    const k = { Digit7: null, Digit8: 'pass', Digit9: 'strokes' } as const;
+    if (e.code in k) game.pipe.look = k[e.code as keyof typeof k];
   });
   /* M: which plant is that? */ installMarker(game);
   (window as unknown as { dbg: typeof api }).dbg = api;
