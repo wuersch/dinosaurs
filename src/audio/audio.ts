@@ -64,6 +64,8 @@ const /** the volume's three steps */ VOLUME = [0.5, 1.4, 2.6] as const,
   /** behind the menu the world is further away */ BEHIND = 0.4,
   /** never more at once */ MOST = 12,
   /** two pieces of the air lie over each other for so long, seconds */ LAP = 4,
+  FILES = [...new Set(Object.values(SOUNDS).map((q) => q.file))],
+  /** a twentieth of a second of nothing, as a WAV */ HUSH = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${'gICA'.repeat(133)}`,
   dB = (v: number) => 20 * Math.log10(v + 1e-9),
   some = (r: Rng, a: number, b: number) => Math.floor(r.range(a, b + 0.999)),
   span = (r: Rng, [a, b]: readonly [number, number]) => r.range(a, b);
@@ -80,6 +82,8 @@ export class Sound {
   private dead = false;
   private readonly r = new Rng((performance.timeOrigin + performance.now()) >>> 0);
   private bank = new Map<string, AudioBuffer>();
+  /** on their way, or here and not yet unpacked */ private files = new Map<string, Promise<ArrayBuffer | null>>();
+  private met = false;
   private last = new Map<string, number>();
   /** when what may not nag may be heard again, on the sound card's clock */ private rest = new Map<string, number>();
   /** beats left before the drum rests, and when the last one came */ private beats = 0;
@@ -103,6 +107,7 @@ export class Sound {
   constructor(bus: Bus) {
     /* browsers want to see a hand first. A key or a click may come at any time again after the sound was taken away, as when an iPad was locked */ for (const e of ['pointerup', 'touchend', 'keydown', 'click'])
       addEventListener(e, () => this.wake(), { capture: true, passive: true });
+    /* a gamepad too: Safari takes its first button for a hand, and only in this event; Chrome takes every button, see frame() */ addEventListener('gamepadconnected', () => this.wake());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) void this.ctx?.suspend().catch(() => {});
       else if (this.ctx && settings.sound) void this.ctx.resume().catch(() => {});
@@ -133,14 +138,28 @@ export class Sound {
     return this.ctx?.state === 'running';
   }
   // ---------------------------------------------------------------- coming and going
-  private wake() {
+  private wake(allowed = false) {
     if (this.dead || !settings.sound || document.hidden || this.on) return;
-    /* Escape and the like do not count as a hand, and asking too early makes the browser complain */ if (navigator.userActivation?.hasBeenActive === false) return;
+    /* Escape and the like do not count as a hand, and asking too early makes the browser complain */ if (!allowed && navigator.userActivation?.hasBeenActive === false) return;
     try {
       if (!this.ctx) this.build();
       void this.ctx!.resume().catch(() => {});
     } catch {
       this.dead = true;
+    }
+  }
+  /** The world is there and nobody has touched anything yet. The files come now, so that the first touch is heard at once. And a browser that lets this page play anyway, because one plays here often or has allowed it, begins behind the title: whether it does tells a tiny file of silence, without a complaint. */
+  private early() {
+    if (!settings.sound || this.dead) return;
+    for (const f of FILES) void this.get(f);
+    if (this.ctx) return;
+    try {
+      new Audio(HUSH).play().then(
+        () => this.wake(true),
+        () => {},
+      );
+    } catch {
+      /* then with the first touch */
     }
   }
   private build() {
@@ -187,7 +206,7 @@ export class Sound {
     pan.connect(dull).connect(gain).connect(this.world);
     this.fire = { pan, gain, dull, next: 0 };
     this.ctx = c;
-    for (const f of new Set(Object.values(SOUNDS).map((q) => q.file))) void this.fetch(f);
+    for (const f of FILES) void this.fetch(f);
   }
   private set() {
     const { on, volume } = this.had;
@@ -211,11 +230,24 @@ export class Sound {
     this.out.gain.setTargetAtTime(this.loud(), this.ctx.currentTime, soon);
   }
   // ---------------------------------------------------------------- takes
-  /** Fetched when the sound wakes, never before: the start of the game does not wait for it. What does not arrive is silent. */
+  /** Fetched when the world is there, never before: the start of the game does not wait for it. What does not arrive is asked for again when the sound wakes, and else it is silent. */
+  private get(file: string) {
+    let q = this.files.get(file);
+    if (!q) {
+      q = fetch(`/sound/${file}`).then(
+        (r) => (r.ok ? r.arrayBuffer() : null),
+        () => null,
+      );
+      this.files.set(file, q);
+      void q.then((b) => b || this.files.delete(file));
+    }
+    return q;
+  }
   private async fetch(file: string) {
     try {
-      const r = await fetch(`/sound/${file}`);
-      if (r.ok) this.bank.set(file, await this.ctx!.decodeAudioData(await r.arrayBuffer()));
+      const b = await this.get(file);
+      this.files.delete(file);
+      if (b) this.bank.set(file, await this.ctx!.decodeAudioData(b));
     } catch {
       /* silent, then */
     }
@@ -322,8 +354,13 @@ export class Sound {
   frame(dt: number, ear: Ear) {
     const was = this.ear.still;
     this.ear = ear;
+    if (!this.met) {
+      this.met = true;
+      this.early();
+    }
     if (!this.on) {
       this.began = false;
+      if (settings.sound && !this.dead && navigator.getGamepads?.().some((g) => g?.buttons.some((b) => b.pressed))) this.wake();
       return;
     }
     /* it comes up slowly, also after a pause */ if (!this.began) {

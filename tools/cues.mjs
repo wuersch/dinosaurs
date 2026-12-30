@@ -101,6 +101,31 @@ if (!only || only === 'fisher') {
   ok(r.all, `the fisherman: in the water ${r.e.length} times, ${r.s.length} heard, ${r.s[0]?.level.toFixed(0)} LUFS`);
   await page.screenshot({ path: 'captures/moment_fisher.png' });
 }
+if (!only || only === 'pad') {
+  /* a gamepad that is not there, and a browser that has seen a hand: whether it takes a real button for one only a real gamepad can show */ const p = await browser.newPage();
+  await p.addInitScript(() => {
+    window.pad_ = { id: 'test', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [window.pad_];
+    window.hand = false;
+    Object.defineProperty(navigator, 'userActivation', { get: () => ({ hasBeenActive: window.hand }) });
+  });
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(new URL('/?new&skip&play', page.url()).href);
+  await p.waitForFunction(() => window.dbg?.game.frames > 2, null, { timeout: 20000 });
+  const state = () => p.evaluate(() => dbg.game.sound.ctx?.state ?? 'none'),
+    press = async (hand) => {
+      await p.evaluate((hand) => ((window.hand = hand), (pad_.buttons[1].pressed = true)), hand);
+      await p.waitForTimeout(120);
+      await p.evaluate(() => (pad_.buttons[1].pressed = false));
+      await p.waitForTimeout(500);
+      return state();
+    };
+  const before = await state(),
+    refused = await press(false),
+    woken = await press(true);
+  ok(before === 'none' && refused === 'none' && woken !== 'none', `gamepad: untouched ${before}, a button the browser does not take ${refused}, one it takes ${woken}`);
+  await p.close();
+}
 if (!only || only === 'end') {
   await at('end');
   const start = Date.now();

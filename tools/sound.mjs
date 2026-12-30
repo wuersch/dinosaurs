@@ -74,12 +74,12 @@ if (part('ground')) {
     for (const q of ['KeyD', 'KeyA']) {
       if (k) await page.keyboard.down(k);
       await page.keyboard.down(q);
-      await wait(1100);
+      await wait(2400);
       await page.keyboard.up(q);
       if (k) await page.keyboard.up(k);
     }
     const l = (await log(from)).filter((e) => e.name.startsWith('step.'));
-    return Math.max(...l.map((e) => e.level));
+    /* no two steps are equally loud, on purpose: their mean says how he walks */ return l.reduce((n, e) => n + e.level, 0) / l.length;
   };
   const [walk, run, sneak] = [await loud(), await loud('ShiftLeft'), await loud('KeyC')];
   ok(sneak < walk - 5 && run > walk - 1, `sneaking is softer than walking, running is not: ${sneak.toFixed(0)}, ${walk.toFixed(0)}, ${run.toFixed(0)} LUFS`);
