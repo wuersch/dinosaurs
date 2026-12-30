@@ -215,8 +215,9 @@ export class Input {
     this.keyNeck = up ? clamp(this.keyNeck + up * dt * 3, -1, 1) : this.keyNeck * Math.exp(-dt * 5);
     this.keyNeckX = lr ? clamp(this.keyNeckX + lr * dt * 3, -1, 1) : this.keyNeckX * Math.exp(-dt * 5);
     const dz = (v: number, d: number) => (Math.sign(v) * Math.max(0, Math.abs(v) - d)) / (1 - d);
-    let neckX = clamp(dz(this.mx, 0.12) * 1.25 + this.keyNeckX, -1, 1),
-      neckY = clamp(dz(this.my, 0.15) * 1.3 + this.keyNeck, -1, 1);
+    /* while he is played with a gamepad the mouse lies where it was left, and means nothing by it */ const mouse = this.onPad ? 0 : 1;
+    let neckX = clamp(dz(this.mx, 0.12) * 1.25 * mouse + this.keyNeckX, -1, 1),
+      neckY = clamp(dz(this.my, 0.15) * 1.3 * mouse + this.keyNeck, -1, 1);
     let run = !!k('run'),
       sneak = !!k('sneak'),
       camX = k('camRight') - k('camLeft'),

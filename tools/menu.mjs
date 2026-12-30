@@ -1,4 +1,4 @@
-// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, a world that is untouched after Credits, and the way from the end of the game through Credits to the menu and on. About a minute, no window. usage: menu [--only=title|pad|game|end]
+// The menu and its pages with real keys and a real mouse: ways in and back, settings that hold at once and are kept, old saves with the easy game on, a world that is untouched after Credits, and the way from the end of the game through Credits to the menu and on. About a minute, no window. usage: menu [--only=title|pad|neck|game|end]
 import { open, readFileSync } from './lib.mjs';
 process.env.HEADLESS ??= '1';
 let bad = 0;
@@ -29,6 +29,37 @@ const start = async (query, title, before) => {
       await page.waitForTimeout(700);
     };
   return { ...o, k, names, at, now, click };
+};
+/** The neck between mouse and gamepad, in a game where he is up: asleep he holds it as he lies */
+const mouseAndPad = async () => {
+  const { browser, page } = await start('?new&skip', false);
+  await page.evaluate(() => {
+    window.pad_ = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    navigator.getGamepads = () => [null, window.pad_];
+  });
+  /* the mouse lies where it was left, up on the right: it has the neck until the stick is pushed, and again as soon as it moves */
+  const neck = async () => {
+    await page.waitForTimeout(900);
+    return page.evaluate(() => {
+      const { neckX, neckY } = dbg.game.input.read(0),
+        h = dbg.game.hero;
+      return { x: +neckX.toFixed(2), y: +neckY.toFixed(2), hisX: +h.neckX.toFixed(2) };
+    });
+  };
+  await page.mouse.move(640, 360);
+  await page.mouse.move(1150, 90, { steps: 4 });
+  let g = await neck();
+  check('pad: until the pad is used the mouse has the neck', g.x > 0.6 && g.y > 0.6 && g.hisX > 0.5, g);
+  await page.evaluate(() => (window.pad_.axes[2] = -1));
+  g = await neck();
+  check('pad: the right stick takes the neck from the mouse', g.x === -1 && g.y === 0 && g.hisX < -0.8, g);
+  await page.evaluate(() => (window.pad_.axes[2] = 0));
+  g = await neck();
+  check('pad: let go of, the neck goes back to rest and not to the mouse', g.x === 0 && g.y === 0 && Math.abs(g.hisX) < 0.1, g);
+  await page.mouse.move(1100, 100, { steps: 4 });
+  g = await neck();
+  check('pad: a mouse that moves has the neck again', g.x > 0.6 && g.hisX > 0.5, g);
+  await browser.close();
 };
 /** a gamepad that is not there: 17 buttons, 4 axes, in the browser's standard layout. X is 0, circle 1, L1 and R1 4 and 5, L2 and R2 6 and 7, options 9, a click of the left stick 10, the cross 12 to 15 */
 const pad = async () => {
@@ -362,6 +393,7 @@ const end = async () => {
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 /* one window at a time */ if (!only || only === 'title') await title();
 if (!only || only === 'pad') await pad();
+if (!only || only === 'neck') await mouseAndPad();
 if (!only || only === 'game') await game();
 if (!only || only === 'end') await end();
 check('no errors', !errs.flat().length, errs.flat().slice(0, 3));
