@@ -2,7 +2,7 @@
 
 **State (2026-12-29, branch `dev`):** the game plays from waking up to the ending. The map rework, the gameplay run and the repairs after the user's own playthrough are done. The clean-up before publishing is in `REVIEW.md`, chapter 10. Ideas are in `concept/BACKLOG.md`, old reports and plans in `HISTORY.md` and in the files marked as a record at their head.
 
-Branches: `dev` is where the work happens, `main` is live. `main` still holds the first clearing only (2026-12-24).
+Branches: `dev` is where the work happens, `main` is live. Version 1.0.0 is the tag `v1.0.0` (2026-12-30), the first with the whole story.
 
 ## Play
 `npm ci` once, then `npm run dev`. The dev server on port 5173 is usually the user's own: use it, don't stop it.

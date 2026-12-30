@@ -15,7 +15,7 @@ Tested on desktop Chrome on one MacBook Air (M4). An iPad needs a keyboard. The 
 
 ![The hero standing in his nest in the jungle](docs/stage.png)
 
-**Status:** in development. There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. There is no sound yet.
+**Status:** [version 1.0.0](https://github.com/wuersch/dinosaurs/releases/tag/v1.0.0). There is an open jungle with a caveman camp to rob, a swamp, a cave full of paintings and warm volcanic ground behind it, tied together by one story from beginning to end. There is no sound yet.
 
 | | |
 |---|---|
